@@ -7,9 +7,9 @@ import Wire
 
 extension AppSettings {
     /// Labs: this phone shows the puzzles whatever the `pair-puzzles` experiment says.
-    static let puzzlesLabsKey = "labs.puzzles"
+    nonisolated static let puzzlesLabsKey = "labs.puzzles"
     /// Where the puzzles of a phone without a partner are kept.
-    static let localPuzzlesKey = "puzzles.local"
+    nonisolated static let localPuzzlesKey = "puzzles.local"
 }
 
 /// Whether the Us tab shows Sudoku for two and A way up: the `pair-puzzles` experiment, or in a Labs
