@@ -79,9 +79,10 @@ through Plus by In-App Purchase. What it holds:
 - every question, both answers side by side, the matches marked;
 - the agreement count per theme (evenings, weekends, home, plans, little things);
 - for each place the answers differ, one conversation prompt and one idea to try together, drawn
-  from what the app already has (the date catalogue, Pick tonight, the room);
-- a new short round each month in the app, so the report is not a one-off (Plus has parcels each
-  month; this is the second monthly thing).
+  from what the app already has (the date catalogue, Pick tonight, the room).
+
+The report is one report for one quiz. No new rounds or monthly content are promised, on the web
+or in the app.
 
 **Honestly, will it sell?** The case is weak and needs numbers before money is spent:
 
@@ -256,6 +257,46 @@ little as it can, for as short a time as it can.
   and stores nothing. A claim from an app account that declared 13-17 is refused, and support
   refunds it.
 
+## US rules to check
+
+The main market is the US. These are the rules to read from their primary sources before the
+paywall, the checkout and the privacy text are final. Nothing here is a legal conclusion, and none
+of it is written from memory: each line names where to look.
+
+**Auto-renewal and cancellation**
+
+- **ROSCA** (Restore Online Shoppers' Confidence Act, 15 U.S.C. §§ 8401–8405): clear disclosure
+  of the material terms before billing, express informed consent, a simple way to cancel. Still
+  in force; the FTC enforces it case by case.
+- **FTC Negative Option Rule** (16 CFR part 425): the 2024 "click to cancel" amendments were
+  vacated by the Eighth Circuit in July 2025. The older prenotification text was restored with
+  effect from 2026-02-12 (91 FR 6507), and an advance notice of proposed rulemaking was published
+  2026-03-13. Read the current eCFR text and the Federal Register for any proposed rule since.
+  Secondary sources (law-firm notes) are where this summary came from.
+- **California Automatic Renewal Law** (Bus. & Prof. Code §§ 17600–17606, as amended): the
+  disclosure next to the button, affirmative consent, an acknowledgement email with how to
+  cancel, online cancellation, and the rules on trials and price changes. Read the statute as it
+  stands now.
+- **New York** (Gen. Bus. Law § 527-a) and the other states with automatic-renewal laws: the
+  provider's (Paddle's) compliance notes and a current list from a primary source.
+- **Who sends what:** as Merchant of Record, Paddle sends the receipts and the trial and renewal
+  emails. Check that its emails meet the California acknowledgement and reminder rules, or add
+  ours.
+
+**Privacy**
+
+- **State consumer privacy laws** (California CCPA/CPRA, Cal. Civ. Code § 1798.100 and on, and
+  the other states' comprehensive laws): check each law's thresholds against Ourio's size, and
+  whether relationship answers count as "sensitive" anywhere. Each statute's own text, not
+  summaries.
+- **Washington My Health My Data Act** and similar consumer-health laws: confirm the quiz asks
+  nothing that reads as health data. The topic list above is meant to make the answer "no".
+- **Children:** the flow is 18+, and COPPA concerns under-13s. Check the state app-store
+  age-verification laws already named in [subscription.md](subscription.md#thirteen-to-seventeen)
+  (Texas in force, Utah and California coming) for web sales too.
+- **The privacy policy** must name what the web flow keeps, as in
+  [Where the answers live](#where-the-answers-live-gdpr), for US readers as well as EU ones.
+
 ## The paywall and its wording
 
 - **Prices are the app's:** $4.99 a month, $39.99 a year, the yearly with 7 days free when the
@@ -300,21 +341,26 @@ export class CheckoutProvider extends Context.Service<CheckoutProvider, {
   events to the webhook. Dev and local only; any other stage has no provider and the paywall
   says "Not on sale yet" with the free path.
 
-**Provider comparison** (fees read 2026-11-29 from paddle.com/pricing and stripe.com/pricing, my
-arithmetic, before VAT, a standard EEA card, 1 zł taken as $0.25):
+**Provider comparison.** The main market is the US. Fees read 2026-11-29 from
+paddle.com/pricing and stripe.com/pricing; my arithmetic, before sales tax or VAT, 1 zł taken as
+$0.25. A seller in Poland pays Stripe's international card rate on a US card.
 
 | | Paddle | Stripe Managed Payments |
 | --- | --- | --- |
-| Fee | 5% + $0.50 per checkout; "bespoke pricing" offered under $10 | card fee (1.5% + 1 zł EEA, 3.25% + 1 zł international) + 3.5%, + 0.7% Billing for subscriptions (not stated whether it stacks; assumed yes) |
-| On $4.99 a month | $0.75 (15%) | about $0.53 (11%) |
-| On $39.99 a year | $2.50 (6%) | about $2.53 (6%) |
-| Merchant of Record | yes | yes, with Billing for subscriptions, from Poland |
+| Fee | 5% + $0.50 per checkout; "bespoke pricing" offered under $10 | card fee (3.25% + 1 zł for a US card from Poland; 1.5% + 1 zł for a standard EEA card) + 3.5%, + 0.7% Billing for subscriptions (the page does not say whether it stacks; assumed yes) |
+| On $4.99 a month, US card | $0.75 (15%) | about $0.62 (12%) |
+| On $39.99 a year, US card | $2.50 (6%) | about $3.23 (8%) |
+| Merchant of Record | yes: it collects and files US sales tax | yes, with Billing for subscriptions, from Poland |
 | Rules to check | AUP: dating, pseudo-science, categorisation of people (above) | digital products only; subscriptions only through Checkout or Payment Links |
 
 For comparison Apple keeps 15% (Small Business Program): $0.75 and $6.00. The web saves money
-only on the yearly plan. **Recommendation:** ask Paddle for bespoke pricing on the monthly plan
-and for a written OK on the quiz, and keep Stripe Managed Payments as the alternative; the
-interface makes either a single new layer.
+only on the yearly plan.
+
+**Recommendation: Paddle.** It is cheaper on the yearly plan with US cards, it is the Merchant of
+Record for US sales tax, and the monthly gap can close with the bespoke pricing it offers under
+$10. Before signing: ask for that pricing and for a written OK on the quiz under its AUP. Stripe
+Managed Payments stays the alternative; the `CheckoutProvider` interface makes either one a
+single new layer, and only the mock is built.
 
 ## How a web buyer gets Plus in the app
 
@@ -361,8 +407,24 @@ The buyer may have no account and no partner. No user id, pair id or email goes 
   `GET /v1/flows/<slug>/questions`, with a bundled copy as a fallback, as the guess catalogue does.
 - **Sold by IAP:** in the app the report is behind Plus, bought through StoreKit like every Plus
   benefit. The Plus sheet lists "The full quiz report" among the benefits. The app never mentions
-  a web price, the site or a checkout (3.1.1(a), 3.1.3). The US storefront's link entitlement is
-  not used.
+  a web price, the site or a checkout. **This stays the plan unless the owner decides otherwise.**
+- **What Apple allows today** (read 2026-11-29): the App Review Guidelines exempt the US storefront
+  from the anti-steering rule. 3.1.1(a) bars links and calls to action towards other purchasing
+  "in all other storefronts, except for the United States storefront, where this prohibition does
+  not apply", and 3.1.3 says the same. This follows *Epic v. Apple*. The Ninth Circuit (No.
+  25-2935, 2025-12-11) upheld the contempt finding and the ban on restricting US links. It
+  allowed Apple a commission on linked-out purchases limited to the costs of coordinating them,
+  and left the district court (N.D. Cal. 4:20-cv-5640) to set that commission. The Supreme Court
+  granted Apple's petition on 2026-06-30, limited to question 1 (docket 25-1311). Argument is set
+  for 2027-01-11, and Justice Kagan denied a stay of the district court's proceedings on
+  2026-08-13. As of 2026-11-29 I found no order setting the commission. **To verify before any
+  decision:** the district court docket, Apple's current US external purchase terms on
+  developer.apple.com (the page I fetched did not carry them), and the Supreme Court's decision
+  once it comes. The 9th Circuit opinion itself could not be fetched (Justia refused); its
+  holding above comes from the docket and law-firm summaries.
+- **So a US link-out is possible later**, and cheaper than IAP once the fee is known. It is
+  outside this plan: it would need the owner's decision, Apple's current terms and its own
+  review-notes text.
 - **App Review notes** describe the card, the code row as access to a purchase made elsewhere,
   and that the report is also sold in the app.
 - A declared 13-17 account sees no card, as it sees no Plus.
@@ -479,8 +541,10 @@ after 5. No provider account, key or payment in any of them.
 3. **The paywall's skip** ("Not now: get the free app") stays visible. Accept?
 4. **The partner's comparison** ("7 of 10") is free on the partner's page; the full report is Plus.
    Accept?
-5. **Provider:** ask Paddle for bespoke pricing and a written OK on the quiz first, or start with
-   Stripe Managed Payments?
+5. **Provider:** the lean is Paddle. Ask it for bespoke pricing under $10 and a written OK on the
+   quiz before anything is signed?
 6. **Consent to keep answers** is an unticked box on the result step; without it there is no
    report later. Accept the lower report rate this costs?
 7. **18+ for the whole flow**, not only the checkout. Accept?
+8. **US link-out from the app:** stays out of the plan (IAP only) until you decide otherwise, once
+   Apple's fee on US link-outs is known?
