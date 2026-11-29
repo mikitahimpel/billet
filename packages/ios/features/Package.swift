@@ -85,6 +85,11 @@ let tests: [(name: String, dependencies: [String])] = [
   ("FeatureFoldTests", ["FeatureFold", "FoldInterface", "BilletKit", "Wire"]),
   ("PackInterfaceTests", ["PackInterface"]),
   ("FeaturePackTests", ["FeaturePack", "PackInterface", "BilletKit"]),
+  ("PuzzlesInterfaceTests", ["PuzzlesInterface"]),
+  (
+    "FeaturePuzzlesTests",
+    ["FeaturePuzzles", "PuzzlesInterface", "BilletKit", "Transport", "Wire"]
+  ),
   ("StoryInterfaceTests", ["StoryInterface"]),
   ("FeatureStoryTests", ["FeatureStory", "StoryInterface", "BilletKit", "Transport", "Wire"]),
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
@@ -231,6 +236,11 @@ let packInterface: Target = .target(
   name: "PackInterface", dependencies: dependencies(["BilletKit"]))
 let pack: Target = .target(
   name: "FeaturePack", dependencies: dependencies(["PackInterface", "BilletKit"]))
+// Sudoku for two and A way up: one move log per round in the pair's room (docs/pair-puzzles.md).
+let puzzlesInterface: Target = .target(name: "PuzzlesInterface")
+let puzzles: Target = .target(
+  name: "FeaturePuzzles",
+  dependencies: dependencies(["PuzzlesInterface", "BilletKit", "Transport", "Wire"]))
 let schoolInterface: Target = .target(name: "SchoolInterface")
 let school: Target = .target(
   name: "FeatureSchool",
@@ -252,7 +262,7 @@ let products =
     "ProfileInterface", "UsInterface", "MomentsInterface", "WidgetInterface", "WidgetUI",
     "DecorInterface", "FeatureDecor", "FeatureUs", "ServerSync", "MischiefInterface",
     "FeatureMischief", "RaidInterface", "FeatureRaid", "FoldInterface", "FeatureFold",
-    "PackInterface", "FeaturePack",
+    "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles",
   ]
 
 let package = Package(
@@ -274,6 +284,7 @@ let package = Package(
       decorInterface, decor, us, onboarding, serverSync, storyInterface, story, schoolInterface,
       school, mischiefInterface,
       mischief, raidInterface, raid, foldInterface, fold, packInterface, pack,
+      puzzlesInterface, puzzles,
     ]
     + tests.map { .testTarget(name: $0.name, dependencies: dependencies($0.dependencies)) }
     + [usTests, shopTests, onboardingTests, serverSyncTests],

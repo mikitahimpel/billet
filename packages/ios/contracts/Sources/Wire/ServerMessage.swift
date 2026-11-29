@@ -40,6 +40,12 @@ public enum ServerMessage: Codable, Hashable, Sendable {
   case riddleChanged(Riddle)
   /// Sent to a socket that resumed with `streak: true`: the pair's streak now, then each change.
   case streakChanged(PairStreak)
+  /// Each move the room stored, the user's own included, never a kept retry. Sent to a socket
+  /// that resumed with `games: true`.
+  case gameMoved(game: PairGameKind, round: PairGameRoundId, move: PairGameMove)
+  /// Where the partner's finger is in a game; -1 has left it. Sent to a socket that resumed with
+  /// `games: true`.
+  case gameCursor(game: PairGameKind, round: PairGameRoundId, at: Int)
 
   private enum CodingKeys: String, CodingKey {
     case tag = "_tag"
@@ -66,6 +72,9 @@ public enum ServerMessage: Codable, Hashable, Sendable {
     case streak
     case strokes
     case ids
+    case game
+    case move
+    case at
   }
 
   public init(from decoder: any Decoder) throws {
@@ -128,6 +137,16 @@ public enum ServerMessage: Codable, Hashable, Sendable {
         round: try container.decode(String.self, forKey: .round),
         reveal: try container.decode([GuessReveal].self, forKey: .reveal),
         score: try container.decode(GuessScore.self, forKey: .score))
+    case "GameMoved":
+      self = .gameMoved(
+        game: try container.decode(PairGameKind.self, forKey: .game),
+        round: try container.decode(PairGameRoundId.self, forKey: .round),
+        move: try container.decode(PairGameMove.self, forKey: .move))
+    case "GameCursor":
+      self = .gameCursor(
+        game: try container.decode(PairGameKind.self, forKey: .game),
+        round: try container.decode(PairGameRoundId.self, forKey: .round),
+        at: try container.decode(Int.self, forKey: .at))
     default:
       throw DecodingError.dataCorruptedError(
         forKey: .tag, in: container, debugDescription: "unknown _tag \(tag)")
@@ -209,6 +228,16 @@ public enum ServerMessage: Codable, Hashable, Sendable {
     case .streakChanged(let streak):
       try container.encode("StreakChanged", forKey: .tag)
       try container.encode(streak, forKey: .streak)
+    case .gameMoved(let game, let round, let move):
+      try container.encode("GameMoved", forKey: .tag)
+      try container.encode(game, forKey: .game)
+      try container.encode(round, forKey: .round)
+      try container.encode(move, forKey: .move)
+    case .gameCursor(let game, let round, let at):
+      try container.encode("GameCursor", forKey: .tag)
+      try container.encode(game, forKey: .game)
+      try container.encode(round, forKey: .round)
+      try container.encode(at, forKey: .at)
     }
   }
 }

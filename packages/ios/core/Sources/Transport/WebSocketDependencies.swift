@@ -49,6 +49,9 @@ public struct WebSocketDependencies: Sendable {
   public var followsRiddle: Bool
   /// Each `Resume` also asks for `StreakChanged`: the pair's love streak now, then each change.
   public var followsStreak: Bool
+  /// Each `Resume` also asks for `GameMoved` and the partner's `GameCursor`; nothing is replayed,
+  /// so a game asks for its round over HTTP when it opens.
+  public var followsGames: Bool
 
   public init(
     open: @escaping @Sendable () async throws(TransportError) -> WebSocketConnection,
@@ -63,7 +66,8 @@ public struct WebSocketDependencies: Sendable {
     followsMoods: Bool = false,
     followsGuess: Bool = false,
     followsRiddle: Bool = false,
-    followsStreak: Bool = false
+    followsStreak: Bool = false,
+    followsGames: Bool = false
   ) {
     self.open = open
     self.sleep = sleep
@@ -78,5 +82,6 @@ public struct WebSocketDependencies: Sendable {
     self.followsGuess = followsGuess
     self.followsRiddle = followsRiddle
     self.followsStreak = followsStreak
+    self.followsGames = followsGames
   }
 }

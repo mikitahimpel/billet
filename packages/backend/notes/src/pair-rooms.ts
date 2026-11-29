@@ -33,6 +33,7 @@ import type { GuessCommand, GuessResult } from "@billet/backend-pair-room/guess"
 import type { RiddleCommand, RiddleResult } from "@billet/backend-pair-room/riddle";
 import type { SchoolCommand, SchoolResult } from "@billet/backend-pair-room/school";
 import type { StoryCommand, StoryResult } from "@billet/backend-pair-room/story";
+import type { PairGamesCommand, PairGamesResult } from "@billet/backend-pair-room/pair-games";
 import type { ListsResult } from "@billet/backend-pair-room/lists";
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
 import type { RoomJoin } from "@billet/backend-pair-room/room-command";
@@ -243,6 +244,12 @@ export class PairRooms extends Context.Service<
       by: UserId,
       command: StoryCommand,
     ) => Effect.Effect<StoryResult, NotesUnavailable>;
+    /** Runs one pair game command for `by`: see `PairGamesRoom`. */
+    readonly pairGames: (
+      pairId: PairId,
+      by: UserId,
+      command: PairGamesCommand,
+    ) => Effect.Effect<PairGamesResult, NotesUnavailable>;
     /** The pair's lists for `by`, after `request` when there is one. */
     readonly lists: (
       pairId: PairId,

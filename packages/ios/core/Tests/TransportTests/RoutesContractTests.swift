@@ -84,6 +84,8 @@ import Testing
       "sendRoutine": Routes.sendRoutine,
       "getStory": Routes.getStory,
       "markStory": Routes.markStory,
+      "getPairGames": Routes.getPairGames,
+      "movePairGame": Routes.movePairGame,
       "getGuess": Routes.getGuess,
       "answerGuess": Routes.answerGuess,
       "getGuessCatalog": Routes.getGuessCatalog,

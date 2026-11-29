@@ -36,6 +36,7 @@
     "./pick-tonight": "./src/pick-tonight.ts",
     "./school": "./src/school.ts",
     "./story": "./src/story.ts",
+    "./pair-games": "./src/pair-games.ts",
     "./reaction": "./src/reaction.ts",
     "./shop": "./src/shop.ts"
   },

@@ -68,6 +68,9 @@ public enum Experiments {
   /// Whether the pair gets the mysteries told in the room (`StoryVariant`).
   public static let story = Experiment(key: "story", choices: StoryVariant.self)
 
+  /// Whether the pair gets Sudoku for two and A way up (`PuzzlesVariant`).
+  public static let puzzles = Experiment(key: "pair-puzzles", choices: PuzzlesVariant.self)
+
   /// Whether the pair can hide the toy mouse for each other (`docs/mischief.md`). Off, nothing of it shows.
   public static let mischief = Experiment(key: "mischief", variants: ["off", "on"])
 
@@ -75,7 +78,8 @@ public enum Experiments {
   public static let catSchool = Experiment(key: "cat-school", variants: ["off", "on"])
 
   public static let all: [Experiment] = [
-    roomLighting, windowView, homeLayout, rooms, roomShell, hints, story, mischief, catSchool,
+    roomLighting, windowView, homeLayout, rooms, roomShell, hints, story, puzzles, mischief,
+    catSchool,
   ]
 }
 

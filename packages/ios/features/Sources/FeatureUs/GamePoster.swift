@@ -8,6 +8,8 @@
     public enum Game {
       case whoKnows
       case drawGuess
+      case sudoku
+      case shelf
     }
 
     let game: Game
@@ -33,6 +35,12 @@
         let painting = thumbnail("Item_frame-landscape", 512)
           .map { PosterScene.Prop.clay(Image(uiImage: $0)) }
         PosterScene(tone: .rose, framing: .seated, hero: hero, prop: painting)
+      case .sudoku:
+        PosterScene(
+          tone: .honey, framing: .seated, hero: hero, prop: .note(symbol: "square.grid.3x3.fill"))
+      case .shelf:
+        PosterScene(
+          tone: .rose, framing: .closeUp, hero: hero, prop: .note(symbol: "books.vertical.fill"))
       }
     }
   }

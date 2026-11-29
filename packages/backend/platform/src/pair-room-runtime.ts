@@ -9,11 +9,13 @@ import { PickTonightRoom } from "@billet/backend-pair-room/pick-tonight";
 import { RiddleRoom } from "@billet/backend-pair-room/riddle";
 import { SchoolRoom } from "@billet/backend-pair-room/school";
 import { StoryRoom } from "@billet/backend-pair-room/story";
+import { PairGamesRoom } from "@billet/backend-pair-room/pair-games";
 import { RoomService } from "@billet/backend-pair-room/room-service";
 import { SqliteGiftsStore } from "./pair-room-gifts-store.ts";
 import { SqliteGuessStore } from "./pair-room-guess-store.ts";
 import { SqliteSchoolStore } from "./pair-room-school-store.ts";
 import { SqliteStoryStore } from "./pair-room-story-store.ts";
+import { SqlitePairGamesStore } from "./pair-room-pair-games-store.ts";
 import { SqlitePickTonightStore } from "./pair-room-pick-tonight-store.ts";
 import { SqliteRiddleStore } from "./pair-room-riddle-store.ts";
 import { RoomDb, SqliteRoomStore } from "./pair-room-sqlite-store.ts";
@@ -34,7 +36,14 @@ const CatalogDeck = Layer.succeed(GuessDeck, {
 export const PairRoomLive = (
   economy: Layer.Layer<EconomyTap>,
 ): Layer.Layer<
-  RoomService | GiftsRoom | PickTonightRoom | StoryRoom | SchoolRoom | GuessRoom | RiddleRoom,
+  | RoomService
+  | GiftsRoom
+  | PickTonightRoom
+  | StoryRoom
+  | SchoolRoom
+  | PairGamesRoom
+  | GuessRoom
+  | RiddleRoom,
   never,
   RoomDb
 > =>
@@ -43,6 +52,7 @@ export const PairRoomLive = (
     PickTonightRoom.layer,
     StoryRoom.layer,
     SchoolRoom.layer,
+    PairGamesRoom.layer,
     GuessRoom.layer,
     RiddleRoom.layer,
   ).pipe(
@@ -55,6 +65,7 @@ export const PairRoomLive = (
         SqlitePickTonightStore,
         SqliteStoryStore,
         SqliteSchoolStore,
+        SqlitePairGamesStore,
         SqliteGuessStore,
         SqliteRiddleStore,
         RandomNoteIds,

@@ -34,6 +34,8 @@
     "./pick-tonight-service": "./src/pick-tonight-service.ts",
     "./school-routes": "./src/school-routes.ts",
     "./school-service": "./src/school-service.ts",
+    "./pair-games-routes": "./src/pair-games-routes.ts",
+    "./pair-games-service": "./src/pair-games-service.ts",
     "./story-routes": "./src/story-routes.ts",
     "./story-service": "./src/story-service.ts"
   },
