@@ -1,9 +1,23 @@
 import { Route } from "@effect/ui";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
+import { Effect, Schema } from "effect";
+
+/** The spans the Overview and In the app compare, as `GET /admin/api/overview?days=` takes them. */
+export const DayRange = Schema.Literals(["7", "30", "90"]);
+export type DayRange = typeof DayRange.Type;
+
+/** An unknown value in the URL falls back to the default the server would use, 30 days. */
+const daysSearch = { days: DayRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("30"))) };
 
 export const AdminRoute = Route.union({
   Flags: Route.make("/admin/next/"),
   Flag: Route.make("/admin/next/flags/:key", { params: { key: ExperimentKey } }),
+  Overview: Route.make("/admin/next/overview", { search: daysSearch }),
+  Events: Route.make("/admin/next/events", { search: daysSearch }),
+  Event: Route.make("/admin/next/events/:name", {
+    params: { name: Schema.String },
+    search: daysSearch,
+  }),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
    * the old panel's links load it in full. */
   NotFound: Route.make("/admin/next/*"),

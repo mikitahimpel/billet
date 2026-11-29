@@ -7,6 +7,8 @@ import type { Html } from "@effect/ui/html";
 const SPARK_WIDTH = 120;
 const SPARK_HEIGHT = 32;
 const CHART_WIDTH = 560;
+/** A chart that spans the page draws on a wider canvas, so its text stays the size of the rest. */
+const WIDE_CHART_WIDTH = 1120;
 const CHART_HEIGHT = 200;
 const CHART_LEFT = 36;
 const CHART_BOTTOM = 22;
@@ -45,6 +47,33 @@ const round = (value: number) => Math.round(value * 10) / 10;
 export const pathOf = (points: ReadonlyArray<Point>): string =>
   points.map((p, index) => `${index === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
 
+/** A line through the values that lifts the pen over each missing one, so "too few" is a gap. */
+export const gappedPathOf = (
+  values: ReadonlyArray<number | null>,
+  box: Parameters<typeof pointsOf>[1],
+  range: Parameters<typeof pointsOf>[2],
+): string => {
+  const points = pointsOf(
+    values.map((value) => value ?? 0),
+    box,
+    range,
+  );
+  let pen = false;
+  const parts: Array<string> = [];
+  points.forEach((point, index) => {
+    if (values[index] === null || values[index] === undefined) {
+      pen = false;
+      return;
+    }
+    parts.push(`${pen ? "L" : "M"}${round(point.x)} ${round(point.y)}`);
+    pen = true;
+  });
+  return parts.join(" ");
+};
+
+const known = (values: ReadonlyArray<number | null>): ReadonlyArray<number> =>
+  values.filter((value): value is number => value !== null);
+
 /** 1, 2, 2.5 or 5 times a power of ten, so axis labels read as round numbers. */
 export const niceTicks = (max: number, target = TICK_TARGET): ReadonlyArray<number> => {
   if (max <= 0) return [0];
@@ -61,19 +90,19 @@ export const heatLevel = (share: number, highest: number): string => {
   return `h${Math.min(HEAT_STEPS - 1, Math.floor(ratio * HEAT_STEPS))}`;
 };
 
-/** A trend without axes, for a tile. `label` is what a screen reader hears instead. */
+/** A trend without axes, for a tile. `label` is what a screen reader hears instead. A missing
+ * value breaks the line, and the area is drawn only under an unbroken series. */
 export const Sparkline = <M>(
   h: Html.H<M>,
-  options: { readonly values: ReadonlyArray<number>; readonly label: string },
+  options: { readonly values: ReadonlyArray<number | null>; readonly label: string },
 ) => {
-  const max = Math.max(...options.values, 0);
-  const min = Math.min(...options.values, max);
+  const values = known(options.values);
+  const max = Math.max(...values, 0);
+  const min = Math.min(...values, max);
   const box = { left: 0, top: 2, width: SPARK_WIDTH, height: SPARK_HEIGHT - 4 };
-  const points = pointsOf(options.values, box, { min, max });
-  const line = pathOf(points);
-  const last = points.at(-1);
-  const area =
-    last === undefined ? "" : `${line} L${round(last.x)} ${SPARK_HEIGHT} L0 ${SPARK_HEIGHT} Z`;
+  const line = gappedPathOf(options.values, box, { min, max });
+  const unbroken = values.length === options.values.length && values.length > 1;
+  const area = unbroken ? `${line} L${SPARK_WIDTH} ${SPARK_HEIGHT} L0 ${SPARK_HEIGHT} Z` : "";
   return h.svg
     .class("sparkline")
     .attrs({
@@ -115,9 +144,9 @@ export const StatTile = <M>(
   options: {
     readonly label: string;
     readonly value: string;
-    readonly delta?: { readonly text: string; readonly direction: Direction };
-    readonly hint?: string;
-    readonly chart?: View.Content<M>;
+    readonly delta?: { readonly text: string; readonly direction: Direction } | undefined;
+    readonly hint?: string | undefined;
+    readonly chart?: View.Content<M> | undefined;
   },
 ) =>
   h.div
@@ -142,14 +171,52 @@ export const StatGrid = <M>(h: Html.H<M>) => h.div.class("stat-grid");
 const showsLabel = (index: number, count: number, every: number) =>
   (count - 1 - index) % every === 0;
 
+/** `s1` is the current span in the accent, `s2` the span before as a dashed grey, `s3` a second
+ * line. `c1`–`c8` are the groups of a split, and `other` the groups folded together. */
+export type SeriesTone = "s1" | "s2" | "s3" | `c${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}` | "other";
+
+/** How many groups a split can colour apart before the rest share `other`. */
+export const SPLIT_TONES = 8;
+
+/** A split's colour follows the group's place in a sorted list of names, not its rank, so a
+ * build keeps its colour as others come and go. */
+export const splitTone = (index: number): SeriesTone =>
+  `c${((index % SPLIT_TONES) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
+
 export interface Series {
   readonly name: string;
-  /** `s1` is the current span in the accent, `s2` the span before as a dashed grey. */
-  readonly tone: "s1" | "s2" | "s3";
-  readonly values: ReadonlyArray<number>;
+  readonly tone: SeriesTone;
+  /** One value per x label; null is a gap, such as a point resting on too few pairs. */
+  readonly values: ReadonlyArray<number | null>;
 }
 
-/** Lines over time on one axis, with gridlines at round values and hover titles per point. */
+const KEY_STEPS: Readonly<Record<string, "back" | "forward" | "first" | "last">> = {
+  ArrowLeft: "back",
+  ArrowRight: "forward",
+  Home: "first",
+  End: "last",
+};
+
+/** Where the arrow keys move the reading point: from the newest point when nothing is read. */
+export const steppedIndex = (key: string, hovered: number | null, count: number): number | null => {
+  const step = KEY_STEPS[key];
+  if (step === undefined || count === 0) return null;
+  const last = count - 1;
+  const from = hovered ?? last;
+  switch (step) {
+    case "back":
+      return hovered === null ? last : Math.max(0, from - 1);
+    case "forward":
+      return hovered === null ? last : Math.min(last, from + 1);
+    case "first":
+      return 0;
+    case "last":
+      return last;
+  }
+};
+
+/** Lines over time on one axis, with gridlines at round values. The pointer or the arrow keys
+ * (once the chart has focus) pick a point, which the caller reads out with `readoutOf`. */
 export const LineChart = <M>(
   h: Html.H<M>,
   options: {
@@ -157,40 +224,46 @@ export const LineChart = <M>(
     readonly xLabels: ReadonlyArray<string>;
     readonly series: ReadonlyArray<Series>;
     readonly format?: (value: number) => string;
+    /** Fills the area under the first series, for a single trend. */
+    readonly fill?: boolean;
+    /** The chart spans the page rather than half of it. */
+    readonly wide?: boolean;
     /** The point under the pointer, owned by the caller's Model. */
     readonly hovered: number | null;
     readonly onHover: (index: number | null) => M;
   },
 ) => {
   const { hovered } = options;
+  const chartWidth = options.wide === true ? WIDE_CHART_WIDTH : CHART_WIDTH;
   const format = options.format ?? ((value: number) => String(value));
-  const highest = Math.max(0, ...options.series.flatMap((s) => s.values));
+  const highest = Math.max(0, ...options.series.flatMap((s) => known(s.values)));
   const ticks = niceTicks(highest);
   const top = ticks.at(-1) ?? 1;
   const plot = {
     left: CHART_LEFT,
     top: CHART_TOP,
-    width: CHART_WIDTH - CHART_LEFT - 4,
+    width: chartWidth - CHART_LEFT - 4,
     height: CHART_HEIGHT - CHART_TOP - CHART_BOTTOM,
   };
   const y = (value: number) => plot.top + plot.height - (value / (top || 1)) * plot.height;
   const count = options.xLabels.length;
   const step = count > 1 ? plot.width / (count - 1) : 0;
-  const labelEvery = Math.max(1, Math.ceil(count / 6));
+  const labelEvery = Math.max(1, Math.ceil(count / (options.wide === true ? 12 : 6)));
   const primary = options.series[0];
-  const primaryPoints =
-    primary === undefined ? [] : pointsOf(primary.values, plot, { min: 0, max: top });
+  const unbroken = primary !== undefined && known(primary.values).length === primary.values.length;
   const fill =
-    primaryPoints.length === 0
+    options.fill !== true || !unbroken || primary === undefined || count < 2
       ? ""
-      : `${pathOf(primaryPoints)} L${round(plot.left + plot.width)} ${round(plot.top + plot.height)}` +
+      : `${gappedPathOf(primary.values, plot, { min: 0, max: top })}` +
+        ` L${round(plot.left + plot.width)} ${round(plot.top + plot.height)}` +
         ` L${plot.left} ${round(plot.top + plot.height)} Z`;
   return h.svg
-    .class("chart")
+    .class("chart", options.wide === true && "wide")
     .attrs({
-      viewBox: `0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`,
+      viewBox: `0 0 ${chartWidth} ${CHART_HEIGHT}`,
       role: "img",
-      "aria-label": options.label,
+      tabindex: "0",
+      "aria-label": `${options.label}. Left and right arrow keys read each point.`,
     })
     .children(
       h.g.class("grid").children(
@@ -233,7 +306,7 @@ export const LineChart = <M>(
           .key(series.name)
           .class("series", series.tone)
           .attrs({
-            d: pathOf(pointsOf(series.values, plot, { min: 0, max: top })),
+            d: gappedPathOf(series.values, plot, { min: 0, max: top }),
             "vector-effect": "non-scaling-stroke",
           }),
       ),
@@ -245,16 +318,21 @@ export const LineChart = <M>(
             y1: String(plot.top),
             y2: String(plot.top + plot.height),
           }),
-          options.series.map((series) =>
-            h.circle
-              .key(series.name)
-              .class("dot", series.tone)
-              .attrs({
-                cx: String(round(plot.left + hovered * step)),
-                cy: String(round(y(series.values[hovered] ?? 0))),
-                r: "3.5",
-              }),
-          ),
+          options.series.map((series) => {
+            const value = series.values[hovered];
+            return (
+              value !== null &&
+              value !== undefined &&
+              h.circle
+                .key(series.name)
+                .class("dot", series.tone)
+                .attrs({
+                  cx: String(round(plot.left + hovered * step)),
+                  cy: String(round(y(value))),
+                  r: "3.5",
+                })
+            );
+          }),
         ),
       h.g.children(
         options.xLabels.map((_, index) =>
@@ -271,23 +349,82 @@ export const LineChart = <M>(
         ),
       ),
     )
-    .on("mouseleave", () => options.onHover(null));
+    .on("mouseleave", () => options.onHover(null))
+    .on("blur", () => options.onHover(null))
+    .on(
+      "keydown",
+      ({ key }) => {
+        const next = steppedIndex(key, hovered, count);
+        return next === null ? undefined : options.onHover(next);
+      },
+      { preventDefault: true },
+    );
 };
 
-/** What the hovered point of a `LineChart` says, for the line above the chart. */
+/** What the hovered point of a `LineChart` says, for the line above the chart. A missing value
+ * reads as `missing`, "too few" where the server left it out. */
 export const readoutOf = (
   options: {
     readonly xLabels: ReadonlyArray<string>;
     readonly series: ReadonlyArray<Series>;
     readonly format?: (value: number) => string;
+    readonly missing?: string;
   },
   hovered: number | null,
 ): string | null => {
   if (hovered === null) return null;
   const format = options.format ?? ((value: number) => String(value));
-  const values = options.series.map((s) => `${s.name} ${format(s.values[hovered] ?? 0)}`);
+  const values = options.series.map((s) => {
+    const value = s.values[hovered];
+    return `${s.name} ${value === null || value === undefined ? (options.missing ?? "—") : format(value)}`;
+  });
   return [options.xLabels[hovered] ?? "", ...values].join(" · ");
 };
+
+/** Every value of a chart as a table, folded away under the chart for whoever wants the
+ * numbers, a screen reader included. */
+export const ChartTable = <M>(
+  h: Html.H<M>,
+  options: {
+    readonly caption: string;
+    readonly summary?: string;
+    readonly xTitle: string;
+    readonly xLabels: ReadonlyArray<string>;
+    readonly columns: ReadonlyArray<{
+      readonly name: string;
+      readonly values: ReadonlyArray<string>;
+    }>;
+  },
+) =>
+  h.details.class("chart-table").children(
+    h.summary.children(options.summary ?? "Show as table"),
+    h.div.class("table-wrap").children(
+      h.table.class("data", "compact").children(
+        h.caption.class("visually-hidden").children(options.caption),
+        h.thead.children(
+          h.tr.children(
+            h.th.attr("scope", "col").children(options.xTitle),
+            options.columns.map((column) =>
+              h.th.key(column.name).attr("scope", "col").class("num").children(column.name),
+            ),
+          ),
+        ),
+        h.tbody.children(
+          options.xLabels.map((label, index) =>
+            h.tr.key(`${index}`).children(
+              h.th.attr("scope", "row").children(label),
+              options.columns.map((column) =>
+                h.td
+                  .key(column.name)
+                  .class("num")
+                  .children(column.values[index] ?? "—"),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
 export interface BarRow {
   readonly label: string;

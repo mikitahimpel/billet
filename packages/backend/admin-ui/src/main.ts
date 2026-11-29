@@ -2,8 +2,10 @@ import { Router } from "@effect/ui";
 import { BrowserHost, BrowserRouter } from "@effect/ui/html";
 import { Clock, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { GetAppEvents } from "./events/events-api.ts";
 import { SaveFlag } from "./flags/flag-editor.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
+import { GetOverview } from "./overview/overview-api.ts";
 import { AdminRoute } from "./routes.ts";
 import { App } from "./shell/app.ts";
 import { GetMe } from "./shell/me-api.ts";
@@ -23,6 +25,8 @@ const Services = Layer.mergeAll(
   FlagHistory.layer,
   ReloadPanel.layer,
   SaveFlag.layer,
+  GetOverview.layer,
+  GetAppEvents.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

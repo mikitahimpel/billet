@@ -5,15 +5,17 @@
 //   node scripts/stand-in.mjs [--port 4800] [--stage dev|prod] [--slow 1500] [--fail] [--conflict]
 //                             [--empty] [--dist <dir>]
 //
-// --slow delays every API answer, --fail answers 500 to the flag list, --conflict answers 409 to
-// every save, --empty lists no flags, --dist serves a build made elsewhere instead of building.
+// --slow delays every API answer, --fail answers 500 to the flag list and the analytics reads,
+// --conflict answers 409 to every save, --empty lists no flags and no events, --dist serves a
+// build made elsewhere instead of building. The analytics pages get the Worker's own builders
+// over the seed's made-up pairs (scripts/stand-in-analytics.ts).
 import { createServer } from "node:http";
 import { mkdtemp, readFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { build } from "vite";
+import { build, createServer as createViteServer } from "vite";
 
 const { values: options } = parseArgs({
   options: {
@@ -291,6 +293,16 @@ const historyOf = (key) => {
   ];
 };
 
+// Vite loads the TypeScript module and the workspace packages it imports, as the panel's build does.
+const loader = await createViteServer({
+  root,
+  logLevel: "warn",
+  appType: "custom",
+  server: { middlewareMode: true, hmr: false },
+});
+const { makeAnalytics } = await loader.ssrLoadModule("/scripts/stand-in-analytics.ts");
+const analytics = makeAnalytics({ empty: options.empty });
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const send = (response, status, type, body) => {
@@ -314,6 +326,26 @@ const api = async (request, response, url) => {
   if (url.pathname === "/admin/api/flags" && request.method === "GET") {
     if (options.fail) return json(response, 500, { message: "stand-in failure" });
     return json(response, 200, { items: options.empty ? [] : flags });
+  }
+  // Only a saved funnel's POST carries a body here; a flag's PUT is read further down.
+  const readBodyOf = async () =>
+    request.method === "POST" && url.pathname === "/admin/api/funnels"
+      ? await readBody(request)
+      : undefined;
+  if (url.pathname !== "/admin/api/flags" && url.pathname.startsWith("/admin/api/")) {
+    const isRead = request.method === "GET";
+    if (options.fail && isRead && url.pathname !== "/admin/api/history") {
+      const known = analytics("GET", url, undefined);
+      if (known !== null) return json(response, 500, { message: "stand-in failure" });
+    }
+    const answer = analytics(request.method ?? "GET", url, await readBodyOf());
+    if (answer !== null) {
+      if (answer.body === undefined) {
+        response.writeHead(answer.status, securityHeaders);
+        return response.end();
+      }
+      return json(response, answer.status, answer.body);
+    }
   }
   if (url.pathname === "/admin/api/history") {
     return json(response, 200, { changes: historyOf(url.searchParams.get("key")) });

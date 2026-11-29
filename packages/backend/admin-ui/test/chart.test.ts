@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { heatLevel, niceTicks, pathOf, pointsOf, readoutOf } from "../src/ui/chart.ts";
+import {
+  gappedPathOf,
+  heatLevel,
+  niceTicks,
+  pathOf,
+  pointsOf,
+  readoutOf,
+  splitTone,
+  steppedIndex,
+} from "../src/ui/chart.ts";
 
 describe("niceTicks", () => {
   it("steps by 1, 2, 2.5 or 5 times a power of ten up past the highest value", () => {
@@ -52,5 +61,31 @@ describe("readoutOf", () => {
     };
     expect(readoutOf(chart, 1)).toBe("Nov 2 · Active 12 · Before 11");
     expect(readoutOf(chart, null)).toBeNull();
+  });
+});
+
+describe("gappedPathOf", () => {
+  it("lifts the pen over a missing value", () => {
+    const box = { left: 0, top: 0, width: 30, height: 10 };
+    expect(gappedPathOf([0, 10, null, 10], box, { min: 0, max: 10 })).toBe("M0 10 L10 0 M30 0");
+  });
+});
+
+describe("steppedIndex", () => {
+  it("starts on the newest point and steps within the series", () => {
+    expect(steppedIndex("ArrowLeft", null, 5)).toBe(4);
+    expect(steppedIndex("ArrowLeft", 4, 5)).toBe(3);
+    expect(steppedIndex("ArrowLeft", 0, 5)).toBe(0);
+    expect(steppedIndex("ArrowRight", 4, 5)).toBe(4);
+    expect(steppedIndex("Home", 3, 5)).toBe(0);
+    expect(steppedIndex("End", 0, 5)).toBe(4);
+    expect(steppedIndex("a", 2, 5)).toBeNull();
+  });
+});
+
+describe("splitTone", () => {
+  it("cycles through the eight split colours", () => {
+    expect(splitTone(0)).toBe("c1");
+    expect(splitTone(9)).toBe("c2");
   });
 });

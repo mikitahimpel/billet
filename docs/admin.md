@@ -48,6 +48,8 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 | Page | State |
 | --- | --- |
 | Flags | ported: the table (search, kind filter, sort), the form (description, weights with their split, default, exposure, status, kill switch, targeting with "Now" for paired-since, pair ids), review of the field-by-field diff, save against the version (a 409 keeps the edits and offers "Load latest", a 400 shows the server's reason), and the history |
+| Overview | ported: the seven figures for 7, 30 or 90 days (in the URL) with their change, sparkline or 95% interval, active people and notes per day (arrow keys read a day, every value as a table), and the all-time funnel |
+| In the app | ported: the event table (search, source filter, sort, "not seen yet"), each event's page with its figures and a day per point, "Most chosen" and "Hints against the holdout" |
 | everything else | old panel |
 
 - **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`
@@ -58,6 +60,9 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 - **Shared Schemas.** The page decodes the API's answers and checks its forms with the Schemas
   the Worker uses (`FlagConfig`, `FlagChange` from `@billet/backend-flags`), so the two cannot
   disagree about what is valid.
+  The analytics answers are TypeScript interfaces on the Worker, so each page's Schema carries a
+  compile-time check (`Decodes<Server, Decoded>` in `ui/answer.ts`): a field the page reads that
+  the builder stops sending, or sends in another type, fails the typecheck.
 - **State** is each component's Model, changed only through its `update`; I/O is a Command or a
   Query, and a form's stage is a tagged union (`Editing`, `Reviewing`, `Conflict`). The editor's
   transitions are tested as Stories (`test/flag-editor.test.ts`).
@@ -106,10 +111,12 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
 - **Motion** is short and only where it explains: a press scales a button to 0.97, the dialog and
   toast fade and rise in about 200 ms, and reduced motion keeps only the fades.
 - **Seeing it without a backend:** `node scripts/stand-in.mjs` builds the panel and serves it on
-  port 4800 with made-up flags, under the Worker's CSP and headers. `--stage prod`, `--slow <ms>`,
-  `--fail`, `--conflict` and `--empty` show the other states, and
-  `/admin/next/preview/overview.html` is a sample Overview on fake numbers for judging charts. The
-  preview is never embedded.
+  port 4800 with made-up flags, under the Worker's CSP and headers. The analytics routes answer
+  with the Worker's own builders over the seed's made-up pairs (`scripts/stand-in-analytics.ts`),
+  so "too few", the filters and saved funnels behave as they do behind Access. `--stage prod`,
+  `--slow <ms>`, `--fail` (the flag list and the analytics reads), `--conflict` and `--empty` (no
+  flags, no events) show the other states, and `/admin/next/preview/overview.html` is a sample
+  Overview on fake numbers for judging charts. The preview is never embedded.
 
 ## Retention grid
 

@@ -37,6 +37,16 @@
   --chart-3: light-dark(#6aa6ea, #2f6fbd);
   --chart-4: light-dark(#b9d4f4, #1e4777);
   --chart-grid: light-dark(#ececee, #1f1f23);
+  /* A split's groups (Trends by build, system or variant): the accent first, then hues far enough
+     apart to tell eight lines apart, none of them the stage's amber or red. */
+  --split-1: var(--accent);
+  --split-2: light-dark(#0e7c7e, #3cbfc1);
+  --split-3: light-dark(#a8501f, #e08a5c);
+  --split-4: light-dark(#4d7c0f, #94c45a);
+  --split-5: light-dark(#b4235a, #e9799f);
+  --split-6: light-dark(#6aa6ea, #2f6fbd);
+  --split-7: light-dark(#52525b, #b4b4bc);
+  --split-8: light-dark(#86680a, #d0b14a);
 
   --font:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;

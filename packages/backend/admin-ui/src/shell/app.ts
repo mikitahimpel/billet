@@ -2,9 +2,12 @@ import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Clock, Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { EventPage } from "../events/event-page.ts";
+import { EventsPage } from "../events/events-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
+import { OverviewPage } from "../overview/overview-page.ts";
 import { AdminRoute, oldPanel } from "../routes.ts";
 import { type Crumb, type PageId, Shell } from "../ui/shell.ts";
 import { EmptyState } from "../ui/states.ts";
@@ -24,6 +27,11 @@ const ReadClock = Command.make("ReadClock", {}, () =>
 );
 
 const flagsHref = AdminRoute.print(AdminRoute.Flags());
+const overviewHref = AdminRoute.print(AdminRoute.Overview({}));
+const eventsHref = AdminRoute.print(AdminRoute.Events({}));
+
+/** The pages this panel draws; the sidebar sends every other one to the old panel. */
+const PORTED = { flags: flagsHref, overview: overviewHref, events: eventsHref } as const;
 
 const AppDef = Html.component({
   name: "App",
@@ -38,6 +46,11 @@ const pageOf = (route: AdminRoute): PageId | null => {
     case "Flags":
     case "Flag":
       return "flags";
+    case "Overview":
+      return "overview";
+    case "Events":
+    case "Event":
+      return "events";
     case "NotFound":
       return null;
   }
@@ -47,6 +60,12 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
   AdminRoute.match(route, {
     Flags: () => [{ label: "Flags" }],
     Flag: ({ params }) => [{ label: "Flags", href: flagsHref }, { label: params.key }],
+    Overview: () => [{ label: "Overview" }],
+    Events: () => [{ label: "In the app" }],
+    Event: ({ params, search }) => [
+      { label: "In the app", href: AdminRoute.print(AdminRoute.Events({ search })) },
+      { label: params.name },
+    ],
     NotFound: () => [{ label: "Not here yet" }],
   });
 
@@ -67,6 +86,10 @@ export const App = AppDef.make({
     const page = AdminRoute.match(route, {
       Flags: () => FlagsPage(h, { props: { now } }),
       Flag: ({ params }) => FlagPage(h, { key: params.key, props: { flagKey: params.key, now } }),
+      Overview: (overview) => OverviewPage(h, { key: "overview", props: { route: overview } }),
+      Events: (events) => EventsPage(h, { key: "events", props: { route: events } }),
+      Event: (event) =>
+        EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),
       NotFound: () =>
         EmptyState(h, {
           icon: "inbox",
@@ -79,7 +102,7 @@ export const App = AppDef.make({
 
     return Shell(h, {
       current: pageOf(route),
-      ported: { flags: flagsHref },
+      ported: PORTED,
       environment: AsyncResult.isSuccess(me) ? me.value.environment : null,
       email: AsyncResult.isSuccess(me) ? me.value.email : null,
       loadedAt: `Loaded ${clockTime(now)}`,
