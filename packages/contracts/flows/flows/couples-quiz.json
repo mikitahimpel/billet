@@ -269,6 +269,15 @@
       "prompt": "Find one hour of the day that suits you both and keep it for the two of you.",
       "next": {
         "_tag": "Go",
+        "to": "age"
+      }
+    },
+    {
+      "_tag": "AgeCheck",
+      "id": "age",
+      "title": "Last one: how old are you?",
+      "next": {
+        "_tag": "Go",
         "to": "result"
       }
     },
@@ -342,6 +351,6 @@
     "multiChoiceShared": 1,
     "scaleWithin": 1
   },
-  "ageGate": "18+",
+  "ageRule": "from-16",
   "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality."
 }
