@@ -1,0 +1,76 @@
+/* Design tokens. Neutral greys carry the page; one blue accent marks focus, links, the selected
+   state and the main chart series. Amber and red belong to the stage (DEV, PROD) and to warnings
+   and errors, so the accent never competes with them. Every colour is a light-dark() pair; the
+   page follows the system's appearance. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#fafafa, #0b0b0c);
+  --surface: light-dark(#ffffff, #121214);
+  --surface-2: light-dark(#f4f4f5, #19191c);
+  --surface-3: light-dark(#ececee, #222226);
+  --border: light-dark(#e6e6e9, #26262a);
+  --border-strong: light-dark(#d4d4d8, #3a3a40);
+  --text: light-dark(#18181b, #ededef);
+  --text-2: light-dark(#52525b, #a8a8b0);
+  --text-3: light-dark(#71717a, #85858e);
+
+  --accent: light-dark(#0a62c9, #4b94ec);
+  --accent-text: light-dark(#0756b3, #73adf2);
+  --accent-soft: light-dark(#e9f1fc, #13243a);
+  --good: light-dark(#157f3c, #4cc47a);
+  --good-soft: light-dark(#e8f5ec, #12271a);
+  --bad: light-dark(#c4281c, #f2756a);
+  --bad-soft: light-dark(#fcebea, #2e1513);
+  --warn: light-dark(#9a5b06, #e9b04a);
+  --warn-soft: light-dark(#fdf3e2, #2b2010);
+
+  /* The stage colours are louder than the tones above on purpose: they must read at a glance. */
+  --stage-dev: light-dark(#d97706, #f59e0b);
+  --stage-prod: light-dark(#dc2626, #ef4444);
+  --stage-other: var(--accent);
+
+  /* Chart marks: the accent for "now", a grey for "before", then three neutral-to-blue steps for
+     extra series. Heat steps run from faint to strong in the accent's hue. */
+  --chart-1: var(--accent);
+  --chart-2: light-dark(#a1a1aa, #5c5c66);
+  --chart-3: light-dark(#6aa6ea, #2f6fbd);
+  --chart-4: light-dark(#b9d4f4, #1e4777);
+  --chart-grid: light-dark(#ececee, #1f1f23);
+
+  --font:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --control-height: 32px;
+  --control-height-sm: 28px;
+  --sidebar-width: 232px;
+  --topbar-height: 52px;
+
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --shadow-overlay:
+    0 0 0 1px var(--border), 0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5)),
+    0 2px 6px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.3));
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --press: 120ms;
+  --enter: 200ms;
+  --exit: 150ms;
+}

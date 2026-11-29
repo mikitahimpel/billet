@@ -67,8 +67,49 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 - **One CSP gap, closed in CSS.** `BrowserRouter`'s route announcer hides itself with a `style`
   attribute, which `style-src 'self'` blocks (one console error per page load); a rule in
   `styles.css` hides it instead.
-- **Size:** about 385 KB of script, 131 KB gzipped, for the shell and Flags; most of it is the
-  framework and Effect, so later pages add little.
+- **Size:** about 400 KB of script, 136 KB gzipped, and 32 KB of CSS (7 KB gzipped) for the shell,
+  the shared pieces and Flags; most of it is the framework and Effect, so later pages add little.
+
+### Design
+
+A calm, dense console: neutral greys, one blue accent, hairline borders instead of shadows, the
+system font. The pieces live in `packages/backend/admin-ui/src/ui/`; a page composes them and adds
+only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` attribute.
+
+- **Tokens** (`ui/tokens.css`): every colour is a `light-dark()` pair, so the page follows the
+  system's appearance. Blue is the only accent: focus, links, the selected item and the main chart
+  series. Amber and red belong to the stage and to warnings and errors. Type runs 12–24 px on the
+  system font (the CSP has no `font-src`, so no web font), spacing on a 4 px grid, controls 32 px
+  high.
+- **Stage.** A 3 px strip across the top and a filled badge by the name: `DEV` amber, `PROD` red,
+  any other stage blue. Badges for states (running, killed) are pills with a dot; the stage badge
+  is square and filled, so the two never read alike.
+- **Shell** (`ui/shell.ts`): sidebar grouped as Product, Experiments, Operations; pages still in
+  the old panel carry an arrow. Top bar: breadcrumbs, when the data was loaded, Reload. Under
+  860 px the sidebar becomes a drawer behind a menu button.
+- **Tables** (`ui/table.ts`): a toolbar with search (`/` focuses it), a segmented filter with counts
+  and the row count; sortable headers with `aria-sort`; the whole row is the link, one tab stop.
+  Columns marked `optional` drop out on a phone. Skeleton rows while loading.
+- **Forms** (`ui/field.ts`): labelled fields with a hint and the Schema's problem under the
+  control; sections as cards; a save bar that sticks to the bottom once there are edits. Saving
+  goes through a review dialog with the field-by-field diff (`ui/diff.ts`), live against new, and
+  the version it saves against. A conflict or a refusal shows as a banner, a save as a toast.
+- **Dialog** (`ui/dialog.ts`) is the native `<dialog>` as a modal: top layer, focus trap and Escape
+  from the browser. The kit's `Dialog`, `Toast` and `Tooltip` set inline styles, which the CSP
+  blocks, so the panel doesn't use them.
+- **States** (`ui/states.ts`): empty (with the next step), failed (with "Try again", which
+  refetches) and loading (skeletons), the same everywhere.
+- **Charts** (`ui/chart.ts`): stat tiles with a change and a sparkline or a 95% interval, line
+  charts with the span before as a dashed grey and a hover readout, bars as native `<progress>`,
+  and the retention heat steps `h0`–`h6` in the accent's hue, with hatching for days not reached.
+  Inline SVG coloured from the stylesheet, so dark mode needs nothing more.
+- **Motion** is short and only where it explains: a press scales a button to 0.97, the dialog and
+  toast fade and rise in about 200 ms, and reduced motion keeps only the fades.
+- **Seeing it without a backend:** `node scripts/stand-in.mjs` builds the panel and serves it on
+  port 4800 with made-up flags, under the Worker's CSP and headers. `--stage prod`, `--slow <ms>`,
+  `--fail`, `--conflict` and `--empty` show the other states, and
+  `/admin/next/preview/overview.html` is a sample Overview on fake numbers for judging charts. The
+  preview is never embedded.
 
 ## Retention grid
 

@@ -28,3 +28,6 @@ export const relativeTime = (at: number | null, now: number): string => {
 /** The exact moment for a hover title, in UTC. */
 export const exactTime = (at: number): string =>
   new Date(at).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+
+/** The time of day in UTC, for "Loaded 14:32 UTC" in the top bar. */
+export const clockTime = (at: number): string => `${new Date(at).toISOString().slice(11, 16)} UTC`;

@@ -1,3 +1,5 @@
+import type { DiffRow } from "../ui/diff.ts";
+
 export interface FieldChange {
   readonly path: string;
   readonly before: unknown;
@@ -29,3 +31,11 @@ export const diffConfig = (before: unknown, after: unknown): ReadonlyArray<Field
 
 export const showValue = (value: unknown): string =>
   value === undefined ? "—" : typeof value === "string" ? value : JSON.stringify(value);
+
+/** The diff as the rows `DiffTable` draws; a side the value is missing from is `null`. */
+export const diffRows = (before: unknown, after: unknown): ReadonlyArray<DiffRow> =>
+  diffConfig(before, after).map((change) => ({
+    path: change.path,
+    before: change.before === undefined ? null : showValue(change.before),
+    after: change.after === undefined ? null : showValue(change.after),
+  }));
