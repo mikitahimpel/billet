@@ -30,6 +30,7 @@ struct SchoolSheet: View {
 
     private func list(_ desk: SchoolMachine.Desk) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
+            if desk.book.known.isEmpty { intro }
             if let take = desk.book.partner {
                 Card(warm: true) {
                     VStack(alignment: .leading, spacing: Space.m) {
@@ -46,7 +47,8 @@ struct SchoolSheet: View {
             }
             ForEach(SchoolTrick.allCases, id: \.self) { trick in
                 TrickRow(trick: trick, skill: desk.book.skills[trick], next: desk.book.nextStar(of: trick),
-                         teacher: teacher(desk.book.skills[trick]), busy: desk.saving.isBusy, store: store)
+                         teacher: teacher(desk.book.skills[trick]), answer: answer(desk, trick), cat: cat,
+                         busy: desk.saving.isBusy, store: store)
             }
             if case .failed = desk.saving {
                 ErrorLine("The last star was not saved.")
@@ -56,7 +58,35 @@ struct SchoolSheet: View {
                 .disabled(!desk.book.canBuildRoutine)
                 .accessibilityHint("String the tricks \(cat) knows together and send the take to \(partner)")
                 .accessibilityIdentifier("schoolRoutine")
+            if !desk.book.canBuildRoutine {
+                Text("Teach \(cat) one trick first, then string a few together for \(partner).")
+                    .font(.ourioCaption)
+                    .foregroundStyle(Ink.textSecondary)
+            }
         }
+        .sensoryFeedback(trigger: desk.answer) { _, answer in
+            guard let answer else { return nil }
+            return answer.did ? .success : .impact(weight: .light)
+        }
+    }
+
+    private var intro: some View {
+        Card(warm: true) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("Teach \(cat) a trick")
+                    .font(.ourioValue)
+                    .foregroundStyle(Ink.text)
+                Text("In a lesson a mark runs along a bar. Tap Now! while it crosses the lit part: three good taps "
+                    + "out of five earn a star. A lesson that falls short loses nothing, and stars never go away.")
+                    .font(.ourioCallout)
+                    .foregroundStyle(Ink.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func answer(_ desk: SchoolMachine.Desk, _ trick: SchoolTrick) -> SchoolMachine.Answer? {
+        desk.answer?.trick == trick ? desk.answer : nil
     }
 
     private func teacher(_ skill: TrickSkill?) -> String? {
@@ -78,6 +108,8 @@ private struct TrickRow: View {
     let skill: TrickSkill?
     let next: Int?
     let teacher: String?
+    let answer: SchoolMachine.Answer?
+    let cat: String
     let busy: Bool
     let store: SchoolStore
 
@@ -96,6 +128,14 @@ private struct TrickRow: View {
                         .font(.ourioCaption)
                         .foregroundStyle(Ink.textSecondary)
                 }
+                if let answer {
+                    Text(answer.did ? "\(cat) did it!" : "\(cat) did something else. Ask again?")
+                        .font(.ourioCallout.weight(.semibold))
+                        .foregroundStyle(answer.did ? Ink.text : Ink.textSecondary)
+                        .id(answer.turn)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
                 HStack(spacing: Space.s) {
                     if skill != nil {
                         PillButton("Ask", symbol: "hand.wave") { store.send(.ask(trick, roll: .random(in: 0..<1))) }
@@ -111,6 +151,7 @@ private struct TrickRow: View {
                 }
             }
         }
+        .animation(Motion.spring(0.3), value: answer)
     }
 }
 

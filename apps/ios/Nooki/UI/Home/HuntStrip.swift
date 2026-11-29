@@ -22,6 +22,7 @@ struct HuntStrip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .animation(Motion.spring(0.3), value: model.hunt)
+        .sensoryFeedback(trigger: model.hunt) { _, hunt in Self.feedback(hunt) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("huntStrip")
     }
@@ -73,6 +74,22 @@ struct HuntStrip: View {
             }
             PillButton("Done", symbol: "checkmark") { model.send(.dismissed) }
                 .accessibilityIdentifier("huntDone")
+        }
+    }
+
+    /// A look answers in the hand as the cat does in the room: the closer, the firmer; a find is a success.
+    static func feedback(_ hunt: MischiefHuntMachine.State) -> SensoryFeedback? {
+        switch hunt {
+        case .found: return .success
+        case .idle: return nil
+        case .hunting(let hunt):
+            guard let last = hunt.last else { return nil }
+            switch last.warmth {
+            case .hot: return .impact(weight: .heavy)
+            case .warm: return .impact(weight: .medium)
+            case .cool: return .impact(weight: .light)
+            case .cold: return .selection
+            }
         }
     }
 

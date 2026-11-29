@@ -757,7 +757,7 @@ struct HomeView: View {
     /// The two accounts of the pair while it has the mysteries; empty otherwise.
     private var storyKey: [String] {
         let couple = state.profile.couple
-        guard session?.isPaired == true, StoryVariant.resolved(remote: state.rooms.remote).isOn,
+        guard session?.isPaired == true, state.rooms.isOn(.story),
               let users = couple.pair?.users, let mine = users[couple.viewer], let theirs = users[couple.other] else { return [] }
         return [mine, theirs]
     }

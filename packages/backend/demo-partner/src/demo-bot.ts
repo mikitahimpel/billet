@@ -1,6 +1,8 @@
 import { Schema } from "effect";
-import type { CatEvent } from "@billet/contracts-domain/cat";
+import { type CatEvent, MouseLine, MouseSpotId } from "@billet/contracts-domain/cat";
 import { EpochMillis, IdempotencyKey, NoteId, UserId } from "@billet/contracts-domain/ids";
+import { RoutineSteps } from "@billet/contracts-domain/school";
+import { StoryId, StoryMarkKind } from "@billet/contracts-domain/story";
 import { NoteText } from "@billet/contracts-domain/note";
 import { freeInk } from "@billet/contracts-domain/inks";
 import type { Note } from "@billet/contracts-domain/note";
@@ -19,7 +21,45 @@ export const demoBotMinGapMs = minute;
 /** Photos waiting for a reaction; more in the meantime go unanswered. */
 const maxPendingReactions = 3;
 
+/** Plays waiting at once; a burst of the owner's moves past this is not answered. */
+const maxPendingPlays = 8;
+
 const decodeKey = Schema.decodeSync(IdempotencyKey);
+const decodeSpot = Schema.decodeSync(MouseSpotId);
+const decodeLine = Schema.decodeSync(MouseLine);
+
+/**
+ * The spots an unfurnished living room offers to hide at (the bowl is not among them); the ones a
+ * pair adds with furniture are the phone's to know, so the bot never hides there.
+ */
+const mouseSpots = ["home", "tree", "sill", "ball", "basket"].map((spot) => decodeSpot(spot)) as [
+  MouseSpotId,
+  ...Array<MouseSpotId>,
+];
+const mouseLines = [
+  "No peeking!",
+  "Good luck, detective",
+  "Warm or cold? Ask the cat.",
+  "You'll never guess",
+].map((line) => decodeLine(line)) as [MouseLine, ...Array<MouseLine>];
+
+/** What the bot does in a game mode, in answer to the owner (`docs/mischief.md`, `docs/secret-life.md`,
+ * `docs/cat-school.md`). */
+export const DemoBotPlay = Schema.TaggedUnion({
+  FindMouse: {
+    hidden: IdempotencyKey,
+    spot: MouseSpotId,
+    tries: Schema.Int,
+    seconds: Schema.Int,
+  },
+  HideMouse: {},
+  MarkStory: { episode: StoryId, kind: StoryMarkKind, ref: StoryId },
+  SendRoutine: { steps: RoutineSteps },
+});
+export type DemoBotPlay = typeof DemoBotPlay.Type;
+
+const PlannedPlay = Schema.Struct({ at: EpochMillis, play: DemoBotPlay });
+type PlannedPlay = typeof PlannedPlay.Type;
 
 /** A demo bot's plan, in epoch ms; `draws` counts numbers taken from `seed`, so replays match. */
 export const DemoBotState = Schema.Struct({
@@ -39,6 +79,8 @@ export const DemoBotState = Schema.Struct({
   /** Notes the bot sends one by one from `welcomeAt` on, without the minute's rest between them. */
   welcome: Schema.optional(Schema.Array(NoteText)),
   welcomeAt: Schema.optional(EpochMillis),
+  /** Its moves in the game modes, soonest first. */
+  plays: Schema.optional(Schema.Array(PlannedPlay)),
 });
 export type DemoBotState = typeof DemoBotState.Type;
 
@@ -49,7 +91,14 @@ export type DemoBotAction =
   | { readonly _tag: "RecordCatEvent"; readonly request: RecordCatEventRequest }
   | { readonly _tag: "OpenGift" }
   /** Answers every question of today's round the bot has not answered, the `n`th with `options[n]`. */
-  | { readonly _tag: "PlayGuess"; readonly options: ReadonlyArray<number> };
+  | { readonly _tag: "PlayGuess"; readonly options: ReadonlyArray<number> }
+  | {
+      readonly _tag: "MarkStory";
+      readonly episode: StoryId;
+      readonly kind: StoryMarkKind;
+      readonly ref: StoryId;
+    }
+  | { readonly _tag: "SendRoutine"; readonly steps: RoutineSteps };
 
 /** A 32-bit seed from the bot's id (FNV-1a), so a bot keeps its habits across restarts. */
 export const seedOf = (bot: string): number => {
@@ -154,6 +203,102 @@ export const guessSeen = (state: DemoBotState, by: UserId, now: number): DemoBot
   return { ...state, guessAt: now + draw.between(10 * second, 40 * second), draws: draw.drawn() };
 };
 
+const plan = (state: DemoBotState, at: number, play: DemoBotPlay): ReadonlyArray<PlannedPlay> => {
+  const plays = state.plays ?? [];
+  if (plays.length >= maxPendingPlays) return plays;
+  return [...plays, { at, play }].toSorted((a, b) => a.at - b.at);
+};
+
+/**
+ * Hide and seek: an owner's hide is found 30 to 90 seconds later in a few tries, and the bot
+ * hides one back a minute or two after that; when the owner finds the bot's mouse, it hides
+ * another a few minutes later. A newer hide replaces the one the bot was about to find.
+ */
+export const catEntrySeen = (
+  state: DemoBotState,
+  by: UserId,
+  id: IdempotencyKey,
+  event: CatEvent,
+  now: number,
+): DemoBotState => {
+  if (by !== state.owner) return state;
+  const draw = drawer(state.seed, state.draws);
+  switch (event._tag) {
+    case "MouseHidden": {
+      const findIn = draw.between(30 * second, 90 * second);
+      const find: DemoBotPlay = {
+        _tag: "FindMouse",
+        hidden: id,
+        spot: event.spot,
+        tries: draw.between(1, 4),
+        seconds: Math.round(findIn / second),
+      };
+      const others = (state.plays ?? []).filter((p) => p.play._tag !== "FindMouse");
+      const found = plan({ ...state, plays: others }, now + findIn, find);
+      const hidesBack = (state.plays ?? []).some((p) => p.play._tag === "HideMouse");
+      const plays = hidesBack
+        ? found
+        : plan({ ...state, plays: found }, now + findIn + draw.between(1 * minute, 2 * minute), {
+            _tag: "HideMouse",
+          });
+      return { ...state, plays, draws: draw.drawn() };
+    }
+    case "MouseFound": {
+      if ((state.plays ?? []).some((p) => p.play._tag === "HideMouse")) return state;
+      const plays = plan(state, now + draw.between(2 * minute, 4 * minute), { _tag: "HideMouse" });
+      return { ...state, plays, draws: draw.drawn() };
+    }
+    case "Fed":
+    case "Petted":
+    case "Played":
+    case "Watered":
+    case "NoteShared":
+    case "GamePlayed":
+    case "Slept":
+    case "Shooed":
+      return state;
+  }
+};
+
+/**
+ * The mystery: the bot finds the clue the owner just found, and names the same suspect, 20 to 60
+ * seconds later and in the owner's order. The ending is each partner's own to open, so it is not echoed.
+ */
+export const storyMarkSeen = (
+  state: DemoBotState,
+  by: UserId,
+  mark: { readonly episode: StoryId; readonly kind: StoryMarkKind; readonly ref: StoryId },
+  now: number,
+): DemoBotState => {
+  if (by !== state.owner || (mark.kind === "found" && mark.ref === "ending")) return state;
+  const draw = drawer(state.seed, state.draws);
+  // A clue is found before the suspect is named: the bot answers in the owner's order.
+  const lastMark = Math.max(
+    0,
+    ...(state.plays ?? []).filter((p) => p.play._tag === "MarkStory").map((p) => p.at),
+  );
+  const at = Math.max(now + draw.between(20 * second, 60 * second), lastMark + second);
+  const plays = plan(state, at, { _tag: "MarkStory", ...mark });
+  return { ...state, plays, draws: draw.drawn() };
+};
+
+/** Tricks: the owner's routine gets one back 30 to 90 seconds later, the same tricks backwards. */
+export const routineSeen = (
+  state: DemoBotState,
+  by: UserId,
+  steps: RoutineSteps,
+  now: number,
+): DemoBotState => {
+  if (by !== state.owner) return state;
+  const draw = drawer(state.seed, state.draws);
+  const others = (state.plays ?? []).filter((p) => p.play._tag !== "SendRoutine");
+  const plays = plan({ ...state, plays: others }, now + draw.between(30 * second, 90 * second), {
+    _tag: "SendRoutine",
+    steps: steps.toReversed(),
+  });
+  return { ...state, plays, draws: draw.drawn() };
+};
+
 /** Every few hours: mostly a pet, sometimes a small meal. */
 const catEvent = (draw: Drawer): CatEvent =>
   draw.unit() < 0.3 ? { _tag: "Fed", grams: draw.between(20, 60) } : { _tag: "Petted" };
@@ -161,11 +306,13 @@ const catEvent = (draw: Drawer): CatEvent =>
 const reactionOf = (draw: Drawer): Reaction =>
   draw.pick<Reaction>(["heart", "heart", "heart", "laugh", "wow", "fire"]);
 
-type Plan = "welcome" | "reply" | "react" | "cat" | "gift" | "guess";
+type Plan = "welcome" | "reply" | "react" | "cat" | "gift" | "guess" | "play";
 
 const planned = (state: DemoBotState): ReadonlyArray<readonly [Plan, number]> => {
   const [photo] = state.reactions;
+  const [play] = state.plays ?? [];
   return [
+    ...(play === undefined ? [] : [["play", play.at] as const]),
     ...(state.welcomeAt === undefined || (state.welcome ?? []).length === 0
       ? []
       : [["welcome", state.welcomeAt] as const]),
@@ -245,5 +392,38 @@ export const demoBotStep = (
       const options = Array.from({ length: 5 }, () => draw.between(0, 3));
       return { action: { _tag: "PlayGuess", options }, state: acted({ guessAt: undefined }) };
     }
+    case "play": {
+      const [next, ...rest] = state.plays ?? [];
+      if (next === undefined) return { action: undefined, state };
+      const plays = rest.length === 0 ? undefined : rest;
+      return { action: playAction(next.play, draw), state: acted({ plays }) };
+    }
+  }
+};
+
+const playAction = (play: DemoBotPlay, draw: Drawer): DemoBotAction => {
+  switch (play._tag) {
+    case "FindMouse": {
+      const event: CatEvent = {
+        _tag: "MouseFound",
+        hidden: play.hidden,
+        spot: play.spot,
+        tries: play.tries,
+        seconds: play.seconds,
+      };
+      return { _tag: "RecordCatEvent", request: { id: draw.key(), event } };
+    }
+    case "HideMouse": {
+      const event: CatEvent = {
+        _tag: "MouseHidden",
+        spot: draw.pick(mouseSpots),
+        line: draw.pick(mouseLines),
+      };
+      return { _tag: "RecordCatEvent", request: { id: draw.key(), event } };
+    }
+    case "MarkStory":
+      return { _tag: "MarkStory", episode: play.episode, kind: play.kind, ref: play.ref };
+    case "SendRoutine":
+      return { _tag: "SendRoutine", steps: play.steps };
   }
 };

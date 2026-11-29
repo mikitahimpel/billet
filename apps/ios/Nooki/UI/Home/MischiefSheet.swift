@@ -9,6 +9,7 @@ struct MischiefSheet: View {
     let state: HomeState
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var model: MischiefModel { state.mischief }
     private var partner: String { state.profile.name(of: state.otherPartner) }
@@ -16,14 +17,27 @@ struct MischiefSheet: View {
     var body: some View {
         BilletSheet("Hide & seek", size: .fit) {
             VStack(alignment: .leading, spacing: Space.section) {
+                if isFirstTime { intro }
                 if let theirs = model.theirs { seek(theirs) }
                 hide
                 past
             }
         }
+        .sensoryFeedback(.success, trigger: model.mine?.id) { old, new in new != nil && new != old }
         .accessibilityIdentifier("mischiefSheet")
         .onAppear { if model.mine == nil, model.hiding == .closed, model.theirs == nil { model.send(.opened) } }
         .onDisappear { model.send(.cancelled) }
+    }
+
+    /// Nothing hidden yet either way: the game is new to this pair.
+    private var isFirstTime: Bool { model.mine == nil && model.theirs == nil && model.over.isEmpty }
+
+    private var intro: some View {
+        Text("Hide the toy mouse somewhere in the room. \(partner) looks for it, and \(state.petName) gives the "
+            + "place away a little more with every look. A mouse waits as long as it takes.")
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func seek(_ hide: MischiefHide) -> some View {
@@ -32,7 +46,7 @@ struct MischiefSheet: View {
                 Text("\(partner) hid the mouse for you")
                     .font(.ourioValue)
                     .foregroundStyle(Ink.text)
-                Text("\(state.petName) knows where. Watch for \(state.petName)'s hints.")
+                Text("\(state.petName) knows where it is. Pick a spot and watch how \(state.petName) answers.")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
                 PrimaryButton("Go look", symbol: "magnifyingglass") {
@@ -79,7 +93,9 @@ struct MischiefSheet: View {
     private func chooser(_ draft: MischiefHideMachine.Draft) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("Where does it go?", symbol: "sparkle.magnifyingglass")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)],
+            // Two spot names fit side by side only below the accessibility sizes.
+            let columns = typeSize.isAccessibilitySize ? 1 : 2
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: columns),
                       spacing: Space.s) {
                 ForEach(model.spots(), id: \.self) { spot in
                     SpotChip(spot: spot, picked: draft.spot == spot) { model.send(.picked(spot)) }
@@ -157,12 +173,15 @@ struct SpotChip: View {
     let picked: Bool
     var pick: () -> Void
 
+    /// The symbol's column grows with the text, so a large size never pushes it past the chip's edge.
+    @ScaledMetric(relativeTo: .callout) private var symbolWidth = 24
+
     var body: some View {
         Button(action: pick) {
             HStack(spacing: Space.s) {
                 Image(systemName: spot.symbol)
                     .foregroundStyle(Ink.accentText)
-                    .frame(width: 24)
+                    .frame(width: symbolWidth)
                 Text(spot.title)
                     .font(.ourioCallout.weight(.semibold))
                     .foregroundStyle(Ink.text)

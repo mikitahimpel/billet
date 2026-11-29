@@ -22,20 +22,40 @@ public enum SchoolMachine: Machine {
     case failed(SchoolTrick, star: Int)
   }
 
+  /// How the cat answered the last ask, for the line under its trick. `turn` counts the asks, so
+  /// the same answer twice in a row is still a new one.
+  public struct Answer: Equatable, Sendable {
+    public let trick: SchoolTrick
+    public let did: Bool
+    public let turn: Int
+  }
+
   public struct Desk: Equatable, Sendable {
     public var book: SchoolBook
     public var screen: Screen
     public var saving: Saving
+    /// The cat's answer to the last ask on the list. Any other screen clears it.
+    public var answer: Answer?
 
-    public init(book: SchoolBook, screen: Screen = .closed, saving: Saving = .idle) {
+    public init(
+      book: SchoolBook, screen: Screen = .closed, saving: Saving = .idle, answer: Answer? = nil
+    ) {
       self.book = book
       self.screen = screen
       self.saving = saving
+      self.answer = answer
+    }
+
+    func answered(_ trick: SchoolTrick, did: Bool) -> Desk {
+      var next = self
+      next.answer = Answer(trick: trick, did: did, turn: (answer?.turn ?? 0) + 1)
+      return next
     }
 
     func showing(_ screen: Screen) -> Desk {
       var next = self
       next.screen = screen
+      next.answer = nil
       return next
     }
   }
@@ -144,9 +164,10 @@ public enum SchoolMachine: Machine {
       case .list:
         guard let skill = desk.book.skills[trick] else { return (state, []) }
         guard skill.lands(roll: roll) else {
-          return (state, [.perform(.flub(SchoolFlub(turn: Int(roll * 1000))))])
+          let flub = SchoolFlub(turn: Int(roll * 1000))
+          return (.ready(desk.answered(trick, did: false)), [.perform(.flub(flub))])
         }
-        return (state, [.perform(.trick(trick)), .count(trick)])
+        return (.ready(desk.answered(trick, did: true)), [.perform(.trick(trick)), .count(trick)])
       case .closed, .lesson, .routine, .watching:
         return (state, [])
       }

@@ -19,7 +19,7 @@ struct CaseSheet: View {
                 case .naming(let book, let choice, let sending):
                     Naming(book: book, choice: choice, sending: sending, store: store, partner: partner)
                 case .ending(let book, let sending):
-                    Ending(book: book, sending: sending, cat: cat, partner: partner)
+                    Ending(book: book, sending: sending, store: store, cat: cat, partner: partner)
                 case .unavailable, .loading, .closed: EmptyView()
                 }
             }
@@ -58,14 +58,28 @@ private struct File: View {
         Text(fill(book.episode.opening, cat, partner))
             .font(.ourioBody)
             .foregroundStyle(Ink.text)
+        let shown = shownBeats(progress)
         VStack(spacing: Space.s) {
-            ForEach(Array(book.episode.beats.enumerated()), id: \.element.id) { index, beat in
+            ForEach(Array(book.episode.beats.prefix(shown).enumerated()), id: \.element.id) { index, beat in
                 BeatRow(cat: cat, beat: beat, state: progress.beats[index], opensOn: index == nextIndex(progress) ? progress.opensOn : nil, partner: partner) {
                     store.send(.lookCloser(beat: index))
                 }
             }
+            let later = book.episode.beats.count - shown
+            if later > 0 {
+                Text(later == 1 ? "One more place to look after that." : "\(later) more places to look, one after another.")
+                    .font(.ourioCaption)
+                    .foregroundStyle(Ink.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         footer(progress.stage)
+    }
+
+    /// Every beat up to the first that is not open yet; the ones after it would only repeat "nothing yet".
+    private func shownBeats(_ progress: CaseProgress) -> Int {
+        let firstShut = progress.beats.firstIndex(of: .notYet) ?? progress.beats.count
+        return min(progress.beats.count, firstShut + 1)
     }
 
     private func nextIndex(_ progress: CaseProgress) -> Int? {
@@ -246,17 +260,51 @@ private struct Naming: View {
 private struct Ending: View {
     let book: CaseMachine.Book
     let sending: CaseMachine.Sending
+    let store: CaseStore
     let cat: String
     let partner: String
+
+    /// How many of the ending's parts are out: the lines one by one, then the verdict and the souvenir.
+    @State private var told = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static let beat = Duration.milliseconds(700)
 
     var body: some View {
         let ending = book.episode.ending
         Text(ending.title).font(.ourioLargeTitle).foregroundStyle(Ink.text)
-        ForEach(Array(ending.lines.enumerated()), id: \.offset) { _, line in
+            .task { await tell(parts: ending.lines.count + 1) }
+        ForEach(Array(ending.lines.enumerated()), id: \.offset) { index, line in
             Text(fill(line, cat, partner)).font(.ourioBody).foregroundStyle(Ink.text)
+                .opacity(told > index ? 1 : 0)
+                .offset(y: told > index || reduceMotion ? 0 : Space.s)
         }
-        if case .readyToTell(let verdict) = book.progress.stage { verdictText(verdict) }
-        if case .told(let verdict) = book.progress.stage { verdictText(verdict) }
+        Group {
+            if case .readyToTell(let verdict) = book.progress.stage { verdictText(verdict) }
+            if case .told(let verdict) = book.progress.stage { verdictText(verdict) }
+            souvenirCard
+        }
+        .opacity(told > ending.lines.count ? 1 : 0)
+        .scaleEffect(told > ending.lines.count || reduceMotion ? 1 : 0.96)
+        .sensoryFeedback(.success, trigger: told > ending.lines.count)
+        SendingNote(sending: sending)
+        SecondaryButton("Back to the case file", symbol: "chevron.left") { store.send(.back) }
+            .opacity(told > ending.lines.count ? 1 : 0)
+    }
+
+    private func tell(parts: Int) async {
+        guard told == 0 else { return }
+        guard !reduceMotion else {
+            told = parts
+            return
+        }
+        for part in 1...parts {
+            withAnimation(Motion.spring()) { told = part }
+            try? await Task.sleep(for: Self.beat)
+            if Task.isCancelled { return }
+        }
+    }
+
+    @ViewBuilder private var souvenirCard: some View {
         let souvenir = book.episode.souvenir
         HStack(spacing: Space.m) {
             Image(systemName: souvenir.symbol).font(.ourioTitle).foregroundStyle(Ink.accentText)
@@ -268,7 +316,6 @@ private struct Ending: View {
         .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface(radius: Radius.inner)
-        SendingNote(sending: sending)
     }
 
     private func verdictText(_ verdict: CaseProgress.Verdict) -> some View {

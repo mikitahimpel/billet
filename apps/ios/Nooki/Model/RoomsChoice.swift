@@ -12,11 +12,19 @@ import Wire
 final class RoomsChoice {
     static let remoteKey = "remote-flags"
     static let labsKey = "labs.rooms"
+    static let labsModesKey = "labs.modes"
 
     private(set) var remote: RemoteFlags
     /// Set from Labs to look at a variant on purpose; nil follows the test.
     var labs: RoomsVariant? {
         didSet { defaults.set(labs?.remoteVariant, forKey: Self.labsKey) }
+    }
+
+    /// Game modes switched on or off from Labs on this phone; a mode left out follows the server. A Release build
+    /// without Labs ignores them (`flags`).
+    var labsModes: [GameMode: Bool] {
+        didSet { defaults.set(Dictionary(uniqueKeysWithValues: labsModes.map { ($0.key.rawValue, $0.value) }),
+                              forKey: Self.labsModesKey) }
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -26,7 +34,22 @@ final class RoomsChoice {
         remote = defaults.data(forKey: Self.remoteKey).flatMap { try? JSONDecoder().decode(RemoteFlags.self, from: $0) }
             ?? RemoteFlags()
         labs = defaults.string(forKey: Self.labsKey).flatMap(RoomsVariant.init(remoteVariant:))
+        let modes = defaults.dictionary(forKey: Self.labsModesKey) as? [String: Bool] ?? [:]
+        labsModes = Dictionary(uniqueKeysWithValues: modes.compactMap { key, on in
+            GameMode(rawValue: key).map { ($0, on) }
+        })
     }
+
+    /// The pair's flags as this phone plays them: the server's, with the Labs switches on top in a Labs build.
+    var flags: RemoteFlags {
+        #if DEBUG || LABS_YES
+        remote.overriding(labsModes)
+        #else
+        remote
+        #endif
+    }
+
+    func isOn(_ mode: GameMode) -> Bool { mode.isOn(in: flags) }
 
     var variant: RoomsVariant { RoomsVariant.resolved(labs: labs, remote: remote) }
 

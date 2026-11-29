@@ -2,7 +2,10 @@
 
 The first slice of concept C in the gameplay vision (`docs/gameplay-vision.md`, PR #1010): the two
 teach the cat tricks, ask for them, and send each other a routine that plays in the other's room
-as it went. Behind the `cat-school` flag, off by default.
+as it went. Behind the `cat-school` flag, off by default; a Labs build can switch it on one phone
+(Settings > Labs > Modes > Tricks). The dev stage's demo partner answers a routine with one of its
+own 30 to 90 seconds later, the same take backwards (`routineSeen` in
+`packages/backend/demo-partner/src/demo-bot.ts`).
 
 ## What a pair sees
 

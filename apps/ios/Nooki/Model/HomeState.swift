@@ -115,6 +115,7 @@ struct HomeStores {
                 client: StoryClient(
                     fetch: { await storyLink.client.fetch() },
                     mark: { await storyLink.client.mark($0, $1, $2) }),
+                now: StoryClock.now,
                 events: events))
         let schoolLink = SchoolLink()
         let school = SchoolStore.school(
@@ -259,12 +260,12 @@ final class HomeState {
 
     /// The `cat-school` flag is on for this pair, and there is a partner to teach the cat with.
     var schoolOn: Bool {
-        rooms.remote.variant(of: Experiments.catSchool) == "on" && profile.couple.catPair != nil
+        rooms.isOn(.catSchool) && profile.couple.catPair != nil
     }
 
     /// The `mischief` flag is on for this pair, and there is a partner to play with.
     var mischiefOn: Bool {
-        rooms.remote.variant(of: Experiments.mischief) == "on" && profile.couple.catPair != nil
+        rooms.isOn(.mischief) && profile.couple.catPair != nil
     }
 
     init(stores: HomeStores) {

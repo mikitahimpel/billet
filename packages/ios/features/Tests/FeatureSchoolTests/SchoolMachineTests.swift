@@ -67,6 +67,15 @@ import Testing
     #expect(M.transition(ready(.closed), .ask(.spin, roll: 0)).1 == [])
   }
 
+  @Test func anAskLeavesTheCatsAnswerOnTheList() {
+    let (landed, _) = M.transition(ready(.list), .ask(.spin, roll: 0.1))
+    #expect(landed.desk?.answer == M.Answer(trick: .spin, did: true, turn: 1))
+    let (again, _) = M.transition(landed, .ask(.spin, roll: 0.9))
+    #expect(again.desk?.answer == M.Answer(trick: .spin, did: false, turn: 2))
+    #expect(M.transition(again, .teach(.spin, seed: 3)).0.desk?.answer == nil)
+    #expect(M.transition(ready(.list), .ask(.bow, roll: 0)).0 == ready(.list))
+  }
+
   @Test func teachingStartsALessonForTheNextStarOnly() {
     let (state, _) = M.transition(ready(.list), .teach(.spin, seed: 3))
     #expect(
