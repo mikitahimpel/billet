@@ -209,8 +209,9 @@ extension Scenario {
       zoom: 400,
       cues: [
         .wait(1),
-        // Seated a little to the left of straight on, so the way home is not a half turn either way.
-        go("beyond the post", [.init(at: floored(far))], rest: facing(-0.5, 1)),
+        // Seated facing the window, the way home is about straight behind her, between the post and the
+        // nightstand: the side she comes round to decides whether she swings into the post.
+        go("beyond the post", [.init(at: floored(far))], rest: facing(0, 1)),
         .untilStill, .wait(1.5),
         .act("arrived") { print("post-in-the-way: \($0.walker.place ?? "home") at \($0.walker.at)") },
         .act("back") { $0.walker.go(to: nil) },

@@ -16,6 +16,8 @@ public struct Occupancy: Equatable, Sendable {
   /// How far her nose is ahead of where she stands, in metres: nearer than this to a piece she faces, her head is
   /// in it.
   public static let noseReach = 0.12
+  /// Metres from the middle of the floor to each wall.
+  static let wall = 0.5
   /// The longest walk, in metres, taken straight across a piece's margin: out of a stop beside a piece, or into one.
   static let marginStep = 3.2 * DecorGrid.step
   /// How many times dearer a step into a piece's margin is than one over open floor, so a way keeps to the open
@@ -177,6 +179,15 @@ public struct Occupancy: Equatable, Sendable {
     }.min() ?? .infinity
   }
 
+  /// Metres `point` lies inside the piece it is deepest in; 0 outside them all.
+  func depth(of point: Point) -> Double {
+    spans.reduce(0) { deepest, span in
+      let across = span.halfX - abs(point.x - span.x)
+      let along = span.halfZ - abs(point.z - span.z)
+      return max(deepest, min(across, along))
+    }
+  }
+
   /// A straight walk she may take: over open floor, or a short one across a margin that an end of it lies in.
   private func walkable(from a: Point, to b: Point) -> Bool {
     if clear(from: a, to: b) { return true }
@@ -191,8 +202,7 @@ public struct Occupancy: Equatable, Sendable {
   private func hasRoom(u: Int, v: Int) -> Bool {
     let x = DecorGrid.metres(u)
     let z = DecorGrid.metres(v)
-    let wall = 0.5
-    var nearest = [wall - abs(x), wall - abs(z)]
+    var nearest = [Self.wall - abs(x), Self.wall - abs(z)]
     nearest += spans.map { span in
       hypot(max(abs(x - span.x) - span.halfX, 0), max(abs(z - span.z) - span.halfZ, 0))
     }
