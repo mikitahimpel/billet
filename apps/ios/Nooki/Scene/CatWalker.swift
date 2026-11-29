@@ -1184,8 +1184,11 @@ final class CatWalker {
             if next != nil, left < Self.cornerCut { return true }
             let heading = left > 0.012 ? facing(ahead.x, ahead.y) : yaw
             if looked == nil, travel.speed < 1e-3, let turn = setOff(toward: to) {
-                side = (Float(turn.sweep), 0)
-                if case .onTheSpot(let shift) = turn.way {
+                switch turn.way {
+                case .asSheWalks:
+                    side = (Float(turn.sweep), 0)
+                case .onTheSpot(let shift):
+                    // She comes round on the spot and walks off facing the way, with no side left to hold.
                     spin = Spin(from: (here, yaw), shift: SIMD3(Float(shift.x), 0, Float(shift.z)),
                                 sweep: Float(turn.sweep), pace: pace)
                 }
