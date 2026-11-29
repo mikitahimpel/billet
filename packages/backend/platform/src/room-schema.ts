@@ -432,3 +432,24 @@ export const schoolRoutines = sqliteTable("school_routines", {
   steps: text("steps").notNull(),
   at: integer("at").notNull(),
 });
+
+// Pair games: the moves of each game's current round, numbered from 1 by `n`. A start of a new round
+// deletes the game's older rows. `args` is a JSON array of up to four small integers whose meaning
+// is the game's; the server knows no rules. `id` is the phone's, the same on every retry.
+export const pairGameMoves = sqliteTable(
+  "pair_game_moves",
+  {
+    game: text("game").notNull(),
+    round: text("round").notNull(),
+    n: integer("n").notNull(),
+    id: text("id").notNull(),
+    member: text("member").notNull(),
+    kind: text("kind").notNull(),
+    args: text("args").notNull(),
+    at: integer("at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.game, table.round, table.n] }),
+    uniqueIndex("pair_game_move_id").on(table.game, table.member, table.id),
+  ],
+);

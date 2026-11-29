@@ -17,6 +17,9 @@ export class InvalidSchool extends Data.TaggedError("InvalidSchool") {}
 /** A member holds as many story marks as the room keeps; a bad request, not a retry. */
 export class InvalidStory extends Data.TaggedError("InvalidStory") {}
 
+/** A pair game round holds as many moves as the room keeps; a bad request, not a retry. */
+export class InvalidPairGame extends Data.TaggedError("InvalidPairGame") {}
+
 /** A text note in an ink colour the pair has not bought. */
 export class InkNotOwned extends Data.TaggedError("InkNotOwned")<{ readonly ink: InkId }> {}
 

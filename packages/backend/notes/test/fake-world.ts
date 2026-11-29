@@ -28,6 +28,11 @@ import {
 import { type SchoolRows, SchoolRoom, SchoolStore } from "@billet/backend-pair-room/school";
 import { type StoryRow, StoryRoom, StoryStore } from "@billet/backend-pair-room/story";
 import {
+  type PairGameRow,
+  PairGamesRoom,
+  PairGamesStore,
+} from "@billet/backend-pair-room/pair-games";
+import {
   GuessDeck,
   type GuessAnswerRow,
   GuessRoom,
@@ -216,6 +221,19 @@ const makeRoom = () => {
       }),
     forget: Effect.sync(() => void (storyRows = [])),
   });
+  let gameRows: ReadonlyArray<PairGameRow> = [];
+  const gamesStore = Layer.succeed(PairGamesStore, {
+    all: Effect.sync(() => gameRows),
+    start: (row) =>
+      Effect.sync(() => {
+        gameRows = [...gameRows.filter((kept) => kept.game !== row.game), row];
+      }),
+    append: (row) =>
+      Effect.sync(() => {
+        gameRows = [...gameRows, row];
+      }),
+    forget: Effect.sync(() => void (gameRows = [])),
+  });
   let schoolRows: SchoolRows = { tricks: [], routines: [] };
   const schoolStore = Layer.succeed(SchoolStore, {
     all: Effect.sync(() => schoolRows),
@@ -299,7 +317,10 @@ const makeRoom = () => {
   const school = Effect.runSync(
     SchoolRoom.make.pipe(Effect.provide(Layer.merge(store, schoolStore))),
   );
-  return { ...room, gifts, pick, story, school, guess, riddle };
+  const games = Effect.runSync(
+    PairGamesRoom.make.pipe(Effect.provide(Layer.merge(store, gamesStore))),
+  );
+  return { ...room, gifts, pick, story, school, games, guess, riddle };
 };
 
 /** Memory-backed dependencies for the given couples. `pairs` is `[pairId, first, second]`. */
@@ -413,6 +434,10 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
     pickTonight: (pairId, by, command) => roomOf(pairId).pick.run(by, command),
     school: (pairId, by, command) => roomOf(pairId).school.run(by, command),
     story: (pairId, by, command) => roomOf(pairId).story.run(by, command),
+    pairGames: (pairId, by, command) =>
+      roomOf(pairId)
+        .games.run(by, command)
+        .pipe(Effect.map(({ result }) => result)),
     riddle: (pairId, by, command) =>
       roomOf(pairId)
         .riddle.run(by, command)

@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Color, Point, Stroke } from "@billet/contracts-domain/ink";
+import { PairGameKind, PairGameRoundId } from "@billet/contracts-domain/pair-game";
 
 export const PresenceState = Schema.Literals(["idle", "drawing"]);
 export type PresenceState = typeof PresenceState.Type;
@@ -39,6 +40,9 @@ export const ShownStrokes = Schema.Array(ShownStroke).check(
   Schema.isMaxLength(maxShownStrokes),
 );
 
+/** Where a finger is in a pair game: a cell or a piece, as the game counts them; -1 has left. */
+export const GameCursorAt = Schema.Int.check(Schema.isBetween({ minimum: -1, maximum: 999 }));
+
 export const KeptStrokeIds = Schema.Array(LiveStrokeId).check(Schema.isMaxLength(maxKeptStrokes));
 
 export const ClientMessage = Schema.TaggedUnion({
@@ -55,6 +59,8 @@ export const ClientMessage = Schema.TaggedUnion({
     moods: Schema.optionalKey(Schema.Boolean),
     guess: Schema.optionalKey(Schema.Boolean),
     riddle: Schema.optionalKey(Schema.Boolean),
+    /** Asks for `GameMoved` and the partner's `GameCursor`. Nothing is replayed on resume. */
+    games: Schema.optionalKey(Schema.Boolean),
     /** Asks for `StreakChanged` with the pair's love streak now, and after each change to it. */
     streak: Schema.optionalKey(Schema.Boolean),
   },
@@ -72,5 +78,7 @@ export const ClientMessage = Schema.TaggedUnion({
   StrokesShown: { strokes: ShownStrokes },
   /** Every finished stroke on the sender's canvas now: the partner drops the sender's others. */
   StrokesKept: { ids: KeptStrokeIds },
+  /** Relayed to the partner's sockets that follow games, never stored. */
+  GameCursor: { game: PairGameKind, round: PairGameRoundId, at: GameCursorAt },
 });
 export type ClientMessage = typeof ClientMessage.Type;

@@ -1,4 +1,6 @@
 import Design
+import FeaturePuzzles
+import ProfileInterface
 import FeatureUs
 import SwiftUI
 import UsInterface
@@ -31,6 +33,18 @@ struct UsGamesSection: View {
                            emphasis: drawGuess.phase == .guess, action: { state.usRoute = .drawGuess }) {
                     GamePoster(game: .drawGuess, coat: state.coatName, thumbnail: state.thumbnail)
                 }
+                if PuzzlesGate.isOn(remote: state.rooms.remote) {
+                    PosterCard("Sudoku for two", status: puzzleStatus("One board, both of you on it"),
+                               action: { state.usRoute = .sudoku }) {
+                        GamePoster(game: .sudoku, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    .accessibilityIdentifier("usSudoku")
+                    PosterCard("A way up", status: puzzleStatus("Pack the shelf, leave \(CatProfile.name()) a way up"),
+                               action: { state.usRoute = .shelf }) {
+                        GamePoster(game: .shelf, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    .accessibilityIdentifier("usShelf")
+                }
             }
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Space.m) { posters }
@@ -55,6 +69,11 @@ struct UsGamesSection: View {
         }
     }
 
+    /// Live presence on the shelf: a partner with the app open can join at once.
+    private func puzzleStatus(_ idle: String) -> String {
+        session?.partnerHere == true ? "\(state.profile.name(of: state.otherPartner)) is here now" : idle
+    }
+
     private func drawGuessStatus(partner: String) -> String {
         DrawGuessModel.status(drawGuess.phase, partner: partner,
                               letters: drawGuess.theirs?.shape.reduce(0, +) ?? 0, lastEnded: drawGuess.lastEnded,
@@ -64,6 +83,8 @@ struct UsGamesSection: View {
 
 /// A game's sheet over the Us tab.
 struct UsGameScreen: View {
+    private var puzzleClient: PuzzleClient { session?.puzzleClient() ?? .local(LocalPuzzles.shared) }
+
     let state: HomeState
     let game: UsGame
 
@@ -75,6 +96,12 @@ struct UsGameScreen: View {
         switch game {
         case .whoKnows: WhoKnowsScreen(state: state, model: session?.whoKnows ?? unpaired)
         case .drawGuess: DrawGuessScreen(state: state, model: session?.drawGuess ?? unpairedRiddles)
+        case .sudoku:
+            SudokuScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
+                         relay: session?.puzzles)
+        case .shelf:
+            ShelfScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
+                        together: session?.isPaired != true, relay: session?.puzzles)
         }
     }
 }

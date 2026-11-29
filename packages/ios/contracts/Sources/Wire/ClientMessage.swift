@@ -1,11 +1,12 @@
 public enum ClientMessage: Codable, Hashable, Sendable {
   /// Each flag or cursor asks for its frames now and on every change; left out, none. Notes come
   /// after `lastSeq`, cat entries after `lastCatSeq`, reactions after `lastReactionRev`;
-  /// `guess` asks for `guessProgress` and `guessRevealed`.
+  /// `guess` asks for `guessProgress` and `guessRevealed`; `games` for `gameMoved` and the
+  /// partner's `gameCursor`, with nothing replayed.
   case resume(
     lastSeq: Int, lastCatSeq: Int? = nil, activity: Bool? = nil, lastReactionRev: Int? = nil,
     shop: Bool? = nil, lists: Bool? = nil, moods: Bool? = nil, guess: Bool? = nil,
-    riddle: Bool? = nil, streak: Bool? = nil)
+    riddle: Bool? = nil, streak: Bool? = nil, games: Bool? = nil)
   /// From a client that does not stream.
   case stroke(Stroke)
   case presence(PresenceState)
@@ -20,6 +21,9 @@ public enum ClientMessage: Codable, Hashable, Sendable {
   case strokesShown([LiveStroke])
   /// Every finished stroke on the sender's canvas now; the partner drops the sender's others.
   case strokesKept(ids: [Int])
+  /// Where this user's finger is in a game: a cell or a piece, -1 to 999; -1 has left the game.
+  /// Relayed to the partner's sockets that follow games, never stored.
+  case gameCursor(game: PairGameKind, round: PairGameRoundId, at: Int)
 
   private enum CodingKeys: String, CodingKey {
     case tag = "_tag"
@@ -33,6 +37,7 @@ public enum ClientMessage: Codable, Hashable, Sendable {
     case guess
     case riddle
     case streak
+    case games
     case stroke
     case state
     case id
@@ -41,6 +46,9 @@ public enum ClientMessage: Codable, Hashable, Sendable {
     case points
     case strokes
     case ids
+    case game
+    case round
+    case at
   }
 
   public init(from decoder: any Decoder) throws {
@@ -58,7 +66,8 @@ public enum ClientMessage: Codable, Hashable, Sendable {
         moods: try container.decodeOptionalKey(Bool.self, forKey: .moods),
         guess: try container.decodeOptionalKey(Bool.self, forKey: .guess),
         riddle: try container.decodeOptionalKey(Bool.self, forKey: .riddle),
-        streak: try container.decodeOptionalKey(Bool.self, forKey: .streak))
+        streak: try container.decodeOptionalKey(Bool.self, forKey: .streak),
+        games: try container.decodeOptionalKey(Bool.self, forKey: .games))
     case "Stroke":
       self = .stroke(try container.decode(Stroke.self, forKey: .stroke))
     case "Presence":
@@ -77,6 +86,11 @@ public enum ClientMessage: Codable, Hashable, Sendable {
       self = .strokesShown(try LiveStroke.decodeShown(container, forKey: .strokes))
     case "StrokesKept":
       self = .strokesKept(ids: try LiveStroke.decodeKept(container, forKey: .ids))
+    case "GameCursor":
+      self = .gameCursor(
+        game: try container.decode(PairGameKind.self, forKey: .game),
+        round: try container.decode(PairGameRoundId.self, forKey: .round),
+        at: try container.decode(Int.self, forKey: .at))
     default:
       throw DecodingError.dataCorruptedError(
         forKey: .tag, in: container, debugDescription: "unknown _tag \(tag)")
@@ -88,7 +102,7 @@ public enum ClientMessage: Codable, Hashable, Sendable {
     switch self {
     case .resume(
       let lastSeq, let lastCatSeq, let activity, let lastReactionRev, let shop, let lists,
-      let moods, let guess, let riddle, let streak
+      let moods, let guess, let riddle, let streak, let games
     ):
       try container.encode("Resume", forKey: .tag)
       try container.encode(lastSeq, forKey: .lastSeq)
@@ -101,6 +115,7 @@ public enum ClientMessage: Codable, Hashable, Sendable {
       try container.encodeIfPresent(guess, forKey: .guess)
       try container.encodeIfPresent(riddle, forKey: .riddle)
       try container.encodeIfPresent(streak, forKey: .streak)
+      try container.encodeIfPresent(games, forKey: .games)
     case .stroke(let stroke):
       try container.encode("Stroke", forKey: .tag)
       try container.encode(stroke, forKey: .stroke)
@@ -125,6 +140,11 @@ public enum ClientMessage: Codable, Hashable, Sendable {
     case .strokesKept(let ids):
       try container.encode("StrokesKept", forKey: .tag)
       try container.encode(ids, forKey: .ids)
+    case .gameCursor(let game, let round, let at):
+      try container.encode("GameCursor", forKey: .tag)
+      try container.encode(game, forKey: .game)
+      try container.encode(round, forKey: .round)
+      try container.encode(at, forKey: .at)
     }
   }
 }

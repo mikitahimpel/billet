@@ -293,3 +293,15 @@ export const StoredSchoolRoutine = Schema.Struct({
   steps: Schema.String,
   at: Schema.Int,
 });
+
+/** What a `pair_game_moves` row holds. `args` is JSON. */
+export const StoredPairGameMove = Schema.Struct({
+  game: Schema.String,
+  round: Schema.String,
+  n: Schema.Int,
+  id: Schema.String,
+  member: Schema.String,
+  kind: Schema.String,
+  args: Schema.String,
+  at: Schema.Int,
+});

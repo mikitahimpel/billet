@@ -147,6 +147,15 @@ enter. Primary metric: both partners active on day 14; inside `on`, the pairs th
 (`ClueFound` and `CaseSolved`). The server keeps only ids and times (`story_marks`), so a new episode
 needs an app release and no server change.
 
+### `pair-puzzles`: co-op puzzles for two
+
+An experiment, in `draft` until the owner starts it. Variants: `off` (the default and the control) and
+`on` (two co-op puzzles on the Us tab's Games shelf: Sudoku for two and A way up, a shelf-packing
+puzzle, both partners moving on one board live). Primary metric: the share of sessions of three
+minutes or more; inside `on`, the rounds finished. The server keeps only the moves of each game's
+current round (`pair_game_moves`) and knows no rules: the phone makes each puzzle from the seed in its
+round id, so a new puzzle or level needs an app release and no server change.
+
 ### `hints`: the hints holdout
 
 An experiment, in `draft` until the owner starts it. Variants: `show` (the default, weight 9) and `hold`

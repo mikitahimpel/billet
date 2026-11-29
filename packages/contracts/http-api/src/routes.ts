@@ -130,6 +130,10 @@ export const routes = {
   getStory: route("GET", "/v1/story"),
   /** One story mark; answers the marks after it. */
   markStory: route("POST", "/v1/story/marks"),
+  /** The current round of each pair game: see `PairGamesResponse`. */
+  getPairGames: route("GET", "/v1/pair-games"),
+  /** One move in a pair game; answers the game's current round after it. */
+  movePairGame: route("POST", "/v1/pair-games/moves"),
   /** Today's Who knows who round as the caller sees it: see `GuessResponse`. */
   getGuess: route("GET", "/v1/guess"),
   /** Locks one of the caller's answers in today's round; answers the round after it. */

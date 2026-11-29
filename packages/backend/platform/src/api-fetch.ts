@@ -38,6 +38,8 @@ import { SchoolRoutes } from "@billet/backend-notes/school-routes";
 import { SchoolService } from "@billet/backend-notes/school-service";
 import { StoryRoutes } from "@billet/backend-notes/story-routes";
 import { StoryService } from "@billet/backend-notes/story-service";
+import { PairGamesRoutes } from "@billet/backend-notes/pair-games-routes";
+import { PairGamesService } from "@billet/backend-notes/pair-games-service";
 import { ReactionRoutes } from "@billet/backend-notes/reaction-routes";
 import { ReactionService } from "@billet/backend-notes/reaction-service";
 import { CatService } from "@billet/backend-notes/cat-service";
@@ -124,6 +126,7 @@ const apiRoutes = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, statu
     ListsRoutes,
     PickTonightRoutes,
     StoryRoutes,
+    PairGamesRoutes,
     SchoolRoutes,
     GuessRoutes,
     RiddleRoutes,
@@ -161,6 +164,7 @@ const apiRoutes = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, statu
         ListsService.layer,
         PickTonightService.layer,
         StoryService.layer,
+        PairGamesService.layer,
         SchoolService.layer,
         GuessService.layer,
         RiddleService.layer,

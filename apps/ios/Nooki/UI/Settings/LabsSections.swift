@@ -26,6 +26,7 @@ struct LabsSections: View {
     @AppStorage(Look.key) private var look = Look.classic
     @AppStorage(WindowChoice.key) private var windowView = WindowChoice.defaultChoice
     @AppStorage(WindowChoice.weatherKey) private var windowWeather = ViewWeather.clear
+    @AppStorage(AppSettings.puzzlesLabsKey) private var puzzles = true
     @Environment(PerfLab.self) private var perfLab: PerfLab?
     @State private var demoBusy = false
     @State private var demoFailed = false
@@ -89,7 +90,10 @@ struct LabsSections: View {
                        footer: "Prototypes for two on one phone. Night raid: one hides the treat jar and sets "
                            + "defences on your own living room, the other steers the cat at it. Fold and draw: one "
                            + "draws the top of a creature, the other the bottom, seeing only the fold. Pack for two: "
-                           + "one suitcase, three things each, and only the names of the other's.") {
+                           + "one suitcase, three things each, and only the names of the other's. Puzzles shows Sudoku "
+                           + "for two and A way up on the Us tab whatever the test says.") {
+            ToggleRow("Puzzles", symbol: "square.grid.3x3.fill", tint: UsTint.honey.color, isOn: $puzzles)
+                .accessibilityIdentifier("labsPuzzles")
             NavigationLink {
                 RaidScreen(layout: state.decor.state.layout, cat: CatProfile.name())
             } label: {

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { CatEntry, CatProfile } from "@billet/contracts-domain/cat";
 import { Color, Stroke } from "@billet/contracts-domain/ink";
 import { MoodCheckIn } from "@billet/contracts-domain/mood";
+import { PairGameKind, PairGameMove, PairGameRoundId } from "@billet/contracts-domain/pair-game";
 import { Note } from "@billet/contracts-domain/note";
 import { NoteReaction } from "@billet/contracts-domain/reaction";
 import { SharedList } from "@billet/contracts-domain/list";
@@ -11,7 +12,13 @@ import { GuessReveal, GuessScore } from "@billet/contracts-domain/guess";
 import { Riddle } from "@billet/contracts-domain/riddle";
 import { PairShop } from "@billet/contracts-domain/shop";
 import { LoveStreak } from "@billet/contracts-domain/streak";
-import { KeptStrokeIds, LivePoints, LiveStrokeId, ShownStrokes } from "./client-message.ts";
+import {
+  GameCursorAt,
+  KeptStrokeIds,
+  LivePoints,
+  LiveStrokeId,
+  ShownStrokes,
+} from "./client-message.ts";
 
 /**
  * The partner as the room sees them: `away` while they have no open socket, else what they last
@@ -78,5 +85,10 @@ export const ServerMessage = Schema.TaggedUnion({
    * resume and after each day counted or restore, by either partner.
    */
   StreakChanged: { streak: LoveStreak },
+  /** Each move the room stored, never a kept retry. Sent to every socket that resumed with
+   * `games: true`, the mover's own included. */
+  GameMoved: { game: PairGameKind, round: PairGameRoundId, move: PairGameMove },
+  /** The partner's finger in a game, to sockets that resumed with `games: true`. */
+  GameCursor: { game: PairGameKind, round: PairGameRoundId, at: GameCursorAt },
 });
 export type ServerMessage = typeof ServerMessage.Type;

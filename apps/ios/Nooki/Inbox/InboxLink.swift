@@ -4,7 +4,7 @@ import Transport
 import Wire
 
 /// The room socket kept while the app is in front: Inbox unread count, partner photos, reactions, shop and lists,
-/// check-ins, the love streak, Who knows who, Draw & guess riddles. Resumes after the last note the photos saw and the cat's last
+/// check-ins, the love streak, Who knows who, Draw & guess riddles, the puzzles' moves. Resumes after the last note the photos saw and the cat's last
 /// journal entry this phone holds, so both partners' care reaches her here.
 @MainActor
 final class InboxLink {
@@ -30,6 +30,10 @@ final class InboxLink {
         var guessRevealed: @MainActor @Sendable (_ round: String, [GuessReveal], GuessScore) -> Void
         /// A Draw & guess riddle as this user sees it after a send, try, hint or give-up.
         var riddle: @MainActor @Sendable (Riddle) -> Void
+        /// A move either partner made in a puzzle, as the room kept it; this phone's own come back too.
+        var gameMoved: @MainActor @Sendable (PairGameKind, PairGameRoundId, PairGameMove) -> Void
+        /// Where the partner's finger is in a puzzle they have open.
+        var gameCursor: @MainActor @Sendable (PairGameKind, PairGameRoundId, Int) -> Void
         /// The pair's streak after either partner counted a day or restored it, and once on each resume.
         var streak: @MainActor @Sendable (PairStreak) -> Void
         /// One entry of the cat's journal, either partner's.
@@ -83,6 +87,8 @@ final class InboxLink {
                 case .catEntryAdded(let entry): await handlers.catEntry(entry)
                 case .catSaved: await handlers.catSaved()
                 case .presence(let presence): await handlers.presence(presence)
+                case .gameMoved(let game, let round, let move): await handlers.gameMoved(game, round, move)
+                case .gameCursor(let game, let round, let at): await handlers.gameCursor(game, round, at)
                 case .stroke, .strokeBegin, .strokePoints, .strokeEnd, .strokeDropped, .clear, .strokesShown, .strokesKept:
                     break
                 }
@@ -95,7 +101,8 @@ final class InboxLink {
             followsMoods: true,
             followsGuess: true,
             followsRiddle: true,
-            followsStreak: true)
+            followsStreak: true,
+            followsGames: true)
         client = WebSocketClient(dependencies: dependencies, lastSeq: lastSeq)
     }
 
@@ -105,6 +112,9 @@ final class InboxLink {
     }
 
     func connect() { client?.connect() }
+
+    /// Sends a frame while the socket is open; nothing otherwise.
+    func send(_ message: ClientMessage) { client?.send(message) }
 
     private func heard() { lastHeard = .now }
 

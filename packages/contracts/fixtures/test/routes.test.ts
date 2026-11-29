@@ -135,6 +135,10 @@ it("pins the routes that clients call", () => {
         "method": "GET",
         "path": "/v1/pair",
       },
+      "getPairGames": {
+        "method": "GET",
+        "path": "/v1/pair-games",
+      },
       "getPickTonight": {
         "method": "GET",
         "path": "/v1/pick-tonight",
@@ -234,6 +238,10 @@ it("pins the routes that clients call", () => {
       "mockPurchase": {
         "method": "POST",
         "path": "/v1/purchases/mock",
+      },
+      "movePairGame": {
+        "method": "POST",
+        "path": "/v1/pair-games/moves",
       },
       "openGift": {
         "method": "POST",

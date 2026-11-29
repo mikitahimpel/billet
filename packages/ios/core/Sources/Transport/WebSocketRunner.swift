@@ -71,7 +71,8 @@ final class WebSocketRunner: Sendable {
             moods: dependencies.followsMoods ? true : nil,
             guess: dependencies.followsGuess ? true : nil,
             riddle: dependencies.followsRiddle ? true : nil,
-            streak: dependencies.followsStreak ? true : nil),
+            streak: dependencies.followsStreak ? true : nil,
+            games: dependencies.followsGames ? true : nil),
           attempt: attempt)
         continuation.yield(.opened(attempt: attempt))
         let reader = Task { [continuation] in

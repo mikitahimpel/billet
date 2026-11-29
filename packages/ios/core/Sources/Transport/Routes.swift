@@ -82,6 +82,9 @@ public enum Routes {
   /// The pair's story marks; a mark answers the marks after it.
   public static let getStory = Route(.get, "/v1/story")
   public static let markStory = Route(.post, "/v1/story/marks")
+  /// The current round of each pair game; a move answers its game's current round after it.
+  public static let getPairGames = Route(.get, "/v1/pair-games")
+  public static let movePairGame = Route(.post, "/v1/pair-games/moves")
   /// An answer answers the round after it. The catalog needs no session.
   public static let getGuess = Route(.get, "/v1/guess")
   public static let answerGuess = Route(.post, "/v1/guess/answers")

@@ -13,7 +13,7 @@
     let state: any UsHost
 
     public enum Route: Identifiable, Hashable {
-      case dates, whoKnows, drawGuess, wishlists, calendar
+      case dates, whoKnows, drawGuess, sudoku, shelf, wishlists, calendar
       case list(UUID)
       case newList
 
@@ -22,6 +22,8 @@
         case .dates: "dates"
         case .whoKnows: "who-knows"
         case .drawGuess: "draw-guess"
+        case .sudoku: "sudoku"
+        case .shelf: "shelf"
         case .wishlists: "wishlists"
         case .calendar: "calendar"
         case .list(let id): "list-\(id)"
@@ -53,6 +55,8 @@
         case .dates: DatesScreen(state: state)
         case .whoKnows: state.gameScreen(.whoKnows)
         case .drawGuess: state.gameScreen(.drawGuess)
+        case .sudoku: state.gameScreen(.sudoku)
+        case .shelf: state.gameScreen(.shelf)
         case .wishlists: WishlistScreen(state: state)
         case .calendar: CalendarScreen(state: state)
         case .list(let id): ListScreen(state: state, listID: id)
