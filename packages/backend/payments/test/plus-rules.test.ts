@@ -14,6 +14,7 @@ const subscription = (
   change: Partial<StoredSubscription> = {},
 ): StoredSubscription => ({
   originalTransactionId: `otid-${userId}`,
+  source: "apple",
   userId,
   productId: "com.ourio.app.plus.monthly",
   environment: "Sandbox",
@@ -34,6 +35,7 @@ const period = (userId: UserId, change: Partial<StoredPeriod> = {}): StoredPerio
   purchasedAt: start,
   expiresAt: addMonths(start, 1),
   revokedAt: null,
+  trial: false,
   ...change,
 });
 
@@ -150,18 +152,66 @@ describe("the pair's Plus", () => {
     expect(plus.opened).toBe(1);
   });
 
-  it("says when both pay, and shows the caller's own plan", () => {
+  it("says when both pay, shows the caller's own plan, and brings one parcel, not two", () => {
     const plus = pairPlus(
       facts({
         subscriptions: [subscription(leo), subscription(mia, { autoRenew: false })],
-        periods: [period(leo), period(mia)],
+        periods: [period(leo), period(mia, { purchasedAt: start + day })],
         caller: mia,
       }),
       now,
     );
     expect(plus.bothPay).toBe(true);
     expect(plus.state._tag).toBe("Ending");
-    expect(plus.parcels).toHaveLength(2);
+    expect(plus.parcels.map(({ id }) => id)).toEqual(["parcel:tx-leo"]);
+  });
+
+  it("brings the later subscription's parcels once the earlier one stops being paid", () => {
+    const later = addMonths(start, 1) + day;
+    const plus = pairPlus(
+      facts({
+        subscriptions: [subscription(leo, { autoRenew: false }), subscription(mia)],
+        periods: [
+          period(leo),
+          period(mia, { purchasedAt: start + day, expiresAt: addMonths(start + day, 1) }),
+          period(mia, {
+            transactionId: "tx-mia-2",
+            purchasedAt: addMonths(start + day, 1),
+            expiresAt: addMonths(start + day, 2),
+          }),
+        ],
+      }),
+      later,
+    );
+    expect(plus.parcels.map(({ id }) => id)).toEqual(["parcel:tx-leo", "parcel:tx-mia-2"]);
+  });
+
+  it("brings one parcel a month to one person paid through two sources", () => {
+    const web = { originalTransactionId: "web-sub-1", source: "web" as const };
+    const plus = pairPlus(
+      facts({
+        subscriptions: [subscription(leo), subscription(leo, web)],
+        periods: [
+          period(leo),
+          period(leo, { ...web, transactionId: "web-invoice-1", purchasedAt: start + day }),
+        ],
+      }),
+      now,
+    );
+    expect(plus.parcels.map(({ id }) => id)).toEqual(["parcel:tx-leo"]);
+  });
+
+  it("never takes back a parcel opened before the overlap rule could hide it", () => {
+    const plus = pairPlus(
+      facts({
+        subscriptions: [subscription(leo), subscription(mia)],
+        periods: [period(leo), period(mia, { purchasedAt: start + day })],
+        opened: new Set(["parcel:tx-mia"]),
+      }),
+      now,
+    );
+    expect(plus.opened).toBe(1);
+    expect(plus.parcels.map(({ id }) => id)).toEqual(["parcel:tx-leo"]);
   });
 
   it("leaves out a former partner's subscription and parcels", () => {
@@ -174,6 +224,55 @@ describe("the pair's Plus", () => {
       now,
     );
     expect(plus.state).toEqual({ _tag: "None" });
+    expect(plus.parcels).toEqual([]);
+  });
+
+  it("is Trial with no parcel during a free trial, and the first parcel comes with payment", () => {
+    const year = { productId: "com.ourio.app.plus.yearly" };
+    const trialEnds = start + 7 * day;
+    const trial = period(leo, { ...year, trial: true, expiresAt: trialEnds });
+    const during = pairPlus(
+      facts({
+        subscriptions: [subscription(leo, { ...year, expiresAt: trialEnds })],
+        periods: [trial],
+      }),
+      start + day,
+    );
+    expect(during.state).toEqual({
+      _tag: "Trial",
+      plan: "yearly",
+      endsOn: new Date(trialEnds).toISOString(),
+    });
+    expect(during.parcels).toEqual([]);
+    expect(during.nextParcel).toBe(new Date(trialEnds).toISOString());
+
+    const paid = period(leo, {
+      ...year,
+      transactionId: "tx-leo-paid",
+      purchasedAt: trialEnds,
+      expiresAt: addMonths(trialEnds, 12),
+    });
+    const after = pairPlus(
+      facts({
+        subscriptions: [subscription(leo, { ...year, expiresAt: addMonths(trialEnds, 12) })],
+        periods: [trial, paid],
+      }),
+      trialEnds + day,
+    );
+    expect(after.state._tag).toBe("Active");
+    expect(after.parcels.map(({ id }) => id)).toEqual(["parcel:tx-leo-paid:1"]);
+  });
+
+  it("brings nothing when a trial is cancelled before it ends", () => {
+    const year = { productId: "com.ourio.app.plus.yearly", expiresAt: start + 7 * day };
+    const plus = pairPlus(
+      facts({
+        subscriptions: [subscription(leo, { ...year, autoRenew: false })],
+        periods: [period(leo, { ...year, trial: true })],
+      }),
+      start + 8 * day,
+    );
+    expect(plus.state).toEqual({ _tag: "Ended" });
     expect(plus.parcels).toEqual([]);
   });
 

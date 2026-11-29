@@ -1,6 +1,7 @@
 import DecorInterface
 import FeatureGames
 import GamesInterface
+import MomentsInterface
 import Observation
 import MischiefInterface
 import Pet
@@ -53,6 +54,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
     /// An empty room the room's view holds while no room can be seen (see `RoomStage`).
     @ObservationIgnored private(set) lazy var offStage = CatRoom()
     @ObservationIgnored private var polaroids: [UIImage] = []
+    @ObservationIgnored private var polaroidSlots = MomentWall.freeSlots
     @ObservationIgnored private var motes = false
     @ObservationIgnored let decorStage = DecorStage()
     @ObservationIgnored let perf = RoomPerfCoordinator()
@@ -102,7 +104,9 @@ final class RoomController: RoomControlling, CatStatusProviding {
         room.flatSurfaces = { [decorStage] in decorStage.flatSurfaces() }
         wire(room)
         showDecor(decor)
-        if !polaroids.isEmpty { room.setPolaroids(polaroids) }
+        if !polaroids.isEmpty || polaroidSlots != MomentWall.freeSlots {
+            room.setPolaroids(polaroids, slots: polaroidSlots)
+        }
     }
 
     /// Builds the rooms again with her in the coat now kept: a built room holds her loaded body. For the joiner, whose
@@ -293,9 +297,10 @@ final class RoomController: RoomControlling, CatStatusProviding {
 
     // MARK: What the room shows
 
-    func setPolaroids(_ images: [UIImage]) {
+    func setPolaroids(_ images: [UIImage], slots: Int) {
         polaroids = images
-        home?.setPolaroids(images)
+        polaroidSlots = slots
+        home?.setPolaroids(images, slots: slots)
     }
 
     func setPins(_ pins: [BoardPin]) {

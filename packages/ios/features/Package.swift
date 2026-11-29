@@ -67,7 +67,7 @@ let widgetBridge: Target = .target(
 let tests: [(name: String, dependencies: [String])] = [
   ("FeatureCanvasTests", ["FeatureCanvas", "Wire"]),
   ("FeaturePairingTests", ["FeaturePairing", "Transport", "Wire"]),
-  ("FeatureMomentsTests", ["FeatureMoments", "Transport", "Wire"]),
+  ("FeatureMomentsTests", ["FeatureMoments", "MomentsInterface", "Transport", "Wire"]),
   ("WidgetInterfaceTests", ["WidgetInterface", "MoodInterface"]),
   ("WidgetBridgeTests", ["Delivery", "Persistence", "Pet", "WidgetBridge"]),
   ("FeatureGamesTests", ["FeatureGames", "GamesInterface", "Pet", "Transport", "Wire"]),

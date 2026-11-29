@@ -96,7 +96,9 @@ extension DecorLayout {
   /// A room as a pair that never arranged it has it: its own furniture at home. The living room also takes
   /// every bought piece that is not in the bedroom, as it settles; the bedroom's own go to the closet. The
   /// other room is left as it is.
-  public func reset(owned: Set<String>, in room: DecorRoom = .home) -> DecorLayout {
+  public func reset(
+    owned: Set<String>, in room: DecorRoom = .home, limit: Int = DecorLayout.maxPlaced
+  ) -> DecorLayout {
     func isOwn(_ id: String, of space: DecorSpace) -> Bool {
       DecorItem.item(shopID: id)?.base?.space == space
     }
@@ -105,7 +107,7 @@ extension DecorLayout {
     case .living:
       let away = stored.filter { isOwn($0, of: .bedroom) }
       return DecorLayout(placements: others, stored: DecorItem.starters.union(away))
-        .settled(owned: owned, in: room)
+        .settled(owned: owned, in: room, limit: limit)
     case .bedroom:
       let bought = placements.filter { $0.space == .bedroom && !isOwn($0.item, of: .bedroom) }
         .map(\.item)

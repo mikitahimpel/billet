@@ -31,7 +31,7 @@ public struct PaymentsServer: Sendable {
   }
 
   public enum MockPlusKind: String, Hashable, Sendable, CaseIterable {
-    case subscribe, renew, cancel, fail, expire, refund
+    case subscribe, trial, renew, cancel, fail, expire, refund
   }
 
   /// Takes a StoreKit 2 signed transaction (JWS).

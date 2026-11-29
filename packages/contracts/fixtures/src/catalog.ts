@@ -1555,6 +1555,7 @@ export const catalog: ReadonlyArray<Fixture> = [
   fixture("PlusState", PlusState, {
     none: PlusState.cases.None.make({}),
     active: PlusState.cases.Active.make({ plan: "monthly", renewsOn: "2026-12-12T09:00:00.000Z" }),
+    trial: PlusState.cases.Trial.make({ plan: "yearly", endsOn: "2026-12-06T09:00:00.000Z" }),
     ending: PlusState.cases.Ending.make({ plan: "yearly", until: "2027-11-12T09:00:00.000Z" }),
     grace: PlusState.cases.Grace.make({ plan: "monthly" }),
     shared: PlusState.cases.Shared.make({}),
@@ -1582,6 +1583,14 @@ export const catalog: ReadonlyArray<Fixture> = [
       choicesLeft: 20,
     },
     none: { state: { _tag: "None" }, parcels: [], opened: 0, bothPay: false, choicesLeft: 24 },
+    trial: {
+      state: { _tag: "Trial", plan: "yearly", endsOn: "2026-12-06T09:00:00.000Z" },
+      parcels: [],
+      opened: 0,
+      nextParcel: "2026-12-06T09:00:00.000Z",
+      bothPay: false,
+      choicesLeft: 33,
+    },
   }),
   fixture("SubscribeRequest", SubscribeRequest, {
     default: { signedTransaction: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" },
@@ -1593,6 +1602,7 @@ export const catalog: ReadonlyArray<Fixture> = [
   fixture("MockPlusRequest", MockPlusRequest, {
     default: { plan: "monthly", transactionId: "mock-plus-1", kind: "subscribe" },
     refund: { plan: "yearly", transactionId: "mock-plus-2", kind: "refund" },
+    trial: { plan: "yearly", transactionId: "mock-plus-3", kind: "trial" },
   }),
   fixture("OpenParcelRequest", OpenParcelRequest, {
     default: { parcel: parcelId, offer: { _tag: "Item", item: yarn } },

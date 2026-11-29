@@ -139,6 +139,8 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
   public var owned: Set<String> { open?.owned ?? wallet.wallet.owned }
   var wishlist: Set<String> { open?.wishlist ?? wallet.wallet.wishlist }
   var gifted: Set<String> { wallet.wallet.gifted.union(open?.giftedPending ?? []) }
+  /// One of the two has given the other a piece at least once.
+  public var hasGifted: Bool { !gifted.isEmpty }
 
   /// The same on both partners' phones and on the server.
   public var offers: ShopOffers {

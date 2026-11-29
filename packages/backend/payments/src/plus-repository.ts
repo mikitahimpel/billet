@@ -4,11 +4,20 @@ import { PairId } from "@billet/contracts-domain/pair-id";
 import type { PaymentsUnavailable } from "./payments-error.ts";
 
 /**
- * One App Store subscription, by its `originalTransactionId`, bound to the account that paid.
- * Plus follows that person, not the pair, so it goes with them through an unpairing.
+ * Who bills a subscription. `apple`: the App Store, by `originalTransactionId`. `web`: a later web
+ * checkout (docs/subscription.md#web-checkout), by its provider's subscription id; not sold yet.
+ * Every rule below is the same for both: a source only changes how a period arrives.
+ */
+export const PlusSource = Schema.Literals(["apple", "web"]);
+export type PlusSource = typeof PlusSource.Type;
+
+/**
+ * One subscription, by its `originalTransactionId` (or a web provider's id), bound to the account
+ * that paid. Plus follows that person, not the pair, so it goes with them through an unpairing.
  */
 export const StoredSubscription = Schema.Struct({
   originalTransactionId: Schema.String,
+  source: PlusSource,
   userId: UserId,
   /** The plan Apple bills now; a change of plan takes effect at the next renewal. */
   productId: Schema.String,
@@ -37,6 +46,8 @@ export const StoredPeriod = Schema.Struct({
   expiresAt: EpochMillis,
   /** Refunded: its parcels not opened are gone, its opened ones are owed in coins. */
   revokedAt: Schema.NullOr(EpochMillis),
+  /** A free trial: Plus is on and no parcel comes. */
+  trial: Schema.Boolean,
 });
 export type StoredPeriod = typeof StoredPeriod.Type;
 

@@ -48,4 +48,14 @@ struct DecorBudgetTests {
     @Test func aFullRoomStaysInTheWholeBudget() {
         #expect(DecorLayout.maxPlaced * DecorItem.triangleBudget <= 40_000)
     }
+
+    /// Twelve light pieces, which a Plus room takes by itself. Twelve cost 6 CPU points on the Simulator only at full
+    /// detail (up to 145k triangles and 10 parts each, PR #668), before the light models; at 5,000 they come to under
+    /// half the living room's own 141k (docs/perf/idle-world-heat.md). Pieces placed from the closet were never held
+    /// to either cap.
+    private static let plusRoomTriangles = 60_000
+
+    @Test func aFullPlusRoomStaysInItsBudget() {
+        #expect(DecorLayout.plusMaxPlaced * DecorItem.triangleBudget <= Self.plusRoomTriangles)
+    }
 }

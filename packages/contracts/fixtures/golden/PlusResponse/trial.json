@@ -1,0 +1,12 @@
+{
+  "bothPay": false,
+  "choicesLeft": 33,
+  "nextParcel": "2026-12-06T09:00:00.000Z",
+  "opened": 0,
+  "parcels": [],
+  "state": {
+    "_tag": "Trial",
+    "endsOn": "2026-12-06T09:00:00.000Z",
+    "plan": "yearly"
+  }
+}

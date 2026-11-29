@@ -26,19 +26,20 @@ export interface DerivedParcel {
   readonly arrived: number;
   readonly payer: UserId;
   readonly transactionId: string;
+  readonly originalTransactionId: string;
 }
 
 /**
  * The parcels a paid period has brought by `now`: one for a month, one a month for a year,
- * whether or not anyone opened the app. A refunded period brings none. Ids depend only on the
- * transaction, so asking twice never makes two.
+ * whether or not anyone opened the app. A refunded period and a free trial bring none. Ids depend
+ * only on the transaction, so asking twice never makes two.
  */
 export const parcelsOfPeriod = (
   period: StoredPeriod,
   now: number,
 ): ReadonlyArray<DerivedParcel> => {
   const product = plusProductOf(period.productId);
-  if (product === undefined || period.revokedAt !== null) return [];
+  if (product === undefined || period.revokedAt !== null || period.trial) return [];
   return Array.from({ length: product.parcels }, (_, month) => month).flatMap((month) => {
     const arrived = addMonths(period.purchasedAt, month);
     if (arrived > now) return [];
@@ -52,10 +53,28 @@ export const parcelsOfPeriod = (
         arrived,
         payer: period.userId,
         transactionId: period.transactionId,
+        originalTransactionId: period.originalTransactionId,
       },
     ];
   });
 };
+
+/** The period of `subscription` running at `now`, if any. */
+const currentPeriod = (
+  subscription: StoredSubscription,
+  periods: ReadonlyArray<StoredPeriod>,
+  now: number,
+): StoredPeriod | undefined =>
+  periods
+    .filter(
+      (period) =>
+        period.originalTransactionId === subscription.originalTransactionId &&
+        period.revokedAt === null &&
+        period.purchasedAt <= now &&
+        period.expiresAt > now,
+    )
+    // A paid period that starts the moment a trial is cut short is the one running.
+    .toSorted((a, b) => b.purchasedAt - a.purchasedAt || Number(a.trial) - Number(b.trial))[0];
 
 /** When the next parcel of a live subscription comes, if one is due. */
 const nextParcelOf = (
@@ -65,20 +84,13 @@ const nextParcelOf = (
 ): number | undefined => {
   const product = plusProductOf(subscription.productId);
   if (product === undefined) return undefined;
-  if (product.parcels === 1) {
+  const current = currentPeriod(subscription, periods, now);
+  // A trial's first parcel comes with the first paid period, if it renews into one.
+  if (product.parcels === 1 || current?.trial === true) {
     return subscription.autoRenew && subscription.expiresAt > now
       ? subscription.expiresAt
       : undefined;
   }
-  const current = periods
-    .filter(
-      (period) =>
-        period.originalTransactionId === subscription.originalTransactionId &&
-        period.revokedAt === null &&
-        period.purchasedAt <= now &&
-        period.expiresAt > now,
-    )
-    .toSorted((a, b) => b.purchasedAt - a.purchasedAt)[0];
   if (current === undefined) return undefined;
   for (let month = 1; month < product.parcels; month += 1) {
     const at = addMonths(current.purchasedAt, month);
@@ -143,17 +155,62 @@ export interface PlusFacts {
   readonly opened: ReadonlySet<string>;
 }
 
-/** Parcels of the members' Plus that wait to be opened, oldest first. */
-export const waitingParcels = (facts: PlusFacts, now: number): ReadonlyArray<DerivedParcel> =>
-  facts.periods
-    .filter((period) => facts.members.includes(period.userId))
-    .flatMap((period) => parcelsOfPeriod(period, now))
-    .filter((parcel) => !facts.opened.has(parcel.id))
-    .toSorted((a, b) => a.arrived - b.arrived || a.id.localeCompare(b.id));
+/** When a subscription began: its first period, a trial included. Ties go by id. */
+const seniority = (periods: ReadonlyArray<StoredPeriod>) => {
+  const began = new Map<string, number>();
+  for (const period of periods) {
+    const earlier = began.get(period.originalTransactionId);
+    if (earlier === undefined || period.purchasedAt < earlier) {
+      began.set(period.originalTransactionId, period.purchasedAt);
+    }
+  }
+  return (one: string, other: string): boolean => {
+    const a = began.get(one) ?? Number.POSITIVE_INFINITY;
+    const b = began.get(other) ?? Number.POSITIVE_INFINITY;
+    return a < b || (a === b && one < other);
+  };
+};
 
 /**
- * The pair's Plus as `caller` sees it. The caller's own subscription wins; the partner's shows as
- * `Shared`, with no plan or dates. A pair has Plus while either member has one not over.
+ * One parcel a month for the pair, however many subscriptions its members hold (both partners,
+ * or one person through two sources). A parcel of a subscription is not given while a subscription
+ * that began earlier has a paid period running at its arrival; when that one stops, the next one's
+ * parcels come again. Parcels already opened are never taken back.
+ */
+const withoutOverlaps = (
+  parcels: ReadonlyArray<DerivedParcel>,
+  periods: ReadonlyArray<StoredPeriod>,
+): ReadonlyArray<DerivedParcel> => {
+  const beganBefore = seniority(periods);
+  const paid = periods.filter((period) => period.revokedAt === null && !period.trial);
+  return parcels.filter(
+    (parcel) =>
+      !paid.some(
+        (period) =>
+          period.originalTransactionId !== parcel.originalTransactionId &&
+          beganBefore(period.originalTransactionId, parcel.originalTransactionId) &&
+          period.purchasedAt <= parcel.arrived &&
+          parcel.arrived < period.expiresAt,
+      ),
+  );
+};
+
+/** Parcels of the members' Plus that wait to be opened, oldest first. */
+export const waitingParcels = (facts: PlusFacts, now: number): ReadonlyArray<DerivedParcel> => {
+  const periods = facts.periods.filter((period) => facts.members.includes(period.userId));
+  const parcels = periods
+    .flatMap((period) => parcelsOfPeriod(period, now))
+    .filter((parcel) => !facts.opened.has(parcel.id));
+  return withoutOverlaps(parcels, periods).toSorted(
+    (a, b) => a.arrived - b.arrived || a.id.localeCompare(b.id),
+  );
+};
+
+/**
+ * The pair's Plus as `caller` sees it, the one rule for every source and however many
+ * subscriptions there are: the caller's own best (active, then ending, then grace) wins; else the
+ * partner's shows as `Shared`, with no plan or dates. A pair has Plus while either member has one
+ * not over.
  */
 export const pairPlus = (facts: PlusFacts, now: number): PairPlus => {
   const of = (user: UserId) => facts.subscriptions.filter(({ userId }) => userId === user);
@@ -183,7 +240,10 @@ export const pairPlus = (facts: PlusFacts, now: number): PairPlus => {
         return {
           ...base,
           ...nextParcel,
-          state: { _tag: "Active", plan, renewsOn: iso(mine.live.until) },
+          state:
+            currentPeriod(mine.subscription, facts.periods, now)?.trial === true
+              ? { _tag: "Trial", plan, endsOn: iso(mine.live.until) }
+              : { _tag: "Active", plan, renewsOn: iso(mine.live.until) },
         };
       case "Ending":
         return {

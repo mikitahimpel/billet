@@ -1,5 +1,6 @@
 #if DEBUG || LABS_YES
 import Design
+import FeatureShop
 import MomentsInterface
 import Pet
 import ProfileInterface
@@ -28,6 +29,7 @@ struct LabsSections: View {
     @AppStorage(WindowChoice.key) private var windowView = WindowChoice.defaultChoice
     @AppStorage(WindowChoice.weatherKey) private var windowWeather = ViewWeather.clear
     @Environment(PerfLab.self) private var perfLab: PerfLab?
+    @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var demoBusy = false
     @State private var demoFailed = false
 
@@ -140,6 +142,9 @@ struct LabsSections: View {
                       isOn: $showAllHints)
             if let session {
                 LabsCoinsRows(shop: state.shop, purchases: session.purchases)
+                if let plus {
+                    LabsPlusRows(plus: plus, purchases: session.purchases)
+                }
                 if let demo = session.demoPartner {
                     Button { Task { await switchDemoPartner(session, paired: demo) } } label: {
                         Row(demo ? "Remove demo partner" : "Pair with a demo partner",
@@ -156,7 +161,8 @@ struct LabsSections: View {
 
     private var testToolsFooter: String {
         var text = "All hints show at once from the next launch. Coins come from the dev server's mock store, into the "
-            + "pair's wallet."
+            + "pair's wallet. Ourio Plus comes from the same store, for this account: a year brings a parcel at once, "
+            + "the free week none until the next payment, and ending it keeps everything chosen or placed."
         if let session, let demo = session.demoPartner { text += " " + demoFooter(paired: demo, hasPartner: session.isPaired) }
         return text
     }

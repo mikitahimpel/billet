@@ -7,10 +7,10 @@ import Wire
 
 nonisolated private let monthly = PlusOffer(
   id: "com.ourio.app.plus.monthly", plan: .monthly, displayName: "Ourio Plus",
-  displayPrice: "$3.99")
+  displayPrice: "$4.99")
 nonisolated private let yearly = PlusOffer(
   id: "com.ourio.app.plus.yearly", plan: .yearly, displayName: "Ourio Plus, yearly",
-  displayPrice: "$29.99")
+  displayPrice: "$39.99", trialDays: 7)
 nonisolated private let parcel = Parcel(id: "parcel:t1", arrived: "2026-11-20T12:00:00.000Z")
 
 nonisolated private func plus(_ state: PlusState, parcels: [Parcel] = []) -> PlusResponse {
@@ -117,6 +117,12 @@ nonisolated private let shelf = PlusMachine.Shelf(plus: none, offers: [monthly, 
     let ended = plus(.ended, parcels: [parcel])
     let (next, _) = Machine.transition(.loading(again: false), .loaded(ended, offers: [monthly]))
     #expect(next == .offered(.init(plus: ended, offers: [monthly])))
+  }
+
+  @Test func aFreeWeekIsTheCallersOwnPlus() {
+    let trial = plus(.trial(plan: .yearly, endsOn: "2026-12-06T09:00:00.000Z"))
+    let (next, _) = Machine.transition(.loading(again: false), .loaded(trial, offers: [yearly]))
+    #expect(next == .mine(trial))
   }
 
   @Test(arguments: [
