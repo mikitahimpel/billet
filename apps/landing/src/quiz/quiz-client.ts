@@ -111,9 +111,9 @@ const trialEnd = (days: number) => {
 const planTerms = (plan: QuizData["plans"][number]) =>
   plan.trialDays > 0
     ? `Free for ${plan.trialDays} days, then $${plan.price} a year from ${trialEnd(plan.trialDays)}. ` +
-      "Renews each year until you cancel. Cancel any time in your account page or the link in " +
-      "your receipt; you keep everything you chose."
-    : `$${plan.price} a month, renews each month until you cancel.`;
+      "Renews automatically each year until you cancel. You can cancel any time."
+    : `$${plan.price} a month. Renews automatically each month until you cancel. ` +
+      "You can cancel any time.";
 
 export const startQuiz = () => {
   const root = document.getElementById("quiz");
