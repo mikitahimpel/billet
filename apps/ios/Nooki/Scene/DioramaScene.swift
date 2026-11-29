@@ -433,6 +433,19 @@ final class DioramaScene: CatRoom {
 
     // MARK: - Arranging
 
+    /// Where she takes off from the floor to jump onto `top` and lands coming back, near `near`, and how deep the
+    /// jumps from there go through what stands in the room (0 when clear).
+    private func takeoff(
+        onto top: SIMD3<Float>, near: Occupancy.Point, in layout: DecorLayout
+    ) -> (at: SIMD3<Float>, depth: Double)? {
+        let floor = 0.023
+        let floorTop = 0.014
+        let found = layout.takeoff(
+            onto: (Double(top.x), Double(top.y), Double(top.z)), near: near, walkFrom: layout.spawnSpot(),
+            floor: floor, floorTop: floorTop, scale: Double(catScale))
+        return found.map { ([Float($0.point.x), Float(floor), Float($0.point.z)], $0.depth) }
+    }
+
     private static let treeHome: SIMD3<Float> = [0.36, 0.014, -0.36]
     private static let sillHome: SIMD3<Float> = [-0.41, 0.262, 0]
     private static let ballHome: SIMD3<Float> = [-0.19, 0.047, 0.325]
@@ -490,13 +503,14 @@ final class DioramaScene: CatRoom {
         } else {
             missing.insert(.basket)
         }
-        if let seat = PieceFrame("base-windowseat", in: next), let stop = stop("sill") {
+        // The seat is a board on corbels, open beneath: she goes up only from where her whole body clears its nose.
+        if let seat = PieceFrame("base-windowseat", in: next), let near = next.visitStop("sill"),
+           case let top = seat.map([-0.38, 0.295, 0.01]),
+           let takeoff = takeoff(onto: top, near: near, in: next), takeoff.depth == 0 {
             sillVisit = .init(
                 id: "sill",
-                path: [
-                    .init(at: from, move: .jump), .init(at: stop),
-                    .init(at: seat.map([-0.38, 0.295, 0.01]), move: .jump),
-                ], rest: Self.restYaw + seat.yaw)
+                path: [.init(at: from, move: .jump), .init(at: takeoff.at), .init(at: top, move: .jump)],
+                rest: Self.restYaw + seat.yaw)
         } else {
             missing.insert(.sill)
         }
@@ -504,12 +518,12 @@ final class DioramaScene: CatRoom {
 
         if let tree = PieceFrame("base-cattree", in: next), let approach = next.anchors().first {
             let top = tree.map([0.36, 0.396, -0.36])
+            // The tree is her own place: with no clear way up she still goes, from where she goes least deep.
+            let foot = takeoff(onto: top, near: approach, in: next)?.at ?? [Float(approach.x), floor, Float(approach.z)]
             treeVisit = .init(
                 id: "main",
-                path: [
-                    .init(at: from, move: .jump), .init(at: [Float(approach.x), floor, Float(approach.z)]),
-                    .init(at: top, move: .jump),
-                ], rest: Self.restYaw)
+                path: [.init(at: from, move: .jump), .init(at: foot), .init(at: top, move: .jump)],
+                rest: Self.restYaw)
         } else {
             treeVisit = nil
         }

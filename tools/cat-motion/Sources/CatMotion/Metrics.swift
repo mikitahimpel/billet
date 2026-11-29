@@ -28,6 +28,10 @@ struct Sample: Codable {
   var inside: Float = 0
   /// The piece she is deepest inside, if any.
   var insideOf = ""
+  /// How deep any opaque splat of hers is inside one of the scenario's solids, room units.
+  var solid: Float = 0
+  /// The solid she is deepest inside, if any.
+  var solidOf = ""
 
   /// Her head's small parts and the tail's tip, as the standing rig holds them.
   struct Face: Codable {
@@ -169,6 +173,14 @@ struct Metrics {
         "inside \(piece)",
         "deepest \(f((hers.map(\.inside).max() ?? 0) * 1000, 0)) mm (\(f(moving * 1000, 0)) mm on the move), "
           + "\(f(Float(hers.filter { $0.inside > 0.005 }.count) * dt)) s deeper than 5 mm")
+    }
+    for piece in Set(samples.map(\.solidOf)).subtracting([""]).sorted() {
+      let hers = samples.filter { $0.solidOf == piece }
+      let worst = hers.max { $0.solid < $1.solid }
+      line(
+        "through \(piece)",
+        "deepest \(f((worst?.solid ?? 0) * 1000, 0)) mm at \(f(worst?.time ?? 0)) s in \(worst?.action ?? ""), "
+          + "\(f(Float(hers.filter { $0.solid > 0.005 }.count) * dt)) s deeper than 5 mm")
     }
     line("stance paw slide, total", "\(f(slide * 1000, 1)) mm (of it standing in place \(f(slideStill * 1000, 1)) mm)")
     line("stance paw slide, peak speed", "\(f(worst * 1000, 1)) mm/s")

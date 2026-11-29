@@ -154,6 +154,25 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
         }
       }
     }
+    var solid: (depth: Float, name: String) = (0, "")
+    if !scenario.solids.isEmpty {
+      var count: [String: Int] = [:]
+      for point in stage.bodyPoints() {
+        for piece in scenario.solids where piece.depth(of: point) > 0.003 {
+          count[piece.name, default: 0] += 1
+        }
+        for piece in scenario.solids where piece.depth(of: point) > solid.depth {
+          solid = (piece.depth(of: point), piece.name)
+        }
+      }
+      // CAT_SOLIDS=1 prints each frame she is inside a solid: when, where her origin is, and how many points.
+      if ProcessInfo.processInfo.environment["CAT_SOLIDS"] != nil, !count.isEmpty {
+        let at = stage.group.position
+        let parts = count.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+        print(String(format: "  %6.2f s %@ at (%.3f %.3f %.3f): %@", time, action, at.x, at.y, at.z, parts))
+      }
+    }
+    (sample.solid, sample.solidOf) = solid
     guard let recorder else {
       samples.append(sample)
       return

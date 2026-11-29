@@ -95,6 +95,23 @@ final class Stage {
       .matrix
   }
 
+  /// Every few of her opaque splats as the last skinning pass posed them, in the room.
+  func bodyPoints() -> [SIMD3<Float>] {
+    let every = 6
+    let opaque: Float = 0
+    var points: [SIMD3<Float>] = []
+    for (body, toWorld) in shown {
+      body.settle()
+      let moving = body.moving.contents().bindMemory(to: Float.self, capacity: 8 * body.count)
+      let still = body.still.contents().bindMemory(to: Float.self, capacity: 8 * body.count)
+      for i in stride(from: 0, to: body.count, by: every) where still[8 * i + 3] > opaque {
+        let at = toWorld * SIMD4(moving[8 * i], moving[8 * i + 1], moving[8 * i + 2], 1)
+        points.append([at.x, at.y, at.z])
+      }
+    }
+    return points
+  }
+
   private func toWorld(_ entity: Entity) -> simd_float4x4 {
     modelToWorld * Transform(scale: entity.scale, rotation: entity.orientation, translation: entity.position).matrix
   }
