@@ -33,6 +33,34 @@ Scenarios with a `layout` play in the Home room as the player arranged it (`Deco
 pieces by the room's own floor plan, the picture has each piece's floor space as a box, and the report says how
 deep her body got into one.
 
+## The sweep
+
+```sh
+tools/cat-motion/sweep.sh "$(artifact-dir billet-cat-sweep)" [--quick] [--only <room>] [--worst <n>]
+```
+
+Every activity of hers at every piece, numbers only, in one process (`Sweep*.swift`):
+
+- **Rooms** (`SweepLayouts`): the room as it comes; each floor piece, the room's own and the shop's, stood
+  elsewhere and turned (three places for the room's own and for the pieces she uses, one for the rest, picked by a
+  seed of the piece's own); twelve rooms rearranged at random with CatWaysTests' generator and seed.
+- **Her places** (`SweepVisits`): her bed and every visit, with the app's own paths, mirrored from
+  DioramaScene.arrange and RoomController+Decor's cat(places:). A change there has to be made here too.
+- **The tour** (`SweepTour`): from her bed, every way between two of her places once, and at each place the first
+  time, each rest pose she may take there and the four moves on the spot (pounce, spin, pats, crouch). Each room
+  plays it with Lively off and with Lively seed 9.
+- **The check** (`SweepSolid`, `SweepRoom`, `SweepRun`): every third opaque splat of hers against each piece's
+  mesh (`itemTriangles`, drawn flush as the room draws it), the room's fixed furniture, the walls, the baseboards
+  and the floor. A mesh is voxelised once (3 mm), inside voted by rays along three axes part by part, depth the
+  distance to the nearest outside cell. `CAT_BOXES=1` uses boxes from the catalogue instead.
+- **Contact or through**: a point of her underside (the lowest fifth of each body in its splat file) up to 15 mm
+  under the top of what it is in, while she stands on that top, is contact; any other point deeper than 5 mm, with
+  at least 3 such points in a frame, is passing through.
+- **How often** (`SweepFrequency`): the app's brain and script over four simulated days, per hour the room is open.
+
+It writes `report.md` (ranked), `findings.csv`, `findings.json`, `events.jsonl` and, under `worst/`, a movie and a
+still of each of the worst cases played again (the piece see-through over her, her points through it in red).
+
 ## The numbers
 
 - **Inside a piece**: in a furnished scenario, how deep points round her standing body (nose, cheeks, shoulders,

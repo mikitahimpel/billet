@@ -45,7 +45,10 @@ struct SweepReport {
     }.sorted { $0.worst.depth > $1.worst.depth }
   }
 
-  func worst(_ count: Int) -> [SweepEvent] { Array(findings.prefix(count).map(\.worst)) }
+  func worst(_ count: Int, matching text: String? = nil) -> [SweepEvent] {
+    let chosen = findings.filter { f in text.map { "\(f.scenario) · \(f.phase) · \(f.piece)".contains($0) } ?? true }
+    return Array(chosen.prefix(count).map(\.worst))
+  }
 
   var summary: String {
     let deep = findings.filter { $0.worst.depth >= Self.tableDepth }.count
@@ -60,6 +63,26 @@ struct SweepReport {
     try csv.write(to: folder.appending(path: "findings.csv"), atomically: true, encoding: .utf8)
     try markdown.write(to: folder.appending(path: "report.md"), atomically: true, encoding: .utf8)
   }
+
+  private static let limits = [
+    "Splat centres only, every third one: a splat's spread (a few mm of fur) is not counted, and a thin part of "
+      + "her (a whisker, the tail's tip) can slip between the points checked.",
+    "Meshes are rigid: a cushion that would give under her counts as solid below the 15 mm she may sink.",
+    "Meshes that are no closed shell (listed above) have their inside voted by rays on three axes; a depth there "
+      + "can be off by the size of the hole.",
+    "Her places and ways are mirrored from DioramaScene.arrange and RoomController+Decor (app target): a change "
+      + "there that is not made in SweepVisits.swift goes unseen.",
+    "Her idle habits and her gait's small wander draw from the system's random numbers: two runs of a room differ "
+      + "by a few mm, and a replayed picture goes about as deep as the sweep, not exactly.",
+    "The rooms are a sample: three places for each piece she uses or the room owns, one for each other shop piece, "
+      + "twelve random rearrangements. A placement not in the sample is not judged.",
+    "How often comes from the app's brain and script over four simulated days of a busy pair, not from players. "
+      + "Mischief hints, school tricks, games, the laser and the partner's live touches are not in it.",
+    "Not played: the Bedroom, the laser chase, the games, a piece moved while she walks, and a seat the room drops "
+      + "from her visits (no clear takeoff), which she never jumps onto.",
+    "Not seen as the phone draws her: no RealityKit shading, no frame pacing; the walls are planes at x and z "
+      + "-0.5 and the floor a plane at 0.014, as DioramaScene builds them.",
+  ]
 
   private func mm(_ metres: Float) -> String { String(format: "%.0f", metres * 1000) }
 
@@ -160,6 +183,10 @@ struct SweepReport {
       }
       lines.append("")
     }
+    lines.append("## What the sweep cannot judge")
+    lines.append("")
+    lines.append(contentsOf: Self.limits.map { "- \($0)" })
+    lines.append("")
     lines.append("## Runs")
     lines.append("")
     for run in runs {
