@@ -157,6 +157,8 @@ struct SudokuScreen: View {
                 .accessibilityIdentifier("sudokuAsk")
             }
             .labelStyle(.titleAndIcon)
+            // Three labels share one row; past xxLarge they would be cut.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             if play.sync.unsent {
                 Text("Saved on this phone. It goes over to \(partner) once you're online.")
                     .font(.ourioCaption)
@@ -167,31 +169,30 @@ struct SudokuScreen: View {
         }
     }
 
-    /// Nine keys on one card. In pencil mode a digit already marked in the cell shows in honey.
+    /// Nine keys in one row, as wide as the board so each stays a thumb's width on an SE. In pencil
+    /// mode a digit already marked in the cell shows in honey.
     private func keypad(_ play: SudokuMachine.Play) -> some View {
         let marks = play.selected.flatMap { play.board.marks[$0] } ?? []
-        return Card {
-            HStack(spacing: Space.xs) {
-                ForEach(1...9, id: \.self) { digit in
-                    let done = play.board.count(of: digit) >= 9
-                    let marked = play.pencil && marks.contains(digit)
-                    Button {
-                        store.send(.digit(digit))
-                    } label: {
-                        Text("\(digit)")
-                            .font(.ourioValue)
-                            .monospacedDigit()
-                            .foregroundStyle(done ? Ink.disabledText : marked ? Ink.accentText : Ink.text)
-                            .frame(maxWidth: .infinity, minHeight: Size.control)
-                            .wellSurface()
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(PressScaleStyle())
-                    .disabled(done && !play.pencil)
-                    .accessibilityLabel(play.pencil ? "Pencil \(digit)" : "\(digit)")
-                    .accessibilityAddTraits(marked ? .isSelected : [])
-                    .accessibilityIdentifier("sudokuDigit\(digit)")
+        return HStack(spacing: Space.xs) {
+            ForEach(1...9, id: \.self) { digit in
+                let done = play.board.count(of: digit) >= 9
+                let marked = play.pencil && marks.contains(digit)
+                Button {
+                    store.send(.digit(digit))
+                } label: {
+                    Text("\(digit)")
+                        .font(.ourioValue)
+                        .monospacedDigit()
+                        .foregroundStyle(done ? Ink.disabledText : marked ? Ink.accentText : Ink.text)
+                        .frame(maxWidth: .infinity, minHeight: Size.control)
+                        .wellSurface()
+                        .contentShape(.rect)
                 }
+                .buttonStyle(PressScaleStyle())
+                .disabled(done && !play.pencil)
+                .accessibilityLabel(play.pencil ? "Pencil \(digit)" : "\(digit)")
+                .accessibilityAddTraits(marked ? .isSelected : [])
+                .accessibilityIdentifier("sudokuDigit\(digit)")
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -241,6 +242,7 @@ private struct Legend: View {
         }
         .font(.ourioCaption)
         .foregroundStyle(Ink.textSecondary)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func swatch(_ tint: Color, _ title: String) -> some View {

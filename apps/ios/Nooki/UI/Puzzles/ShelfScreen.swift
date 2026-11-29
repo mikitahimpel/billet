@@ -26,6 +26,10 @@ struct ShelfScreen: View {
         _store = State(initialValue: .shelf(client, feel: feel))
     }
 
+    /// The tall shelf takes at most this share of the visible height, so the things to place stay
+    /// in view under it on an SE.
+    private static let boardShare = 0.5
+
     private var cat: String { CatProfile.name() }
     private var partner: String { state.profile.name(of: state.otherPartner) }
 
@@ -95,6 +99,7 @@ struct ShelfScreen: View {
                 : "\(cat) climbed all the way up and is asleep in the nook.")
             if let last = intro.last {
                 ShelfBoardCanvas(board: last, isMine: { _ in true }, climbing: true) { _ in }
+                    .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
                     .frame(maxWidth: .infinity)
             }
             Card {
@@ -132,6 +137,7 @@ struct ShelfScreen: View {
             ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, hint: hint(play)) {
                 store.send(.tapped($0))
             }
+            .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("shelfBoard")
             tray(play)
@@ -187,6 +193,8 @@ struct ShelfScreen: View {
             PillButton("Ask \(cat)", symbol: "pawprint.fill") { store.send(.askedCat) }
                 .accessibilityIdentifier("shelfAsk")
         }
+        // The held shape, Turn and Ask share one row; past xxLarge they would be cut.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func theirsLine(_ play: ShelfMachine.Play) -> String {
@@ -228,6 +236,7 @@ struct ShelfScreen: View {
         VStack(alignment: .leading, spacing: Space.m) {
             CatLine(state: state, line: "Packed, and there's a way up. \(cat) climbs to the nook and falls asleep.")
             ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, climbing: true) { _ in }
+                .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
                 .frame(maxWidth: .infinity)
             PrimaryButton("Another shelf", symbol: "books.vertical.fill") { store.send(.again) }
                 .accessibilityIdentifier("shelfAgain")
