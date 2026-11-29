@@ -36,13 +36,13 @@ struct SweepReport {
     self.frequencies = frequencies
     let groups = Dictionary(grouping: events) { "\($0.scenario)|\($0.phase)|\($0.piece)" }
     findings = groups.values.compactMap { group -> Finding? in
-      guard let worst = group.max(by: { $0.depth < $1.depth }) else { return nil }
-      let perRun = Dictionary(grouping: group) { "\($0.layout)|\($0.lively)" }.values.map { $0.map(\.depth).max() ?? 0 }
+      guard let worst = group.max(by: { ($0.through, $0.depth) < ($1.through, $1.depth) }) else { return nil }
+      let perRun = Dictionary(grouping: group) { "\($0.layout)|\($0.lively)" }.values.map { $0.map(\.through).max() ?? 0 }
         .sorted()
       return Finding(
         scenario: worst.scenario, phase: worst.phase, piece: worst.piece, worst: worst, runs: perRun.count,
         ofRuns: max(played[worst.scenario] ?? 0, perRun.count), medianDepth: perRun[perRun.count / 2])
-    }.sorted { $0.worst.depth > $1.worst.depth }
+    }.sorted { ($0.worst.through, $0.worst.depth) > ($1.worst.through, $1.worst.depth) }
   }
 
   func worst(_ count: Int, matching text: String? = nil) -> [SweepEvent] {
@@ -51,7 +51,7 @@ struct SweepReport {
   }
 
   var summary: String {
-    let deep = findings.filter { $0.worst.depth >= Self.tableDepth }.count
+    let deep = findings.filter { $0.worst.through >= Self.tableDepth }.count
     return "sweep: \(runs.count) runs, \(events.count) events, \(findings.count) kinds, \(deep) deeper than "
       + "\(Int(Self.tableDepth * 1000)) mm"
   }
@@ -84,14 +84,27 @@ struct SweepReport {
       + "-0.5 and the floor a plane at 0.014, as DioramaScene builds them.",
   ]
 
+  private func table(_ rows: [(offset: Int, element: Finding)], into lines: inout [String]) {
+    lines.append(
+      "| # | scenario | part | piece | body mm | any mm | median | for s | runs | per hour | worst room | Lively |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for (i, f) in rows {
+      let w = f.worst
+      lines.append(
+        "| \(i + 1) | \(w.scenario) | \(w.phase) | \(w.piece) | \(mm(w.through)) | \(mm(w.depth)) | "
+          + "\(mm(f.medianDepth)) | " + String(format: "%.2f", w.duration) + " | \(f.runs)/\(f.ofRuns) | "
+          + String(format: "%.2f", w.perHour) + " | \(w.layout) | \(w.lively) |")
+    }
+  }
+
   private func mm(_ metres: Float) -> String { String(format: "%.0f", metres * 1000) }
 
   private var csv: String {
-    let head = "rank,scenario,phase,piece,depth_mm,median_mm,duration_s,runs,of_runs,per_hour,layout,lively,time_s"
+    let head = "rank,scenario,phase,piece,body_mm,any_mm,median_body_mm,duration_s,runs,of_runs,per_hour,layout,lively,time_s"
     let rows = findings.enumerated().map { i, f in
       let w = f.worst
       return [
-        "\(i + 1)", w.scenario, w.phase, w.piece, mm(w.depth), mm(f.medianDepth), String(format: "%.2f", w.duration),
+        "\(i + 1)", w.scenario, w.phase, w.piece, mm(w.through), mm(w.depth), mm(f.medianDepth), String(format: "%.2f", w.duration),
         "\(f.runs)", "\(f.ofRuns)", String(format: "%.3f", w.perHour), w.layout, w.lively, String(format: "%.2f", w.time),
       ].map { "\"\($0.replacingOccurrences(of: "\"", with: "'"))\"" }.joined(separator: ",")
     }
@@ -131,30 +144,35 @@ struct SweepReport {
         + "open, over four simulated days with both partners about (Frequency.swift). 0 means the brain never "
         + "chose it in those days, not that it cannot happen.")
     lines.append("")
-    lines.append("## Ranked, deeper than \(mm(Self.tableDepth)) mm")
+    lines.append("## Her body through something, deeper than \(mm(Self.tableDepth)) mm")
     lines.append("")
     lines.append(
-      "| # | scenario | part | piece | deepest mm | median mm | for s | runs | per hour | worst room | Lively |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
-    for (i, f) in findings.enumerated() where f.worst.depth >= Self.tableDepth {
-      let w = f.worst
-      lines.append(
-        "| \(i + 1) | \(w.scenario) | \(w.phase) | \(w.piece) | \(mm(w.depth)) | \(mm(f.medianDepth)) | "
-          + String(format: "%.2f", w.duration) + " | \(f.runs)/\(f.ofRuns) | " + String(format: "%.2f", w.perHour)
-          + " | \(w.layout) | \(w.lively) |")
-    }
+      "Ranked by how deep a part of her other than her paws and belly went in (body mm); any mm counts her "
+        + "underside too; median is over the runs it happens in.")
+    lines.append("")
+    table(findings.enumerated().filter { $0.element.worst.through >= Self.tableDepth }, into: &lines)
+    lines.append("")
+    lines.append("## Only her paws or belly, sunk more than \(mm(SweepCheck.sink)) mm, deeper than \(mm(Self.tableDepth)) mm")
+    lines.append("")
+    lines.append(
+      "Her underside deeper into what she stands or lies on than she may sink, or into a low piece she walks "
+        + "over at floor height; nothing else of her is in it.")
+    lines.append("")
+    table(
+      findings.enumerated().filter { $0.element.worst.through < Self.tableDepth && $0.element.worst.depth >= Self.tableDepth },
+      into: &lines)
     lines.append("")
     lines.append("## By piece")
     lines.append("")
-    lines.append("| piece | kinds | deepest mm | steps per hour through it |")
+    lines.append("| piece | kinds | deepest body mm | steps per hour through it |")
     lines.append("|---|---|---|---|")
     for (piece, group) in Dictionary(grouping: findings, by: \.piece).sorted(by: {
-      ($0.value.map(\.worst.depth).max() ?? 0) > ($1.value.map(\.worst.depth).max() ?? 0)
+      ($0.value.map(\.worst.through).max() ?? 0) > ($1.value.map(\.worst.through).max() ?? 0)
     }) {
       let perHour = Dictionary(grouping: group, by: \.scenario).values.compactMap { $0.first?.worst.perHour }
         .reduce(0, +)
       lines.append(
-        "| \(piece) | \(group.count) | \(mm(group.map(\.worst.depth).max() ?? 0)) | "
+        "| \(piece) | \(group.count) | \(mm(group.map(\.worst.through).max() ?? 0)) | "
           + String(format: "%.2f", perHour) + " |")
     }
     lines.append("")
@@ -194,4 +212,9 @@ struct SweepReport {
     }
     return lines.joined(separator: "\n") + "\n"
   }
+}
+
+extension SweepEvent {
+  /// How deep her body other than her underside went; an event from before the split counts whole.
+  var through: Float { bodyDepth ?? depth }
 }

@@ -55,7 +55,9 @@ Every activity of hers at every piece, numbers only, in one process (`Sweep*.swi
   distance to the nearest outside cell. `CAT_BOXES=1` uses boxes from the catalogue instead.
 - **Contact or through**: a point of her underside (the lowest fifth of each body in its splat file) up to 15 mm
   under the top of what it is in, while she stands on that top, is contact; any other point deeper than 5 mm, with
-  at least 3 such points in a frame, is passing through.
+  at least 3 such points in a frame, is passing through. The report ranks by how deep a part of her other than
+  her underside went (her body through something) and lists apart the cases where only her paws or belly sank
+  deeper than they may.
 - **How often** (`SweepFrequency`): the app's brain and script over four simulated days, per hour the room is open.
 
 It writes `report.md` (ranked), `findings.csv`, `findings.json`, `events.jsonl` and, under `worst/`, a movie and a

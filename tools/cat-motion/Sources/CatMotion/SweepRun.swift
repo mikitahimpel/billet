@@ -14,6 +14,9 @@ struct SweepEvent: Codable {
   var piece: String
   /// The deepest point of hers inside it, metres.
   var depth: Float
+  /// The deepest point of hers inside it that is not of her underside, in frames with at least
+  /// `SweepCheck.fewestPoints` such points; 0 when only her paws or belly went in (sunk deeper than she may).
+  var bodyDepth: Float?
   /// How long she was through it by more than `SweepCheck.through`, seconds.
   var duration: Float
   /// The most of her sampled points that were through it in one frame.
@@ -50,7 +53,7 @@ final class SweepRun {
     var step: Int
     var at: SIMD3<Float>
     /// Per obstacle she was through in this frame: its index, the deepest point and how many points.
-    var through: [(obstacle: Int, depth: Float, points: Int)]
+    var through: [(obstacle: Int, depth: Float, points: Int, bodyDepth: Float)]
   }
 
   let layout: SweepLayout
@@ -132,7 +135,7 @@ final class SweepRun {
     stage.watch(from: Self.roomDirection)
     stage.walker.update(Self.dt)
     let origin = stage.group.position
-    var deepest: [Int: (depth: Float, points: Int)] = [:]
+    var deepest: [Int: (depth: Float, points: Int, bodyDepth: Float, bodyPoints: Int)] = [:]
     var checked: [(point: SIMD3<Float>, through: Bool)] = []
     for (point, underside) in stage.sweepPoints(every: SweepCheck.every, resources: resources) {
       var isThrough = false
@@ -143,13 +146,22 @@ final class SweepRun {
         let top = point.y + hit.toTop
         if underside, hit.toTop <= SweepCheck.sink, origin.y >= top - SweepCheck.sink { continue }
         isThrough = true
-        let was = deepest[index] ?? (0, 0)
-        deepest[index] = (max(was.depth, hit.depth), was.points + 1)
+        var was = deepest[index] ?? (0, 0, 0, 0)
+        was.depth = max(was.depth, hit.depth)
+        was.points += 1
+        if !underside {
+          was.bodyDepth = max(was.bodyDepth, hit.depth)
+          was.bodyPoints += 1
+        }
+        deepest[index] = was
       }
       if watch != nil { checked.append((point, isThrough)) }
     }
     let through = deepest.filter { $0.value.points >= SweepCheck.fewestPoints }
-      .map { (obstacle: $0.key, depth: $0.value.depth, points: $0.value.points) }
+      .map { key, value in
+        let body = value.bodyPoints >= SweepCheck.fewestPoints ? value.bodyDepth : 0
+        return (obstacle: key, depth: value.depth, points: value.points, bodyDepth: body)
+      }
     frames.append(Frame(step: step, at: origin, through: through))
     watch?(stage, step, checked)
   }
@@ -170,10 +182,11 @@ final class SweepRun {
             open[key]
             ?? SweepEvent(
               layout: layout.name, lively: lively.map { "seed \($0)" } ?? "off", scenario: step.label,
-              phase: phases[offset], piece: piece, depth: 0, duration: 0, points: 0, time: 0, frame: 0, stepTime: 0, step: index,
-              perHour: Self.perHour(step, frequency))
+              phase: phases[offset], piece: piece, depth: 0, bodyDepth: 0, duration: 0, points: 0, time: 0, frame: 0,
+              stepTime: 0, step: index, perHour: Self.perHour(step, frequency))
           event.duration += Self.dt
           event.points = max(event.points, hit.points)
+          event.bodyDepth = max(event.bodyDepth ?? 0, hit.bodyDepth)
           if hit.depth > event.depth {
             event.depth = hit.depth
             event.frame = start + offset
