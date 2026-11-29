@@ -126,6 +126,9 @@ export const Step = Schema.Union([
   SingleChoice,
   MultiChoice,
   Scale,
+  /** The age question, with ranges fixed in code (`age.ts`). It comes after the questions and
+   * before anything is stored, counted, sent to a pixel or sold (`validateFlow`). */
+  Schema.TaggedStruct("AgeCheck", { id: StepId, title: Copy, next: Next }),
   Schema.TaggedStruct("InvitePartner", { id: StepId, title: Copy, body: Copy, next: Next }),
   Schema.TaggedStruct("Result", {
     id: StepId,
@@ -175,8 +178,9 @@ export const Flow = Schema.Struct({
   steps: Schema.Array(Step),
   first: StepId,
   scoring: Scoring,
-  /** The whole flow is for adults, not only its checkout. */
-  ageGate: Schema.Literal("18+"),
+  /** What each age range may do, as `ageAccess` in `age.ts` says: payment only from 18, the
+   * partner comparison from 16, a read-back of one's own answers from 13. */
+  ageRule: Schema.Literal("from-16"),
   disclaimer: Copy,
 });
 export type Flow = typeof Flow.Type;
@@ -190,6 +194,7 @@ export const nextSteps = (step: Step): ReadonlyArray<StepId> => {
       return [];
     case "Intro":
     case "Info":
+    case "AgeCheck":
     case "SingleChoice":
     case "MultiChoice":
     case "Scale":
