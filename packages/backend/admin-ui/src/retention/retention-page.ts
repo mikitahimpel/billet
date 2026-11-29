@@ -81,15 +81,26 @@ const grid = RetentionPageDef.fragment((h, answer: RetentionAnswer, mode: Retent
           h.tbody.children(answer.rows.map((row) => gridRow(h, row, mode, highest))),
         ),
       ),
-      h.p.class("heat-legend").children(
-        h.span.children(h.i.class("key", "h4").attr("aria-hidden", "true"), "stronger colour is a higher share, within this view"),
-        h.span.children(h.i.class("key", "unreached").attr("aria-hidden", "true"), "not reached yet"),
-        h.span.children(h.i.class("key", "few").attr("aria-hidden", "true"), "under 5 pairs: too few"),
-        h.span.children(
-          h.em.children("Italic"),
-          " some pairs of the week are still too young; hover a cell for its count and 95% interval",
+      h.p
+        .class("heat-legend")
+        .children(
+          h.span.children(
+            h.i.class("key", "h4").attr("aria-hidden", "true"),
+            "stronger colour is a higher share, within this view",
+          ),
+          h.span.children(
+            h.i.class("key", "unreached").attr("aria-hidden", "true"),
+            "not reached yet",
+          ),
+          h.span.children(
+            h.i.class("key", "few").attr("aria-hidden", "true"),
+            "under 5 pairs: too few",
+          ),
+          h.span.children(
+            h.em.children("Italic"),
+            " some pairs of the week are still too young; hover a cell for its count and 95% interval",
+          ),
         ),
-      ),
     ],
   });
 });

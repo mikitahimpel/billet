@@ -135,8 +135,7 @@ export const App = AppDef.make({
       Flag: ({ params }) => FlagPage(h, { key: params.key, props: { flagKey: params.key, now } }),
       Overview: (overview) => OverviewPage(h, { key: "overview", props: { route: overview } }),
       Events: (events) => EventsPage(h, { key: "events", props: { route: events } }),
-      Retention: (retention) =>
-        RetentionPage(h, { key: "retention", props: { route: retention } }),
+      Retention: (retention) => RetentionPage(h, { key: "retention", props: { route: retention } }),
       Features: (features) => FeaturesPage(h, { key: "features", props: { route: features } }),
       Event: (event) =>
         EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),

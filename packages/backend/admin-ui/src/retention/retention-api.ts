@@ -66,7 +66,11 @@ export class GetRetention extends Query.Service<GetRetention>()("admin/GetRetent
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       return ({ variant, version }) =>
-        getJson(client, `/admin/api/retention${retentionQuery({ variant, version })}`, RetentionAnswer);
+        getJson(
+          client,
+          `/admin/api/retention${retentionQuery({ variant, version })}`,
+          RetentionAnswer,
+        );
     }),
   );
 }

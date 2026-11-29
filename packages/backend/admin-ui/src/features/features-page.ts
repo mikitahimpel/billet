@@ -41,7 +41,10 @@ const usageCell = FeaturesPageDef.fragment(
     return h.td
       .key(key)
       .class("num", "usage")
-      .attr("title", `${group}, ${window}: ${usage.count} of ${usage.of} pairs; 95% ${formatInterval(usage)}`)
+      .attr(
+        "title",
+        `${group}, ${window}: ${usage.count} of ${usage.of} pairs; 95% ${formatInterval(usage)}`,
+      )
       .children(
         h.span.children(formatPercent(usage.share)),
         h.progress
@@ -81,10 +84,7 @@ const usageTable = FeaturesPageDef.fragment((h, usage: FeaturesAnswer) => {
               .key(`${index}-30`)
               .attr("scope", "col")
               .class("num")
-              .children(
-                "30 days",
-                h.span.class("cell-sub").children(activeText(group.active.d30)),
-              ),
+              .children("30 days", h.span.class("cell-sub").children(activeText(group.active.d30))),
           ]),
         ),
       ),
