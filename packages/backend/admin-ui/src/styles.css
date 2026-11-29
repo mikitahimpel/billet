@@ -7,3 +7,5 @@
 @import "./events/events.css";
 @import "./experiments/experiments.css";
 @import "./audit/audit.css";
+@import "./maintenance/maintenance.css";
+@import "./pairs/pairs.css";

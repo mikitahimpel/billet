@@ -52,6 +52,8 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 | In the app | ported: the event table (search, source filter, sort, "not seen yet"), each event's page with its figures and a day per point, "Most chosen" and "Hints against the holdout" |
 | Experiments | ported: the table (search, status filter with counts, sort, the verdict and "guardrail worse" pills), an experiment's page (verdict, every variant's north star on one axis with its 95% interval, secondary and guardrail metrics with "too few" under 5 pairs, the variants, the history) and start, stop, kill and unkill, each after a confirmation, against the version shown (a 409 says someone else changed it and shows the latest) |
 | Audit log | ported: flag changes, pair overrides and status saves in one table, newest first, with search, the area filter and sort; a status save reads against the one before it |
+| Pairs | ported: one pair by id (no search by person), its facts, every flag with what the pair gets now and why, the stored assignment and the override, set and clear an override (clear after a confirmation), and its event counts |
+| Maintenance | ported: the status form (maintenance, its message and "back around" time in your zone, the minimum build, the notice, product analytics) beside a preview of the app's screen; turning maintenance on or off, or analytics off, asks first and shows the diff; saves against the version shown (a 409 offers the latest), then the history |
 | everything else | old panel |
 
 - **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`

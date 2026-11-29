@@ -1,9 +1,8 @@
 import type { FlagChange } from "@billet/backend-flags/flag-config";
-import { type AppStatus, normalStatus } from "@billet/contracts-http-api/status";
 import { Schema } from "effect";
 import { diffRows } from "../flags/config-diff.ts";
 import type { StatusChange } from "../maintenance/status-api.ts";
-import { statusSummary } from "../maintenance/status-summary.ts";
+import { type StatusRow, statusRows } from "../maintenance/status-history.ts";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
 
 export const AreaFilter = Schema.Literals(["all", "flag", "pair", "maintenance"]);
@@ -42,23 +41,15 @@ const flagRow = (change: FlagChange): AuditRow => ({
   flagKey: change.key,
 });
 
-/** The first status ever saved is read against the normal one the service starts from. When the
- * one before is past the end of the list, there is nothing to compare, so the whole state shows. */
-const previousOf = (changes: ReadonlyArray<StatusChange>, index: number): AppStatus | null => {
-  const older = changes[index + 1];
-  if (older !== undefined) return older.status;
-  return changes[index]?.version === 1 ? normalStatus : null;
-};
-
-const statusRow = (change: StatusChange, index: number, all: ReadonlyArray<StatusChange>) => ({
-  id: `status-${change.version}`,
-  at: change.at,
-  by: change.by,
-  area: "maintenance" as const,
-  subject: `status v${change.version}`,
+const statusRow = (row: StatusRow): AuditRow => ({
+  id: `status-${row.version}`,
+  at: row.at,
+  by: row.by,
+  area: "maintenance",
+  subject: `status v${row.version}`,
   action: "save",
   pairId: null,
-  detail: statusSummary(change.status, previousOf(all, index)),
+  detail: row.summary,
   flagKey: null,
 });
 
@@ -67,7 +58,9 @@ export const mergeAudit = (
   flagChanges: ReadonlyArray<FlagChange>,
   statusChanges: ReadonlyArray<StatusChange>,
 ): ReadonlyArray<AuditRow> =>
-  [...flagChanges.map(flagRow), ...statusChanges.map(statusRow)].toSorted((a, b) => b.at - a.at);
+  [...flagChanges.map(flagRow), ...statusRows(statusChanges).map(statusRow)].toSorted(
+    (a, b) => b.at - a.at,
+  );
 
 const cellOf =
   (column: AuditColumn) =>

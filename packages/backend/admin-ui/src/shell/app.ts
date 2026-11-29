@@ -8,6 +8,8 @@ import { AuditPage } from "../audit/audit-page.ts";
 import { ExperimentPage } from "../experiments/experiment-page.ts";
 import { ExperimentsPage } from "../experiments/experiments-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
+import { MaintenancePage } from "../maintenance/maintenance-page.ts";
+import { PairsPage } from "../pairs/pairs-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { OverviewPage } from "../overview/overview-page.ts";
@@ -35,6 +37,8 @@ const eventsHref = AdminRoute.print(AdminRoute.Events({}));
 
 const experimentsHref = AdminRoute.print(AdminRoute.Experiments());
 const auditHref = AdminRoute.print(AdminRoute.Audit());
+const pairsHref = AdminRoute.print(AdminRoute.Pairs());
+const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
 
 /** The pages this panel draws; the sidebar sends every other one to the old panel. */
 const PORTED = {
@@ -43,6 +47,8 @@ const PORTED = {
   events: eventsHref,
   experiments: experimentsHref,
   audit: auditHref,
+  pairs: pairsHref,
+  maintenance: maintenanceHref,
 } as const;
 
 const AppDef = Html.component({
@@ -68,6 +74,11 @@ const pageOf = (route: AdminRoute): PageId | null => {
       return "experiments";
     case "Audit":
       return "audit";
+    case "Pairs":
+    case "Pair":
+      return "pairs";
+    case "Maintenance":
+      return "maintenance";
     case "NotFound":
       return null;
   }
@@ -89,6 +100,9 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
       { label: params.key },
     ],
     Audit: () => [{ label: "Audit log" }],
+    Pairs: () => [{ label: "Pairs" }],
+    Maintenance: () => [{ label: "Maintenance" }],
+    Pair: ({ params }) => [{ label: "Pairs", href: pairsHref }, { label: params.pairId }],
     NotFound: () => [{ label: "Not here yet" }],
   });
 
@@ -117,6 +131,10 @@ export const App = AppDef.make({
       Experiment: ({ params }) =>
         ExperimentPage(h, { key: params.key, props: { experimentKey: params.key, now } }),
       Audit: () => AuditPage(h, { props: { now } }),
+      Maintenance: () => MaintenancePage(h, { props: { now } }),
+      Pairs: () => PairsPage(h, { key: "", props: { pairId: null, now } }),
+      Pair: ({ params }) =>
+        PairsPage(h, { key: params.pairId, props: { pairId: params.pairId, now } }),
       NotFound: () =>
         EmptyState(h, {
           icon: "inbox",
