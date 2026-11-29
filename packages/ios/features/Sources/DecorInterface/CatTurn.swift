@@ -219,7 +219,7 @@ extension Occupancy {
       var clear: [(sweep: Double, poses: [CatTurn.Pose])] = []
       for sweep in [short, long] {
         let poses = CatTurn.spotPoses(at: at, yaw: yaw, sweep: sweep, shift: shift, to: target)
-        let depth = depth(along: poses, outline)
+        let depth = depth(along: poses, outline, bound: best?.depth ?? .infinity)
         if depth == 0 { clear.append((sweep, poses)) }
         if depth < best?.depth ?? .infinity {
           best = CatTurn(sweep: sweep, way: .onTheSpot(shift: shift), depth: depth)
@@ -261,15 +261,40 @@ extension Occupancy {
   }
 
   /// How much deeper any point of `outline` gets into a piece or past a wall along `poses` than it
-  /// is at the first pose or the last.
-  func depth(along poses: [CatTurn.Pose], _ outline: [Point]) -> Double {
+  /// is at the first pose or the last. Infinity as soon as it is past `bound`, since a caller looking
+  /// for the shallowest way has no use for the exact depth of one deeper than it has.
+  func depth(
+    along poses: [CatTurn.Pose], _ outline: [Point], bound: Double = .infinity
+  ) -> Double {
+    guard let start = poses.first, let end = poses.last else { return 0 }
+    let near = spans(around: poses, outline)
+    // A brush within `CatTurn.brush` counts as clear, so a bound below it would call a clear way deep.
+    let giveUp = max(bound, CatTurn.brush)
     var beyond = 0.0
     for body in outline {
-      let depths = poses.map { pose in pointDepth(CatTurn.place(body, at: pose.at, yaw: pose.yaw)) }
-      let already = max(depths.first ?? 0, depths.last ?? 0)
-      beyond = max(beyond, (depths.max() ?? 0) - already)
+      let first = pointDepth(CatTurn.place(body, at: start.at, yaw: start.yaw), near)
+      let last = pointDepth(CatTurn.place(body, at: end.at, yaw: end.yaw), near)
+      let already = max(first, last)
+      var deepest = already
+      for pose in poses {
+        deepest = max(deepest, pointDepth(CatTurn.place(body, at: pose.at, yaw: pose.yaw), near))
+        if deepest - already > giveUp { return .infinity }
+      }
+      beyond = max(beyond, deepest - already)
     }
     return beyond > CatTurn.brush ? beyond : 0
+  }
+
+  /// The pieces any point of `outline` can reach along `poses`.
+  private func spans(around poses: [CatTurn.Pose], _ outline: [Point]) -> [Span] {
+    let reach = outline.map { hypot($0.x, $0.z) }.max() ?? 0
+    var low = (x: Double.infinity, z: Double.infinity)
+    var high = (x: -Double.infinity, z: -Double.infinity)
+    for pose in poses {
+      low = (min(low.x, pose.at.x - reach), min(low.z, pose.at.z - reach))
+      high = (max(high.x, pose.at.x + reach), max(high.z, pose.at.z + reach))
+    }
+    return spans(from: low, to: high)
   }
 
   /// Metres from the nearest piece or wall to the nearest point of her along `poses`.
@@ -285,8 +310,8 @@ extension Occupancy {
     return nearest
   }
 
-  private func pointDepth(_ point: Point) -> Double {
-    max(depth(of: point), wallDepth(of: point))
+  private func pointDepth(_ point: Point, _ near: [Span]) -> Double {
+    max(Self.depth(of: point, in: near), wallDepth(of: point))
   }
 
   private func wallDepth(of point: Point) -> Double {

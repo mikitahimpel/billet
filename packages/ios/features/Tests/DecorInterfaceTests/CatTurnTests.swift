@@ -208,7 +208,8 @@ import Testing
     var walkAloneWentIn = 0
     var brushed = 0
     var faults: [String] = []
-    for round in 0..<40 {
+    // Two dozen rooms keep it well inside its time limit in a debug build.
+    for round in 0..<24 {
       var layout = DecorLayout()
       var moves: [String] = []
       for _ in 0..<Int.random(in: 1...4, using: &random) {

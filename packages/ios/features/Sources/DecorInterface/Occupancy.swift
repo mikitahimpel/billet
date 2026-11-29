@@ -181,10 +181,23 @@ public struct Occupancy: Equatable, Sendable {
 
   /// Metres `point` lies inside the piece it is deepest in; 0 outside them all.
   func depth(of point: Point) -> Double {
+    Self.depth(of: point, in: spans)
+  }
+
+  /// Metres `point` lies inside the deepest of `spans`; 0 outside them all.
+  static func depth(of point: Point, in spans: [Span]) -> Double {
     spans.reduce(0) { deepest, span in
       let across = span.halfX - abs(point.x - span.x)
       let along = span.halfZ - abs(point.z - span.z)
       return max(deepest, min(across, along))
+    }
+  }
+
+  /// The pieces that reach into the box from `low` to `high`: no point outside it is in any other.
+  func spans(from low: Point, to high: Point) -> [Span] {
+    spans.filter {
+      $0.x + $0.halfX > low.x && $0.x - $0.halfX < high.x && $0.z + $0.halfZ > low.z
+        && $0.z - $0.halfZ < high.z
     }
   }
 
