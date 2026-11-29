@@ -138,11 +138,21 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     stage.watch(from: stage.viewer ?? roomDirection)
     stage.walker.update(dt)
     time += dt
+    var sample = Sample(time: time, action: action, stage: stage)
+    let at = stage.group.position
+    if at.y < stage.floor + 0.02 {
+      for point in Stage.outline {
+        let world = stage.modelToWorld * SIMD4(point.x, 0, point.y, 1)
+        for piece in footprints where piece.depth(of: [world.x, world.z]) > sample.inside {
+          sample.inside = piece.depth(of: [world.x, world.z])
+          sample.insideOf = piece.item
+        }
+      }
+    }
     guard let recorder else {
-      samples.append(Sample(time: time, action: action, stage: stage))
+      samples.append(sample)
       return
     }
-    let at = stage.group.position
     let side = Camera(target: [at.x, at.y + 0.1, at.z], from: [0, 0, 1], pixelsPerUnit: sideZoom)
     let bodies = stage.shown
     // Dissolving, each body is a layer of its own, the opaque one under the other.
@@ -156,17 +166,7 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     let roomImages = picture(room)
     if mixed { _ = renderer.draw(bodies, camera: side) }
     let mask = renderer.lastAlpha
-    var sample = Sample(time: time, action: action, stage: stage)
     sample.silhouetteChange = Sample.change(lastMask, mask)
-    if at.y < stage.floor + 0.02 {
-      for point in Stage.outline {
-        let world = stage.modelToWorld * SIMD4(point.x, 0, point.y, 1)
-        for piece in footprints where piece.depth(of: [world.x, world.z]) > sample.inside {
-          sample.inside = piece.depth(of: [world.x, world.z])
-          sample.insideOf = piece.item
-        }
-      }
-    }
     lastMask = mask
     samples.append(sample)
     recorder.add { context in

@@ -16,6 +16,8 @@ public struct Occupancy: Equatable, Sendable {
   /// How far her nose is ahead of where she stands, in metres: nearer than this to a piece she faces, her head is
   /// in it.
   public static let noseReach = 0.12
+  /// Metres from the middle of the floor to each wall.
+  static let wall = 0.5
   /// The longest walk, in metres, taken straight across a piece's margin: out of a stop beside a piece, or into one.
   static let marginStep = 3.2 * DecorGrid.step
   /// How many times dearer a step into a piece's margin is than one over open floor, so a way keeps to the open
@@ -177,6 +179,28 @@ public struct Occupancy: Equatable, Sendable {
     }.min() ?? .infinity
   }
 
+  /// Metres `point` lies inside the piece it is deepest in; 0 outside them all.
+  func depth(of point: Point) -> Double {
+    Self.depth(of: point, in: spans)
+  }
+
+  /// Metres `point` lies inside the deepest of `spans`; 0 outside them all.
+  static func depth(of point: Point, in spans: [Span]) -> Double {
+    spans.reduce(0) { deepest, span in
+      let across = span.halfX - abs(point.x - span.x)
+      let along = span.halfZ - abs(point.z - span.z)
+      return max(deepest, min(across, along))
+    }
+  }
+
+  /// The pieces that reach into the box from `low` to `high`: no point outside it is in any other.
+  func spans(from low: Point, to high: Point) -> [Span] {
+    spans.filter {
+      $0.x + $0.halfX > low.x && $0.x - $0.halfX < high.x && $0.z + $0.halfZ > low.z
+        && $0.z - $0.halfZ < high.z
+    }
+  }
+
   /// A straight walk she may take: over open floor, or a short one across a margin that an end of it lies in.
   private func walkable(from a: Point, to b: Point) -> Bool {
     if clear(from: a, to: b) { return true }
@@ -191,8 +215,7 @@ public struct Occupancy: Equatable, Sendable {
   private func hasRoom(u: Int, v: Int) -> Bool {
     let x = DecorGrid.metres(u)
     let z = DecorGrid.metres(v)
-    let wall = 0.5
-    var nearest = [wall - abs(x), wall - abs(z)]
+    var nearest = [Self.wall - abs(x), Self.wall - abs(z)]
     nearest += spans.map { span in
       hypot(max(abs(x - span.x) - span.halfX, 0), max(abs(z - span.z) - span.halfZ, 0))
     }
