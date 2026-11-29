@@ -17,9 +17,10 @@ public struct CabinetLid: Equatable, Sendable {
 
   /// The piece in the catalog.
   public static let item = "base-nightstand"
-  /// The lid's middle from the piece's middle on the floor with no turn, metres: the model is modelled at
-  /// (-0.39, 0.33), its home cell's middle is (-0.40, 0.35).
-  static let middle = (dx: 0.01, dz: -0.02)
+  /// Where she lands from the piece's middle on the floor with no turn, metres: the lid's middle (the model is
+  /// modelled at (-0.39, 0.33), its home cell's middle is (-0.40, 0.35)) moved 1.5 cm towards the cubbies, so
+  /// landing nose first towards the wall she stays off it; every rest body still fits.
+  static let landing = (dx: 0.025, dz: -0.02)
   /// Half the lid's size along x and z, metres.
   public static let half = (x: 0.105, z: 0.115)
   /// Metres from the room's floor top to her origin, as on the floor (her floor 0.023 over the top 0.014).
@@ -37,14 +38,16 @@ public struct CabinetLid: Equatable, Sendable {
   /// Where the floor stop for the lid is, from the piece's middle with no turn: in front of the cubbies.
   public static let stop = DecorFollow(piece: item, dx: 0.2, dz: -0.02)
 
-  /// Which rest bodies fit on the lid facing `yaw` relative to the piece, the overhang allowed.
+  /// Which rest bodies fit on the lid facing `yaw` relative to the piece, standing where she lands, the
+  /// overhang allowed.
   public static func bodiesThatFit(facing yaw: Double) -> [String] {
-    restBodies.filter { body in
+    let shift = landing.dx - 0.01
+    return restBodies.filter { body in
       let c = abs(cos(yaw))
       let s = abs(sin(yaw))
       let x = body.across * c + body.along * s
       let z = body.across * s + body.along * c
-      return x / 2 <= half.x + overhang && z / 2 <= half.z + overhang
+      return x / 2 + shift <= half.x + overhang && z / 2 <= half.z + overhang
     }.map(\.name)
   }
 }
@@ -61,7 +64,7 @@ extension DecorLayout {
       let near = visitStop("cabinet", in: room)
     else { return nil }
     let (dx, dz) = Self.turn(
-      CabinetLid.middle.dx, CabinetLid.middle.dz, eighthTurns: placement.eighthTurns)
+      CabinetLid.landing.dx, CabinetLid.landing.dz, eighthTurns: placement.eighthTurns)
     let top: CatHop.Point = (
       DecorGrid.metres(placement.u) + dx, floorTop + item.height + CabinetLid.paws,
       DecorGrid.metres(placement.v) + dz

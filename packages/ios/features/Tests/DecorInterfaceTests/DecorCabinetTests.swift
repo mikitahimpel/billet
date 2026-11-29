@@ -16,8 +16,8 @@ import Testing
   @Test func inTheRoomAsItComesSheGoesUpFromTheFloorBeforeTheCubbies() throws {
     let room = DecorLayout()
     let way = try #require(lid(in: room))
-    // The lid's middle, Tools/make_cabinet.py's (-0.39, 0.33), at the cabinet's height over the floor's top.
-    #expect(abs(way.top.x - -0.39) < 1e-9)
+    // By the lid's middle, Tools/make_cabinet.py's (-0.39, 0.33), at the cabinet's height over the floor's top.
+    #expect(abs(way.top.x - -0.375) < 1e-9)
     #expect(abs(way.top.z - 0.33) < 1e-9)
     #expect(abs(way.top.y - (floorTop + 0.203 + 0.009)) < 1e-9)
     // In front of the cubbies, out of the cabinet's footprint, and no further than she jumps up.
@@ -28,6 +28,14 @@ import Testing
     let from = (way.takeoff.x, floor, way.takeoff.z)
     #expect(CatHop.depth(from: from, to: way.top, among: solids, scale: scale) == 0)
     #expect(CatHop.depth(from: way.top, to: from, among: solids, scale: scale) == 0)
+  }
+
+  @Test func landingNoseFirstTowardsTheWallSheStaysOffIt() throws {
+    let way = try #require(lid(in: DecorLayout()))
+    let landing = try #require(
+      CatHop.sweep(from: (way.takeoff.x, floor, way.takeoff.z), to: way.top, scale: scale).last)
+    // The left wall's inside is at x -0.5.
+    #expect(landing.allSatisfy { $0.x > -0.5 })
   }
 
   @Test func sheFacesAlongTheLidWhereEveryRestBodyFits() {

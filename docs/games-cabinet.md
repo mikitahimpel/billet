@@ -41,7 +41,9 @@ What moved off the lid:
 
 `DecorLayout.cabinetLid` (`DecorInterface/DecorCabinet.swift`), tested on the pc (`DecorCabinetTests`):
 
-- **Landing**: the lid's middle, her origin at the floor's top + the catalog height (0.203) + 0.009.
+- **Landing**: 1.5 cm from the lid's middle towards the cubbies (`CabinetLid.landing`), her origin at
+  the floor's top + the catalog height (0.203) + 0.009. Landing in the middle, nose first, her head
+  reached 3 mm into the left wall (seen in the body-point frames); every rest body still fits.
 - **Facing**: along the lid's long side, towards the room's front (+z), turned with the piece. Every
   rest body fits that way (sit 0.106 x 0.159, loaf 0.191 x 0.166, sleep 0.132 x 0.133 m, from the
   splats' bounds, 1 cm overhang allowed); facing the camera the loaf hangs 2 cm over each side.
@@ -57,6 +59,8 @@ What moved off the lid:
   bed for resting, so she sits, loafs or sleeps there by her own choice. No tap sends her: taps on the
   cabinet belong to the games. Her body stays above the lid, clear of the cubbies' fronts; that a tap
   on a cubby still reaches the cabinet with her on top is not yet checked in the app.
+- **Merging**: `FurnitureMerge` leaves hidden parts alone (the four `Glow_` panels), or they would
+  show in the merged copy and could not be lit one by one.
 - **Cost**: `cabinetLid` is 18 ms in release on the pc (the sill's takeoff is 24 ms), run once per
   `arrange`, not per frame.
 
@@ -83,4 +87,5 @@ never brings her near the board.
    box from the floor and refuses ways that are really clear.
 
 Time spent: about half a day for the model, the renders and the lid plan; the cat-motion movies were
-not made because the Mac was short of disk (renders of the checked body points from the pc instead).
+not made because the Mac was short of disk; a movie of the checked body points, rendered on the pc,
+stands in (`lid-jump.mp4` in the owner's folder).

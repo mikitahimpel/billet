@@ -53,6 +53,10 @@ CUBBY_LIGHT = option("--cubby-light", None)
 # RealityKit's point lights cast no shadow, so it reaches through the cubby's walls as here.
 CUBBY_LIGHT_SPEC = {"color": 0xFFC27A, "lumens": 60, "radius": 0.14, "shadow": False}
 CAT_SCALE = 0.68
+# `--body <sweep.json>:<jump>:<step>`: the points round her body that the jump checks were run on (CatHop.sweep),
+# one step of the flight, drawn as small balls.
+BODY = option("--body", None)
+BODY_RADIUS = 0.006
 
 SUN = {"color": 0xFFE2BC, "lux": 800, "from": (1.4, 2.2, 0.9)}
 POINTS = [
@@ -166,6 +170,18 @@ def build_room():
     flame.scale = (FLAME_SCALE[0], FLAME_SCALE[2], FLAME_SCALE[1])
     flame.data.materials.append(emissive(0xFFB45A, 8))
     flame.visible_diffuse = False
+    if BODY:
+        path, jump, step = BODY.rsplit(":", 2)
+        import json
+        points = json.load(open(path))[jump][int(step)]
+        fur = emissive(0x8C8C8C, 0)
+        fur.node_tree.nodes.clear()
+        bsdf = fur.node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Base Color"].default_value = (0.32, 0.3, 0.29, 1)
+        fur.node_tree.links.new(bsdf.outputs[0], fur.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+        for p in points:
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=BODY_RADIUS, location=to_blender(p), segments=10, ring_count=6)
+            bpy.context.object.data.materials.append(fur)
     if CAT:
         x, y, z, yaw = (float(v) for v in CAT.split(","))
         added = import_usd(os.path.join(os.path.dirname(ROOM_DIR.rstrip("/")), "Cat.usdz"))
