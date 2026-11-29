@@ -19,11 +19,26 @@ struct Scenario {
     let half: Float
   }
 
+  /// Something solid in the air or on a wall, such as a shelf: a box by its centre and half sizes.
+  struct Solid {
+    let name: String
+    let center: SIMD3<Float>
+    let half: SIMD3<Float>
+
+    /// How deep `point` is inside, in room units; 0 outside.
+    func depth(of point: SIMD3<Float>) -> Float {
+      let inside = half - simd_abs(point - center)
+      return max(0, min(inside.x, inside.y, inside.z))
+    }
+  }
+
   let name: String
   let home: SIMD3<Float>
   let yaw: Float
   var lyingBodies = true
   var boxes: [Box] = []
+  /// What her whole body must keep out of, in the air as well as on the floor.
+  var solids: [Solid] = []
   /// What stands in the room for her to look at.
   var interests: [(id: String, at: SIMD3<Float>, weight: Float)] = []
   /// The room's pieces as the player stood them: she goes round them, and the picture and the numbers have them.
@@ -189,7 +204,18 @@ extension Scenario {
   private static func wayUpTheTree(in layout: DecorLayout) -> (path: [CatWalker.Waypoint], rest: Float) {
     guard let foot = layout.anchors().first, let tree = layout.placement(of: "base-cattree") else { return ([], 0) }
     let top: SIMD3<Float> = [Float(DecorGrid.metres(tree.u)), 0.396, Float(DecorGrid.metres(tree.v))]
-    return ([.init(at: floored(foot)), .init(at: top, move: .jump)], 0.75 + .pi)
+    return ([.init(at: takeoff(onto: top, near: foot, in: layout)), .init(at: top, move: .jump)], 0.75 + .pi)
+  }
+
+  /// Where she takes off for `top`, as the room picks it (DioramaScene.takeoff): the stop near `near` whose jumps
+  /// go least deep through what stands there, `near` itself when there is none.
+  private static func takeoff(onto top: SIMD3<Float>, near: Occupancy.Point, in layout: DecorLayout) -> SIMD3<Float> {
+    // CAT_OLD_TAKEOFF=1 takes off from `near` as the room did before it checked the jump, to compare.
+    if ProcessInfo.processInfo.environment["CAT_OLD_TAKEOFF"] != nil { return floored(near) }
+    let found = layout.takeoff(
+      onto: (Double(top.x), Double(top.y), Double(top.z)), near: near, walkFrom: layout.spawnSpot(),
+      floor: Double(floor), floorTop: 0.014, scale: Double(Stage.scale))
+    return floored(found?.point ?? near)
   }
 
   /// The post stood on the open floor before the window seat, she on one side of it and sent to the other: the
@@ -220,12 +246,123 @@ extension Scenario {
       ])
   }
 
+  /// The walls' insides as solids: the back wall at z -0.5 and the left wall at x -0.5.
+  private static let walls: [Solid] = [
+    Solid(name: "back wall", center: [0, 0.5, -0.6], half: [1, 1, 0.1]),
+    Solid(name: "left wall", center: [-0.6, 0.5, 0], half: [0.1, 1, 1]),
+  ]
+
+  /// Up onto the Home window seat and down again as the room sends her (DioramaScene.arrange): from beside her
+  /// bed along the floor to the seat's stop, a jump up onto its cushion, and a jump straight back down to beside
+  /// her bed. The seat is a board on two corbels with an apron under its nose, open to the floor beneath.
+  private static func windowSeat(_ name: String, _ layout: DecorLayout) -> Scenario {
+    let id = "base-windowseat"
+    guard let base = DecorItem.item(shopID: id)?.base, let placement = layout.placement(of: id),
+      let stop = layout.visitStop("sill")
+    else { return Scenario(name: name, home: .zero, yaw: 0, focus: .zero, cues: []) }
+    let home = SIMD2(Float(DecorGrid.metres(base.u)), Float(DecorGrid.metres(base.v)))
+    let now = SIMD2(Float(DecorGrid.metres(placement.u)), Float(DecorGrid.metres(placement.v)))
+    let yaw = Float(placement.angle)
+    let quarter = abs(sin(yaw)) > 0.5
+    func map(_ point: SIMD3<Float>) -> SIMD3<Float> {
+      let local = SIMD2(point.x, point.z) - home
+      let at = now + SIMD2(local.x * cos(yaw) + local.y * sin(yaw), -local.x * sin(yaw) + local.y * cos(yaw))
+      return [at.x, point.y, at.y]
+    }
+    func part(_ name: String, _ size: SIMD3<Float>, _ center: SIMD3<Float>) -> Solid {
+      let half = size / 2
+      return Solid(name: name, center: map(center), half: quarter ? [half.z, half.y, half.x] : half)
+    }
+    // Tools/make_room.py, window_seat().
+    let seat = [
+      part("window seat board", [0.19, 0.022, 0.42], [-0.41, 0.262, 0]),
+      part("window seat apron", [0.024, 0.034, 0.4], [-0.322, 0.238, 0]),
+      part("window seat corbel", [0.07, 0.05, 0.022], [-0.465, 0.226, -0.15]),
+      part("window seat corbel", [0.07, 0.05, 0.022], [-0.465, 0.226, 0.15]),
+    ]
+    let spawn = floored(layout.spawnSpot())
+    let landing = map([-0.38, 0.295, 0.01])
+    let up: [CatWalker.Waypoint] = [
+      .init(at: takeoff(onto: landing, near: stop, in: layout)), .init(at: landing, move: .jump),
+    ]
+    return Scenario(
+      name: name, home: spawn, yaw: facing(0, 1), solids: seat + walls, layout: layout,
+      focus: [-0.25, 0.15, 0], zoom: 520,
+      cues: [
+        .wait(1),
+        go("up to the window seat", up, rest: 0.75 + .pi + yaw),
+        .untilStill, .wait(1.5),
+        go("down from the window seat", [.init(at: spawn, move: .jump)], rest: facing(0, 1)),
+        .untilStill, .wait(1),
+      ])
+  }
+
+  /// The Bedroom's way up to the sill as CityRoomScene.catPlan has it, the bed where it comes: from the floor in
+  /// front of the bed up onto the bed, from the bed up onto the sill, and the same way back down. The sill is a
+  /// board with a rounded nose, an apron and two corbels on the window wall, open beneath.
+  private static func bedroomSill() -> Scenario {
+    let floor: Float = 0.014
+    // CityLayout.bed, where it comes.
+    let bed = SIMD2<Float>(0.06, -0.17)
+    let front: SIMD3<Float> = [bed.x + 0.1, floor, bed.y + 0.24]
+    let onBed: SIMD3<Float> = [bed.x + 0.09, floor + 0.19, bed.y]
+    let sillTop: Float = 0.28 + 0.0125
+    let sill: SIMD3<Float> = [0.25, sillTop, -0.44]
+    let width: Float = 0.8
+    // CityRoomScene.buildWindow, the sill under the opening (bottom 0.28).
+    let parts = [
+      Solid(name: "bedroom sill", center: [0, 0.28, -0.44], half: [(width + 0.08) / 2, 0.0125, 0.07]),
+      Solid(name: "bedroom sill apron", center: [0, 0.28 - 0.029, -0.382], half: [(width + 0.04) / 2, 0.017, 0.012]),
+      Solid(
+        name: "bedroom sill corbel", center: [-width / 2 - 0.03, 0.28 - 0.037, -0.465], half: [0.011, 0.025, 0.035]),
+      Solid(
+        name: "bedroom sill corbel", center: [width / 2 + 0.03, 0.28 - 0.037, -0.465], half: [0.011, 0.025, 0.035]),
+      Solid(name: "bedroom nightstand", center: [-0.415, (0.014 + 0.29) / 2, -0.17], half: [0.067, 0.138, 0.067]),
+    ]
+    return Scenario(
+      // The window's opening is cut into the back wall over the sill, so of the walls only the left one counts.
+      name: "bedroom-sill", home: front, yaw: facing(0, -1), solids: parts + walls.filter { $0.name == "left wall" },
+      focus: [0.15, 0.15, -0.2],
+      zoom: 520,
+      cues: [
+        .wait(1),
+        go("up onto the bed and the sill", [.init(at: onBed, move: .jump), .init(at: sill, move: .jump)],
+           rest: .pi + 0.55),
+        .untilStill, .wait(1.5),
+        go("down over the bed", [.init(at: onBed, move: .jump), .init(at: front, move: .jump)], rest: .pi + 0.75),
+        .untilStill, .wait(1),
+      ])
+  }
+
+  /// The cat tree where it comes (Tools/make_room.py, cat_tree()): its base, its post and its top platform, the
+  /// round platform as the square inside it.
+  private static let treeParts: [Solid] = {
+    let at = SIMD2<Float>(0.36, -0.36)
+    let floor: Float = 0.014
+    let platform = 0.1 * Float(2).squareRoot() / 2
+    return [
+      Solid(name: "tree base", center: [at.x, floor + 0.015, at.y], half: [0.1, 0.015, 0.1]),
+      Solid(name: "tree post", center: [at.x, floor + 0.18, at.y], half: [0.03, 0.16, 0.03]),
+      Solid(name: "tree platform", center: [at.x, floor + 0.35, at.y], half: [platform, 0.015, platform]),
+    ]
+  }()
+
+  private static func withSolids(_ scenario: Scenario, _ solids: [Solid]) -> Scenario {
+    var scenario = scenario
+    scenario.solids = solids + walls
+    return scenario
+  }
+
   private static func placed(_ item: String, u: Int, v: Int, eighthTurns: Int = 0) -> DecorLayout {
     DecorLayout().putting(Placement(item: item, surface: .floor, u: u, v: v, eighthTurns: eighthTurns))
   }
 
   static let all: [Scenario] = [
-    room("tree", DecorLayout(), far: [-0.2, 0.35], way: wayUpTheTree(in: DecorLayout())),
+    windowSeat("window-seat", DecorLayout()),
+    windowSeat("window-seat-forward", placed("base-windowseat", u: -8, v: 4)),
+    windowSeat("window-seat-back", placed("base-windowseat", u: -8, v: -4)),
+    bedroomSill(),
+    withSolids(room("tree", DecorLayout(), far: [-0.2, 0.35], way: wayUpTheTree(in: DecorLayout())), treeParts),
     room(
       "post", placed("scratchpost", u: -1, v: 7), far: [-0.3, 0.3],
       way: way(to: .post, in: placed("scratchpost", u: -1, v: 7))),
