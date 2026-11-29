@@ -1,4 +1,5 @@
 import { Route } from "@effect/ui";
+import { FunnelRange, FunnelUnit, FunnelWindow } from "@billet/backend-admin/admin-funnel";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { Effect, Schema } from "effect";
 
@@ -40,6 +41,16 @@ export const AdminRoute = Route.union({
   }),
   Features: Route.make("/admin/next/features", {
     search: { split: Schema.optional(ExperimentKeyText) },
+  }),
+  /** `steps` is the names joined by commas, as the API takes them; the page checks each. */
+  Funnels: Route.make("/admin/next/funnels", {
+    search: {
+      steps: Schema.optional(Schema.String),
+      window: FunnelWindow.pipe(Schema.withDecodingDefaultKey(Effect.succeed("7d"))),
+      unit: FunnelUnit.pipe(Schema.withDecodingDefaultKey(Effect.succeed("pair"))),
+      range: FunnelRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("90"))),
+      split: Schema.optional(ExperimentKeyText),
+    },
   }),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
    * the old panel's links load it in full. */
