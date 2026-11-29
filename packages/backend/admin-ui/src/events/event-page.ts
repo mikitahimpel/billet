@@ -13,7 +13,8 @@ import {
   StatGrid,
   StatTile,
 } from "../ui/chart.ts";
-import { countDelta, dayLabel, formatNumber, tileDelta } from "../ui/format.ts";
+import { countDelta, tileDelta } from "../ui/delta.ts";
+import { dayLabel, formatNumber } from "../ui/format.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
 import { type AppEvent, GetAppEvents } from "./events-api.ts";

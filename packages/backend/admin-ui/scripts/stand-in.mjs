@@ -16,6 +16,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { build, createServer as createViteServer } from "vite";
+import { answer as answerOperations } from "./stand-in-operations.mjs";
 
 const { values: options } = parseArgs({
   options: {
@@ -254,6 +255,10 @@ let flags = [
   ),
 ];
 
+const setFlags = (next) => {
+  flags = next;
+};
+
 const historyOf = (key) => {
   const item = flags.find((candidate) => candidate.key === key);
   if (item === undefined || item.version === 0) return [];
@@ -320,6 +325,8 @@ const readBody = async (request) => {
 
 const api = async (request, response, url) => {
   await sleep(Number(options.slow));
+  const stand = { json, readBody, options, flags: () => flags, setFlags, historyOf };
+  if (await answerOperations(request, response, url, stand)) return;
   if (url.pathname === "/admin/api/me") {
     return json(response, 200, { email: "owner@example.com", environment: options.stage });
   }

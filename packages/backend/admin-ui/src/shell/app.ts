@@ -5,7 +5,12 @@ import { AsyncResult } from "effect/reactivity";
 import { EventPage } from "../events/event-page.ts";
 import { EventsPage } from "../events/events-page.ts";
 import { FeaturesPage } from "../features/features-page.ts";
+import { AuditPage } from "../audit/audit-page.ts";
+import { ExperimentPage } from "../experiments/experiment-page.ts";
+import { ExperimentsPage } from "../experiments/experiments-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
+import { MaintenancePage } from "../maintenance/maintenance-page.ts";
+import { PairsPage } from "../pairs/pairs-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { OverviewPage } from "../overview/overview-page.ts";
@@ -32,6 +37,11 @@ const flagsHref = AdminRoute.print(AdminRoute.Flags());
 const overviewHref = AdminRoute.print(AdminRoute.Overview({}));
 const eventsHref = AdminRoute.print(AdminRoute.Events({}));
 
+const experimentsHref = AdminRoute.print(AdminRoute.Experiments());
+const auditHref = AdminRoute.print(AdminRoute.Audit());
+const pairsHref = AdminRoute.print(AdminRoute.Pairs());
+const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
+
 /** The pages this panel draws; the sidebar sends every other one to the old panel. */
 const PORTED = {
   flags: flagsHref,
@@ -39,6 +49,10 @@ const PORTED = {
   events: eventsHref,
   retention: AdminRoute.print(AdminRoute.Retention({})),
   features: AdminRoute.print(AdminRoute.Features({})),
+  experiments: experimentsHref,
+  audit: auditHref,
+  pairs: pairsHref,
+  maintenance: maintenanceHref,
 } as const;
 
 const AppDef = Html.component({
@@ -63,6 +77,16 @@ const pageOf = (route: AdminRoute): PageId | null => {
       return "retention";
     case "Features":
       return "features";
+    case "Experiments":
+    case "Experiment":
+      return "experiments";
+    case "Audit":
+      return "audit";
+    case "Pairs":
+    case "Pair":
+      return "pairs";
+    case "Maintenance":
+      return "maintenance";
     case "NotFound":
       return null;
   }
@@ -80,6 +104,15 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
       { label: "In the app", href: AdminRoute.print(AdminRoute.Events({ search })) },
       { label: params.name },
     ],
+    Experiments: () => [{ label: "Experiments" }],
+    Experiment: ({ params }) => [
+      { label: "Experiments", href: experimentsHref },
+      { label: params.key },
+    ],
+    Audit: () => [{ label: "Audit log" }],
+    Pairs: () => [{ label: "Pairs" }],
+    Maintenance: () => [{ label: "Maintenance" }],
+    Pair: ({ params }) => [{ label: "Pairs", href: pairsHref }, { label: params.pairId }],
     NotFound: () => [{ label: "Not here yet" }],
   });
 
@@ -107,6 +140,14 @@ export const App = AppDef.make({
       Features: (features) => FeaturesPage(h, { key: "features", props: { route: features } }),
       Event: (event) =>
         EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),
+      Experiments: () => ExperimentsPage(h, { props: { now } }),
+      Experiment: ({ params }) =>
+        ExperimentPage(h, { key: params.key, props: { experimentKey: params.key, now } }),
+      Audit: () => AuditPage(h, { props: { now } }),
+      Maintenance: () => MaintenancePage(h, { props: { now } }),
+      Pairs: () => PairsPage(h, { key: "", props: { pairId: null, now } }),
+      Pair: ({ params }) =>
+        PairsPage(h, { key: params.pairId, props: { pairId: params.pairId, now } }),
       NotFound: () =>
         EmptyState(h, {
           icon: "inbox",

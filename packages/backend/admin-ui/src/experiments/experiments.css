@@ -1,0 +1,128 @@
+/* An experiment's page: the forest plot of the north star, the metrics table, the variants. */
+.forest {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+}
+.forest ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.forest li,
+.forest-axis {
+  display: grid;
+  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) minmax(120px, 200px);
+  align-items: center;
+  gap: var(--space-4);
+}
+.forest-name {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.forest li.leader .forest-name {
+  font-weight: 600;
+}
+.forest li.leader .interval .range {
+  stroke: color-mix(in srgb, var(--good) 45%, var(--surface));
+}
+.forest li.leader .interval .point {
+  fill: var(--good);
+}
+.forest .interval {
+  width: 100%;
+  height: 32px;
+}
+.forest-value {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+.forest-axis svg {
+  width: 100%;
+  height: 16px;
+  overflow: visible;
+}
+.forest-axis text {
+  fill: var(--text-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics th[scope="row"] {
+  font-weight: 400;
+  text-align: left;
+}
+.metric-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+.metrics .cell-sub {
+  white-space: normal;
+}
+.metric-diff .badge {
+  margin-right: var(--space-1);
+}
+
+.variant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+.variant {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.variant.leader {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+}
+.variant h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+.variant dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.variant dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.variant dt {
+  flex: none;
+  color: var(--text-3);
+}
+.variant dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.variant dd .cell-sub {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 640px) {
+  .forest li,
+  .forest-axis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .forest-axis .forest-name {
+    display: none;
+  }
+  .forest-value {
+    text-align: left;
+  }
+}

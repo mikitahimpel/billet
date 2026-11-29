@@ -1,0 +1,11 @@
+/* The audit log's change column: the action, the pair, the changed fields. */
+.audit-change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.audit-table time,
+.audit-table .row-link {
+  white-space: nowrap;
+}

@@ -66,12 +66,12 @@ export const Card = <M, C extends View.Children<M>>(
 /** A one-line message across a form or a page, with an optional action under it. */
 export const Banner = <M, C extends View.Children<M>>(
   h: Html.H<M>,
-  options: { readonly tone: "bad" | "warn" | "info"; readonly children: C },
+  options: { readonly tone: "bad" | "warn" | "info" | "good"; readonly children: C },
 ) =>
   h.div
     .class("banner", options.tone)
-    .attr("role", options.tone === "info" ? "status" : "alert")
+    .attr("role", options.tone === "info" || options.tone === "good" ? "status" : "alert")
     .children(
-      Icon(h, options.tone === "info" ? "info" : "alert"),
+      Icon(h, options.tone === "info" ? "info" : options.tone === "good" ? "check" : "alert"),
       h.div.children(options.children),
     );
