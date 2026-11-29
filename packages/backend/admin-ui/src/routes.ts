@@ -18,6 +18,9 @@ export const AdminRoute = Route.union({
     params: { name: Schema.String },
     search: daysSearch,
   }),
+  Experiments: Route.make("/admin/next/experiments"),
+  Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
+  Audit: Route.make("/admin/next/audit"),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
    * the old panel's links load it in full. */
   NotFound: Route.make("/admin/next/*"),

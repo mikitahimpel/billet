@@ -1,18 +1,16 @@
 import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import type { FlagChange, FlagConfig } from "@billet/backend-flags/flag-config";
+import type { FlagConfig } from "@billet/backend-flags/flag-config";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { AdminRoute, oldPanel } from "../routes.ts";
-import { Badge, type Tone } from "../ui/badge.ts";
+import { AdminRoute } from "../routes.ts";
+import { Badge } from "../ui/badge.ts";
 import { SplitBar } from "../ui/chart.ts";
-import { DiffTable } from "../ui/diff.ts";
-import { Icon } from "../ui/icons.ts";
 import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
-import { exactTime, relativeTime } from "../ui/time.ts";
-import { diffRows } from "./config-diff.ts";
+import { relativeTime } from "../ui/time.ts";
 import { FlagEditor } from "./flag-editor.ts";
+import { FlagHistoryList } from "./flag-history.ts";
 import { splitShares, stateOf } from "./flag-list.ts";
 import { FlagHistory, type FlagItem, ListFlags, ReloadPanel } from "./flags-api.ts";
 import { toneOf } from "./flags-page.ts";
@@ -29,49 +27,6 @@ const FlagPageDef = Html.component({
     history: { query: FlagHistory, args: ({ props }) => ({ key: props.flagKey }) },
   },
 });
-
-const ACTION_TONES: Readonly<Record<FlagChange["action"], Tone>> = {
-  edit: "neutral",
-  start: "good",
-  stop: "neutral",
-  kill: "bad",
-  unkill: "good",
-  override: "info",
-  "clear-override": "info",
-};
-
-const historyList = FlagPageDef.fragment((h, changes: ReadonlyArray<FlagChange>) =>
-  changes.length === 0
-    ? EmptyState(h, {
-        icon: "inbox",
-        boxed: true,
-        title: "No changes yet",
-        body: "Every save, start, stop and kill is listed here with who made it.",
-      })
-    : h.ol.class("history").children(
-        changes.map((change) =>
-          h.li.key(String(change.id)).children(
-            h.div
-              .class("history-line")
-              .children(
-                Badge(h, { tone: ACTION_TONES[change.action], text: change.action }),
-                h.span.class("who").children(change.by),
-                change.pairId !== undefined &&
-                  h.span.class("mono", "muted").children(`pair ${change.pairId}`),
-                h.time
-                  .attr("datetime", new Date(change.at).toISOString())
-                  .attr("title", exactTime(change.at))
-                  .children(relativeTime(change.at, h.props.now)),
-              ),
-            DiffTable(h, {
-              rows: diffRows(change.before, change.after),
-              beforeLabel: "Before",
-              afterLabel: "After",
-            }),
-          ),
-        ),
-      ),
-);
 
 const summaryRow = FlagPageDef.fragment((h, label: string, value: string, mono: boolean) =>
   h.div.children(h.dt.children(label), h.dd.class(mono && "mono").children(value)),
@@ -157,8 +112,8 @@ const pageHead = FlagPageDef.fragment((h, item: FlagItem) => {
       h.div.class("actions").children(
         h.a
           .class("button")
-          .attr("href", oldPanel(`experiments/${item.key}`))
-          .children("Results", Icon(h, "external")),
+          .attr("href", AdminRoute.print(AdminRoute.Experiment({ params: { key: item.key } })))
+          .children("Results"),
       ),
   );
 });
@@ -209,7 +164,7 @@ export const FlagPage = FlagPageDef.make({
             h.p.class("muted").children("Newest first, with who made each change."),
           ),
           AsyncResult.isSuccess(history)
-            ? historyList(h, history.value)
+            ? FlagHistoryList(h, { changes: history.value, now: h.props.now })
             : AsyncResult.isFailure(history)
               ? ErrorState(h, {
                   what: "the history",

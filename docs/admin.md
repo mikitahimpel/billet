@@ -50,6 +50,8 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 | Flags | ported: the table (search, kind filter, sort), the form (description, weights with their split, default, exposure, status, kill switch, targeting with "Now" for paired-since, pair ids), review of the field-by-field diff, save against the version (a 409 keeps the edits and offers "Load latest", a 400 shows the server's reason), and the history |
 | Overview | ported: the seven figures for 7, 30 or 90 days (in the URL) with their change, sparkline or 95% interval, active people and notes per day (arrow keys read a day, every value as a table), and the all-time funnel |
 | In the app | ported: the event table (search, source filter, sort, "not seen yet"), each event's page with its figures and a day per point, "Most chosen" and "Hints against the holdout" |
+| Experiments | ported: the table (search, status filter with counts, sort, the verdict and "guardrail worse" pills), an experiment's page (verdict, every variant's north star on one axis with its 95% interval, secondary and guardrail metrics with "too few" under 5 pairs, the variants, the history) and start, stop, kill and unkill, each after a confirmation, against the version shown (a 409 says someone else changed it and shows the latest) |
+| Audit log | ported: flag changes, pair overrides and status saves in one table, newest first, with search, the area filter and sort; a status save reads against the one before it |
 | everything else | old panel |
 
 - **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`

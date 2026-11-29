@@ -3,7 +3,11 @@ import { BrowserHost, BrowserRouter } from "@effect/ui/html";
 import { Clock, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GetAppEvents } from "./events/events-api.ts";
+import { ListAudit } from "./audit/audit-api.ts";
+import { RunExperimentAction } from "./experiments/experiment-page.ts";
+import { ListExperiments } from "./experiments/experiments-api.ts";
 import { SaveFlag } from "./flags/flag-editor.ts";
+import { StatusHistory } from "./maintenance/status-api.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
 import { AdminRoute } from "./routes.ts";
@@ -27,6 +31,10 @@ const Services = Layer.mergeAll(
   SaveFlag.layer,
   GetOverview.layer,
   GetAppEvents.layer,
+  ListExperiments.layer,
+  RunExperimentAction.layer,
+  ListAudit.layer,
+  StatusHistory.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

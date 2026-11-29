@@ -302,6 +302,9 @@ importers:
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
+      '@billet/contracts-http-api':
+        specifier: workspace:*
+        version: link:../../contracts/http-api
       '@effect/ui':
         specifier: file:../../../vendor/effect-ui/1b89db4/ui.tgz
         version: file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)

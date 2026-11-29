@@ -1,5 +1,5 @@
 import type { BarRow } from "../ui/chart.ts";
-import { formatNumber, formatShare } from "../ui/format.ts";
+import { formatNumber, formatPercent } from "../ui/format.ts";
 import type { OverviewFunnelStep } from "./overview-api.ts";
 
 export interface FunnelStepRate extends OverviewFunnelStep {
@@ -32,7 +32,7 @@ export const funnelRows = (steps: ReadonlyArray<OverviewFunnelStep>): ReadonlyAr
   const top = Math.max(1, ...rated.map((step) => step.count ?? 0));
   return rated.map((step) => {
     const notes = [
-      step.fromPrevious === null ? null : `${formatShare(step.fromPrevious)} from step before`,
+      step.fromPrevious === null ? null : `${formatPercent(step.fromPrevious)} from step before`,
       step.note ?? null,
     ].filter((note): note is string => note !== null);
     return {

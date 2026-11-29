@@ -6,16 +6,33 @@ export class AdminApiError extends Schema.TaggedError<AdminApiError>()("AdminApi
   status: Schema.Number,
 }) {}
 
+/** The value with every `null` object field removed. The Worker writes an absent field as `null`
+ * (`respondJson`), which a Schema with `optional` fields, such as `AppStatus`, refuses. */
+export const dropNulls = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(dropNulls);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, field]) => field !== null)
+      .map(([key, field]) => [key, dropNulls(field)]),
+  );
+};
+
 /** `GET` a panel route and decode it; a network failure is status 0. */
 export const getJson = <S extends Schema.Codec<unknown, unknown, never, never>>(
   client: HttpClient.HttpClient,
   path: string,
   schema: S,
+  options: { readonly nullsAsAbsent?: boolean } = {},
 ): Effect.Effect<S["Type"], AdminApiError> =>
   Effect.gen(function* () {
     const response = yield* client.get(path);
     if (response.status !== 200) return yield* new AdminApiError({ status: response.status });
-    return yield* HttpClientResponse.schemaBodyJson(schema)(response);
+    if (options.nullsAsAbsent !== true) {
+      return yield* HttpClientResponse.schemaBodyJson(schema)(response);
+    }
+    const body = yield* response.json;
+    return yield* Schema.decodeUnknownEffect(schema)(dropNulls(body));
   }).pipe(
     Effect.catchTags({
       HttpClientError: () => Effect.fail(new AdminApiError({ status: 0 })),

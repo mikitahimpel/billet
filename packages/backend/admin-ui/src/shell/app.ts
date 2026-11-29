@@ -4,6 +4,9 @@ import { Clock, Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { EventPage } from "../events/event-page.ts";
 import { EventsPage } from "../events/events-page.ts";
+import { AuditPage } from "../audit/audit-page.ts";
+import { ExperimentPage } from "../experiments/experiment-page.ts";
+import { ExperimentsPage } from "../experiments/experiments-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
@@ -30,8 +33,17 @@ const flagsHref = AdminRoute.print(AdminRoute.Flags());
 const overviewHref = AdminRoute.print(AdminRoute.Overview({}));
 const eventsHref = AdminRoute.print(AdminRoute.Events({}));
 
+const experimentsHref = AdminRoute.print(AdminRoute.Experiments());
+const auditHref = AdminRoute.print(AdminRoute.Audit());
+
 /** The pages this panel draws; the sidebar sends every other one to the old panel. */
-const PORTED = { flags: flagsHref, overview: overviewHref, events: eventsHref } as const;
+const PORTED = {
+  flags: flagsHref,
+  overview: overviewHref,
+  events: eventsHref,
+  experiments: experimentsHref,
+  audit: auditHref,
+} as const;
 
 const AppDef = Html.component({
   name: "App",
@@ -51,6 +63,11 @@ const pageOf = (route: AdminRoute): PageId | null => {
     case "Events":
     case "Event":
       return "events";
+    case "Experiments":
+    case "Experiment":
+      return "experiments";
+    case "Audit":
+      return "audit";
     case "NotFound":
       return null;
   }
@@ -66,6 +83,12 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
       { label: "In the app", href: AdminRoute.print(AdminRoute.Events({ search })) },
       { label: params.name },
     ],
+    Experiments: () => [{ label: "Experiments" }],
+    Experiment: ({ params }) => [
+      { label: "Experiments", href: experimentsHref },
+      { label: params.key },
+    ],
+    Audit: () => [{ label: "Audit log" }],
     NotFound: () => [{ label: "Not here yet" }],
   });
 
@@ -90,6 +113,10 @@ export const App = AppDef.make({
       Events: (events) => EventsPage(h, { key: "events", props: { route: events } }),
       Event: (event) =>
         EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),
+      Experiments: () => ExperimentsPage(h, { props: { now } }),
+      Experiment: ({ params }) =>
+        ExperimentPage(h, { key: params.key, props: { experimentKey: params.key, now } }),
+      Audit: () => AuditPage(h, { props: { now } }),
       NotFound: () =>
         EmptyState(h, {
           icon: "inbox",
