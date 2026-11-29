@@ -38,6 +38,13 @@ about the app. There are no per-person timelines and no session replay, by desig
 a note, an image, an Apple identifier or a push token, and shows no user ids. What each setting
 means is in [experiments.md](experiments.md#what-an-experiment-is).
 
+## The next panel
+
+A rewrite on Effect UI is under way in `packages/backend/admin-ui`, served at `/admin/next/` behind
+the same Access check and CSP; the panel above stays at `/admin` until the new one has every page.
+The spike, the plan and the reproducible install of Effect UI are in
+[web-flows.md](web-flows.md#spike-effect-ui-in-the-admin).
+
 ## Retention grid
 
 `GET /admin/api/retention[?variant=<key>=<variant>&version=<build>]`, built by

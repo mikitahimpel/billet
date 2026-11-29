@@ -1,0 +1,486 @@
+# Web flows
+
+**Status: design, nothing built or deployed.** Written 2026-11-29 for the owner's go. The open
+decisions are at the end ([Decisions for the owner](#decisions-for-the-owner)).
+
+A **web flow** is a series of screens on ourio.app that leads a visitor from a first question to
+a paywall and then into the app: the couples quiz is the first one. A flow is data: the owner
+builds and publishes it in the admin panel, and the site renders it without a deploy.
+
+The name is chosen so it cannot be confused with the admin's **Funnels** page
+([admin.md](admin.md#funnel-builder)), which counts app events. A flow has **steps** and
+**runs**; a funnel has steps too, but they are event names. In code a flow is `Flow`, never
+`Funnel`; the analytics of a flow are its **step counts**, never a funnel.
+
+It sits beside [subscription.md](subscription.md) (Plus v2 and its web checkout design, which
+this page builds on), [privacy.md](privacy.md), [analytics.md](analytics.md),
+[experiments.md](experiments.md) and [landing.md](landing.md).
+
+## The flow the owner chose
+
+```text
+ourio.app/quiz/  →  questions  →  short result (free)  →  paywall  →  checkout (web)
+                                                              │            │
+                                                     "Not now: get the      ▼
+                                                      free app" ──────►  success: claim code
+                                                                            │
+                                     invite your partner (link) ◄───────────┤
+                                                                            ▼
+                                                     the app: claim → Plus, the report in "Us"
+```
+
+1. **The quiz.** Ten questions a couple answers each on their own, about what they like to do
+   together, how they spend an evening, what a good weekend is. Plain choices and scales.
+2. **A short result, free, at once.** What the visitor said, read back plainly, and what the
+   comparison will show once the partner answers. No score from one person's answers: there is
+   nothing to compare yet, and inventing one would be a fake result.
+3. **The paywall, straight after.** The offer is **the full pair report and Ourio Plus**, one
+   subscription for the two of them, at the app's prices. A visible "Not now: get the free app"
+   leads on without paying; nothing else is held back.
+4. **Checkout on the web**, through a provider behind an interface ([Checkout](#checkout)).
+5. **Get the app.** The success page gives a claim code and the App Store button, which copies a
+   claim link first, as invite links already do ([onboarding.md](onboarding.md)). The app claims
+   it on first open; the subscription lands on that account, and on the pair once there is one.
+6. **The partner** gets a link to answer the same questions on the web. The link carries into
+   pairing in the app ([Partner](#the-partner)). The report fills in when both have answered, on
+   the web and in the app.
+
+## What the quiz is, in words
+
+The quiz is **a couple activity inside our software**: two people answer the same questions and
+see where they agree. It is a game, like [Who knows who](who-knows-who.md), and it says so.
+
+- Every page of a flow carries the line **"For fun, not science."** The intro says: "A quiz for
+  the two of you. It shows where your answers match. It doesn't measure your relationship and it
+  isn't a test of anyone's personality."
+- **No personality types.** No "you are a Nurturer", no labels for a person, no "attachment
+  style", no prediction about the relationship. The result names **answers**, not people.
+- **No percentages that look like a measurement.** "You chose the same answer on 7 of 10
+  questions" is a count anyone can check; "87% compatible" is not.
+- **No horoscopes, signs, numerology** or anything that reads as fortune-telling.
+- **No questions about sex, health, religion, politics, sexual orientation, money owed or
+  violence.** These are special categories under GDPR (Art. 9) or plainly sensitive, and the
+  quiz has no need for them. The admin editor refuses a step whose `topic` is not on the allowed
+  list ([Schema](#the-flow-definition)).
+
+This is also what the payment providers' rules ask for. Paddle's acceptable use policy
+(paddle.com/support/aup, read 2026-11-29) bans "digital services associated with pseudo-science,
+including … horoscopes, fortune-telling", lists "dating services/applications" under age-restricted
+services, and bans "automated decision-making or categorization of people". It says nothing about
+quizzes. Framed as above, the quiz is a feature of a software subscription, not a dating service,
+not pseudo-science and not a categorisation of people. **Ask Paddle in writing before signing**,
+with the quiz's intro and a sample report attached.
+
+## The offer, and what it is worth
+
+**The full pair report** is a Plus benefit. It exists in the app too, and the app sells it only
+through Plus by In-App Purchase. What it holds:
+
+- every question, both answers side by side, the matches marked;
+- the agreement count per theme (evenings, weekends, home, plans, little things);
+- for each place the answers differ, one conversation prompt and one idea to try together, drawn
+  from what the app already has (the date catalogue, Pick tonight, the room);
+- a new short round each month in the app, so the report is not a one-off (Plus has parcels each
+  month; this is the second monthly thing).
+
+**Honestly, will it sell?** The case is weak and needs numbers before money is spent:
+
+- Plus today is room perks: a parcel a month, more pieces placed, more photos
+  ([subscription.md](subscription.md#plus-v2)). A web visitor has never seen the room. They are
+  asked to pay for perks in an app they have not installed.
+- The report is the one thing a quiz-taker understands at the paywall. It is worth something
+  only once the partner answers, which the paywall cannot promise.
+- Quiz-to-paywall flows elsewhere sell because the result is the product and is shown at once.
+  Ours shows its value later and on another surface.
+
+So: build the flow with the **mock provider only**, ship the quiz and the free path first, and
+read the step counts (quiz starts, results, paywall views, "checkout started" on the mock, app
+claims). Sign a provider only if the paywall's "continue" rate is worth it. My expectation,
+unmeasured: the quiz brings installs more reliably than it brings web subscriptions, and its best
+use may be the free path with the report sold inside the app.
+
+## The flow definition
+
+One Effect Schema, `@billet/contracts-flows/flow` (a new package `packages/contracts/flows`),
+used by the admin editor, the API that stores and serves flows, the public renderer's publish step
+and the tests. The app reads only the result and the report, which have their own schemas.
+
+```ts
+export const FlowSchemaVersion = Schema.Literal(1); // bumped only with a migration in code
+
+const Copy = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(400));
+const StepId = Schema.String.check(Schema.isPattern(/^[a-z0-9-]{1,40}$/));
+const OptionId = StepId;
+
+/** Allowed topics; the editor refuses anything else (see "What the quiz is, in words"). */
+const Topic = Schema.Literals(["evenings", "weekends", "home", "plans", "little-things"]);
+
+const Option = Schema.Struct({ id: OptionId, label: Copy });
+
+const Next = Schema.Union([
+  Schema.TaggedStruct("Go", { to: StepId }),
+  /** First matching rule wins; `otherwise` is required, so every run has a way on. */
+  Schema.TaggedStruct("Branch", {
+    rules: Schema.Array(Schema.Struct({ when: Condition, to: StepId })),
+    otherwise: StepId,
+  }),
+]);
+
+const Step = Schema.Union([
+  Schema.TaggedStruct("Intro", { id: StepId, title: Copy, body: Copy, next: Next }),
+  Schema.TaggedStruct("Info", { id: StepId, title: Copy, body: Copy, next: Next }),
+  Schema.TaggedStruct("SingleChoice", {
+    id: StepId, topic: Topic, question: Copy, options: Schema.Array(Option), next: Next,
+  }),
+  Schema.TaggedStruct("MultiChoice", {
+    id: StepId, topic: Topic, question: Copy, options: Schema.Array(Option),
+    min: Schema.Int, max: Schema.Int, next: Next,
+  }),
+  Schema.TaggedStruct("Scale", {
+    id: StepId, topic: Topic, question: Copy, low: Copy, high: Copy,
+    points: Schema.Literals([3, 5]), next: Next,
+  }),
+  Schema.TaggedStruct("InvitePartner", { id: StepId, title: Copy, body: Copy, next: Next }),
+  Schema.TaggedStruct("Result", { id: StepId, title: Copy, sections: Schema.Array(ResultSection),
+    next: Next }),
+  Schema.TaggedStruct("Paywall", { id: StepId, offer: OfferId, title: Copy,
+    benefits: Schema.Array(Copy), skip: Copy, next: Next }),
+  Schema.TaggedStruct("Success", { id: StepId, title: Copy, body: Copy, next: Next }),
+  Schema.TaggedStruct("GetTheApp", { id: StepId, title: Copy, body: Copy }), // the end
+]);
+
+export const Flow = Schema.Struct({
+  schema: FlowSchemaVersion,
+  slug: Schema.String.check(Schema.isPattern(/^[a-z0-9-]{1,40}$/)), // the URL: /quiz/<slug>/
+  locale: Schema.Literals(["en"]),
+  theme: Theme,            // a name from the brand's palette, never raw colours
+  steps: Schema.Array(Step),
+  first: StepId,
+  scoring: Scoring,
+  ageGate: Schema.Literal("18+"),
+  disclaimer: Copy,        // "For fun, not science." is required in it
+});
+```
+
+- **Checked beyond its shape** by `validateFlow` (pure, tested): ids unique; every `to` names a
+  step; every step reachable from `first`; no cycle; every path ends at `GetTheApp`; a `Paywall`
+  is followed on its skip path by `GetTheApp` or `InvitePartner`; an `InvitePartner` comes after
+  the answers it will compare; `disclaimer` holds the required line. A flow that fails is never
+  published.
+- **Branching** reads answers only: `Condition` is `Answered {step, option}` or
+  `ScaleAtLeast {step, value}`, joined by `All`/`Any`. No branch on time, device or anything
+  outside the run.
+- **Scoring** is deterministic and explainable: for each question step, two answers *match*
+  when they are the same option (single), share at least `n` options (multi), or are within one
+  point (scale). The report counts matches overall and per topic. The free result uses no score.
+  A test runs every flow's scoring on fixed pairs of answers.
+- **Copy** lives in the flow; `{partner}` is the only placeholder and reads "your partner"
+  unless the person typed a first name, which stays in their browser and is never sent.
+- **Theme** is one of the brand looks the landing already has (`warm`, `dusk`), mapped to the
+  site's CSS variables; the editor offers names, not colours ([design-system.md](design-system.md)).
+- **Offers** (`OfferId`) are defined in code beside `plusProducts`: today one,
+  `plus-with-report`, with the two plans and their prices. A flow cannot set a price.
+
+## Versions: draft, publish, rollback
+
+D1 tables in a new context, `packages/backend/flows`:
+
+| Table | Holds |
+| --- | --- |
+| `flows` | slug, title, which version is live, the live variants and weights, created and changed by (Access email) |
+| `flow_versions` | flow, version number, the definition as JSON, `draft` or `published`, saved by and when. A published version is never edited |
+| `flow_changes` | every save, publish, rollback and variant change with before and after, as `flag_changes` |
+
+- **Draft:** one draft per flow; saving checks it against the version it read (409 on a race), as
+  flag saves do.
+- **Publish** freezes the draft as version N after `validateFlow`, shows the step-by-step diff
+  first, and makes N live. The public API serves the live version with a 60 s edge cache, so a
+  publish reaches visitors within a minute without a deploy.
+- **Rollback** makes an earlier published version live again. Nothing is deleted.
+- A run keeps the version it started on to its end, so a publish never changes a run halfway.
+
+## A/B variants
+
+A flow's live state is one version or several published versions with whole-number weights
+(`{ "v3": 50, "v4": 50 }`). The visitor is not identified, so assignment is per run:
+
+- the first API call of a run gets a random 128-bit run token and the variant, drawn by weight;
+- the token is kept **in the page's memory only**, not in a cookie or `localStorage`. Storing an
+  identifier on the visitor's device for A/B testing is not strictly necessary and would need
+  consent under ePrivacy Art. 5(3). A reload starts a new run, which the counts tolerate;
+- results compare variants on the step counts below, with the panel's intervals and the "too
+  few" rule. The primary metric is chosen when the test starts: "paywall continue per quiz
+  start" or "app claim per quiz start".
+
+## Step counts (analytics)
+
+The rules of [analytics.md](analytics.md) and [admin.md](admin.md#what-it-has) hold: aggregates
+only, no per-person timeline, no session replay, nothing under 5.
+
+- `flow_step_days`: per flow, version, step, event and UTC day, a count. Events: `viewed`,
+  `answered`, `left` (the page closed on this step, sent with `navigator.sendBeacon`), and for the
+  paywall `continued`, `skipped`, `checkout-started`, `paid` (from the webhook), and
+  `app-claimed`. No run token, no IP address, no user agent is stored with a count.
+- `flow_option_days`: per step, option and day, how often each option was chosen. This is the
+  only trace of answers in analytics, and it is never joined to a run.
+- A run's token is held in a Durable Object only while the run lives (one hour of no calls),
+  only to drop duplicate events; it is never written to D1.
+- The admin's flow page draws the steps as a funnel-like chart from these counts and hides any
+  count under 5, its share and the share after it.
+- The landing already loads Umami for page views ([landing.md](landing.md)); flow pages send it
+  the page view only, never an answer or a step event.
+
+## Where the answers live (GDPR)
+
+Relationship answers are personal data and can say a lot about two people. The design keeps as
+little as it can, for as short a time as it can.
+
+| Data | Where | Basis | Kept |
+| --- | --- | --- | --- |
+| Answers while taking the quiz | the browser's memory | — | until the tab closes |
+| Answers for the result and the report | `flow_runs` (D1): run id hash, flow version, answers as option ids | **consent**, a tick on the result step: "Keep my answers so the report can compare them with my partner's and show them in the app". Unticked: the short result shows from memory and nothing is stored | 30 days unless claimed in the app; then moved into the pair's room and deleted from D1 |
+| The partner's answers | the same, under the partner's own consent on their own page | consent | as above |
+| The report in the app | the pair's room (Durable Object), like Who knows who's rounds | contract (the subscription) and consent | while the pair lasts; deleted with the room ([privacy.md](privacy.md)) |
+| Checkout | the provider: email, name, address, card | contract | the provider's terms; we keep the provider's customer and subscription references only |
+| Age | a tick "I am 18 or older" at checkout, stored as `true` with the checkout | legal obligation and contract | with the subscription row |
+
+- **Minimise:** option ids only, never free text; no names sent; no email collected by us.
+- **Delete:** the result and success pages have "Delete my answers now" (works with the run's
+  claim token); a claimed run is deleted when the pair ends or the account is deleted; a support
+  email path for the rest.
+- **Privacy policy:** a new section for web flows before anything ships, in
+  [privacy.md](privacy.md) and [legal/privacy-policy.md](legal/privacy-policy.md), and the
+  provider as a processor (or, for a Merchant of Record, an independent controller of the
+  payment data), with where it stores data.
+- **Teens:** the flow is 18+. The intro says so and asks; under 18 ends the run with a kind page
+  and stores nothing. A claim from an app account that declared 13-17 is refused, and support
+  refunds it.
+
+## The paywall and its wording
+
+- **Prices are the app's:** $4.99 a month, $39.99 a year, the yearly with 7 days free when the
+  provider says the buyer had no trial. One price is the largest text. VAT is included as the
+  provider shows it.
+- **Wording under the button, as in the app:** "Free for 7 days, then $39.99 a year from
+  6 December. Renews each year until you cancel. Cancel any time in your account page or the
+  link in your receipt; you keep everything you chose." Monthly: "$4.99 a month, renews each
+  month until you cancel."
+- **Never:** a countdown, "only today", a struck-out price that was never charged, a pre-ticked
+  box, a hidden skip, a "your result is waiting" that holds the free result hostage, "cheaper than
+  in the app", or any line telling someone to cancel an Apple subscription.
+- **Cancel** is one link in every receipt and on the claim page, to the provider's portal. Account
+  deletion in the app cancels a web subscription at the provider (already planned in
+  [subscription.md](subscription.md#one-pair-entitlement-any-source)).
+- **The DFA draft** (EU, not law) would ask for a reminder before a trial turns paid: send it
+  anyway, through the provider's trial-ending email.
+
+## Checkout
+
+A service in `packages/backend/flows`, so no provider leaks into the routes:
+
+```ts
+export class CheckoutProvider extends Context.Service<CheckoutProvider, {
+  /** A hosted checkout for one offer and plan; `reference` is our opaque checkout id. */
+  readonly start: (input: {
+    offer: OfferId; plan: PlusPlan; reference: CheckoutReference; adult: true;
+  }) => Effect.Effect<{ readonly url: string }, CheckoutUnavailable>;
+  /** Signature checked; unknown events are ignored, not failed. */
+  readonly parseWebhook: (request: Request) => Effect.Effect<ReadonlyArray<CheckoutEvent>, BadSignature>;
+  readonly cancel: (subscription: ProviderSubscriptionRef) => Effect.Effect<void, CheckoutUnavailable>;
+  readonly portal: (subscription: ProviderSubscriptionRef) => Effect.Effect<{ readonly url: string }>;
+}>()("flows/CheckoutProvider") {}
+```
+
+- `CheckoutEvent` is ours: `Paid {reference, subscription, period, trial}`, `Renewed`,
+  `Cancelled`, `Refunded`, `Ended`. The webhook turns them into `plus_subscriptions` rows with
+  `source: "web"` and `plus_periods` rows, so every Plus rule (one parcel a month, overlap, refunds)
+  applies unchanged.
+- **Only the mock is built**: `MockCheckout` serves a page on the dev API that looks plainly like
+  a test ("Test checkout. No money moves.") with Pay, Fail and Cancel, and posts signed mock
+  events to the webhook. Dev and local only; any other stage has no provider and the paywall
+  says "Not on sale yet" with the free path.
+
+**Provider comparison** (fees read 2026-11-29 from paddle.com/pricing and stripe.com/pricing, my
+arithmetic, before VAT, a standard EEA card, 1 zł taken as $0.25):
+
+| | Paddle | Stripe Managed Payments |
+| --- | --- | --- |
+| Fee | 5% + $0.50 per checkout; "bespoke pricing" offered under $10 | card fee (1.5% + 1 zł EEA, 3.25% + 1 zł international) + 3.5%, + 0.7% Billing for subscriptions (not stated whether it stacks; assumed yes) |
+| On $4.99 a month | $0.75 (15%) | about $0.53 (11%) |
+| On $39.99 a year | $2.50 (6%) | about $2.53 (6%) |
+| Merchant of Record | yes | yes, with Billing for subscriptions, from Poland |
+| Rules to check | AUP: dating, pseudo-science, categorisation of people (above) | digital products only; subscriptions only through Checkout or Payment Links |
+
+For comparison Apple keeps 15% (Small Business Program): $0.75 and $6.00. The web saves money
+only on the yearly plan. **Recommendation:** ask Paddle for bespoke pricing on the monthly plan
+and for a written OK on the quiz, and keep Stripe Managed Payments as the alternative; the
+interface makes either a single new layer.
+
+## How a web buyer gets Plus in the app
+
+The buyer may have no account and no partner. No user id, pair id or email goes in a URL.
+
+1. **Checkout** carries only our `CheckoutReference` (random, opaque) in the provider's custom
+   data.
+2. **Success page** (`/quiz/<slug>/done/`): a **claim code** (10 symbols, the invite alphabet,
+   30 days, only its SHA-256 stored), shown once with Copy. The App Store button copies the claim
+   link `https://<api host>/c/<code>` first, as invite links do.
+3. **The app** sees the claim link on the clipboard (`detectPatterns`, no paste prompt) on the
+   welcome screen and offers "Continue with your quiz"; in Settings there is a neutral "Have a
+   code?" row, which also takes invite codes. Neither names the web, a price or a checkout: a
+   code entry is access to something already bought, which 3.1.3(b) allows.
+4. **Claim** (`POST /v1/flows/claim {code}`) binds the web subscription to the account (the
+   first account to claim keeps it, as for Apple transactions), moves the run's answers into the
+   account and, once paired, into the pair's room. Plus is then a pair entitlement as today.
+5. **Lost code:** the provider's receipt email carries the claim link (set as the checkout's
+   success URL and in the receipt's custom text, which both providers support), and the buyer
+   can also sign in with Apple on the success page to bind it at once
+   ([subscription.md](subscription.md#web-checkout-design-only-not-built)).
+
+## The partner
+
+- The `InvitePartner` step makes a **partner link** `https://ourio.app/quiz/<slug>/p/<token>`
+  (random, 30 days, hash stored), shared through the system share sheet. Its page asks the same
+  questions with its own consent tick and shows the short comparison for free: "You matched on
+  7 of 10". The full report stays with Plus.
+- **Into pairing:** when the buyer claims in the app, the server creates the buyer's ordinary
+  invite and ties it to the partner link. The partner's page then shows "Join in Ourio" with the
+  invite code; its App Store button copies the invite link first, so the app's existing
+  "Join with the copied invite" path pairs them ([onboarding.md](onboarding.md)). Invites still
+  live 24 hours; the partner page asks the server for a fresh one each time it opens, only while
+  the buyer has no partner.
+- Before the buyer claims, the partner page says "Get the app" and pairs later the normal way.
+
+## The report in the app
+
+- **Where:** the Us tab, a "Couple quiz" card under the profile (`ProfileOpened` already counts
+  visits). It shows the short comparison to every pair that did the quiz, and opens the full
+  report with Plus.
+- **In-app quiz:** the same flow's question steps, rendered natively (choices and scales only),
+  so a pair who never saw the site can take it. The app gets the live flow's questions from
+  `GET /v1/flows/<slug>/questions`, with a bundled copy as a fallback, as the guess catalogue does.
+- **Sold by IAP:** in the app the report is behind Plus, bought through StoreKit like every Plus
+  benefit. The Plus sheet lists "The full quiz report" among the benefits. The app never mentions
+  a web price, the site or a checkout (3.1.1(a), 3.1.3). The US storefront's link entitlement is
+  not used.
+- **App Review notes** describe the card, the code row as access to a purchase made elsewhere,
+  and that the report is also sold in the app.
+- A declared 13-17 account sees no card, as it sees no Plus.
+
+## The public runtime: Astro or Effect UI
+
+| | Astro page + a small renderer island | Effect UI with its server rendering |
+| --- | --- | --- |
+| First paint, indexable | static HTML from the landing's build, its critical CSS, already tuned (under 15 KB) | server-rendered by a Pages Function, then hydrated |
+| JavaScript on the phone | the renderer alone: plain TypeScript, no framework, a few KB | the framework plus Effect: the spike's admin page is the measure ([Spike](#spike-effect-ui-in-the-admin)) |
+| Publishing without a deploy | the island fetches the live flow from the API | the function fetches it on the server |
+| Risk | none new | an experimental preview from a snapshot, on the public site |
+| Shared with the admin's preview | the same renderer runs in the editor's preview frame | the same components |
+
+**Recommendation: Astro.** The intro of each flow is a normal Astro page with its own SEO copy
+(the questions-to-ask pages show this works), marked up for the quiz; the steps after it are a
+`noindex` renderer island of plain TypeScript that takes a flow already checked by `validateFlow`
+on publish, so the browser needs neither Effect nor the Schema. The admin's preview loads the same
+island in a frame. Effect UI stays in the admin, where its weight does not matter and the shared
+Schemas pay off.
+
+Every push to `main` that touches `apps/landing` deploys the public staging site, so the landing
+PR is not merged without the owner's word, and until then it is seen only on a branch preview.
+
+## The admin editor
+
+A new **Web flows** page in the Effect UI admin (after the foundation, below):
+
+- **List:** each flow, its live version or variants, quiz starts and app claims over 30 days.
+- **Editor:** the steps as a sortable list (`SortableList` from the kit), a form per step kind,
+  the branching rules as a small table, scoring per question, copy fields with a character count,
+  the theme by name. Saves a draft against its version.
+- **Preview:** the public renderer in a frame beside the form, fed the draft from the admin API
+  (`GET /admin/api/flows/<slug>/draft`), at a phone width and a desktop width; "Run through"
+  answers at random to walk every branch.
+- **Check:** `validateFlow`'s errors listed by step; Publish is disabled until there are none.
+- **Publish and rollback** with a diff, after a confirmation; **variants** with weights and the
+  primary metric; **Results:** the step counts per variant, "too few" under 5.
+- Writes need the panel's origin and Access, as every admin write; each is a row in
+  `flow_changes`, shown in the Audit log.
+
+## Spike: Effect UI in the admin
+
+Done on branch `feat/admin-effect-ui` (2026-11-29), not merged. Effect UI
+(`Effect-TS/ui`, MIT, created 2026-11-15, 427 commits in its first two weeks) is pinned at commit
+`1b89db4`.
+
+- **effect 4.1.1 → 4.1.7** (with `@effect/sql-d1` and `@effect/sql-sqlite-do` 4.1.7) needed no
+  code change. The whole TypeScript suite on the pc: 75 tasks, 74 green; the one red was a
+  5-second timeout in `api-fetch.test.ts` while the pc ran every suite at once, and the file
+  passes alone (295 of 295, twice). The root's Alchemy tooling stays on effect 4.0.6.
+- **One real page:** Flags in `packages/backend/admin-ui` (Vite 8.3.5, the catalog's), the table
+  with sort and search, a detail page with the configuration form, field-by-field review, save
+  against the version (409 handled) and a refetch after the save. The form is checked with the
+  same `FlagConfig` Schema the Worker uses, imported from `@billet/backend-flags`. Clicked
+  through in a browser against a stand-in API under the Worker's exact CSP: list, detail, a
+  refused value, review, save, version 3 → 4.
+- **Served the way the Worker can:** `vite build`, then `scripts/embed-assets.mjs` turns `dist/`
+  into one module, as `build-assets.mjs` does for the old panel. `admin-fetch.ts` serves
+  `/admin/next/*` after the Access check, with the same headers and CSP; any route the panel draws
+  gets its page, a missing hashed file is a 404. `admin-fetch.test.ts` covers it (56 tests green
+  in workerd).
+- **Bundle:** 373 KB of JavaScript, **127.5 KB gzipped**, for one page; CSS 2.9 KB. The whole old
+  panel is 158 KB of script, 43 KB gzipped. More pages add little (the framework and Effect are
+  most of it) and can be split with `Component.lazy`. Fine behind Access; too heavy for the public
+  quiz.
+- **Built by hand:** the table (the kit has none), sorting and search, the diff, the embed step
+  and the Worker route. The analytics pages will need a small SVG chart module (sparklines,
+  bars, the retention grid); the kit has no chart either. Schema errors arrive as a raw `Cause`
+  and need a formatter.
+- **What broke:** the docs' short form `h.p("text")` works only on a bare element, not after
+  `.class(...)`; a Command's mode is `concurrent`, `switch` or `queue`; a Command body may need
+  only framework services, so `HttpClient` is taken when its layer is built. `BrowserRouter`'s
+  route announcer hides itself with a `style` attribute, which `style-src 'self'` blocks: a rule
+  in the stylesheet hides it instead (worth an upstream issue). pnpm warns about unmet
+  `@effect/*` peers, as the README says.
+- **If pkg.pr.new drops the snapshot:** nothing happens to us. The two tarballs are committed in
+  `vendor/effect-ui/1b89db4/` (2.8 MB) with their source and SHA-256, the package depends on
+  them with `file:`, and the lockfile holds their integrity. A bump is a new folder in one PR.
+- **Verdict: go for the admin**, behind `/admin/next/` until parity. The shared Schemas and
+  `HttpClient` make the panel one codebase with the Worker, and an internal tool can live with a
+  preview's churn. **Fallback** if it stalls or breaks: keep the same package, Vite and Schemas,
+  and render with plain DOM functions as `web/app.js` does today; the queries and commands become
+  ordinary Effects. **No-go for the public site**, for its weight ([runtime](#the-public-runtime-astro-or-effect-ui)).
+
+## Plan
+
+Each PR stands alone and can go to a different agent. The old admin stays at `/admin` until the
+new one, at `/admin/next/`, reaches parity; then one PR moves it to `/admin` and deletes `web/`.
+
+| PR | What | Depends on | Machine |
+| --- | --- | --- | --- |
+| 1 | `effect` 4.1.7 and `@effect/sql-*` 4.1.7 in the catalog; the whole TypeScript suite | — | host |
+| 2 | Admin UI foundation: `packages/backend/admin-ui` (Vite, Effect UI from vendored tarballs), the shell, routing, the table and the form patterns, the Worker serving `/admin/next/*` after Access, Flags at parity | 1 | host |
+| 3a | Pages: Overview, Trends, Retention, Funnels, Feature usage, In the app (needs a small chart module: SVG sparklines, bars, a grid; the kit has none) | 2 | host |
+| 3b | Pages: Experiments, Pairs, Maintenance, Audit log | 2 | host |
+| 3c | Pages: Shop (with the picture upload), Purchases, Economy, Reports, App Review | 2 | host |
+| 4 | `packages/contracts/flows`: the Flow schema, `validateFlow`, scoring, the report schema, fixtures; the couples quiz as the first flow's JSON | — | host |
+| 5 | `packages/backend/flows`: D1 tables, admin routes (draft, publish, rollback, variants, counts), public routes (live flow, run, events, consent, result, partner link, claim), `CheckoutProvider` with `MockCheckout`, the webhook into `plus_subscriptions` | 4 | host |
+| 6 | Admin Web flows page: list, editor, preview, publish, results | 2, 4, 5 | host |
+| 7 | Landing: `/quiz/<slug>/` intro pages and the renderer island, privacy and terms sections. **Not merged without the owner** | 4, 5 | host |
+| 8 | iOS: claim link and "Have a code?", the Us card, the in-app quiz, the report behind Plus | 5 | Mac (Xcode) |
+| 9 | Parity check, move the new admin to `/admin`, delete `web/` and `build-assets.mjs` | 3a–3c | host |
+
+PRs 1, 2 and 4 can start at once; 3a–3c in parallel after 2; 5 after 4; 6, 7 and 8 in parallel
+after 5. No provider account, key or payment in any of them.
+
+## Decisions for the owner
+
+1. **Go or no-go on Effect UI for the admin** (the spike's verdict is below), and on vendoring
+   its tarballs in the repo.
+2. **The quiz's free result** is one person's answers read back, with no score, until the partner
+   answers. Accept, or keep the quiz to "both answer before any result"?
+3. **The paywall's skip** ("Not now: get the free app") stays visible. Accept?
+4. **The partner's comparison** ("7 of 10") is free on the partner's page; the full report is Plus.
+   Accept?
+5. **Provider:** ask Paddle for bespoke pricing and a written OK on the quiz first, or start with
+   Stripe Managed Payments?
+6. **Consent to keep answers** is an unticked box on the result step; without it there is no
+   report later. Accept the lower report rate this costs?
+7. **18+ for the whole flow**, not only the checkout. Accept?
