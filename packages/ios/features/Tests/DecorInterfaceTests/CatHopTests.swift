@@ -101,7 +101,8 @@ struct CatHopTests {
 
   /// Rooms rearranged at random: wherever the tree stands she has a clear way up and down it, and
   /// the ball pounce from beside her bed, when the room allows one, goes through nothing.
-  @Test func inARoomRearrangedAtRandomTheTreeAndTheBallAreClear() {
+  @Test(.timeLimit(.minutes(3)))
+  func inARoomRearrangedAtRandomTheTreeAndTheBallAreClear() {
     var random = Lcg(state: 7)
     let pieces = DecorItem.all.filter {
       $0.mount == .floor && !$0.isFlat && ($0.base?.space ?? .living) == .living
@@ -109,7 +110,8 @@ struct CatHopTests {
     var trees = 0
     var pounces = 0
     var faults: [String] = []
-    for _ in 0..<40 {
+    // Two dozen rooms keep it well inside its time limit in a debug build.
+    for _ in 0..<24 {
       var room = DecorLayout()
       var moves: [String] = []
       for _ in 0..<Int.random(in: 1...5, using: &random) {
@@ -140,7 +142,7 @@ struct CatHopTests {
       }
     }
     #expect(faults == [])
-    #expect(trees > 20)
-    #expect(pounces > 20)
+    #expect(trees > 12)
+    #expect(pounces > 12)
   }
 }

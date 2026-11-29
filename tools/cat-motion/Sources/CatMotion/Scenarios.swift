@@ -210,6 +210,8 @@ extension Scenario {
   /// Where she takes off for `top`, as the room picks it (DioramaScene.takeoff): the stop near `near` whose jumps
   /// go least deep through what stands there, `near` itself when there is none.
   private static func takeoff(onto top: SIMD3<Float>, near: Occupancy.Point, in layout: DecorLayout) -> SIMD3<Float> {
+    // CAT_OLD_TAKEOFF=1 takes off from `near` as the room did before it checked the jump, to compare.
+    if ProcessInfo.processInfo.environment["CAT_OLD_TAKEOFF"] != nil { return floored(near) }
     let found = layout.takeoff(
       onto: (Double(top.x), Double(top.y), Double(top.z)), near: near, walkFrom: layout.spawnSpot(),
       floor: Double(floor), floorTop: 0.014, scale: Double(Stage.scale))
