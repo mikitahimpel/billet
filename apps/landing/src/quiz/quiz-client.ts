@@ -1,3 +1,10 @@
+import {
+  type AgeAccess,
+  type AgeBand,
+  ageAccess,
+  ageBandLabels,
+  landingStep,
+} from "@billet/contracts-flows/age";
 import type { Answer, Answers } from "@billet/contracts-flows/answers";
 import {
   type Flow,
@@ -12,22 +19,24 @@ import { nextStep } from "@billet/contracts-flows/scoring";
 import type { QuizData } from "./flows";
 
 /**
- * The test renderer of a web flow: one screen at a time, kept in sessionStorage, with no server.
- * The flow was decoded and validated when the page was built (flows.ts), so it is read back here
- * as it was written.
+ * The test renderer of a web flow: one screen at a time, with no server. The run lives in this
+ * page's memory only, so nothing is kept before the age answer, nor after it for a range that may
+ * not keep answers. The flow was decoded and validated when the page was built (flows.ts), so it
+ * is read back here as it was written.
  */
 
 type Screen =
   | { readonly kind: "step"; readonly id: StepId }
-  | { readonly kind: "adults" }
-  | { readonly kind: "too-young" }
   | { readonly kind: "checkout"; readonly plan: string }
-  | { readonly kind: "compared" };
+  | { readonly kind: "compared" }
+  | { readonly kind: "own-answers" }
+  | { readonly kind: "ended" };
 
 interface State {
   readonly screen: Screen;
   readonly history: ReadonlyArray<Screen>;
   readonly answers: Answers;
+  readonly age: AgeBand | null;
   readonly consent: boolean;
   readonly plan: string;
   readonly claimCode: string | null;
@@ -113,7 +122,6 @@ export const startQuiz = () => {
   const data = JSON.parse(dataNode.textContent) as QuizData;
   const { flow, mode } = data;
   const mochi = root.dataset["mochi"] ?? "";
-  const storageKey = `ourio-quiz:${flow.slug}:${mode}`;
   const questions = flow.steps.filter(isQuestion);
   const firstAnswers = mode === "partner" ? decodeAnswers(location.hash.replace(/^#a=/, "")) : null;
 
@@ -121,16 +129,15 @@ export const startQuiz = () => {
     screen: { kind: "step", id: flow.first },
     history: [],
     answers: {},
+    age: null,
     consent: false,
     plan: data.plans[0]?.plan ?? "yearly",
     claimCode: null,
   };
-  const saved = sessionStorage.getItem(storageKey);
-  let state: State = saved === null ? fresh : (JSON.parse(saved) as State);
+  let state: State = fresh;
 
   const set = (next: State) => {
     state = next;
-    sessionStorage.setItem(storageKey, JSON.stringify(state));
     render();
   };
   const go = (screen: Screen) =>
@@ -142,13 +149,31 @@ export const startQuiz = () => {
   };
   const restart = () => set(fresh);
 
-  /** Where a step leads. The partner's path ends at the comparison once the questions are done. */
-  const after = (step: Step): Screen => {
-    if (step._tag === "Intro") return { kind: "adults" };
-    const id = nextStep(step, state.answers);
-    if (id === undefined) return { kind: "compared" };
-    if (mode === "partner" && !isQuestion(stepOf(flow, id))) return { kind: "compared" };
-    return { kind: "step", id };
+  /** Before the age answer a run only meets the intro and the questions, which every range sees. */
+  const access = (): AgeAccess | null => (state.age === null ? null : ageAccess(state.age));
+
+  /** The screen a run heading for `id` shows, passing over the steps its age range may not see. */
+  const landOn = (id: StepId | undefined): Screen => {
+    const allowed = access();
+    if (allowed === null) return id === undefined ? { kind: "ended" } : { kind: "step", id };
+    if (!allowed.continues) return { kind: "ended" };
+    if (mode === "partner")
+      return allowed.compares ? { kind: "compared" } : { kind: "own-answers" };
+    const landed = id === undefined ? undefined : landingStep(flow, id, state.answers, allowed);
+    return landed === undefined ? { kind: "ended" } : { kind: "step", id: landed };
+  };
+
+  const after = (step: Step): Screen => landOn(nextStep(step, state.answers));
+
+  /** Under 13 the run ends at once and forgets its answers. */
+  const answerAge = (step: Step) => {
+    const age = state.age;
+    if (age === null) return;
+    if (!ageAccess(age).continues) {
+      set({ ...fresh, age, screen: { kind: "ended" } });
+      return;
+    }
+    go(after(step));
   };
 
   const top = (progress?: number) =>
@@ -305,6 +330,54 @@ export const startQuiz = () => {
     return el("label", { class: "consent" }, input, el("span", {}, text));
   };
 
+  const readBackCard = (title: string, topics: ReadonlyArray<string> | null) =>
+    el(
+      "div",
+      { class: "card" },
+      el("h3", {}, title),
+      el(
+        "ul",
+        { class: "readback" },
+        readBack(flow, state.answers)
+          .filter((answer) => topics === null || topics.includes(answer.topic))
+          .map((answer) =>
+            el(
+              "li",
+              {},
+              el("span", { class: "q" }, sentence(answer.question)),
+              el("span", { class: "a" }, answer.answer.join(", ")),
+            ),
+          ),
+      ),
+    );
+
+  const ageQuestion = (step: Extract<Step, { _tag: "AgeCheck" }>) =>
+    screen(
+      top(),
+      el("h2", {}, sentence(step.title)),
+      el(
+        "fieldset",
+        { class: "choices" },
+        el("legend", { class: "small" }, "Pick one"),
+        (Object.entries(ageBandLabels) as Array<[AgeBand, string]>).map(([band, label]) => {
+          const input = el("input", {
+            type: "radio",
+            name: "age",
+            value: band,
+            checked: state.age === band,
+          });
+          input.addEventListener("change", () => set({ ...state, age: band }));
+          return el("label", { class: "choice" }, input, label);
+        }),
+      ),
+      el(
+        "div",
+        { class: "actions" },
+        button("Next", () => answerAge(step), undefined, state.age === null),
+      ),
+      disclaimer(),
+    );
+
   const partnerLink = () =>
     `${location.origin}/quiz/${flow.slug}/p/#a=${encodeAnswers(state.answers)}`;
 
@@ -364,6 +437,8 @@ export const startQuiz = () => {
       case "MultiChoice":
       case "Scale":
         return question(step);
+      case "AgeCheck":
+        return ageQuestion(step);
       case "Result":
         return screen(
           top(),
@@ -378,30 +453,13 @@ export const startQuiz = () => {
                   el("p", {}, copy(section.body)),
                 );
               case "Answers":
-                return el(
-                  "div",
-                  { class: "card" },
-                  el("h3", {}, copy(section.title)),
-                  el(
-                    "ul",
-                    { class: "readback" },
-                    readBack(flow, state.answers)
-                      .filter((answer) => section.topics.includes(answer.topic))
-                      .map((answer) =>
-                        el(
-                          "li",
-                          {},
-                          el("span", { class: "q" }, sentence(answer.question)),
-                          el("span", { class: "a" }, answer.answer.join(", ")),
-                        ),
-                      ),
-                  ),
-                );
+                return readBackCard(copy(section.title), section.topics);
             }
           }),
-          consentBox(
-            "Keep my answers for 30 days, so they can be compared when your partner answers. You can delete them any time.",
-          ),
+          access()?.keepsAnswers === true &&
+            consentBox(
+              "Keep my answers for 30 days, so they can be compared when your partner answers. You can delete them any time.",
+            ),
           el(
             "div",
             { class: "actions" },
@@ -455,11 +513,7 @@ export const startQuiz = () => {
                 go({ kind: "checkout", plan: chosen.plan }),
               ),
             chosen !== undefined && el("p", { class: "terms" }, planTerms(chosen)),
-            button(
-              copy(step.skip.label),
-              () => go({ kind: "step", id: step.skip.to }),
-              "secondary",
-            ),
+            button(copy(step.skip.label), () => go(landOn(step.skip.to)), "secondary"),
           ),
           disclaimer(),
         );
@@ -522,34 +576,40 @@ export const startQuiz = () => {
     }
   };
 
-  const adults = () =>
+  const ended = () =>
     screen(
       top(),
-      el("h2", {}, "Are you 18 or older?"),
-      el("p", { class: "lead" }, "The quiz and Ourio Plus are for adults."),
+      el("h2", {}, "Thanks for taking part"),
       el(
-        "div",
-        { class: "actions" },
-        button("Yes, I'm 18 or older", () => {
-          const intro = stepOf(flow, flow.first);
-          const id = nextStep(intro, state.answers);
-          go(id === undefined ? { kind: "compared" } : { kind: "step", id });
-        }),
-        button("No", () => go({ kind: "too-young" }), "secondary"),
+        "p",
+        { class: "lead" },
+        "This quiz isn't for under-13s, so it ends here. Nothing you answered was kept.",
       ),
-      disclaimer(),
-    );
-
-  const tooYoung = () =>
-    screen(
-      top(),
-      el("h2", {}, "This quiz is for adults"),
-      el("p", { class: "lead" }, "Thanks for being honest. Ourio itself is free on the App Store."),
       el(
         "div",
         { class: "actions" },
         el("a", { class: "button secondary", href: "/" }, "Go to ourio.app"),
       ),
+    );
+
+  /** A partner of 13 to 15 sees their own answers and nothing compared with anyone's. */
+  const ownAnswers = () =>
+    screen(
+      top(),
+      el("h2", {}, "Your answers"),
+      readBackCard("What you said", null),
+      el(
+        "p",
+        { class: "lead" },
+        "Ourio is a little home for the two of you, with a cat who lives there. It's free.",
+      ),
+      el(
+        "div",
+        { class: "actions" },
+        storeButton("Get Ourio, free"),
+        button("Start the test again", restart, "secondary"),
+      ),
+      disclaimer(),
     );
 
   const checkout = (planId: string) => {
@@ -558,9 +618,16 @@ export const startQuiz = () => {
       set({
         ...state,
         claimCode: demoClaimCode(data.codeAlphabet),
-        screen: { kind: "step", id: paywallPaid() },
+        screen: landOn(paywallPaid()),
         history: [...state.history, state.screen],
       });
+    // The provider's own tick, as the real checkout asks it whatever the age answer was.
+    const confirm = button("Confirm (test)", pay, undefined, true);
+    const tick = el("input", { type: "checkbox" });
+    tick.addEventListener("change", () => {
+      confirm.disabled = !tick.checked;
+    });
+    const adultTick = el("label", { class: "consent" }, tick, el("span", {}, "I am 18 or older"));
     return screen(
       top(),
       el("h2", {}, "Test checkout"),
@@ -576,12 +643,8 @@ export const startQuiz = () => {
           el("h3", {}, plan.trialDays > 0 ? "Ourio Plus, yearly" : "Ourio Plus, monthly"),
           el("p", {}, planTerms(plan)),
         ),
-      el(
-        "div",
-        { class: "actions" },
-        button("Confirm (test)", pay),
-        button("Back", back, "secondary"),
-      ),
+      adultTick,
+      el("div", { class: "actions" }, confirm, button("Back", back, "secondary")),
     );
   };
 
@@ -626,10 +689,10 @@ export const startQuiz = () => {
       switch (state.screen.kind) {
         case "step":
           return stepScreen(stepOf(flow, state.screen.id));
-        case "adults":
-          return adults();
-        case "too-young":
-          return tooYoung();
+        case "ended":
+          return ended();
+        case "own-answers":
+          return ownAnswers();
         case "checkout":
           return checkout(state.screen.plan);
         case "compared":
