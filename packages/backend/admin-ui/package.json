@@ -16,6 +16,7 @@
     "test": "vitest run && node scripts/embed-assets.mjs --check"
   },
   "dependencies": {
+    "@billet/backend-admin": "workspace:*",
     "@billet/backend-flags": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",

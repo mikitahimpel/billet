@@ -1373,6 +1373,126 @@ svg.chart {
 .chart .dot.s3 {
   fill: var(--chart-3);
 }
+.chart .series.other {
+  stroke: var(--chart-2);
+  stroke-width: 1.5;
+}
+.chart .dot.other,
+.legend i.other {
+  fill: var(--chart-2);
+  background: var(--chart-2);
+}
+.chart:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--ring);
+}
+.chart .series.c1 {
+  stroke: var(--split-1);
+}
+.chart .dot.c1 {
+  fill: var(--split-1);
+}
+.legend i.c1 {
+  background: var(--split-1);
+}
+.chart .series.c2 {
+  stroke: var(--split-2);
+}
+.chart .dot.c2 {
+  fill: var(--split-2);
+}
+.legend i.c2 {
+  background: var(--split-2);
+}
+.chart .series.c3 {
+  stroke: var(--split-3);
+}
+.chart .dot.c3 {
+  fill: var(--split-3);
+}
+.legend i.c3 {
+  background: var(--split-3);
+}
+.chart .series.c4 {
+  stroke: var(--split-4);
+}
+.chart .dot.c4 {
+  fill: var(--split-4);
+}
+.legend i.c4 {
+  background: var(--split-4);
+}
+.chart .series.c5 {
+  stroke: var(--split-5);
+}
+.chart .dot.c5 {
+  fill: var(--split-5);
+}
+.legend i.c5 {
+  background: var(--split-5);
+}
+.chart .series.c6 {
+  stroke: var(--split-6);
+}
+.chart .dot.c6 {
+  fill: var(--split-6);
+}
+.legend i.c6 {
+  background: var(--split-6);
+}
+.chart .series.c7 {
+  stroke: var(--split-7);
+}
+.chart .dot.c7 {
+  fill: var(--split-7);
+}
+.legend i.c7 {
+  background: var(--split-7);
+}
+.chart .series.c8 {
+  stroke: var(--split-8);
+}
+.chart .dot.c8 {
+  fill: var(--split-8);
+}
+.legend i.c8 {
+  background: var(--split-8);
+}
+.readout {
+  min-height: 1lh;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+details.chart-table {
+  margin-top: var(--space-3);
+}
+details.chart-table summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+details.chart-table summary:hover {
+  color: var(--text);
+}
+details.chart-table .table-wrap {
+  max-height: 320px;
+  margin-top: var(--space-2);
+  overflow: auto;
+}
+.data.compact th,
+.data.compact td {
+  height: auto;
+  padding-block: 4px;
+}
+.data tbody th {
+  font-weight: 400;
+  color: var(--text);
+  background: none;
+}
 ol.bars {
   list-style: none;
   margin: 0;
@@ -1535,6 +1655,12 @@ table.heat {
 }
 
 /* ---- Page layout helpers ------------------------------------------------------------------- */
+.page-note {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
 .stack {
   display: grid;
   gap: var(--space-4);
@@ -1560,6 +1686,9 @@ table.heat {
   /* Charts scale with their width; keep axis text readable once they shrink. */
   .chart .axis text {
     font-size: 18px;
+  }
+  .chart.wide .axis text {
+    font-size: 32px;
   }
 }
 

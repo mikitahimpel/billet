@@ -4,6 +4,7 @@
 @import "./ui/base.css";
 @import "./ui/components.css";
 @import "./flags/flags.css";
+@import "./events/events.css";
 @import "./experiments/experiments.css";
 @import "./audit/audit.css";
 @import "./maintenance/maintenance.css";

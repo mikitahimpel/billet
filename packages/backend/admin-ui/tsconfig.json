@@ -4,5 +4,5 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["vite/client"]
   },
-  "include": ["src", "test", "preview", "vite.config.ts"]
+  "include": ["src", "test", "preview", "scripts", "vite.config.ts"]
 }

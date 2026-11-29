@@ -2,6 +2,7 @@ import { Router } from "@effect/ui";
 import { BrowserHost, BrowserRouter } from "@effect/ui/html";
 import { Clock, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { GetAppEvents } from "./events/events-api.ts";
 import { ListAudit } from "./audit/audit-api.ts";
 import { RunExperimentAction } from "./experiments/experiment-page.ts";
 import { ListExperiments } from "./experiments/experiments-api.ts";
@@ -11,6 +12,7 @@ import { SaveStatus } from "./maintenance/status-editor.ts";
 import { SetPairOverride } from "./pairs/pair-detail.ts";
 import { GetPair } from "./pairs/pairs-api.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
+import { GetOverview } from "./overview/overview-api.ts";
 import { AdminRoute } from "./routes.ts";
 import { App } from "./shell/app.ts";
 import { GetMe } from "./shell/me-api.ts";
@@ -30,6 +32,8 @@ const Services = Layer.mergeAll(
   FlagHistory.layer,
   ReloadPanel.layer,
   SaveFlag.layer,
+  GetOverview.layer,
+  GetAppEvents.layer,
   ListExperiments.layer,
   RunExperimentAction.layer,
   ListAudit.layer,

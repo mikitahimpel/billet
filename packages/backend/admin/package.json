@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./access": "./src/access.ts",
+    "./admin-app-events": "./src/admin-app-events.ts",
     "./admin-assets": "./src/admin-assets.ts",
     "./admin-data": "./src/admin-data.ts",
     "./admin-economy": "./src/admin-economy.ts",

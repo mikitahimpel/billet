@@ -1,5 +1,13 @@
 /* Numbers as the old panel wrote them, so the two panels read the same during the port. */
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Nov 3" for a UTC day like "2026-11-03". */
+export const dayLabel = (day: string): string => {
+  const [, month = "1", date = "1"] = day.split("-");
+  return `${MONTHS[Number(month) - 1] ?? ""} ${Number(date)}`;
+};
+
 /** "1,234.5"; a missing number is "—". */
 export const formatNumber = (value: number | null, digits = 2): string =>
   value === null ? "—" : value.toLocaleString("en-US", { maximumFractionDigits: digits });

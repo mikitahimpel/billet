@@ -1,0 +1,42 @@
+/* In the app: the event table's trend column and the "Most chosen" lists. */
+.trend-cell {
+  width: 120px;
+}
+.trend-cell svg.sparkline {
+  height: 24px;
+  margin: 0;
+}
+.top-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-4);
+}
+.top-grid .card-head p {
+  font-size: var(--text-xs);
+}
+ol.top-list {
+  margin: 0;
+  padding: var(--space-2) var(--space-5) var(--space-4);
+  list-style: none;
+  counter-reset: top;
+  font-size: var(--text-sm);
+}
+.top-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  counter-increment: top;
+}
+.top-list li:last-child {
+  border-bottom: 0;
+}
+.top-list li > .mono::before {
+  content: counter(top) ". ";
+  color: var(--text-3);
+}
+.top-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

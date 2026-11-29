@@ -293,6 +293,9 @@ importers:
 
   packages/backend/admin-ui:
     dependencies:
+      '@billet/backend-admin':
+        specifier: workspace:*
+        version: link:../admin
       '@billet/backend-flags':
         specifier: workspace:*
         version: link:../flags
