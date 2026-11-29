@@ -138,8 +138,28 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     stage.watch(from: stage.viewer ?? roomDirection)
     stage.walker.update(dt)
     time += dt
+    var solid: (depth: Float, name: String) = (0, "")
+    if !scenario.solids.isEmpty {
+      var count: [String: Int] = [:]
+      for point in stage.bodyPoints() {
+        for piece in scenario.solids where piece.depth(of: point) > 0.003 {
+          count[piece.name, default: 0] += 1
+        }
+        for piece in scenario.solids where piece.depth(of: point) > solid.depth {
+          solid = (piece.depth(of: point), piece.name)
+        }
+      }
+      // CAT_SOLIDS=1 prints each frame she is inside a solid: when, where her origin is, and how many points.
+      if ProcessInfo.processInfo.environment["CAT_SOLIDS"] != nil, !count.isEmpty {
+        let at = stage.group.position
+        let parts = count.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+        print(String(format: "  %6.2f s %@ at (%.3f %.3f %.3f): %@", time, action, at.x, at.y, at.z, parts))
+      }
+    }
     guard let recorder else {
-      samples.append(Sample(time: time, action: action, stage: stage))
+      var sample = Sample(time: time, action: action, stage: stage)
+      (sample.solid, sample.solidOf) = solid
+      samples.append(sample)
       return
     }
     let at = stage.group.position
@@ -158,6 +178,7 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     let mask = renderer.lastAlpha
     var sample = Sample(time: time, action: action, stage: stage)
     sample.silhouetteChange = Sample.change(lastMask, mask)
+    (sample.solid, sample.solidOf) = solid
     if at.y < stage.floor + 0.02 {
       for point in Stage.outline {
         let world = stage.modelToWorld * SIMD4(point.x, 0, point.y, 1)

@@ -1302,7 +1302,10 @@ final class CatWalker {
         add(air) { [unowned self] u in
             free = true
             var at = simd_mix(from, to, SIMD3(repeating: u))
-            at.y += 4 * arc * u * (1 - u)
+            // Down, she leaves the edge level and falls from there, so her hind legs are past the edge before she
+            // drops; along the straight line they would sink through it.
+            let drop = up > 0 ? u : u * u
+            at.y = from.y + (to.y - from.y) * drop + 4 * arc * u * (1 - u)
             group.position = at
             keyframes([(0, launch), (0.3, flight), (0.75, reachDown), (1, contact)], u)
         }
