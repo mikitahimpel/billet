@@ -4,6 +4,7 @@ import { Clock, Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { EventPage } from "../events/event-page.ts";
 import { EventsPage } from "../events/events-page.ts";
+import { FeaturesPage } from "../features/features-page.ts";
 import { AuditPage } from "../audit/audit-page.ts";
 import { ExperimentPage } from "../experiments/experiment-page.ts";
 import { ExperimentsPage } from "../experiments/experiments-page.ts";
@@ -13,6 +14,7 @@ import { PairsPage } from "../pairs/pairs-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { OverviewPage } from "../overview/overview-page.ts";
+import { RetentionPage } from "../retention/retention-page.ts";
 import { AdminRoute, oldPanel } from "../routes.ts";
 import { type Crumb, type PageId, Shell } from "../ui/shell.ts";
 import { EmptyState } from "../ui/states.ts";
@@ -45,6 +47,8 @@ const PORTED = {
   flags: flagsHref,
   overview: overviewHref,
   events: eventsHref,
+  retention: AdminRoute.print(AdminRoute.Retention({})),
+  features: AdminRoute.print(AdminRoute.Features({})),
   experiments: experimentsHref,
   audit: auditHref,
   pairs: pairsHref,
@@ -69,6 +73,10 @@ const pageOf = (route: AdminRoute): PageId | null => {
     case "Events":
     case "Event":
       return "events";
+    case "Retention":
+      return "retention";
+    case "Features":
+      return "features";
     case "Experiments":
     case "Experiment":
       return "experiments";
@@ -90,6 +98,8 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Flag: ({ params }) => [{ label: "Flags", href: flagsHref }, { label: params.key }],
     Overview: () => [{ label: "Overview" }],
     Events: () => [{ label: "In the app" }],
+    Retention: () => [{ label: "Retention" }],
+    Features: () => [{ label: "Feature usage" }],
     Event: ({ params, search }) => [
       { label: "In the app", href: AdminRoute.print(AdminRoute.Events({ search })) },
       { label: params.name },
@@ -125,6 +135,8 @@ export const App = AppDef.make({
       Flag: ({ params }) => FlagPage(h, { key: params.key, props: { flagKey: params.key, now } }),
       Overview: (overview) => OverviewPage(h, { key: "overview", props: { route: overview } }),
       Events: (events) => EventsPage(h, { key: "events", props: { route: events } }),
+      Retention: (retention) => RetentionPage(h, { key: "retention", props: { route: retention } }),
+      Features: (features) => FeaturesPage(h, { key: "features", props: { route: features } }),
       Event: (event) =>
         EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),
       Experiments: () => ExperimentsPage(h, { props: { now } }),

@@ -10,6 +10,19 @@ export type DayRange = typeof DayRange.Type;
 /** An unknown value in the URL falls back to the default the server would use, 30 days. */
 const daysSearch = { days: DayRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("30"))) };
 
+/** What counts as retained on day N; `bothNote` at day 7 is the north star. */
+export const RetentionMode = Schema.Literals(["both", "either", "bothNote"]);
+export type RetentionMode = typeof RetentionMode.Type;
+
+/** The alphabets the Worker checks these filters against; anything else is left out of the URL. */
+const ExperimentKeyText = Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/));
+const VariantFilter = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*=[a-z0-9]+(?:-[a-z0-9]+)*$/),
+);
+const BuildFilter = Schema.String.check(
+  Schema.isPattern(/^(?:unknown|\d{1,4}(?:\.\d{1,4}){0,3}(?:\+\d{1,8})?)$/),
+);
+
 export const AdminRoute = Route.union({
   Flags: Route.make("/admin/next/"),
   Flag: Route.make("/admin/next/flags/:key", { params: { key: ExperimentKey } }),
@@ -18,6 +31,16 @@ export const AdminRoute = Route.union({
   Event: Route.make("/admin/next/events/:name", {
     params: { name: Schema.String },
     search: daysSearch,
+  }),
+  Retention: Route.make("/admin/next/retention", {
+    search: {
+      mode: RetentionMode.pipe(Schema.withDecodingDefaultKey(Effect.succeed("both"))),
+      variant: Schema.optional(VariantFilter),
+      version: Schema.optional(BuildFilter),
+    },
+  }),
+  Features: Route.make("/admin/next/features", {
+    search: { split: Schema.optional(ExperimentKeyText) },
   }),
   Experiments: Route.make("/admin/next/experiments"),
   Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
