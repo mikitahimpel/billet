@@ -72,7 +72,7 @@ public final class MockPayments: Payments {
   }
 
   public func plusOffers() async throws(PaymentsError) -> [PlusOffer] {
-    plusCatalog.plans.map(plusCatalog.offer)
+    plusCatalog.plans.map { plusCatalog.offer($0) }
   }
 
   public func subscribe(_ offer: PlusOffer) async throws(PaymentsError) -> SubscribeResult {
