@@ -144,7 +144,8 @@ private final class FakeServer: Sendable {
   @Test func plusSellsBothPlansMonthlyFirst() async throws {
     let offers = try await payments(.succeed, server: FakeServer()).plusOffers()
     #expect(offers.map(\.plan) == [.monthly, .yearly])
-    #expect(offers.map(\.displayPrice) == ["$3.99", "$29.99"])
+    #expect(offers.map(\.displayPrice) == ["$4.99", "$39.99"])
+    #expect(offers.map(\.trialDays) == [0, 7])
     #expect(PlusCatalog.standard.parcelPriceCeiling == 320)
   }
 

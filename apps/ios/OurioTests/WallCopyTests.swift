@@ -15,4 +15,9 @@ struct WallCopyTests {
     @Test func aFullWallSaysWhatANewPinDoes() {
         #expect(WallCopy.detail(pinned: 6, slots: 6) == "6 of 6 · full; a new pin swaps the oldest")
     }
+
+    @Test func aWallKeptFromPlusSaysWhyANewPinIsRefused() {
+        #expect(WallCopy.detail(pinned: 9, slots: 6) == "9 up from Plus · unpin to 6 to pin a new one")
+        #expect(WallCopy.detail(pinned: 9, slots: 9) == "9 of 9 · full; a new pin swaps the oldest")
+    }
 }

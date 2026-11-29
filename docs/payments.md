@@ -360,7 +360,7 @@ for the caller, or the caller a declared 13-17 (onboarding answer `age-13-17`, a
 | --- | --- | --- |
 | `GET /v1/plus` | session | `PlusResponse` |
 | `POST /v1/plus/subscribe` `{signedTransaction, signedRenewalInfo?}` | session | `PlusResponse` |
-| `POST /v1/plus/mock` `{plan, transactionId, kind}` | session; **dev only** | `PlusResponse` |
+| `POST /v1/plus/mock` `{plan, transactionId, kind}` (`subscribe`, `trial`, `renew`, `cancel`, `fail`, `expire`, `refund`) | session; **dev only** | `PlusResponse` |
 | `POST /v1/plus/parcels/open` `{parcel, offer}` | session, paired | `OpenParcelResponse` `{plus, shop}` |
 
 - The subscription is bound to the **account** that first sent it (D1 `plus_subscriptions`, one row
@@ -371,10 +371,16 @@ for the caller, or the caller a declared 13-17 (onboarding answer `age-13-17`, a
 - Each paid period is a row of `plus_periods`. Parcels are derived from them, never scheduled: a
   month brings `parcel:<transactionId>`, a year `parcel:<transactionId>:<1..12>` one a month from
   the purchase date. Only an opened parcel is stored (`plus_parcels`), so a parcel nobody opened
-  costs nothing and waits for ever.
+  costs nothing and waits for ever. A free trial's period (`trial`, read from the transaction's
+  `offerType` and `offerDiscountType`) brings none, and the caller's state is `Trial`. A parcel is
+  not given while a subscription of the pair that began earlier has a paid period running, so a
+  pair gets one a month however many subscriptions and sources it has
+  ([subscription.md](subscription.md#one-pair-entitlement-any-source)). Each subscription has a
+  `source` (`apple`; `web` later).
 - Opening grants one piece through the room's grants (`GrantItems`, `GrantInks`, `GrantPostage`),
   at no coins and no ledger entry. The piece must be on sale, not free, at most
-  `parcelPriceCeiling` (320 coins) and not owned: `400 InvalidRequest` or `409 AlreadyOwned`
+  `parcelPriceCeiling` (320 coins), or a piece of the Plus collection (`plusCollection`), and not
+  owned: `400 InvalidRequest` or `409 AlreadyOwned`
   otherwise. The same parcel with the same offer again answers as before; with another offer it is
   `409 ParcelOpened`.
 - Notifications: a signed transaction of a Plus product goes to the Plus path. `SUBSCRIBED`,

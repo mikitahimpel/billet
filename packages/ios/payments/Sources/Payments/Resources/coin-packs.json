@@ -25,18 +25,28 @@
   "plus": {
     "group": "Ourio Plus",
     "parcelPriceCeiling": 320,
+    "collection": [
+      { "piece": "beanbag", "colours": ["beanbag", "beanbag-sage", "beanbag-terracotta"] },
+      { "piece": "floorcushion", "colours": ["floorcushion-sage", "floorcushion-terracotta"] },
+      { "piece": "recordplayer", "colours": ["recordplayer"] },
+      { "piece": "fishtank", "colours": ["fishtank"] },
+      { "piece": "globe", "colours": ["globe"] },
+      { "piece": "guitar", "colours": ["guitar"] }
+    ],
     "plans": [
       {
         "id": "com.ourio.app.plus.monthly",
         "plan": "monthly",
-        "price": "3.99",
+        "price": "4.99",
+        "trialDays": 0,
         "displayName": "Ourio Plus",
         "description": "A parcel every month for the two of you."
       },
       {
         "id": "com.ourio.app.plus.yearly",
         "plan": "yearly",
-        "price": "29.99",
+        "price": "39.99",
+        "trialDays": 7,
         "displayName": "Ourio Plus, yearly",
         "description": "A parcel every month for a year, for the two of you."
       }

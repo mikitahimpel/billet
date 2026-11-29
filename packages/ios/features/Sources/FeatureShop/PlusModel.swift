@@ -38,6 +38,8 @@ public enum PlusEntry: Equatable, Sendable {
 @Observable
 public final class PlusModel {
   @ObservationIgnored private let payments: (any Payments)?
+  /// A Labs build: with no store it still shows the offer, not on sale, and points to Labs.
+  public let labs: Bool
   private let plusStore: Store<PlusMachine>
   private let parcelStore: Store<ParcelMachine>
 
@@ -46,10 +48,11 @@ public final class PlusModel {
 
   /// `applied` takes the server's shop after a parcel opened.
   public init(
-    payments: (any Payments)?, client: PlusClient,
+    payments: (any Payments)?, client: PlusClient, labs: Bool = false,
     applied: @escaping @MainActor @Sendable (ShopResponse) -> Void
   ) {
     self.payments = payments
+    self.labs = labs
     let plus = Store<PlusMachine>(initial: .initial) { output in
       switch output {
       case .load:
@@ -59,11 +62,12 @@ public final class PlusModel {
         } catch {
           return .loadFailed(PlusError(error))
         }
-        // A build that can't sell shows the pair's Plus, never an offer it can't keep.
+        // A build that can't sell shows the pair's Plus, never an offer it can't keep; a Labs
+        // build shows the offer as not on sale, so the sheet can be seen.
         guard let payments else {
           return switch plus.state {
-          case .none, .ended: .loadFailed(.notOffered)
-          case .active, .ending, .grace, .shared: .loaded(plus, offers: [])
+          case .none, .ended: labs ? .loaded(plus, offers: []) : .loadFailed(.notOffered)
+          case .active, .trial, .ending, .grace, .shared: .loaded(plus, offers: [])
           }
         }
         let offers = (try? await payments.plusOffers()) ?? []
@@ -118,6 +122,18 @@ public final class PlusModel {
       shelf.plus.parcels.isEmpty ? .offer : .parcels(shelf.plus.parcels.count)
     case .mine(let plus), .partners(let plus):
       plus.parcels.isEmpty ? .has : .parcels(plus.parcels.count)
+    }
+  }
+
+  /// The pair has Plus now, from either partner, a free trial included: the perks are on. Ended,
+  /// what the perks made stays (a placed piece, a pinned photo); only adding more past the free
+  /// limit stops.
+  public var hasPlus: Bool {
+    switch state {
+    case .mine, .partners: true
+    case .idle, .loading, .notOffered, .unavailable, .offered, .buying, .waiting, .delivering,
+      .restoring:
+      false
     }
   }
 

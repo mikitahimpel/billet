@@ -47,12 +47,17 @@
     }
   }
 
-  /// Shown once after onboarding, while nothing from the partner waits; it never opens the sheet by itself.
+  /// Shown once for each ``PlusInvite``, while nothing from the partner waits; it never opens the
+  /// sheet by itself.
   public struct PlusWelcomeCard: View {
+    let invite: PlusInvite
     let open: () -> Void
     let dismiss: () -> Void
 
-    public init(open: @escaping () -> Void, dismiss: @escaping () -> Void) {
+    public init(
+      invite: PlusInvite, open: @escaping () -> Void, dismiss: @escaping () -> Void
+    ) {
+      self.invite = invite
       self.open = open
       self.dismiss = dismiss
     }
@@ -63,12 +68,10 @@
           HStack(alignment: .top, spacing: Space.m) {
             SymbolBadge(symbol: "shippingbox.fill", tint: .honey)
             VStack(alignment: .leading, spacing: Space.xs) {
-              Text("Ourio Plus")
+              Text(invite.title)
                 .font(.ourioHeadline)
                 .foregroundStyle(Ink.text)
-              Text(
-                "If you'd like, a parcel every month for the two of you. Everything else stays free."
-              )
+              Text(invite.text)
               .font(.ourioCallout)
               .foregroundStyle(Ink.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
@@ -98,12 +101,15 @@
     let model: PlusModel
     let shop: ShopModel
     let petName: String
+    /// The cat's coat avatar, as the Shop shows it.
+    let avatar: String
     @State private var choosing = false
 
-    public init(model: PlusModel, shop: ShopModel, petName: String) {
+    public init(model: PlusModel, shop: ShopModel, petName: String, avatar: String) {
       self.model = model
       self.shop = shop
       self.petName = petName
+      self.avatar = avatar
     }
 
     public var body: some View {
@@ -122,14 +128,26 @@
             }
           case .offered(let shelf), .buying(let shelf), .waiting(let shelf), .delivering(let shelf),
             .restoring(let shelf):
+            PlusHero(
+              avatar: avatar, title: "A parcel every month, for the two of you.",
+              text: "Choose one thing to keep each month, from the Shop or the Plus collection.")
             parcels(shelf.plus)
-            OfferView(model: model, shelf: shelf, petName: petName)
+            PlusPerks(petName: petName)
+            CollectionShelf(petName: petName, owned: shop.owned)
+            OfferView(model: model, shelf: shelf)
           case .mine(let plus):
-            HasPlus(plus: plus, mine: true, petName: petName)
+            PlusHero(avatar: avatar, title: HasPlus.headline(plus, mine: true, petName: petName))
             parcels(plus)
+            HasPlus(plus: plus, mine: true)
+            CollectionShelf(petName: petName, owned: shop.owned)
+            PlusPerks(petName: petName)
+            ManageLinks(trial: plus.state.isTrial)
           case .partners(let plus):
-            HasPlus(plus: plus, mine: false, petName: petName)
+            PlusHero(avatar: avatar, title: HasPlus.headline(plus, mine: false, petName: petName))
             parcels(plus)
+            HasPlus(plus: plus, mine: false)
+            CollectionShelf(petName: petName, owned: shop.owned)
+            PlusPerks(petName: petName)
           }
         }
       }
@@ -145,12 +163,12 @@
 
     @ViewBuilder private func parcels(_ plus: PlusResponse) -> some View {
       if let first = plus.parcels.first {
-        Card(warm: true) {
+        Card {
           VStack(alignment: .leading, spacing: Space.m) {
             CardHeader(
               plus.parcels.count == 1
                 ? "A parcel is here" : "\(plus.parcels.count) parcels are here",
-              detail: "Choose any one thing in the Shop. It's yours to keep.",
+              detail: "Choose any one thing to keep, from the Shop or the Plus collection.",
               symbol: "shippingbox.fill", tint: .honey, opens: false)
             PrimaryButton("Open the parcel") {
               model.send(ParcelMachine.Event.parcelTapped(first))
@@ -163,10 +181,147 @@
     }
   }
 
+  /// The top of the sheet: the cat between two pieces of the collection, and what Plus is.
+  private struct PlusHero: View {
+    let avatar: String
+    let title: String
+    var text: String?
+    @ScaledMetric(relativeTo: .largeTitle) private var catSide: CGFloat = 84
+    @ScaledMetric(relativeTo: .largeTitle) private var pieceSide: CGFloat = 72
+
+    var body: some View {
+      Card(warm: true) {
+        VStack(spacing: Space.m) {
+          HStack(alignment: .bottom, spacing: Space.s) {
+            piece("Item_recordplayer")
+            cat
+            piece("Item_beanbag-sage")
+          }
+          .frame(maxWidth: .infinity)
+          .accessibilityHidden(true)
+          VStack(spacing: Space.xs) {
+            Text(title)
+              .font(.ourioTitle)
+              .foregroundStyle(Ink.text)
+            if let text {
+              Text(text)
+                .font(.ourioCallout)
+                .foregroundStyle(Ink.textSecondary)
+            }
+          }
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity)
+          .accessibilityElement(children: .combine)
+        }
+      }
+    }
+
+    private var cat: some View {
+      Group {
+        if let image = UIImage(named: avatar) {
+          Image(uiImage: image).resizable().scaledToFill()
+        } else {
+          Image(systemName: "cat.fill")
+            .ourioScaledFont(size: 40, relativeTo: .largeTitle)
+            .foregroundStyle(Color.honey)
+        }
+      }
+      .frame(width: catSide, height: catSide)
+      .clipShape(.circle)
+    }
+
+    private func piece(_ name: String) -> some View {
+      Group {
+        if let image = Thumbnails.image(name, maxPixels: 256) {
+          Image(uiImage: image).resizable().scaledToFit()
+        }
+      }
+      .frame(width: pieceSide, height: pieceSide)
+    }
+  }
+
+  /// What Plus gives, in the order a pair would care.
+  private struct PlusPerks: View {
+    let petName: String
+
+    var body: some View {
+      GroupedSection(header: "What Plus gives") {
+        Row(
+          "A parcel every month",
+          detail: "Any one Shop piece up to the Armchair, an ink, a stamp, or a collection piece.",
+          symbol: "shippingbox.fill", tint: .honey)
+        Row(
+          "The Plus collection",
+          detail: "Pieces only parcels bring, some in more than one colour.",
+          symbol: "sparkles", tint: .blushPink)
+        Row(
+          "Room for more",
+          detail: PlusPerkCopy.roomLine,
+          symbol: "square.grid.3x3.fill", tint: .sage)
+        Row(
+          "One of you pays", detail: "You both have it, on both phones.",
+          symbol: "heart.fill", tint: .blushPink)
+        Row(
+          "Nothing is taken back",
+          detail: "If you stop, everything you chose or placed stays where it is.",
+          symbol: "infinity", tint: .sage)
+      }
+    }
+  }
+
+  /// The collection's pieces side by side, each with its colours; the pair's own marked.
+  private struct CollectionShelf: View {
+    let petName: String
+    let owned: Set<String>
+    @ScaledMetric(relativeTo: .title) private var artSide: CGFloat = 96
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: Space.s) {
+        SectionHeader("The Plus collection")
+        ScrollView(.horizontal) {
+          HStack(alignment: .top, spacing: Space.m) {
+            ForEach(PlusCollection.pieces(cat: petName)) { piece in
+              tile(piece)
+            }
+          }
+          .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .ourioScrollEdges()
+        Text("New pieces join when they're ready. There's no schedule to keep up with.")
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+
+    private func tile(_ piece: PlusCollectionPiece) -> some View {
+      let has = piece.colours.contains { owned.contains($0.id) }
+      return VStack(alignment: .leading, spacing: Space.xs) {
+        Group {
+          if let image = Thumbnails.image("Item_\(piece.first.id)", maxPixels: 256) {
+            Image(uiImage: image).resizable().scaledToFit().padding(Space.s)
+          }
+        }
+        .frame(width: artSide, height: artSide)
+        .wellSurface()
+        Text(piece.name)
+          .font(.ourioCaption.weight(.semibold))
+          .foregroundStyle(Ink.text)
+          .lineLimit(1)
+        Text(has ? "Yours" : piece.colours.count > 1 ? "\(piece.colours.count) colours" : " ")
+          .font(.ourioCaption)
+          .foregroundStyle(has ? Ink.accentText : Ink.textSecondary)
+      }
+      .frame(width: artSide)
+      .accessibilityElement(children: .combine)
+    }
+  }
+
   private struct OfferView: View {
     let model: PlusModel
     let shelf: PlusMachine.Shelf
-    let petName: String
 
     private var busy: Bool {
       switch model.state {
@@ -179,50 +334,15 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.section) {
-        VStack(alignment: .leading, spacing: Space.s) {
-          Text("A parcel every month, for the two of you.")
-            .font(.ourioTitle)
-            .foregroundStyle(Ink.text)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-
-        GroupedSection {
-          Row(
-            "Each month, choose any one thing in the Shop. It's yours to keep.",
-            symbol: "shippingbox.fill", tint: .honey)
-          Row("One of you pays. You both have it.", symbol: "heart.fill", tint: .blushPink)
-          Row(
-            "Nothing runs out. If you stop, everything you chose stays.",
-            symbol: "infinity", tint: .sage)
-        }
-
         if shelf.offers.isEmpty {
-          Card {
-            CardHeader(
-              "The store didn't open", detail: "Nothing was charged. Try again later.",
-              symbol: "wifi.exclamationmark", tint: Ink.textSecondary, opens: false)
-          }
+          NotOnSale(labs: model.labs)
         } else {
-          GroupedSection(inset: 0) {
+          VStack(alignment: .leading, spacing: Space.m) {
             ForEach(shelf.offers) { offer in
-              Button {
+              PlanCard(offer: offer, selected: offer.plan == shelf.plan) {
                 model.send(PlusMachine.Event.planPicked(offer.plan))
-              } label: {
-                Row(planTitle(offer.plan)) {
-                  HStack(spacing: Space.s) {
-                    Text(planPrice(offer))
-                      .font(.ourioCallout.monospacedDigit())
-                      .foregroundStyle(Ink.textSecondary)
-                    Image(systemName: offer.plan == shelf.plan ? "checkmark.circle.fill" : "circle")
-                      .font(.ourioCallout)
-                      .foregroundStyle(offer.plan == shelf.plan ? Ink.accentText : Ink.textTertiary)
-                  }
-                }
               }
-              .buttonStyle(PressScaleStyle())
               .disabled(busy)
-              .accessibilityAddTraits(offer.plan == shelf.plan ? .isSelected : [])
-              .accessibilityIdentifier("plan-\(offer.plan.rawValue)")
             }
           }
 
@@ -234,21 +354,22 @@
                 if case .buying = model.state {
                   ProgressView().tint(Ink.heroInk)
                 } else {
-                  Text("Start for \(planPrice(offer))")
+                  Text(PlusTerms.button(offer))
                 }
               }
               .buttonStyle(PrimaryButtonStyle())
               .disabled(busy)
               .accessibilityIdentifier("subscribe")
-              Text(renewal(offer.plan))
-                .font(.ourioCaption)
+              Text(PlusTerms.terms(offer, today: .now))
+                .font(.ourioCallout)
                 .foregroundStyle(Ink.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("plusTerms")
             }
             if let status {
               Text(status)
                 .font(.ourioCallout)
-                .foregroundStyle(Ink.textSecondary)
+                .foregroundStyle(Ink.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("plusStatus")
             }
@@ -264,31 +385,8 @@
         }
         .font(.ourioCaption)
         .foregroundStyle(Ink.accentText)
+        .frame(maxWidth: .infinity)
       }
-    }
-
-    private func planTitle(_ plan: PlusCatalog.Plan) -> String {
-      switch plan {
-      case .monthly: "Monthly"
-      case .yearly: "Yearly"
-      }
-    }
-
-    private func planPrice(_ offer: PlusOffer) -> String {
-      switch offer.plan {
-      case .monthly: "\(offer.displayPrice) a month"
-      case .yearly: "\(offer.displayPrice) a year"
-      }
-    }
-
-    private func renewal(_ plan: PlusCatalog.Plan) -> String {
-      let period =
-        switch plan {
-        case .monthly: "month"
-        case .yearly: "year"
-        }
-      return "Renews each \(period) until you cancel. Cancel any time in Settings > your name > "
-        + "Subscriptions; what you chose stays."
     }
 
     private var status: String? {
@@ -312,84 +410,143 @@
     }
   }
 
+  /// One plan to pick: its price as the store gives it, and its free week when the store offers one.
+  private struct PlanCard: View {
+    let offer: PlusOffer
+    let selected: Bool
+    let pick: () -> Void
+
+    var body: some View {
+      Button(action: pick) {
+        Card(state: selected ? .selected : .rest) {
+          HStack(alignment: .center, spacing: Space.m) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+              HStack(spacing: Space.s) {
+                Text(PlusTerms.planName(offer.plan))
+                  .font(.ourioHeadline)
+                  .foregroundStyle(Ink.text)
+                if offer.trialDays > 0 {
+                  Chip(PlusTerms.trialChip(offer.trialDays), style: .honey)
+                }
+              }
+              Text(PlusTerms.price(offer))
+                .font(.ourioTitle.monospacedDigit())
+                .foregroundStyle(Ink.text)
+              Text(PlusTerms.planLine(offer))
+                .font(.ourioCaption)
+                .foregroundStyle(Ink.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+              .ourioScaledFont(size: 24, relativeTo: .title2)
+              .foregroundStyle(selected ? Ink.accentText : Ink.textTertiary)
+          }
+        }
+      }
+      .buttonStyle(PressScaleStyle())
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+      .accessibilityIdentifier("plan-\(offer.plan.rawValue)")
+    }
+  }
+
+  /// No product came from the store: the agreement isn't signed, or the store couldn't be reached.
+  private struct NotOnSale: View {
+    let labs: Bool
+
+    var body: some View {
+      Card {
+        VStack(alignment: .leading, spacing: Space.s) {
+          CardHeader(
+            "Not on sale yet",
+            detail: "Ourio Plus opens here soon. Nothing can be bought today, and nothing is charged.",
+            symbol: "clock.fill", tint: .honey, opens: false)
+          if labs {
+            Text("Labs: Settings → Labs → Ourio Plus lets this pair try it on the dev server.")
+              .font(.ourioCaption)
+              .foregroundStyle(Ink.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+      }
+      .accessibilityIdentifier("plusNotOnSale")
+    }
+  }
+
   private struct HasPlus: View {
     let plus: PlusResponse
     let mine: Bool
-    let petName: String
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Space.section) {
-        Text(headline)
-          .font(.ourioTitle)
-          .foregroundStyle(Ink.text)
-          .fixedSize(horizontal: false, vertical: true)
-
-        GroupedSection(footer: footer, inset: 0) {
-          Row("Parcels so far") { value("\(plus.opened + plus.parcels.count)") }
-          Row("Waiting to be opened") { value("\(plus.parcels.count)") }
-          if let next = plus.nextParcel.flatMap(Self.day) {
-            Row("Next parcel") { value(next) }
-          }
-          if let plan {
-            Row(plan)
-          }
+      GroupedSection(header: "Your Plus", footer: footer, inset: 0) {
+        Row("Parcels so far") { value("\(plus.opened + plus.parcels.count)") }
+        Row("Waiting to be opened") { value("\(plus.parcels.count)") }
+        if let next = plus.nextParcel.flatMap(PlusTerms.day) {
+          Row(plus.state.isTrial ? "First parcel" : "Next parcel") { value(next) }
         }
-
-        if mine {
-          GroupedSection(inset: 0) {
-            Link(destination: PlusLinks.manage) {
-              Row("Manage subscription") { RowChevron() }
-            }
-            Link(destination: PlusLinks.refund) {
-              Row("Request a refund") { RowChevron() }
-            }
-          }
+        if let plan {
+          Row(plan)
         }
       }
     }
 
-    private var headline: String {
+    static func headline(_ plus: PlusResponse, mine: Bool, petName: String) -> String {
       switch plus.state {
       case .grace: "Apple couldn't take the payment. Check it in Settings; parcels keep coming."
       case .ending(_, let until):
-        "Plus runs until \(Self.day(until) ?? until). Everything you chose stays."
-      case .active, .none, .ended: "You set this up for the two of you. \(petName) says thanks."
-      case .shared: "Your partner set this up for the two of you."
+        "Plus runs until \(PlusTerms.day(until) ?? until). Everything you chose stays."
+      case .trial(_, let endsOn):
+        "Your free week runs until \(PlusTerms.day(endsOn) ?? endsOn). \(petName) says thanks."
+      case .active, .none, .ended:
+        mine
+          ? "Plus is on for the two of you. \(petName) says thanks."
+          : "Your partner set up Plus for the two of you."
+      case .shared: "Your partner set up Plus for the two of you."
       }
     }
 
     private var plan: String? {
       switch plus.state {
       case .active(let plan, _), .ending(let plan, _), .grace(let plan):
-        switch plan {
-        case .monthly: "Monthly"
-        case .yearly: "Yearly"
-        }
+        PlusTerms.planName(plan)
+      case .trial(let plan, _): "\(PlusTerms.planName(plan)), free week"
       case .none, .shared, .ended: nil
       }
     }
 
     private var footer: String? {
       if plus.bothPay {
-        return
-          "You both have Plus, so two parcels come each month. One is enough: either of you can cancel."
+        return "You both pay for Plus, and a pair gets one parcel a month either way. "
+          + "Either of you can cancel without losing anything."
+      }
+      if case .trial = plus.state, mine {
+        return "Your first parcel comes with the first payment. Cancel before then and nothing is "
+          + "charged; what you placed stays."
       }
       return mine
-        ? "Cancelling keeps everything you both chose."
+        ? "Cancelling keeps everything you both chose or placed."
         : "Your partner looks after the subscription."
     }
 
     private func value(_ text: String) -> some View {
       Text(text).font(.ourioCallout.monospacedDigit()).foregroundStyle(Ink.textSecondary)
     }
+  }
 
-    static func day(_ iso: String) -> String? {
-      let parser = ISO8601DateFormatter()
-      parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-      guard let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else {
-        return nil
+  /// Apple's own pages: the app has no cancel or refund flow of its own.
+  private struct ManageLinks: View {
+    let trial: Bool
+
+    var body: some View {
+      GroupedSection(inset: 0) {
+        Link(destination: PlusLinks.manage) {
+          Row(trial ? "Manage or cancel the free week" : "Manage subscription") { RowChevron() }
+        }
+        Link(destination: PlusLinks.refund) {
+          Row("Request a refund") { RowChevron() }
+        }
       }
-      return date.formatted(.dateTime.day().month(.abbreviated))
     }
   }
 
@@ -399,9 +556,17 @@
     let shop: ShopModel
     let petName: String
     @Environment(\.dismiss) private var dismiss
+    /// The colour each collection piece shows, by piece id; its first colour until one is tapped.
+    @State private var colours: [String: String] = [:]
 
     private var items: [ShopItem] {
       ParcelChoices.items(owned: shop.owned, cat: petName)
+    }
+
+    private var collection: [PlusCollectionPiece] {
+      PlusCollection.pieces(cat: petName).filter { piece in
+        piece.colours.contains { !shop.owned.contains($0.id) }
+      }
     }
 
     var body: some View {
@@ -417,6 +582,15 @@
               dismiss()
             }
           case .closed, .choosing, .picked, .opening, .failed:
+            if !collection.isEmpty {
+              SectionHeader("The Plus collection")
+              ItemGrid {
+                ForEach(collection) { piece in
+                  collectionCard(piece)
+                }
+              }
+              SectionHeader("From the Shop")
+            }
             ItemGrid {
               ForEach(items) { item in
                 ItemCard(
@@ -474,22 +648,89 @@
       }
     }
 
+    /// A piece of the collection: its colours as little pictures to pick from, the colour shown
+    /// being the one chosen.
+    private func collectionCard(_ piece: PlusCollectionPiece) -> some View {
+      let open = piece.colours.filter { !shop.owned.contains($0.id) }
+      let shown = open.first { $0.id == colours[piece.id] } ?? open[0]
+      let offer = ParcelOffer.item(RoomItemId(shown.id))
+      return ItemCard(
+        piece.colours.count > 1 ? "\(piece.name), \(shown.name.lowercased())" : piece.name,
+        subtitle: piece.blurb, opens: "Chooses \(piece.name)",
+        open: { model.send(ParcelMachine.Event.offerPicked(offer)) }
+      ) {
+        thumbnail("Item_\(shown.id)")
+      } leadingBadge: {
+        Chip("Plus", symbol: "sparkles", style: .honey)
+      } trailingBadge: {
+        EmptyView()
+      } footer: {
+        VStack(alignment: .leading, spacing: Space.xs) {
+          if open.count > 1 {
+            ColourPicker(colours: open, selected: shown.id) { id in
+              colours[piece.id] = id
+              model.send(ParcelMachine.Event.offerPicked(.item(RoomItemId(id))))
+            }
+          }
+          if picked == offer {
+            Chip("Chosen", symbol: "checkmark", style: .honey)
+          }
+        }
+      }
+    }
+
     private func name(of offer: ParcelOffer) -> String {
       switch offer {
-      case .item(let id): Catalog.item(id.rawValue, cat: petName)?.name ?? "It"
+      case .item(let id):
+        Catalog.name(id.rawValue, cat: petName) ?? "It"
       case .ink(let id): shop.inks.first { $0.id == id.rawValue }?.name ?? "The ink"
       case .postage: "The stamp"
       }
     }
 
     private func art(_ item: ShopItem) -> some View {
+      thumbnail(item.thumbnail)
+    }
+
+    private func thumbnail(_ name: String) -> some View {
       Group {
-        if let image = Thumbnails.image(item.thumbnail, maxPixels: 512) {
+        if let image = Thumbnails.image(name, maxPixels: 512) {
           Image(uiImage: image).resizable().scaledToFit().padding(Space.s)
         } else {
           Image(systemName: "cube.box")
             .ourioScaledFont(size: 34, relativeTo: .largeTitle)
             .foregroundStyle(Ink.textTertiary)
+        }
+      }
+    }
+  }
+
+  /// A collection piece's colours as small pictures of it, the chosen one ringed.
+  private struct ColourPicker: View {
+    let colours: [PlusCollectionPiece.Colour]
+    let selected: String
+    let pick: (String) -> Void
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
+
+    var body: some View {
+      HStack(spacing: Space.xs) {
+        ForEach(colours) { colour in
+          Button {
+            pick(colour.id)
+          } label: {
+            Group {
+              if let image = Thumbnails.image("Item_\(colour.id)", maxPixels: 128) {
+                Image(uiImage: image).resizable().scaledToFit()
+              }
+            }
+            .frame(width: side, height: side)
+            .wellSurface(.control)
+            .frame(minWidth: Size.control, minHeight: Size.control)
+            .contentShape(.rect)
+          }
+          .buttonStyle(ToggleButtonStyle(isOn: colour.id == selected, tint: .honey))
+          .accessibilityLabel(colour.name)
+          .accessibilityAddTraits(colour.id == selected ? .isSelected : [])
         }
       }
     }

@@ -33,7 +33,7 @@ public struct MockPaymentsLabsView: View {
           message = refunded ? "Refunded." : "Nothing bought since launch."
         }
       }
-      ForEach(PaymentsServer.MockPlusKind.allCases.filter { $0 != .subscribe }, id: \.self) {
+      ForEach(PaymentsServer.MockPlusKind.allCases.filter { $0 != .subscribe && $0 != .trial }, id: \.self) {
         kind in
         Button("Ourio Plus: \(kind.rawValue)") {
           run {

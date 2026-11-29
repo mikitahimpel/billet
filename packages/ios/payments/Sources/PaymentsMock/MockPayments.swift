@@ -158,7 +158,7 @@ public final class MockPayments: Payments {
   }
 
   private func bindPlus(_ offer: PlusOffer, transactionID: String) async throws(PaymentsError) {
-    try await server.mockPlus(offer.plan, transactionID, .subscribe)
+    try await server.mockPlus(offer.plan, transactionID, offer.trialDays > 0 ? .trial : .subscribe)
     state.withLock { $0.plus = (transactionID, offer.plan) }
   }
 

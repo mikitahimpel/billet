@@ -6,6 +6,7 @@ import { AuthService } from "@billet/backend-auth/auth-service";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { DeviceId, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
+import { RoomItemId } from "@billet/contracts-domain/shop";
 import { OpenParcelResponse, PlusResponse } from "@billet/contracts-http-api/plus";
 import { PaymentsConfig, settingsForStage } from "../src/payments-config.ts";
 import { PaymentsRepository } from "../src/payments-repository.ts";
@@ -27,11 +28,17 @@ const decodeUser = Schema.decodeSync(UserId);
 const decodePair = Schema.decodeSync(PairId);
 
 // `leo` and `mia` are a pair, `ana` and `teen` another (`teen` said 13 to 17), `solo` has none.
+// `zoe`, `kai` and `ivy` each have a pair of their own, so no other test's subscription overlaps
+// theirs.
 const pairs: Record<string, string> = {
   leo: "pair-a",
   mia: "pair-a",
   ana: "pair-b",
   teen: "pair-b",
+  zoe: "pair-c",
+  kai: "pair-d",
+  ivy: "pair-e",
+  eve: "pair-f",
 };
 const membersOf = (pairId: string) =>
   Object.entries(pairs)
@@ -334,32 +341,66 @@ describe("Ourio Plus", () => {
 
   it("refuses the dearest pieces, unsold ones, owned ones and parcels the pair has not got", async () => {
     const bought = subscription();
-    await subscribe("leo", await bought.jws);
+    await subscribe("zoe", await bought.jws);
+    const ownedYarn = { _tag: "Item" as const, item: Schema.decodeSync(RoomItemId)("yarn") };
+    await Effect.runPromise(rooms.wallet.grant(decodePair("pair-c"), ownedYarn));
     const parcel = `parcel:${bought.id}`;
-    expect((await open("leo", parcel, { _tag: "Item", item: "tower" })).status).toBe(400);
-    expect((await open("leo", parcel, { _tag: "Item", item: "donutbed" })).status).toBe(400);
-    expect((await open("leo", parcel, { _tag: "Item", item: "lamp" })).status).toBe(400);
-    expect((await open("leo", parcel, { _tag: "Ink", ink: "ink-graphite" })).status).toBe(400);
-    const owned = await open("leo", parcel, yarn);
+    expect((await open("zoe", parcel, { _tag: "Item", item: "tower" })).status).toBe(400);
+    expect((await open("zoe", parcel, { _tag: "Item", item: "donutbed" })).status).toBe(400);
+    expect((await open("zoe", parcel, { _tag: "Item", item: "lamp" })).status).toBe(400);
+    expect((await open("zoe", parcel, { _tag: "Item", item: "cactus" })).status).toBe(400);
+    expect((await open("zoe", parcel, { _tag: "Ink", ink: "ink-graphite" })).status).toBe(400);
+    const owned = await open("zoe", parcel, yarn);
     expect(owned.status).toBe(409);
     expect(await owned.json()).toEqual({ _tag: "AlreadyOwned", itemId: "yarn" });
     expect((await open("ana", parcel, { _tag: "Ink", ink: "ink-rose" })).status).toBe(404);
-    expect((await open("leo", "parcel:nothing", { _tag: "Ink", ink: "ink-rose" })).status).toBe(
+    expect((await open("zoe", "parcel:nothing", { _tag: "Ink", ink: "ink-rose" })).status).toBe(
       404,
     );
-    expect((await open("leo", parcel, { _tag: "Item", item: "armchair" })).status).toBe(200);
+    expect((await open("zoe", parcel, { _tag: "Item", item: "armchair" })).status).toBe(200);
+  });
+
+  it("reads a free trial from Apple's transaction: Plus is on and no parcel comes", async () => {
+    const trial = subscription({
+      productId: yearly,
+      offerType: 1,
+      offerDiscountType: "FREE_TRIAL",
+      price: 0,
+      expiresDate: now + 7 * day,
+    });
+    expect((await subscribe("eve", await trial.jws)).status).toBe(200);
+    const during = await view("eve");
+    expect(during.state).toEqual({
+      _tag: "Trial",
+      plan: "yearly",
+      endsOn: new Date(now + 7 * day).toISOString(),
+    });
+    expect(during.parcels).toEqual([]);
+    expect((await open("eve", `parcel:${trial.id}:1`, yarn)).status).toBe(404);
+  });
+
+  it("opens a parcel into a piece of the Plus collection, in the colour chosen", async () => {
+    const bought = subscription();
+    await subscribe("ivy", await bought.jws);
+    const sage = { _tag: "Item", item: "beanbag-sage" };
+    const response = await open("ivy", `parcel:${bought.id}`, sage);
+    expect(response.status).toBe(200);
+    const opened = decodeOpened(await response.json());
+    expect(opened.shop.items).toContain("beanbag-sage");
+    expect(opened.shop.items).not.toContain("beanbag");
+    expect(rooms.balance("pair-e")).toBe(0);
   });
 
   it("brings a parcel for each renewal, once however often Apple says so", async () => {
     const first = subscription();
-    await subscribe("ana", await first.jws);
+    await subscribe("kai", await first.jws);
     const renewed = subscription({ otid: first.otid });
     const body = await notification("DID_RENEW", await renewed.jws);
     expect((await notify(body)).status).toBe(200);
     expect((await notify(body)).status).toBe(200);
     const again = await notification("DID_RENEW", await renewed.jws);
     expect((await notify(again)).status).toBe(200);
-    const ids = (await view("ana")).parcels.map(({ id }) => id);
+    const ids = (await view("kai")).parcels.map(({ id }) => id);
     expect(ids).toContain(`parcel:${first.id}`);
     expect(ids).toContain(`parcel:${renewed.id}`);
     expect(ids.filter((id) => id === `parcel:${renewed.id}`)).toHaveLength(1);
@@ -524,6 +565,20 @@ describe("Ourio Plus on the dev stage's mock App Store", () => {
     const ended = await mock("expire");
     expect(ended.state).toEqual({ _tag: "Ended" });
     expect(ended.parcels).toHaveLength(1);
+  });
+
+  it("starts the year's free week with no parcel; the first payment brings one", async () => {
+    const as = async (kind: string, plan = "yearly") =>
+      app.handler(
+        request("POST", "/v1/plus/mock", "zoe", { plan, transactionId: "mock-trial-1", kind }),
+      );
+    expect((await as("trial", "monthly")).status).toBe(400);
+    const trial = decodePlus(await (await as("trial")).json());
+    expect(trial.state._tag).toBe("Trial");
+    expect(trial.parcels).toEqual([]);
+    const paid = decodePlus(await (await as("renew")).json());
+    expect(paid.state._tag).toBe("Active");
+    expect(paid.parcels).toHaveLength(1);
   });
 
   it("refuses a mock of a subscription the caller does not have", async () => {

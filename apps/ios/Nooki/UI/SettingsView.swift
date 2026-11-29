@@ -73,7 +73,8 @@ struct SettingsView: View {
                     PlusRow(entry: plus.entry) { showsPlus = true }
                 }
                 .sheet(isPresented: $showsPlus) {
-                    PlusSheet(model: plus, shop: state.shop, petName: state.petName)
+                    PlusSheet(
+                        model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName)
                 }
             }
 

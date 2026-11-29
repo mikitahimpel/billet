@@ -8,9 +8,13 @@ import {
   ParcelOffer,
   parcelChoices,
   parcelPriceCeiling,
+  plusCollection,
+  plusCollectionItems,
   plusProductOf,
   plusProducts,
+  priceOfParcelOffer,
 } from "@billet/contracts-domain/plus";
+import { footprints } from "../src/decor-catalog.ts";
 import { postage } from "@billet/contracts-domain/postage";
 import { roomItems, starterItems } from "@billet/contracts-domain/shop";
 
@@ -20,6 +24,7 @@ describe("Ourio Plus", () => {
   it("sells a month and a year, neither a coin pack", () => {
     expect(plusProducts.map(({ plan }) => plan)).toEqual(["monthly", "yearly"]);
     expect(plusProducts.map(({ parcels }) => parcels)).toEqual([1, 12]);
+    expect(plusProducts.map(({ price }) => price)).toEqual(["4.99", "39.99"]);
     const packIds: ReadonlyArray<string> = coinPacks.map(({ id }) => id);
     for (const { id } of plusProducts) {
       expect(packIds).not.toContain(id);
@@ -37,7 +42,23 @@ describe("Ourio Plus", () => {
     for (const piece of dearest) expect(fitsParcel(item(piece.id)), piece.id).toBe(false);
   });
 
-  it("offers every sold piece, ink, stamp and seal under the ceiling, and nothing free", () => {
+  it("offers a free week on the year only", () => {
+    expect(plusProducts.map(({ trialDays }) => trialDays)).toEqual([0, 7]);
+  });
+
+  it("keeps the collection out of the Shop, placeable in the room, and in every parcel", () => {
+    const sold: ReadonlyArray<string> = roomItems.map(({ id }) => id);
+    expect(plusCollection.length).toBeGreaterThan(0);
+    for (const id of plusCollectionItems) {
+      expect(sold, id).not.toContain(id);
+      expect(footprints[id], id).toBeDefined();
+      expect(fitsParcel(item(id)), id).toBe(true);
+      expect(priceOfParcelOffer(item(id)), id).toBeGreaterThan(0);
+    }
+    expect(new Set(plusCollectionItems).size).toBe(plusCollectionItems.length);
+  });
+
+  it("offers every sold piece, ink, stamp and seal under the ceiling, the collection, and nothing free", () => {
     const sold = [
       ...roomItems.filter(
         ({ id, price }) => !starterItems.includes(id) && price <= parcelPriceCeiling,
@@ -45,7 +66,7 @@ describe("Ourio Plus", () => {
       ...inks.filter(({ price }) => price > 0 && price <= parcelPriceCeiling),
       ...postage.filter(({ price }) => price <= parcelPriceCeiling),
     ];
-    expect(parcelChoices.length).toBe(sold.length);
+    expect(parcelChoices.length).toBe(sold.length + plusCollectionItems.length);
     expect(parcelChoices).not.toContainEqual(item("lamp"));
     expect(parcelChoices).not.toContainEqual({ _tag: "Ink", ink: "ink-graphite" });
   });

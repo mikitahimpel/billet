@@ -66,14 +66,14 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "3.99",
+          "displayPrice": "4.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "6700000011",
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "A parcel every month for the two of you: choose one thing in the Shop to keep.",
+              "description": "A parcel every month for the two of you, and a little more room. Choose one thing to keep.",
               "displayName": "Ourio Plus",
               "locale": "en_US"
             }
@@ -88,14 +88,19 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "29.99",
+          "displayPrice": "39.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "6700000012",
-          "introductoryOffer": null,
+          "introductoryOffer": {
+            "internalID": "6700000013",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
           "localizations": [
             {
-              "description": "A parcel every month for a year, for the two of you: choose one thing in the Shop each month to keep.",
+              "description": "A parcel every month for a year, for the two of you. A free week first; the first parcel comes with the first payment.",
               "displayName": "Ourio Plus, yearly",
               "locale": "en_US"
             }

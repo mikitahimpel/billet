@@ -41,6 +41,37 @@ private func book(
     #expect(outputs == [.save(state.book.layout)])
   }
 
+  @Test func withPlusAPurchaseGoesIntoAFullerRoom() {
+    let shop = Set(DecorItem.all.filter { !$0.isBase }.map(\.id))
+    let (free, _) = M.transition(.off(M.Book()), .owned(shop))
+    let (plus, _) = M.transition(.off(M.Book()), .plus(true))
+    let (fuller, _) = M.transition(plus, .owned(shop))
+    #expect(free.placedCount == DecorLayout.maxPlaced)
+    #expect(fuller.placedCount == DecorLayout.plusMaxPlaced)
+  }
+
+  @Test func plusEndingMovesNothing() {
+    let shop = Set(DecorItem.all.filter { !$0.isBase }.map(\.id))
+    let (plus, _) = M.transition(.off(M.Book()), .plus(true))
+    let (fuller, _) = M.transition(plus, .owned(shop))
+    let (ended, outputs) = M.transition(fuller, .plus(false))
+    #expect(ended.book.layout == fuller.book.layout)
+    #expect(!ended.book.hasPlus)
+    #expect(outputs.isEmpty)
+  }
+
+  @Test(arguments: [
+    M.State.off(book()), .closet(book()), .selected(book(), item: "yarn"),
+    .moving(book(), item: "yarn", from: armchair, to: armchair),
+  ])
+  func plusIsTakenInEveryStateAndKeepsIt(start: M.State) {
+    let (state, outputs) = M.transition(start, .plus(true))
+    #expect(state.book.hasPlus)
+    #expect(state.selection == start.selection)
+    #expect(state.isArranging == start.isArranging)
+    #expect(outputs.isEmpty)
+  }
+
   @Test func theSameOwnedSetChangesNothing() {
     let start = M.State.off(book())
     #expect(M.transition(start, .owned(owned)) == (start, []))

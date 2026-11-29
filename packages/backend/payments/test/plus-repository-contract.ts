@@ -14,6 +14,7 @@ const pair = Schema.decodeSync(PairId);
 
 const subscriptionOf = (userId: UserId, id: string): StoredSubscription => ({
   originalTransactionId: id,
+  source: "apple",
   userId,
   productId: "com.ourio.app.plus.monthly",
   environment: "Sandbox",
@@ -33,6 +34,7 @@ const periodOf = (userId: UserId, otid: string, id: string): StoredPeriod => ({
   purchasedAt: 1_700_000_000_000,
   expiresAt: 1_702_600_000_000,
   revokedAt: null,
+  trial: false,
 });
 
 const parcelOf = (payer: UserId, transactionId: string, offer: string): StoredParcel => ({

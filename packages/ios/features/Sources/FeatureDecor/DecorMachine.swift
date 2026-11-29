@@ -16,6 +16,10 @@ public enum DecorMachine: Machine {
     public var notice: Notice?
     /// The room being arranged: its closet, its fit rules and its reset.
     public var space: DecorSpace = .living
+    /// The pair has Ourio Plus, so a purchase goes into a fuller room by itself.
+    public var hasPlus = false
+
+    public var placedLimit: Int { DecorLayout.maxPlaced(hasPlus: hasPlus) }
 
     public var room: DecorRoom { space == .living ? .home : .bedroom }
 
@@ -154,6 +158,9 @@ public enum DecorMachine: Machine {
     case undone
     /// The room on screen changed: what is chosen or dragged is let go and the closet is that room's.
     case roomChanged(DecorSpace)
+    /// Whether the pair has Ourio Plus. Nothing moves when it changes: only the next purchase is placed by
+    /// the new limit.
+    case plus(Bool)
   }
 
   public enum Output: Equatable, Sendable {
@@ -205,7 +212,7 @@ public enum DecorMachine: Machine {
     case .closetTapped, .dropped, .turned, .turnedFine, .stored, .resetRoom: changing = true
     case .owned, .loaded, .remote, .opened, .closed, .roomTapped, .emptyTapped, .dragBegan,
       .dragged,
-      .dragCancelled, .undone, .roomChanged:
+      .dragCancelled, .undone, .roomChanged, .plus:
       changing = false
     }
     if case .undone = event {
@@ -337,7 +344,7 @@ public enum DecorMachine: Machine {
 
     case (.closet(let book), .resetRoom), (.selected(let book, _), .resetRoom):
       var next = book
-      next.layout = book.layout.reset(owned: book.owned, in: book.room)
+      next.layout = book.layout.reset(owned: book.owned, in: book.room, limit: book.placedLimit)
       guard next.layout != book.layout else { return (.closet(book), []) }
       return (.closet(next), [.save(next.layout), .feedback(.reset)])
 
@@ -363,6 +370,12 @@ public enum DecorMachine: Machine {
       guard book.space != space else { return (state, []) }
       book.space = space
       return (.closet(book), [])
+
+    case (.off, .plus(let has)), (.closet, .plus(let has)), (.selected, .plus(let has)),
+      (.moving, .plus(let has)):
+      var book = state.book
+      book.hasPlus = has
+      return (with(book, in: state), [])
     }
   }
 
@@ -380,7 +393,7 @@ public enum DecorMachine: Machine {
     var book = state.book
     guard book.owned != owned else { return (state, []) }
     book.owned = owned
-    let settled = book.layout.keeping(owned: owned).settled(owned: owned)
+    let settled = book.layout.keeping(owned: owned).settled(owned: owned, limit: book.placedLimit)
     let changed = settled != book.layout
     book.layout = settled
     return (with(book, in: state), changed ? [.save(settled)] : [])
@@ -388,7 +401,8 @@ public enum DecorMachine: Machine {
 
   private static func loading(_ layout: DecorLayout, in state: State) -> (State, [Output]) {
     var book = state.book
-    let settled = layout.keeping(owned: book.owned).settled(owned: book.owned)
+    let settled = layout.keeping(owned: book.owned).settled(
+      owned: book.owned, limit: book.placedLimit)
     guard settled != book.layout else { return (state, []) }
     book.layout = settled
     let next: State
@@ -407,7 +421,7 @@ public enum DecorMachine: Machine {
     let settled = book.layout.replacing(placements: spots, stowed: stowed).keeping(
       owned: book.owned
     )
-    .settled(owned: book.owned)
+    .settled(owned: book.owned, limit: book.placedLimit)
     guard settled != book.layout else { return (state, []) }
     book.layout = settled
     let next: State

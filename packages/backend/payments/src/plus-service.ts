@@ -47,8 +47,23 @@ const SubscriptionTransaction = Schema.Struct({
   expiresDate: Schema.Number,
   revocationDate: Schema.optional(Schema.Number),
   inAppOwnershipType: Schema.optional(Schema.String),
+  /** 1: an introductory offer. */
+  offerType: Schema.optional(Schema.Number),
+  /** `FREE_TRIAL`, `PAY_AS_YOU_GO` or `PAY_UP_FRONT`; absent in payloads before iOS 17.2. */
+  offerDiscountType: Schema.optional(Schema.String),
+  /** In milliunits of the currency; 0 for a free trial. */
+  price: Schema.optional(Schema.Number),
 });
 type SubscriptionTransaction = typeof SubscriptionTransaction.Type;
+
+const introductoryOffer = 1;
+
+/** A free trial's period: Plus is on and it brings no parcel. Read from the transaction, so the
+ * phone cannot claim a paid month for a trial. */
+const isTrial = (transaction: SubscriptionTransaction): boolean =>
+  transaction.offerType === introductoryOffer &&
+  (transaction.offerDiscountType === "FREE_TRIAL" ||
+    (transaction.offerDiscountType === undefined && transaction.price === 0));
 
 /** The fields of `JWSRenewalInfoDecodedPayload` that matter here. */
 const RenewalInfo = Schema.Struct({
@@ -248,6 +263,7 @@ export class PlusService extends Context.Service<
           purchasedAt: Math.max(0, Math.trunc(transaction.purchaseDate)),
           expiresAt: Math.max(0, Math.trunc(transaction.expiresDate)),
           revokedAt: transaction.revocationDate === undefined ? null : at,
+          trial: isTrial(transaction),
         });
 
       /** The subscription as a new transaction and renewal info leave it. */
@@ -278,6 +294,7 @@ export class PlusService extends Context.Service<
         }
         const base: StoredSubscription = Option.getOrElse(existing, () => ({
           originalTransactionId: transaction.originalTransactionId,
+          source: "apple" as const,
           userId,
           productId: transaction.productId,
           environment: transaction.environment,
@@ -346,11 +363,21 @@ export class PlusService extends Context.Service<
           purchaseDate: now,
           expiresDate: addMonths(now, product.parcels),
         });
+        const renewing = { originalTransactionId: otid, autoRenewStatus: 1 };
         if (request.kind === "subscribe") {
-          yield* bind(userId, transaction(otid), {
-            originalTransactionId: otid,
-            autoRenewStatus: 1,
-          });
+          yield* bind(userId, transaction(otid), renewing);
+          return yield* view(userId, pairId);
+        }
+        if (request.kind === "trial") {
+          if (product.trialDays === 0) return yield* new InvalidPurchase({ reason: "no-trial" });
+          const trial: SubscriptionTransaction = {
+            ...transaction(otid),
+            expiresDate: now + product.trialDays * dayMillis,
+            offerType: introductoryOffer,
+            offerDiscountType: "FREE_TRIAL",
+            price: 0,
+          };
+          yield* bind(userId, trial, renewing);
           return yield* view(userId, pairId);
         }
         const found = yield* repository.findSubscription(otid);

@@ -118,6 +118,11 @@ public enum Catalog {
     items(cat: cat).first { $0.id == id }
   }
 
+  /// A piece's name, the Plus collection's included, for lists of what the pair owns.
+  public static func name(_ id: String, cat: String) -> String? {
+    item(id, cat: cat)?.name ?? PlusCollection.name(of: id, cat: cat)
+  }
+
   /// The items of a category; Today is made of offers instead (ShopOffers).
   static func items(in category: ShopCategory, cat: String) -> [ShopItem] {
     items(cat: cat).filter { $0.category == category }

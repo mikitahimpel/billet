@@ -63,6 +63,7 @@ nonisolated extension PaymentsServer {
         let wireKind: MockPlusRequest.Kind =
           switch kind {
           case .subscribe: .subscribe
+          case .trial: .trial
           case .renew: .renew
           case .cancel: .cancel
           case .fail: .fail

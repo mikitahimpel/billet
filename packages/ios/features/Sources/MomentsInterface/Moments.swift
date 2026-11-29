@@ -42,7 +42,8 @@
   /// them. Photos taken here go to the partner and theirs come back through `PhotoSync`; this folder is the cache.
   @Observable
   public final class MomentStore {
-    public static let wallSlots = 6
+    /// How many photos the pair may pin: `MomentWall.slots(hasPlus:)`.
+    public var wallSlots = MomentWall.freeSlots
 
     /// Long side of the stored JPEGs; also what the viewer shows.
     public static let storedPixels = 2048
@@ -71,8 +72,8 @@
 
     public static func imageURL(for moment: Moment) -> URL { folder.appending(path: moment.file) }
 
-    /// Newest first, pinned ones capped at the wall size.
-    public var pinned: [Moment] { Array(moments.filter(\.pinned).prefix(Self.wallSlots)) }
+    /// Newest first, pinned ones capped at the longest wall, so those pinned while Plus was on stay up.
+    public var pinned: [Moment] { Array(moments.filter(\.pinned).prefix(MomentWall.plusSlots)) }
 
     public func cachedThumbnail(for moment: Moment, maxPixels: Int) -> UIImage? {
       cache.object(forKey: Self.key(moment, maxPixels))
@@ -202,7 +203,7 @@
     ) -> Moment {
       let moment = Moment(
         id: UUID(), author: author, date: date, caption: caption, file: file,
-        pinned: pinned.count < Self.wallSlots, loved: false, unsent: unsent ? true : nil,
+        pinned: pinned.count < wallSlots, loved: false, unsent: unsent ? true : nil,
         noteID: noteID)
       // Newest first; a photo from the partner can be older than ones already here.
       moments.insert(moment, at: moments.firstIndex { $0.date < date } ?? moments.endIndex)
@@ -223,16 +224,30 @@
       save()
     }
 
-    /// Pinning a seventh moment unpins the oldest pinned one so the wall stays full but tidy.
-    public func togglePin(_ moment: Moment) {
-      guard let i = moments.firstIndex(of: moment) else { return }
-      moments[i].pinned.toggle()
-      if moments[i].pinned, let extra = moments.lastIndex(where: \.pinned),
-        moments.filter(\.pinned).count > Self.wallSlots
-      {
-        moments[extra].pinned = false
+    /// Pinning one more onto a full wall unpins the oldest pinned one, so the wall stays full but tidy;
+    /// see `MomentWall.pinning`. Returns false when the pin is refused.
+    @discardableResult
+    public func togglePin(_ moment: Moment) -> Bool {
+      guard let i = moments.firstIndex(of: moment) else { return false }
+      if moments[i].pinned {
+        moments[i].pinned = false
+        save()
+        return true
+      }
+      let pin = MomentWall.pinning(pinned: moments.filter(\.pinned).count, slots: wallSlots)
+      switch pin {
+      case .refuse:
+        return false
+      case .add:
+        moments[i].pinned = true
+      case .swapOldest:
+        moments[i].pinned = true
+        if let oldest = moments.lastIndex(where: { $0.pinned && $0.id != moment.id }) {
+          moments[oldest].pinned = false
+        }
       }
       save()
+      return true
     }
 
     public func toggleLove(_ moment: Moment) {

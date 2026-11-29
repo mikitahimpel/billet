@@ -465,11 +465,13 @@ export const appStoreNotifications = sqliteTable(
 
 // Ourio Plus. A subscription is bound to the account that paid (`user_id`), not to a pair, so it
 // follows that person through an unpairing; not a foreign key, so the record outlives the account
-// for accounting. No Apple account, receipt or card is kept.
+// for accounting. No Apple account, receipt or card is kept. `source` is who bills it: `apple` now,
+// `web` for a later web checkout, whose id then takes `original_transaction_id`'s place.
 export const plusSubscriptions = sqliteTable(
   "plus_subscriptions",
   {
     originalTransactionId: text("original_transaction_id").primaryKey(),
+    source: text("source").notNull().default("apple"),
     userId: text("user_id").notNull(),
     productId: text("product_id").notNull(),
     environment: text("environment").notNull(),
@@ -494,6 +496,8 @@ export const plusPeriods = sqliteTable(
     purchasedAt: integer("purchased_at").notNull(),
     expiresAt: integer("expires_at").notNull(),
     revokedAt: integer("revoked_at"),
+    // A free trial: Plus is on, and it brings no parcel.
+    trial: integer("trial", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [index("plus_periods_user_id_index").on(table.userId)],
 );
