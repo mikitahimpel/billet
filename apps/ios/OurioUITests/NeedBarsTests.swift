@@ -28,7 +28,8 @@ final class NeedBarsTests: XCTestCase {
 
         // The sheet is up once its hero's level bar shows (the days-together chip waits for a partner); then each
         // need's tile.
-        let sheet = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Level '")).firstMatch
+        let sheet = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Level '")).firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 30), "the cat's sheet should open")
         for need in ["Full", "Rested", "Playful", "Loved"] {
             XCTAssertTrue(app.descendants(matching: .any)[need].firstMatch.waitForExistence(timeout: 15),
