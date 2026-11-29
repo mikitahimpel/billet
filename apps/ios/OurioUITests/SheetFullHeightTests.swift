@@ -19,7 +19,8 @@ final class SheetFullHeightTests: XCTestCase {
         XCTAssertTrue(pet.waitForExistence(timeout: 60), "the cat's button should show")
         XCTAssertTrue(app.descendants(matching: .any)["launch-splash"].waitForNonExistence(timeout: 30))
         pet.tap()
-        let hero = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'With you two'")).firstMatch
+        // The hero's level bar: an unpaired phone, as here, has no days-together chip.
+        let hero = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Level '")).firstMatch
         XCTAssertTrue(hero.waitForExistence(timeout: 30), "the cat's sheet should open")
         Thread.sleep(forTimeInterval: 2)
 
