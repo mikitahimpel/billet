@@ -1,3 +1,4 @@
+import Design
 import FeaturePuzzles
 import Foundation
 import PuzzlesInterface
@@ -56,14 +57,14 @@ final class PuzzleRelay {
 enum LocalPuzzles {
     @MainActor static let shared = LocalPuzzleRounds(saved: load(), save: save)
 
-    private static func load() -> [PuzzleGame: PuzzleRound] {
+    nonisolated private static func load() -> [PuzzleGame: PuzzleRound] {
         guard let data = UserDefaults.standard.data(forKey: AppSettings.localPuzzlesKey),
               let rounds = try? JSONDecoder().decode([PuzzleRound].self, from: data)
         else { return [:] }
         return Dictionary(rounds.map { ($0.game, $0) }, uniquingKeysWith: { _, last in last })
     }
 
-    private static func save(_ rounds: [PuzzleGame: PuzzleRound]) {
+    nonisolated private static func save(_ rounds: [PuzzleGame: PuzzleRound]) {
         let data = try? JSONEncoder().encode(Array(rounds.values))
         UserDefaults.standard.set(data, forKey: AppSettings.localPuzzlesKey)
     }
