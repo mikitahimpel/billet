@@ -68,8 +68,8 @@ public struct ShelfBoard: Equatable, Sendable {
   }
 
   /// Where the piece goes when a finger lands on `cell`: the first of its squares in reading order
-  /// that puts it somewhere it fits, else the square under the finger as its corner with the
-  /// reason it does not.
+  /// that puts it somewhere it fits. When none does, the reason told is that of a try inside the
+  /// shelf if there is one, since "it sticks out" hides the door or the thing in the way.
   public func placement(
     of piece: ShelfPiece, turns: Int, tapped cell: ShelfCell
   ) -> (ShelfPlacement, Problem?) {
@@ -77,9 +77,14 @@ public struct ShelfBoard: Equatable, Sendable {
     let tries = shape.cells.map {
       ShelfPlacement(turns: turns, at: ShelfCell(x: cell.x - $0.x, y: cell.y - $0.y))
     }
-    if let fits = tries.first(where: { problem(piece, $0) == nil }) { return (fits, nil) }
-    let first = tries.first ?? ShelfPlacement(turns: turns, at: cell)
-    return (first, problem(piece, first))
+    let problems = tries.map { problem(piece, $0) }
+    if let fits = problems.firstIndex(where: { $0 == nil }) { return (tries[fits], nil) }
+    let told = problems.firstIndex { $0 != .sticksOut } ?? 0
+    guard tries.indices.contains(told) else {
+      let corner = ShelfPlacement(turns: turns, at: cell)
+      return (corner, problem(piece, corner))
+    }
+    return (tries[told], problems[told])
   }
 
   public var loose: [ShelfPiece] { level.pieces.filter { placed[$0.id] == nil } }

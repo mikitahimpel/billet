@@ -36,7 +36,7 @@ id, so both draw the same board; a later move on the same cell wins.
 
 ## Sudoku levels
 
-The grader solves the way a person does. **Gentle**: naked singles finish it (38 givens or more).
+The grader solves the way a person does. **Gentle**: naked singles finish it (about 38 givens).
 **Steady**: hidden singles are needed (about 30). **Tricky**: singles get stuck (about 24); pencil marks
 and a chat are the way through. Every puzzle has exactly one solution, checked by a solver that counts to
 two, and its givens are symmetric under a half turn.

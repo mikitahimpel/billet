@@ -27,10 +27,12 @@ import Testing
   /// Pins the generator: a change to it would hand partners on two builds different boards.
   @Test func theGeneratorIsPinned() {
     let puzzle = SudokuPuzzle.make(seed: 7, level: .gentle)
-    #expect(puzzle.solution.cells.prefix(9).reduce(0) { $0 * 10 + $1 } == Self.pinnedFirstRow)
+    #expect(Array(puzzle.solution.cells.prefix(9)) == Self.pinnedFirstRow)
+    #expect(puzzle.givens.filled == Self.pinnedGivens)
   }
 
-  static let pinnedFirstRow = 0
+  static let pinnedFirstRow = [3, 7, 6, 2, 8, 9, 1, 5, 4]
+  static let pinnedGivens = 37
 
   @Test func givensAreSymmetricUnderAHalfTurn() {
     let givens = SudokuPuzzle.make(seed: 9, level: .tricky).givens
