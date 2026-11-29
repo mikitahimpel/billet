@@ -4,6 +4,9 @@ import { ExperimentKey } from "@billet/contracts-domain/flags";
 export const AdminRoute = Route.union({
   Flags: Route.make("/admin/next/"),
   Flag: Route.make("/admin/next/flags/:key", { params: { key: ExperimentKey } }),
+  Experiments: Route.make("/admin/next/experiments"),
+  Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
+  Audit: Route.make("/admin/next/audit"),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
    * the old panel's links load it in full. */
   NotFound: Route.make("/admin/next/*"),
