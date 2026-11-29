@@ -1,6 +1,9 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { MediaKey, NoteId, UserId } from "@billet/contracts-domain/ids";
+import { IdempotencyKey, MediaKey, NoteId, UserId } from "@billet/contracts-domain/ids";
+import { MouseSpotId } from "@billet/contracts-domain/cat";
+import { RoutineSteps, TrickId } from "@billet/contracts-domain/school";
+import { StoryId } from "@billet/contracts-domain/story";
 import { freeInk } from "@billet/contracts-domain/inks";
 import { type Note, NoteText } from "@billet/contracts-domain/note";
 import { RecordCatEventRequest } from "@billet/contracts-http-api/cat";
@@ -9,6 +12,9 @@ import { ReactRequest } from "@billet/contracts-http-api/reaction";
 import {
   type DemoBotAction,
   DemoBotState,
+  catEntrySeen,
+  routineSeen,
+  storyMarkSeen,
   demoBotMinGapMs,
   demoBotStep,
   guessSeen,
@@ -187,5 +193,90 @@ describe("demo bot", () => {
     expect(options).toHaveLength(5);
     expect(options.every((option) => option >= 0 && option <= 3)).toBe(true);
     expect(step.state.guessAt).toBeUndefined();
+  });
+
+  describe("in the game modes", () => {
+    const key = Schema.decodeSync(IdempotencyKey)("3f1c2a9e-0b7d-4c55-9e1a-6d2b8f4a7c01");
+    const bed = Schema.decodeSync(MouseSpotId)("home");
+    const story = Schema.decodeSync(StoryId);
+    const quiet = () => run(startDemoBot(bot, owner, t0), t0 + hour).state;
+    const hidden = { _tag: "MouseHidden", spot: bed } as const;
+    const cat = (action: DemoBotAction | undefined) =>
+      action?._tag === "RecordCatEvent" ? action.request.event : undefined;
+
+    it("finds the owner's mouse in a minute or so, then hides one back", () => {
+      const at = t0 + hour;
+      const seen = catEntrySeen(quiet(), owner, key, hidden, at);
+      const { actions } = run(seen, at + 10 * minute);
+      const [find, hide] = actions.map((a) => cat(a.action));
+      expect(find).toMatchObject({ _tag: "MouseFound", hidden: key, spot: bed });
+      expect(actions[0]!.at - at).toBeGreaterThanOrEqual(30 * second);
+      expect(actions[0]!.at - at).toBeLessThanOrEqual(2 * minute);
+      expect(hide?._tag).toBe("MouseHidden");
+      expect(actions[1]!.at - actions[0]!.at).toBeGreaterThanOrEqual(minute);
+    });
+
+    it("finds only the newest of two hides, and hides back once", () => {
+      const at = t0 + hour;
+      const other = Schema.decodeSync(IdempotencyKey)("9a8b7c6d-0b7d-4c55-9e1a-6d2b8f4a7c02");
+      const once = catEntrySeen(quiet(), owner, key, hidden, at);
+      const twice = catEntrySeen(once, owner, other, hidden, at + second);
+      const events = run(twice, at + 10 * minute).actions.map((a) => cat(a.action));
+      expect(events.filter((e) => e?._tag === "MouseFound")).toEqual([
+        expect.objectContaining({ hidden: other }),
+      ]);
+      expect(events.filter((e) => e?._tag === "MouseHidden")).toHaveLength(1);
+    });
+
+    it("hides another a few minutes after the owner finds its mouse", () => {
+      const at = t0 + hour;
+      const found = { _tag: "MouseFound", hidden: key, spot: bed, tries: 2, seconds: 40 } as const;
+      const seen = catEntrySeen(quiet(), owner, key, found, at);
+      const [hide] = run(seen, at + 10 * minute).actions;
+      expect(cat(hide?.action)?._tag).toBe("MouseHidden");
+      expect(hide!.at - at).toBeGreaterThanOrEqual(2 * minute);
+      expect(hide!.at - at).toBeLessThanOrEqual(4 * minute);
+    });
+
+    it("ignores its own moves and the owner's other cat events", () => {
+      const state = quiet();
+      expect(catEntrySeen(state, bot, key, hidden, t0)).toBe(state);
+      expect(catEntrySeen(state, owner, key, { _tag: "Petted" }, t0)).toBe(state);
+      const mark = { episode: story("fish"), kind: "found", ref: story("sofa") } as const;
+      expect(storyMarkSeen(state, bot, mark, t0)).toBe(state);
+    });
+
+    it("finds the clue the owner found and names the owner's suspect, but opens no ending", () => {
+      const at = t0 + hour;
+      const found = { episode: story("fish"), kind: "found", ref: story("sofa") } as const;
+      const named = { episode: story("fish"), kind: "named", ref: story("crow") } as const;
+      const ending = { episode: story("fish"), kind: "found", ref: story("ending") } as const;
+      const state = storyMarkSeen(storyMarkSeen(quiet(), owner, found, at), owner, named, at);
+      expect(storyMarkSeen(state, owner, ending, at)).toBe(state);
+      const actions = run(state, at + 10 * minute).actions.map((a) => a.action);
+      expect(actions).toEqual([
+        { _tag: "MarkStory", ...found },
+        { _tag: "MarkStory", ...named },
+      ]);
+    });
+
+    it("sends the owner's routine back, the tricks in the other order", () => {
+      const at = t0 + hour;
+      const trick = Schema.decodeSync(TrickId);
+      const steps = Schema.decodeSync(RoutineSteps)([
+        { trick: trick("spin"), landed: true },
+        { trick: trick("bow"), landed: false },
+        { trick: trick("jump"), landed: true },
+      ]);
+      const [sent] = run(routineSeen(quiet(), owner, steps, at), at + 10 * minute).actions;
+      expect(sent?.action).toEqual({ _tag: "SendRoutine", steps: steps.toReversed() });
+      expect(sent!.at - at).toBeGreaterThanOrEqual(30 * second);
+      expect(sent!.at - at).toBeLessThanOrEqual(90 * second);
+    });
+
+    it("keeps its plays through storage", () => {
+      const state = catEntrySeen(quiet(), owner, key, hidden, t0 + hour);
+      expect(Schema.decodeUnknownSync(DemoBotState)(structuredClone(state))).toEqual(state);
+    });
   });
 });

@@ -35,10 +35,13 @@ import { ServerMessage } from "@billet/contracts-realtime/server-message";
 import {
   type DemoBotAction,
   DemoBotState,
+  catEntrySeen,
   demoBotStep,
   nextWakeAt,
   guessSeen,
   noteSeen,
+  routineSeen,
+  storyMarkSeen,
   startDemoBot,
 } from "@billet/backend-demo-partner/demo-bot";
 import { isMember } from "@billet/backend-pair-room/decide";
@@ -500,7 +503,7 @@ export class PairRoom extends DurableObject {
 
   /** Runs one school command for `by`. Nothing is pushed: the partner's phone asks. */
   async school(by: UserId, command: SchoolCommand): Promise<SchoolResult> {
-    return await (
+    const result = await (
       await this.runtime
     ).runPromise(
       SchoolRoom.use((school) => school.run(by, command)).pipe(
@@ -510,11 +513,15 @@ export class PairRoom extends DurableObject {
         }),
       ),
     );
+    if (command._tag === "Routine" && result._tag === "Done") {
+      await this.showDemoBotPlay((bot, now) => routineSeen(bot, by, command.steps, now));
+    }
+    return result;
   }
 
   /** Runs one story command for `by`. Nothing is pushed: the partner's phone asks. */
   async story(by: UserId, command: StoryCommand): Promise<StoryResult> {
-    return await (
+    const result = await (
       await this.runtime
     ).runPromise(
       StoryRoom.use((story) => story.run(by, command)).pipe(
@@ -524,6 +531,10 @@ export class PairRoom extends DurableObject {
         }),
       ),
     );
+    if (command._tag === "Mark" && result._tag === "Done") {
+      await this.showDemoBotPlay((bot, now) => storyMarkSeen(bot, by, command, now));
+    }
+    return result;
   }
 
   /**
@@ -715,6 +726,9 @@ export class PairRoom extends DurableObject {
       await this.pushCatEntries();
       await this.pushShop(decision);
       await this.pushUnread((member) => member !== by);
+      await this.showDemoBotPlay((bot, now) =>
+        catEntrySeen(bot, by, request.id, request.event, now),
+      );
     }
     return decision;
   }
@@ -890,6 +904,18 @@ export class PairRoom extends DurableObject {
     await this.scheduleAlarm();
   }
 
+  /** Storage reads and writes only: the bot plans its answer to the owner's move in a game mode. */
+  private async showDemoBotPlay(
+    seen: (bot: DemoBotState, now: number) => DemoBotState,
+  ): Promise<void> {
+    const bot = await this.demoBot();
+    if (bot === undefined) return;
+    const next = seen(bot, this.clock());
+    if (next === bot) return;
+    await this.ctx.storage.put(demoBotKey, next);
+    await this.scheduleAlarm();
+  }
+
   /**
    * Plans move on before acting, so a failed action is dropped; a non-member bot is stopped.
    */
@@ -940,6 +966,12 @@ export class PairRoom extends DurableObject {
         }
         return open.length > 0;
       }
+      case "MarkStory": {
+        const { episode, kind, ref } = action;
+        return (await this.story(bot, { _tag: "Mark", episode, kind, ref }))._tag === "Done";
+      }
+      case "SendRoutine":
+        return (await this.school(bot, { _tag: "Routine", steps: action.steps }))._tag === "Done";
     }
   }
 

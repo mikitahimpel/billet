@@ -5,7 +5,11 @@ clue. Concept B in [gameplay-vision.md](gameplay-vision.md) (PR #1010); this is 
 one finished episode, "The fish plush is gone".
 
 Behind the `story` experiment ([experiments.md](experiments.md)): variants `off` (default) and `on`,
-in `draft`, so only a pair with an override sees it until the owner starts it.
+in `draft`, so only a pair with an override sees it until the owner starts it. A Labs build has a
+per-phone switch (Settings > Labs > Modes > Mystery) and "Next clue at once", which reads the pace a
+day ahead (`StoryClock`) so a whole episode can be played in one sitting. With the dev stage's demo
+partner, the partner finds each clue 20 to 60 seconds after you and names the suspect you named
+(`storyMarkSeen` in `packages/backend/demo-partner/src/demo-bot.ts`).
 
 ## What a pair sees
 

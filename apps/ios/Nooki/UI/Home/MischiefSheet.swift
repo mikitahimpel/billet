@@ -16,14 +16,27 @@ struct MischiefSheet: View {
     var body: some View {
         BilletSheet("Hide & seek", size: .fit) {
             VStack(alignment: .leading, spacing: Space.section) {
+                if isFirstTime { intro }
                 if let theirs = model.theirs { seek(theirs) }
                 hide
                 past
             }
         }
+        .sensoryFeedback(.success, trigger: model.mine?.id) { old, new in new != nil && new != old }
         .accessibilityIdentifier("mischiefSheet")
         .onAppear { if model.mine == nil, model.hiding == .closed, model.theirs == nil { model.send(.opened) } }
         .onDisappear { model.send(.cancelled) }
+    }
+
+    /// Nothing hidden yet either way: the game is new to this pair.
+    private var isFirstTime: Bool { model.mine == nil && model.theirs == nil && model.over.isEmpty }
+
+    private var intro: some View {
+        Text("Hide the toy mouse somewhere in the room. \(partner) looks for it, and \(state.petName) gives the "
+            + "place away a little more with every look. A mouse waits as long as it takes.")
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func seek(_ hide: MischiefHide) -> some View {
@@ -32,7 +45,7 @@ struct MischiefSheet: View {
                 Text("\(partner) hid the mouse for you")
                     .font(.ourioValue)
                     .foregroundStyle(Ink.text)
-                Text("\(state.petName) knows where. Watch for \(state.petName)'s hints.")
+                Text("\(state.petName) knows where it is. Pick a spot and watch how \(state.petName) answers.")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
                 PrimaryButton("Go look", symbol: "magnifyingglass") {

@@ -85,7 +85,7 @@ public struct RemoteFlags: Codable, Equatable, Sendable {
   /// The most experiments kept. The server runs a handful; this stops a bad answer filling storage.
   public static let limit = 50
 
-  private var assigned: [String: String]
+  private(set) var assigned: [String: String]
 
   public init(assignments: [String: String] = [:]) {
     assigned = Dictionary(

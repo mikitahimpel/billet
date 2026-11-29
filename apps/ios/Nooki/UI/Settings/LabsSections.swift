@@ -26,6 +26,7 @@ struct LabsSections: View {
     @AppStorage(Look.key) private var look = Look.classic
     @AppStorage(WindowChoice.key) private var windowView = WindowChoice.defaultChoice
     @AppStorage(WindowChoice.weatherKey) private var windowWeather = ViewWeather.clear
+    @AppStorage(StoryClock.labsAheadKey) private var storyAhead = false
     @Environment(PerfLab.self) private var perfLab: PerfLab?
     @State private var demoBusy = false
     @State private var demoFailed = false
@@ -83,6 +84,22 @@ struct LabsSections: View {
                 Row("Play all animations", symbol: "play.fill", tint: UsTint.sage.color) { RowChevron() }
             }
             .buttonStyle(PressScaleStyle())
+        }
+
+        GroupedSection(header: "Labs · Modes",
+                       footer: "Turns a game mode on or off on this phone, whatever the server gave your pair. Hide & seek "
+                           + "and Tricks are in the care sheet (tap the cat on Home), the mystery is a card on the Board. "
+                           + "With a demo partner, the partner plays along. Next clue at once opens each clue of the "
+                           + "mystery without waiting for the next day.") {
+            ForEach(GameMode.allCases, id: \.self) { mode in
+                PickerRow(mode.labsTitle, symbol: mode.labsSymbol, tint: mode.labsTint, selection: modeOverride(mode)) {
+                    Text("Follow the server").tag(Bool?.none)
+                    Text("On").tag(Optional(true))
+                    Text("Off").tag(Optional(false))
+                }
+                .accessibilityIdentifier("labsMode-\(mode.rawValue)")
+            }
+            ToggleRow("Next clue at once", symbol: "forward.fill", tint: UsTint.sage.color, isOn: $storyAhead)
         }
 
         GroupedSection(header: "Labs · Games",
@@ -182,8 +199,37 @@ struct LabsSections: View {
             set: { roomShellLabs = $0?.remoteVariant ?? "" })
     }
 
+    private func modeOverride(_ mode: GameMode) -> Binding<Bool?> {
+        Binding(get: { state.rooms.labsModes[mode] }, set: { state.rooms.labsModes[mode] = $0 })
+    }
+
     private var roomsOverride: Binding<RoomsVariant?> {
         Binding(get: { state.rooms.labs }, set: { state.rooms.labs = $0 })
+    }
+}
+private extension GameMode {
+    var labsTitle: String {
+        switch self {
+        case .mischief: "Hide & seek"
+        case .story: "Mystery"
+        case .catSchool: "Tricks"
+        }
+    }
+
+    var labsSymbol: String {
+        switch self {
+        case .mischief: "sparkle.magnifyingglass"
+        case .story: "magnifyingglass.circle.fill"
+        case .catSchool: "graduationcap.fill"
+        }
+    }
+
+    var labsTint: Color {
+        switch self {
+        case .mischief: UsTint.coral.color
+        case .story: UsTint.sky.color
+        case .catSchool: UsTint.honey.color
+        }
     }
 }
 #endif

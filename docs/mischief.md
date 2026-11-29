@@ -109,10 +109,27 @@ wrote, submitted, cancelled. Both transition tables are tested, rejected events 
 `mischief` (kind `flag`, variants `off` and `on`, default `off`, status `draft`) in
 `packages/backend/flags/src/experiments.ts` and `Experiments.mischief` in `RemoteFlags.swift`.
 Nothing of it shows while it is `off`, but the app still records the partner's hides in its
-ledger, so a pair that is switched on later finds what was hidden meanwhile. Start it on one pair
-with an override, then by `pairedSince`. Older builds throw on a journal event they do not know:
-set `minAppVersion` to the first build that has this before starting it for anyone
-([experiments.md](experiments.md)).
+ledger, so a pair that is switched on later finds what was hidden meanwhile. In a Labs build,
+Settings > Labs > Modes > Hide & seek turns it on or off on one phone whatever the server says
+(`GameMode`, `RoomsChoice.labsModes`); a Release build without Labs reads only the server.
+
+**Old builds.** 1.0.0 (the build on the App Store) predates Mischief: its `CatEvent` decoder
+throws on a `_tag` it does not know, and it decodes a journal page (`GET /v1/cat/journal`,
+`CatJournalResponse`) as one array, so a single `MouseHidden` in the pair's journal fails that
+page and every later one for that phone: its cat stops taking the partner's entries. (Its Inbox
+decodes lossily, so there the row is only left out.) The first version that reads both tags is
+**1.1.0**. Before starting the flag for
+anyone, set `targeting.minAppVersion` to `1.1` (it covers every 1.1 build;
+`compareAppVersions` in `packages/backend/flags/src/targeting.ts`, tested in
+`flags-service.test.ts`). That bound is judged on the **caller's** build only (`FlagContext`
+holds one `appVersion`), while the journal is shared: a pair where one phone is on 1.1 and the
+other still on 1.0 gets the flag on the 1.1 phone, and its first hide breaks the 1.0 phone. So
+`minAppVersion` alone is not enough while 1.0 is still in use: start Mischief only for pairs
+whose two phones are known to be on 1.1 (`pairIds`), and for everyone only once 1.0's share is
+negligible, or after the server leaves the two tags out of the journal and the Inbox for a
+caller below 1.1 (not built yet). The same holds for every new journal or activity tag.
+
+Start it on one pair with an override, then by `pairedSince`.
 
 How to judge it (from the vision's slice table): works if, in pairs that hid once, the median is
 3 or more hides a week in weeks 2 to 4; kill if under 1 hide a week, or under half of the hidden
@@ -125,4 +142,7 @@ mice are found within three days.
   sends none, so it cannot nag.
 - The mouse itself is not drawn in the room; the find is the cat's pounce and the strip.
 - The City (bedroom) has no spots: hide and seek is in the living room.
-- No demo partner: the fake partner does not hide or hunt.
+- The dev stage's demo partner plays along but does not hunt: it finds an owner's mouse 30 to 90
+  seconds after the hide, in one to four tries, and hides one back at a fixed spot a minute or two
+  later (and another a few minutes after the owner finds one of its mice), with a canned line
+  (`catEntrySeen` in `packages/backend/demo-partner/src/demo-bot.ts`).

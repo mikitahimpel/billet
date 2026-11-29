@@ -13,6 +13,20 @@ struct LessonView: View {
     private var run: LessonMachine.Run { lesson.run }
 
     var body: some View {
+        content
+            .sensoryFeedback(trigger: lesson) { _, lesson in Self.feedback(lesson) }
+    }
+
+    /// A good tap is felt, a missed one is not, and a star is a success.
+    private static func feedback(_ lesson: LessonMachine.State) -> SensoryFeedback? {
+        switch lesson {
+        case .judged(_, let hit): hit ? .impact(weight: .medium) : nil
+        case .passed: .success
+        case .cue, .missed: nil
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("\(run.plan.trick.title), star \(run.plan.star)", symbol: "graduationcap")
             Text("Round \(run.round + 1) of \(run.plan.rounds.count). \(run.hits) of \(run.plan.needed) good ones.")
@@ -29,9 +43,17 @@ struct LessonView: View {
                 PrimaryButton("Next", symbol: "arrow.forward") { store.send(.lesson(.next)) }
                     .accessibilityIdentifier("schoolNext")
             case .passed:
-                Text("\(cat) earned a star for \(run.plan.trick.title).")
-                    .font(.ourioValue)
-                    .foregroundStyle(Ink.text)
+                HStack(spacing: Space.m) {
+                    Image(systemName: "star.fill")
+                        .font(.ourioTitle)
+                        .foregroundStyle(Color.honey)
+                        .symbolEffect(.bounce, options: .nonRepeating, value: run.plan.star)
+                        .accessibilityHidden(true)
+                    Text("\(cat) earned star \(run.plan.star) for \(run.plan.trick.title).")
+                        .font(.ourioValue)
+                        .foregroundStyle(Ink.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if case .failed = saving {
                     ErrorLine("The star was not saved.")
                     RetryButton { store.send(.retrySave) }

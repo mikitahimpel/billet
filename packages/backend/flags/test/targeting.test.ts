@@ -45,6 +45,14 @@ describe("isTargeted", () => {
     expect(isTargeted({ ageBands: ["18+"] }, { ...context, ageBand: "13-17" })).toBe(false);
   });
 
+  it("keeps a flag of a new journal tag off the builds that cannot read it", () => {
+    // Mischief's bound (docs/mischief.md): 1.0.0 throws on MouseHidden, every 1.1 build reads it.
+    const bound = { minAppVersion: "1.1" };
+    expect(isTargeted(bound, { ...context, appVersion: "1.0.0+69" })).toBe(false);
+    expect(isTargeted(bound, { ...context, appVersion: "1.1.0+1" })).toBe(true);
+    expect(isTargeted(bound, { ...context, appVersion: "1.1.2+90" })).toBe(true);
+  });
+
   it("leaves an unknown build out of either version bound", () => {
     const unknown = { ...context, appVersion: "unknown" };
     expect(isTargeted({ minAppVersion: "0" }, unknown)).toBe(false);
