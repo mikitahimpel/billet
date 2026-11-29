@@ -9,6 +9,7 @@ struct MischiefSheet: View {
     let state: HomeState
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var model: MischiefModel { state.mischief }
     private var partner: String { state.profile.name(of: state.otherPartner) }
@@ -92,7 +93,9 @@ struct MischiefSheet: View {
     private func chooser(_ draft: MischiefHideMachine.Draft) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("Where does it go?", symbol: "sparkle.magnifyingglass")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)],
+            // Two spot names fit side by side only below the accessibility sizes.
+            let columns = typeSize.isAccessibilitySize ? 1 : 2
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: columns),
                       spacing: Space.s) {
                 ForEach(model.spots(), id: \.self) { spot in
                     SpotChip(spot: spot, picked: draft.spot == spot) { model.send(.picked(spot)) }
@@ -170,12 +173,15 @@ struct SpotChip: View {
     let picked: Bool
     var pick: () -> Void
 
+    /// The symbol's column grows with the text, so a large size never pushes it past the chip's edge.
+    @ScaledMetric(relativeTo: .callout) private var symbolWidth = 24
+
     var body: some View {
         Button(action: pick) {
             HStack(spacing: Space.s) {
                 Image(systemName: spot.symbol)
                     .foregroundStyle(Ink.accentText)
-                    .frame(width: 24)
+                    .frame(width: symbolWidth)
                 Text(spot.title)
                     .font(.ourioCallout.weight(.semibold))
                     .foregroundStyle(Ink.text)
