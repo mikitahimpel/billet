@@ -1,5 +1,5 @@
 import { analyticsEnabled, AppStatus } from "@billet/contracts-http-api/status";
-import { Result, Schema } from "effect";
+import { Result, Schema, SchemaParser } from "effect";
 import { type Problem, problemsOf } from "../ui/schema-problems.ts";
 
 /** The form as typed: every field a string or a switch, read into an `AppStatus` on submit. */
@@ -58,7 +58,9 @@ export const draftOf = (form: StatusForm, saved: AppStatus): unknown => {
   return {
     maintenance: {
       active: form.active,
-      ...(messageText === "" ? {} : { message: { key: form.messageKey.trim(), text: messageText } }),
+      ...(messageText === ""
+        ? {}
+        : { message: { key: form.messageKey.trim(), text: messageText } }),
       ...(until === undefined ? {} : { until }),
     },
     ...(minVersion === "" ? {} : { minVersion }),
@@ -67,14 +69,14 @@ export const draftOf = (form: StatusForm, saved: AppStatus): unknown => {
   };
 };
 
-const decode = Schema.decodeUnknownResult(AppStatus);
+const decode = SchemaParser.decodeUnknownResult(AppStatus);
 
 /** The form as an `AppStatus`, or one problem per field, at the Schema's paths. */
 export const readForm = (
   form: StatusForm,
   saved: AppStatus,
 ): Result.Result<AppStatus, ReadonlyArray<Problem>> =>
-  decode(draftOf(form, saved)).pipe(Result.mapError((error) => problemsOf(error.issue)));
+  Result.mapError(decode(draftOf(form, saved), { errors: "all" }), problemsOf);
 
 /** What a save will do that needs a confirmation first: a maintenance switch, or analytics off. */
 export interface Weighty {
@@ -115,7 +117,8 @@ export const confirmLabel = (weight: Weighty): string => {
 
 /** The headline over the form: where the service is, and where the edits would take it. */
 export const stateTitle = (saved: AppStatus, form: StatusForm): string => {
-  if (form.active) return saved.maintenance.active ? "Maintenance is on" : "Maintenance will turn on";
+  if (form.active)
+    return saved.maintenance.active ? "Maintenance is on" : "Maintenance will turn on";
   return saved.maintenance.active ? "Maintenance will turn off" : "Running normally";
 };
 

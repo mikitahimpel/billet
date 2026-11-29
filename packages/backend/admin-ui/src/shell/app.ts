@@ -6,6 +6,7 @@ import { AuditPage } from "../audit/audit-page.ts";
 import { ExperimentPage } from "../experiments/experiment-page.ts";
 import { ExperimentsPage } from "../experiments/experiments-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
+import { MaintenancePage } from "../maintenance/maintenance-page.ts";
 import { PairsPage } from "../pairs/pairs-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
@@ -31,6 +32,7 @@ const flagsHref = AdminRoute.print(AdminRoute.Flags());
 const experimentsHref = AdminRoute.print(AdminRoute.Experiments());
 const auditHref = AdminRoute.print(AdminRoute.Audit());
 const pairsHref = AdminRoute.print(AdminRoute.Pairs());
+const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
 
 const AppDef = Html.component({
   name: "App",
@@ -53,6 +55,8 @@ const pageOf = (route: AdminRoute): PageId | null => {
     case "Pairs":
     case "Pair":
       return "pairs";
+    case "Maintenance":
+      return "maintenance";
     case "NotFound":
       return null;
   }
@@ -69,6 +73,7 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     ],
     Audit: () => [{ label: "Audit log" }],
     Pairs: () => [{ label: "Pairs" }],
+    Maintenance: () => [{ label: "Maintenance" }],
     Pair: ({ params }) => [{ label: "Pairs", href: pairsHref }, { label: params.pairId }],
     NotFound: () => [{ label: "Not here yet" }],
   });
@@ -94,6 +99,7 @@ export const App = AppDef.make({
       Experiment: ({ params }) =>
         ExperimentPage(h, { key: params.key, props: { experimentKey: params.key, now } }),
       Audit: () => AuditPage(h, { props: { now } }),
+      Maintenance: () => MaintenancePage(h, { props: { now } }),
       Pairs: () => PairsPage(h, { key: "", props: { pairId: null, now } }),
       Pair: ({ params }) =>
         PairsPage(h, { key: params.pairId, props: { pairId: params.pairId, now } }),
@@ -109,7 +115,13 @@ export const App = AppDef.make({
 
     return Shell(h, {
       current: pageOf(route),
-      ported: { flags: flagsHref, experiments: experimentsHref, audit: auditHref, pairs: pairsHref },
+      ported: {
+        flags: flagsHref,
+        experiments: experimentsHref,
+        audit: auditHref,
+        pairs: pairsHref,
+        maintenance: maintenanceHref,
+      },
       environment: AsyncResult.isSuccess(me) ? me.value.environment : null,
       email: AsyncResult.isSuccess(me) ? me.value.email : null,
       loadedAt: `Loaded ${clockTime(now)}`,

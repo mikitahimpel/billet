@@ -8,6 +8,7 @@ export const AdminRoute = Route.union({
   Experiments: Route.make("/admin/next/experiments"),
   Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
   Audit: Route.make("/admin/next/audit"),
+  Maintenance: Route.make("/admin/next/maintenance"),
   Pairs: Route.make("/admin/next/pairs"),
   Pair: Route.make("/admin/next/pairs/:pairId", { params: { pairId: PairId } }),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so

@@ -44,7 +44,11 @@ export const PairDetailMessage = UiSchema.TaggedEnum({
   ClickedClear: { key: ExperimentKey },
   ClickedCancelClear: {},
   ClickedConfirmClear: {},
-  CompletedOverride: { key: Schema.String, variant: Schema.NullOr(Schema.String), outcome: Outcome },
+  CompletedOverride: {
+    key: Schema.String,
+    variant: Schema.NullOr(Schema.String),
+    outcome: Outcome,
+  },
   ClickedDismissToast: {},
   ExpiredToast: { id: Schema.Number },
   ClickedRetry: {},
@@ -109,13 +113,19 @@ const toastOf = (key: string, variant: string | null, outcome: Outcome, id: numb
       return {
         id,
         tone: "good",
-        title: variant === null ? `Override cleared for ${key}` : `Override set: ${key} → ${variant}`,
+        title:
+          variant === null ? `Override cleared for ${key}` : `Override set: ${key} → ${variant}`,
         detail: "",
       };
     case "Refused":
       return { id, tone: "bad", title: `Couldn't change ${key}`, detail: outcome.message };
     case "Failed":
-      return { id, tone: "bad", title: `Couldn't change ${key}`, detail: failureText(outcome.status) };
+      return {
+        id,
+        tone: "bad",
+        title: `Couldn't change ${key}`,
+        detail: failureText(outcome.status),
+      };
   }
 };
 
@@ -138,31 +148,31 @@ const changeCell = PairDetailDef.fragment((h, row: PairFlagRow, pick: string, bu
   if (flag === undefined) return h.td.class("faint").children("Not in the flag list");
   const variant = flag.variants.find((candidate) => candidate === pick) ?? flag.config.default;
   return h.td.children(
-    h.div
-      .class("inline-control")
-      .children(
-        h.select
-          .class("select")
-          .attr("aria-label", `Override variant for ${row.key}`)
-          .value(variant)
-          .on("change", ({ value }) => PairDetailMessage.PickedVariant({ key: row.key, variant: value }))
-          .children(flag.variants.map((v) => h.option.key(v).attr("value", v).children(v))),
+    h.div.class("inline-control").children(
+      h.select
+        .class("select")
+        .attr("aria-label", `Override variant for ${row.key}`)
+        .value(variant)
+        .on("change", ({ value }) =>
+          PairDetailMessage.PickedVariant({ key: row.key, variant: value }),
+        )
+        .children(flag.variants.map((v) => h.option.key(v).attr("value", v).children(v))),
+      h.button
+        .attr("type", "button")
+        .class("button")
+        .attr("aria-label", `Set override for ${row.key}`)
+        .disabled(busy)
+        .on("click", PairDetailMessage.ClickedSet({ key: flag.key, variant }))
+        .children("Set"),
+      row.override !== undefined &&
         h.button
           .attr("type", "button")
-          .class("button")
-          .attr("aria-label", `Set override for ${row.key}`)
+          .class("button", "ghost")
+          .attr("aria-label", `Clear override for ${row.key}`)
           .disabled(busy)
-          .on("click", PairDetailMessage.ClickedSet({ key: flag.key, variant }))
-          .children("Set"),
-        row.override !== undefined &&
-          h.button
-            .attr("type", "button")
-            .class("button", "ghost")
-            .attr("aria-label", `Clear override for ${row.key}`)
-            .disabled(busy)
-            .on("click", PairDetailMessage.ClickedClear({ key: flag.key }))
-            .children("Clear"),
-      ),
+          .on("click", PairDetailMessage.ClickedClear({ key: flag.key }))
+          .children("Clear"),
+    ),
   );
 });
 
@@ -172,14 +182,18 @@ const flagRow = PairDetailDef.fragment((h, row: PairFlagRow, pick: string, busy:
     h.td.children(
       h.a
         .class("mono")
-        .attr("href", AdminRoute.print(AdminRoute.Flag({ params: { key: row.key as ExperimentKey } })))
+        .attr(
+          "href",
+          AdminRoute.print(AdminRoute.Flag({ params: { key: row.key as ExperimentKey } })),
+        )
         .children(row.key),
     ),
     h.td.children(
       row.decision?.variant != null
         ? h.strong.class("mono").children(row.decision.variant)
         : h.span.class("faint").children("not listed"),
-      row.decision !== undefined && h.span.class("cell-sub").children(reasonText(row.decision.reason)),
+      row.decision !== undefined &&
+        h.span.class("cell-sub").children(reasonText(row.decision.reason)),
     ),
     h.td
       .class("optional")
@@ -194,19 +208,17 @@ const flagRow = PairDetailDef.fragment((h, row: PairFlagRow, pick: string, busy:
                 .children(relativeTime(row.assignment.assignedAt, now)),
             ),
       ),
-    h.td
-      .class("optional")
-      .children(
-        row.override === undefined
-          ? "—"
-          : h.span.children(
-              Badge(h, { tone: "warn", text: row.override.variant }),
-              h.span
-                .class("cell-sub")
-                .attr("title", exactTime(row.override.setAt))
-                .children(`${row.override.setBy}, ${relativeTime(row.override.setAt, now)}`),
-            ),
-      ),
+    h.td.class("optional").children(
+      row.override === undefined
+        ? "—"
+        : h.span.children(
+            Badge(h, { tone: "warn", text: row.override.variant }),
+            h.span
+              .class("cell-sub")
+              .attr("title", exactTime(row.override.setAt))
+              .children(`${row.override.setBy}, ${relativeTime(row.override.setAt, now)}`),
+          ),
+    ),
     changeCell(h, row, pick, busy),
   );
 });
@@ -269,7 +281,9 @@ export const PairDetail = PairDetailDef.make({
     ClickedConfirmClear: ($) =>
       $.model.clearing === null
         ? $.model
-        : $.run(SetPairOverride.make({ pairId: $.props.pairId, key: $.model.clearing, variant: null })),
+        : $.run(
+            SetPairOverride.make({ pairId: $.props.pairId, key: $.model.clearing, variant: null }),
+          ),
     CompletedOverride: ($, { key, variant, outcome }) => {
       const id = $.model.toastCount + 1;
       const { [key]: _done, ...picks } = $.model.picks;
@@ -288,7 +302,11 @@ export const PairDetail = PairDetailDef.make({
     const { pair, flags } = h.queries;
     const retrying = h.isRunning(ReloadPanel);
     if (AsyncResult.isFailure(pair) || AsyncResult.isFailure(flags)) {
-      return ErrorState(h, { what: "the pair", onRetry: PairDetailMessage.ClickedRetry(), retrying });
+      return ErrorState(h, {
+        what: "the pair",
+        onRetry: PairDetailMessage.ClickedRetry(),
+        retrying,
+      });
     }
     if (!AsyncResult.isSuccess(pair) || !AsyncResult.isSuccess(flags)) {
       return h.div.class("stack").children(LoadingBlock(h, "Loading the pair"));
@@ -330,12 +348,21 @@ export const PairDetail = PairDetailDef.make({
       all.length === 0 && EmptyState(h, { icon: "flag", title: "No flags defined" }),
       all.length > 0 &&
         rows.length === 0 &&
-        EmptyState(h, { icon: "search", title: "Nothing matches", body: "Try another word, or clear the search." }),
+        EmptyState(h, {
+          icon: "search",
+          title: "Nothing matches",
+          body: "Try another word, or clear the search.",
+        }),
     );
 
     const eventTable =
       events.length === 0
-        ? EmptyState(h, { icon: "inbox", boxed: true, title: "No events", body: "Nothing recorded for this pair." })
+        ? EmptyState(h, {
+            icon: "inbox",
+            boxed: true,
+            title: "No events",
+            body: "Nothing recorded for this pair.",
+          })
         : TableFrame(h).children(
             h.table.class("data").children(
               h.caption.class("visually-hidden").children("Event counts"),
@@ -386,12 +413,20 @@ export const PairDetail = PairDetailDef.make({
             h.span
               .class("count")
               .attr("aria-live", "polite")
-              .children(rows.length === all.length ? `${all.length} flags` : `${rows.length} of ${all.length}`),
+              .children(
+                rows.length === all.length
+                  ? `${all.length} flags`
+                  : `${rows.length} of ${all.length}`,
+              ),
           ),
           flagTable,
         ],
       }),
-      PageSection(h, { title: "Events", description: "All time, from D1.", children: [eventTable] }),
+      PageSection(h, {
+        title: "Events",
+        description: "All time, from D1.",
+        children: [eventTable],
+      }),
       Dialog(h, {
         open: model.clearing !== null,
         title: `Clear the override for ${model.clearing ?? ""}?`,

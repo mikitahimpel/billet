@@ -27,7 +27,11 @@ export const Pair = Schema.Struct({
   ),
   /** What the pair is sent now and why; `variant` is `null` when the flag is not listed for it. */
   decisions: Schema.Array(
-    Schema.Struct({ key: Schema.String, variant: Schema.NullOr(Schema.String), reason: Schema.String }),
+    Schema.Struct({
+      key: Schema.String,
+      variant: Schema.NullOr(Schema.String),
+      reason: Schema.String,
+    }),
   ),
   events: Schema.Array(Schema.Struct({ name: Schema.String, count: Schema.Number })),
 });
@@ -98,7 +102,9 @@ export const sendOverride = (
   const request =
     variant === null
       ? Effect.succeed(HttpClientRequest.delete(overridePath(pairId, key)))
-      : HttpClientRequest.put(overridePath(pairId, key)).pipe(HttpClientRequest.bodyJson({ variant }));
+      : HttpClientRequest.put(overridePath(pairId, key)).pipe(
+          HttpClientRequest.bodyJson({ variant }),
+        );
   return request.pipe(
     Effect.flatMap((built) => client.execute(built)),
     Effect.flatMap(outcomeOf),

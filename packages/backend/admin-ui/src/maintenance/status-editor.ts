@@ -196,7 +196,12 @@ export const StatusEditor = StatusEditorDef.make({
         form: formOf(status),
         stage: editing,
         toastCount: id,
-        toast: { id, tone: "good", title: savedText(status), detail: "Reaches apps in about a minute." },
+        toast: {
+          id,
+          tone: "good",
+          title: savedText(status),
+          detail: "Reaches apps in about a minute.",
+        },
       }).run(ToastTimer.make({ id }));
     },
     FailedSaveStatus: ($, { failure }) =>
@@ -236,19 +241,19 @@ export const StatusEditor = StatusEditorDef.make({
             ],
           })
         : stage._tag === "Editing" && stage.notice !== null
-        ? Banner(h, { tone: "bad", children: [h.p.children(stage.notice)] })
-        : stage._tag === "Editing" && problems.length > 0
-          ? Banner(h, {
-              tone: "bad",
-              children: [
-                h.p.children(
-                  problems.length === 1
-                    ? "One field needs a fix before saving."
-                    : `${problems.length} fields need a fix before saving.`,
-                ),
-              ],
-            })
-          : null;
+          ? Banner(h, { tone: "bad", children: [h.p.children(stage.notice)] })
+          : stage._tag === "Editing" && problems.length > 0
+            ? Banner(h, {
+                tone: "bad",
+                children: [
+                  h.p.children(
+                    problems.length === 1
+                      ? "One field needs a fix before saving."
+                      : `${problems.length} fields need a fix before saving.`,
+                  ),
+                ],
+              })
+            : null;
 
     const confirming = stage._tag === "Confirming" ? stage.status : null;
     const weight = confirming === null ? null : weightOf(saved, confirming);
@@ -292,25 +297,23 @@ export const StatusEditor = StatusEditorDef.make({
       ],
     });
 
-    const stateHead = h.div
-      .class("status-now")
-      .children(
-        h.div.children(
-          h.h2.children(stateTitle(saved, form)),
-          h.p.children(
-            `${form.active ? "Every write is refused for everyone: no notes, no pairing, no settings." : "Apps work as usual."} ${form.analytics ? "Product analytics is on." : "Product analytics is off."}`,
-          ),
+    const stateHead = h.div.class("status-now").children(
+      h.div.children(
+        h.h2.children(stateTitle(saved, form)),
+        h.p.children(
+          `${form.active ? "Every write is refused for everyone: no notes, no pairing, no settings." : "Apps work as usual."} ${form.analytics ? "Product analytics is on." : "Product analytics is off."}`,
         ),
-        h.label.class("switch", "danger").children(
-          h.input
-            .attr("type", "checkbox")
-            .attr("role", "switch")
-            .attr("aria-label", "Maintenance")
-            .attr("aria-description", "Takes effect when you save.")
-            .checked(form.active)
-            .on("change", ({ checked }) => StatusEditorMessage.ToggledActive({ checked })),
-        ),
-      );
+      ),
+      h.label.class("switch", "danger").children(
+        h.input
+          .attr("type", "checkbox")
+          .attr("role", "switch")
+          .attr("aria-label", "Maintenance")
+          .attr("aria-description", "Takes effect when you save.")
+          .checked(form.active)
+          .on("change", ({ checked }) => StatusEditorMessage.ToggledActive({ checked })),
+      ),
+    );
 
     const screen = Card(h, {
       title: "Maintenance screen",
@@ -452,50 +455,44 @@ export const StatusEditor = StatusEditorDef.make({
       ],
     });
 
-    const saveBar = h.div
-      .class("save-bar", dirty && "dirty")
-      .children(
-        h.span
-          .class("save-state")
-          .children(
-            dirty
-              ? Badge(h, { tone: "warn", text: "Unsaved changes", dot: true })
-              : h.span
-                  .class("faint")
-                  .children(
-                    live.version === 0
-                      ? "Never set: apps get the normal status."
-                      : `v${live.version} · ${relativeTime(live.updatedAt, now)} by ${live.updatedBy ?? "unknown"} · reaches apps in about a minute`,
-                  ),
-          ),
-        h.div
-          .class("actions")
-          .children(
-            h.button
-              .attr("type", "button")
-              .class("button", "ghost")
-              .disabled(!dirty)
-              .on("click", StatusEditorMessage.ClickedDiscard())
-              .children("Discard edits"),
-            h.button
-              .attr("type", "submit")
-              .class("button", "primary")
-              .disabled(saving)
-              .children(saving && h.span.class("spinner").attr("aria-hidden", "true"), "Save"),
-          ),
-      );
+    const saveBar = h.div.class("save-bar", dirty && "dirty").children(
+      h.span
+        .class("save-state")
+        .children(
+          dirty
+            ? Badge(h, { tone: "warn", text: "Unsaved changes", dot: true })
+            : h.span
+                .class("faint")
+                .children(
+                  live.version === 0
+                    ? "Never set: apps get the normal status."
+                    : `v${live.version} · ${relativeTime(live.updatedAt, now)} by ${live.updatedBy ?? "unknown"} · reaches apps in about a minute`,
+                ),
+        ),
+      h.div.class("actions").children(
+        h.button
+          .attr("type", "button")
+          .class("button", "ghost")
+          .disabled(!dirty)
+          .on("click", StatusEditorMessage.ClickedDiscard())
+          .children("Discard edits"),
+        h.button
+          .attr("type", "submit")
+          .class("button", "primary")
+          .disabled(saving)
+          .children(saving && h.span.class("spinner").attr("aria-hidden", "true"), "Save"),
+      ),
+    );
 
-    return h.div
-      .class("status-layout")
-      .children(
-        h.form
-          .class("editor", "status-form", form.active && "on")
-          .attr("aria-label", "Service status")
-          .attr("novalidate", "")
-          .on("submit", StatusEditorMessage.SubmittedForm())
-          .children(stateHead, notice, screen, minimum, noticeCard, analytics, saveBar, confirm),
-        PhonePreview(h, { status: Result.isSuccess(preview) ? preview.success : saved }),
-        ToastRegion(h, { toast, onDismiss: StatusEditorMessage.ClickedDismissToast() }),
-      );
+    return h.div.class("status-layout").children(
+      h.form
+        .class("editor", "status-form", form.active && "on")
+        .attr("aria-label", "Service status")
+        .attr("novalidate", "")
+        .on("submit", StatusEditorMessage.SubmittedForm())
+        .children(stateHead, notice, screen, minimum, noticeCard, analytics, saveBar, confirm),
+      PhonePreview(h, { status: Result.isSuccess(preview) ? preview.success : saved }),
+      ToastRegion(h, { toast, onDismiss: StatusEditorMessage.ClickedDismissToast() }),
+    );
   },
 });

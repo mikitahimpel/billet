@@ -182,7 +182,7 @@ const overrideChanges = [
   },
 ];
 
-const statusChanges = [
+let statusChanges = [
   {
     version: 3,
     at: now - 2 * DAY,
@@ -213,6 +213,45 @@ const statusChanges = [
     status: { maintenance: { active: false }, minVersion: "1.2" },
   },
 ];
+
+const PAIR_ID = "0f5e2a7c-3b1d-4e8a-9c6f-2d7b8a1e4c90";
+
+let overrides = [
+  { key: "home-layout", variant: "immersive", setAt: now - 5 * HOUR, setBy: "owner@example.com" },
+];
+
+const pairOf = (flags) => ({
+  pairId: PAIR_ID,
+  pairHash: "a41f09c2d7e3b856",
+  members: 2,
+  pairedAt: now - 9 * DAY,
+  assignments: [
+    { key: "hints", variant: "show", assignedAt: now - 9 * DAY },
+    { key: "rooms", variant: "room-only", assignedAt: now - 8 * DAY },
+    { key: "retired-test", variant: "b", assignedAt: now - 60 * DAY },
+  ],
+  overrides,
+  decisions: flags.map((item) => {
+    const override = overrides.find((o) => o.key === item.key);
+    if (item.config.killed) return { key: item.key, variant: null, reason: "killed" };
+    if (override !== undefined)
+      return { key: item.key, variant: override.variant, reason: "override" };
+    if (item.config.status === "draft") return { key: item.key, variant: null, reason: "draft" };
+    if (item.key === "hints") return { key: item.key, variant: "show", reason: "stored" };
+    if (item.config.exposure < 50)
+      return { key: item.key, variant: null, reason: "outside-exposure" };
+    return { key: item.key, variant: item.config.default, reason: "entered" };
+  }),
+  events: [
+    { name: "AppOpened", count: 64 },
+    { name: "NoteSent", count: 23 },
+    { name: "CatPetted", count: 41 },
+    { name: "WidgetAdded", count: 2 },
+    { name: "PairClaimed", count: 1 },
+  ],
+});
+
+const statusVersion = () => statusChanges[0]?.version ?? 0;
 
 export const answer = async (request, response, url, stand) => {
   const { json, readBody, options } = stand;
@@ -256,6 +295,52 @@ export const answer = async (request, response, url, stand) => {
       .concat(overrideChanges)
       .toSorted((a, b) => b.at - a.at);
     return respond(200, { changes: options.empty ? [] : changes });
+  }
+  if (url.pathname === "/admin/api/status" && request.method === "GET") {
+    const latest = statusChanges[0];
+    return respond(200, {
+      status: latest?.status ?? { maintenance: { active: false } },
+      version: statusVersion(),
+      updatedAt: latest?.at ?? null,
+      updatedBy: latest?.by ?? null,
+    });
+  }
+  if (url.pathname === "/admin/api/status" && request.method === "PUT") {
+    const { status, expectedVersion } = await readBody(request);
+    if (expectedVersion !== statusVersion()) {
+      return respond(409, { error: "conflict", current: statusVersion() });
+    }
+    if (options.conflict) return respond(409, { error: "conflict", current: statusVersion() + 1 });
+    const saved = { version: statusVersion() + 1, at: Date.now(), by: "owner@example.com", status };
+    statusChanges = [saved, ...statusChanges];
+    return respond(200, {
+      status,
+      version: saved.version,
+      updatedAt: saved.at,
+      updatedBy: saved.by,
+    });
+  }
+  const pair = url.pathname.match(/^\/admin\/api\/pairs\/([^/]+)$/);
+  if (pair !== null && request.method === "GET") {
+    if (decodeURIComponent(pair[1]) !== PAIR_ID) return respond(404, { error: "not-found" });
+    return respond(200, pairOf(stand.flags()));
+  }
+  const override = url.pathname.match(/^\/admin\/api\/pairs\/([^/]+)\/overrides\/([a-z0-9-]+)$/);
+  if (override !== null && (request.method === "PUT" || request.method === "DELETE")) {
+    const key = override[2];
+    const flag = stand.flags().find((item) => item.key === key);
+    if (flag === undefined) return respond(404, { error: "not-found" });
+    overrides = overrides.filter((o) => o.key !== key);
+    if (request.method === "PUT") {
+      const { variant } = await readBody(request);
+      if (!flag.variants.includes(variant)) {
+        return respond(400, { error: "invalid", message: `${key} has no variant ${variant}` });
+      }
+      overrides = [...overrides, { key, variant, setAt: Date.now(), setBy: "owner@example.com" }];
+    }
+    response.writeHead(204);
+    response.end();
+    return true;
   }
   if (url.pathname === "/admin/api/status/history") {
     const limit = Number(url.searchParams.get("limit") ?? "50");

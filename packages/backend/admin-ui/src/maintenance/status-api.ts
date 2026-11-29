@@ -84,7 +84,10 @@ export const putStatus = (
       const body = yield* HttpClientResponse.schemaBodyJson(ConflictBody)(response).pipe(
         Effect.option,
       );
-      return { _tag: "Conflict", current: Option.getOrNull(Option.map(body, (b) => b.current)) } as const;
+      return {
+        _tag: "Conflict",
+        current: Option.getOrNull(Option.map(body, (b) => b.current)),
+      } as const;
     }
     if (response.status === HTTP_INVALID) {
       const body = yield* HttpClientResponse.schemaBodyJson(RefusalBody)(response).pipe(
