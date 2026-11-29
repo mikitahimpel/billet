@@ -24,6 +24,8 @@ struct Scenario {
   let yaw: Float
   var lyingBodies = true
   var boxes: [Box] = []
+  /// What stands in the room for her to look at.
+  var interests: [(id: String, at: SIMD3<Float>, weight: Float)] = []
   /// The room's pieces as the player stood them: she goes round them, and the picture and the numbers have them.
   var layout: DecorLayout?
   /// What the room view looks at, and how many pixels a room unit takes in it.
@@ -84,6 +86,15 @@ extension Scenario {
   }
 
   private static let length: Float = 0.2
+
+  private static let room: [(id: String, at: SIMD3<Float>, weight: Float)] = [
+    ("sill", [-0.5, 0.45, -0.6], 0.5), ("ball", [0.35, 0.02, 0.4], 0.3), ("bowl", [-0.45, 0, 0.35], 0.3),
+  ]
+
+  /// Where whoever watches is after turning the room by `angle` about her.
+  private static func orbit(_ angle: Float) -> SIMD3<Float> {
+    simd_quatf(angle: angle, axis: [0, 1, 0]).act([1, 0.82, 1])
+  }
 
   /// The laser game's rule for her, as `LaserStage` has it; `chasing` off is the rule it had before, a trip to
   /// the dot each time she is free and it is far.
@@ -181,6 +192,33 @@ extension Scenario {
     return ([.init(at: floored(foot)), .init(at: top, move: .jump)], 0.75 + .pi)
   }
 
+  /// The post stood on the open floor before the window seat, she on one side of it and sent to the other: the
+  /// straight walk there and back goes through the post, so any way she takes has to go round it.
+  private static func acrossThePost() -> Scenario {
+    let layout = placed("scratchpost", u: -1, v: 7)
+    let occupancy = layout.occupancy()
+    let start = occupancy.nearestFree(to: (0.15, 0.3)) ?? (0, 0.45)
+    let far = occupancy.nearestFree(to: (-0.22, 0.38)) ?? (0, 0.45)
+    let from = SIMD2(Float(start.x), Float(start.z))
+    let to = SIMD2(Float(far.x), Float(far.z))
+    let post = layout.footprints.first { $0.item == "scratchpost" }
+    let crosses = (0...100).contains { i in (post?.depth(of: from + (to - from) * Float(i) / 100) ?? 0) > 0.02 }
+    precondition(crosses, "the straight walk past the post must go through it")
+    return Scenario(
+      name: "post-in-the-way", home: floored(start), yaw: facing(0, -1), layout: layout, focus: [0, 0.12, 0.2],
+      zoom: 400,
+      cues: [
+        .wait(1),
+        // Seated a little to the left of straight on, so the way home is not a half turn either way.
+        go("beyond the post", [.init(at: floored(far))], rest: facing(-0.5, 1)),
+        .untilStill, .wait(1.5),
+        .act("arrived") { print("post-in-the-way: \($0.walker.place ?? "home") at \($0.walker.at)") },
+        .act("back") { $0.walker.go(to: nil) },
+        .untilStill, .wait(1),
+        .act("at home") { print("post-in-the-way: \($0.walker.place ?? "home") at \($0.walker.at)") },
+      ])
+  }
+
   private static func placed(_ item: String, u: Int, v: Int, eighthTurns: Int = 0) -> DecorLayout {
     DecorLayout().putting(Placement(item: item, surface: .floor, u: u, v: v, eighthTurns: eighthTurns))
   }
@@ -193,6 +231,7 @@ extension Scenario {
     room(
       "post-turned", placed("scratchpost", u: -2, v: 6, eighthTurns: 1), far: [0.3, 0.1],
       way: way(to: .post, in: placed("scratchpost", u: -2, v: 6, eighthTurns: 1))),
+    acrossThePost(),
     room(
       "ball-past-the-tree", placed("base-cattree", u: -1, v: 5, eighthTurns: 6), far: [0.3, 0.1],
       way: wayToTheBall(in: placed("base-cattree", u: -1, v: 5, eighthTurns: 6))),
@@ -254,6 +293,46 @@ extension Scenario {
         .wait(1.5),
         .act("loaf") { $0.walker.settle(.loaf) }, .untilStill, .wait(2),
         .act("sit") { $0.walker.settle(.sit) }, .untilStill, .wait(1.5),
+      ]),
+    // A minute and a half of her sitting alone, with what the app would bring her: the partner
+    // coming in, whoever watches moving round her twice, a pet.
+    Scenario(
+      name: "idle", home: [0, 0, 0], yaw: facing(1, 0.4), interests: room, focus: [0, 0.08, 0],
+      cues: [
+        .wait(20),
+        .act("partner") { $0.walker.behavior.perform(.listen) }, .wait(12),
+        .each(1.5) { stage, t in stage.viewer = orbit(t / 1.5 * 1.2) },
+        .wait(10),
+        .each(1.5) { stage, t in stage.viewer = orbit(1.2 - t / 1.5 * 1.2) },
+        .wait(12),
+        .act("pet") { $0.walker.pet() }, .wait(30),
+      ]),
+    // Sent across the room and back, as the brain sends her: what she does before she gets up and
+    // after she arrives.
+    Scenario(
+      name: "errand", home: [0.2, 0, -0.15], yaw: facing(1, 0.4), interests: room, focus: [0, 0.08, 0],
+      cues: [
+        .wait(4),
+        go("to the rug", [.init(at: [-0.25, 0, 0.2])], rest: facing(0.6, 1)),
+        .untilStill, .wait(5),
+        .act("home") { $0.walker.go(to: nil) },
+        .untilStill, .wait(4),
+      ]),
+    // On her feet when the partner comes in, and petted as she stands there: what her tail says.
+    Scenario(
+      name: "greeting", home: [0.25, 0, -0.15], yaw: facing(1, 0.4), interests: room, focus: [0, 0.08, 0],
+      cues: [
+        .wait(3),
+        go("across", [.init(at: [-0.3, 0, 0.2])], rest: facing(0.6, 1)),
+        .wait(3.2),
+        .act("partner") {
+          $0.walker.behavior.notice(.partner, .heard, bearing: 2, salience: 1, hold: 2.5)
+        },
+        .untilStill, .wait(6),
+        go("near", [.init(at: [-0.1, 0, 0.1])], rest: facing(1, 0.4)),
+        .wait(2.4),
+        .act("pet") { $0.walker.pet() },
+        .untilStill, .wait(4),
       ]),
     Scenario(
       name: "pats", home: [0, 0, 0], yaw: east, focus: [0, 0.08, 0],
