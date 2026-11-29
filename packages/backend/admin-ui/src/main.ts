@@ -6,7 +6,10 @@ import { ListAudit } from "./audit/audit-api.ts";
 import { RunExperimentAction } from "./experiments/experiment-page.ts";
 import { ListExperiments } from "./experiments/experiments-api.ts";
 import { SaveFlag } from "./flags/flag-editor.ts";
-import { StatusHistory } from "./maintenance/status-api.ts";
+import { GetStatus, StatusHistory } from "./maintenance/status-api.ts";
+import { SaveStatus } from "./maintenance/status-editor.ts";
+import { SetPairOverride } from "./pairs/pair-detail.ts";
+import { GetPair } from "./pairs/pairs-api.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
 import { AdminRoute } from "./routes.ts";
 import { App } from "./shell/app.ts";
@@ -31,6 +34,10 @@ const Services = Layer.mergeAll(
   RunExperimentAction.layer,
   ListAudit.layer,
   StatusHistory.layer,
+  GetPair.layer,
+  SetPairOverride.layer,
+  GetStatus.layer,
+  SaveStatus.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

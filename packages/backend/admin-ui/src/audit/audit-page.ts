@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { StatusHistory } from "../maintenance/status-api.ts";
-import { AdminRoute, oldPanel } from "../routes.ts";
+import { AdminRoute } from "../routes.ts";
 import { Badge } from "../ui/badge.ts";
 import { Icon } from "../ui/icons.ts";
 import { SortDirection } from "../ui/sort.ts";
@@ -72,7 +72,7 @@ const AuditPageDef = Html.component({
 
 const hrefOf = (row: AuditRow) =>
   row.flagKey === null
-    ? oldPanel("maintenance")
+    ? AdminRoute.print(AdminRoute.Maintenance())
     : AdminRoute.print(AdminRoute.Flag({ params: { key: row.flagKey as ExperimentKey } }));
 
 const auditRow = AuditPageDef.fragment((h, row: AuditRow) =>
