@@ -69,6 +69,8 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored private var lastMoved = ProcessInfo.processInfo.systemUptime
     @ObservationIgnored private var gameStarted: TimeInterval?
     @ObservationIgnored var decor = RoomDecor()
+    @ObservationIgnored var play = RoomPlay.none
+    @ObservationIgnored let playGlow = PlayGlow()
     @ObservationIgnored var decorRetries = 0
     @ObservationIgnored private var sway = true
     @ObservationIgnored private var pins: [BoardPin] = []

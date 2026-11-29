@@ -30,6 +30,7 @@ struct LabsSections: View {
     @AppStorage(WindowChoice.weatherKey) private var windowWeather = ViewWeather.clear
     @AppStorage(StoryClock.labsAheadKey) private var storyAhead = false
     @AppStorage(AppSettings.puzzlesLabsKey) private var puzzles = true
+    @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoom = false
     @Environment(PerfLab.self) private var perfLab: PerfLab?
     @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var demoBusy = false
@@ -111,9 +112,13 @@ struct LabsSections: View {
                            + "defences on your own living room, the other steers the cat at it. Fold and draw: one "
                            + "draws the top of a creature, the other the bottom, seeing only the fold. Pack for two: "
                            + "one suitcase, three things each, and only the names of the other's. Puzzles shows Sudoku "
-                           + "for two and A way up on the Us tab whatever the test says.") {
+                           + "for two and A way up on the Us tab whatever the test says. Games in the room makes the Living "
+                           + "room's dresser the place your games live: a tap opens them, and it glows softly when "
+                           + "your partner has made a move you have not seen.") {
             ToggleRow("Puzzles", symbol: "square.grid.3x3.fill", tint: UsTint.honey.color, isOn: $puzzles)
                 .accessibilityIdentifier("labsPuzzles")
+            ToggleRow("Games in the room", symbol: "lamp.table.fill", tint: UsTint.sun.color, isOn: $gamesInRoom)
+                .accessibilityIdentifier("labsGamesInRoom")
             NavigationLink {
                 RaidScreen(layout: state.decor.state.layout, cat: CatProfile.name())
             } label: {
