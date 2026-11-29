@@ -72,9 +72,9 @@
                 .font(.ourioHeadline)
                 .foregroundStyle(Ink.text)
               Text(invite.text)
-              .font(.ourioCallout)
-              .foregroundStyle(Ink.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+                .font(.ourioCallout)
+                .foregroundStyle(Ink.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Button(action: dismiss) {
@@ -460,7 +460,8 @@
         VStack(alignment: .leading, spacing: Space.s) {
           CardHeader(
             "Not on sale yet",
-            detail: "Ourio Plus opens here soon. Nothing can be bought today, and nothing is charged.",
+            detail:
+              "Ourio Plus opens here soon. Nothing can be bought today, and nothing is charged.",
             symbol: "clock.fill", tint: .honey, opens: false)
           if labs {
             Text("Labs: Settings → Labs → Ourio Plus lets this pair try it on the dev server.")
@@ -654,11 +655,10 @@
       let open = piece.colours.filter { !shop.owned.contains($0.id) }
       let shown = open.first { $0.id == colours[piece.id] } ?? open[0]
       let offer = ParcelOffer.item(RoomItemId(shown.id))
-      return ItemCard(
-        piece.colours.count > 1 ? "\(piece.name), \(shown.name.lowercased())" : piece.name,
-        subtitle: piece.blurb, opens: "Chooses \(piece.name)",
-        open: { model.send(ParcelMachine.Event.offerPicked(offer)) }
-      ) {
+      let choose = { model.send(ParcelMachine.Event.offerPicked(offer)) }
+      let title =
+        piece.colours.count > 1 ? "\(piece.name), \(shown.name.lowercased())" : piece.name
+      return ItemCard(title, subtitle: piece.blurb, opens: "Chooses \(piece.name)", open: choose) {
         thumbnail("Item_\(shown.id)")
       } leadingBadge: {
         Chip("Plus", symbol: "sparkles", style: .honey)

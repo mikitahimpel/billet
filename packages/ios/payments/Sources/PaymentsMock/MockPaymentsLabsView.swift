@@ -14,6 +14,11 @@ public struct MockPaymentsLabsView: View {
     _outcome = State(initialValue: switches.outcome)
   }
 
+  /// Subscribing and the free week start from the Plus sheet; these change what it started.
+  private var changes: [PaymentsServer.MockPlusKind] {
+    PaymentsServer.MockPlusKind.allCases.filter { $0 != .subscribe && $0 != .trial }
+  }
+
   public var body: some View {
     Section {
       Picker("Next purchase", selection: $outcome) {
@@ -33,8 +38,7 @@ public struct MockPaymentsLabsView: View {
           message = refunded ? "Refunded." : "Nothing bought since launch."
         }
       }
-      ForEach(PaymentsServer.MockPlusKind.allCases.filter { $0 != .subscribe && $0 != .trial }, id: \.self) {
-        kind in
+      ForEach(changes, id: \.self) { kind in
         Button("Ourio Plus: \(kind.rawValue)") {
           run {
             let changed = try await payments.changePlus(kind)
