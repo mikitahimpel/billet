@@ -6,108 +6,90 @@ import { FlagPage } from "../flags/flag-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute, oldPanel } from "../routes.ts";
+import { type Crumb, type PageId, Shell } from "../ui/shell.ts";
+import { EmptyState } from "../ui/states.ts";
+import { clockTime } from "../ui/time.ts";
 import { GetMe } from "./me-api.ts";
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AdminRoute },
   ClickedReload: {},
   CompletedReadClock: { at: Schema.Number },
+  ClickedOpenNav: {},
+  ClickedCloseNav: {},
 });
 
 const ReadClock = Command.make("ReadClock", {}, () =>
   Clock.currentTimeMillis.pipe(Effect.map((at) => AppMessage.CompletedReadClock({ at }))),
 );
 
-/** The old panel's pages, in its order, until each is ported. */
-const OLD_PAGES: ReadonlyArray<readonly [string, string]> = [
-  ["Overview", "overview"],
-  ["In the app", "events"],
-  ["Retention", "retention"],
-  ["Funnels", "funnels"],
-  ["Trends", "trends"],
-  ["Feature usage", "features"],
-  ["Experiments", "experiments"],
-  ["Pairs", "pairs"],
-  ["Maintenance", "maintenance"],
-  ["Shop", "shop"],
-  ["Purchases", "purchases"],
-  ["Audit log", "audit"],
-];
+const flagsHref = AdminRoute.print(AdminRoute.Flags());
 
 const AppDef = Html.component({
   name: "App",
   props: Schema.Struct({ route: AdminRoute, now: Schema.Number }),
-  model: Schema.Struct({ route: AdminRoute, now: Schema.Number }),
+  model: Schema.Struct({ route: AdminRoute, now: Schema.Number, navOpen: Schema.Boolean }),
   message: AppMessage,
   queries: { me: { query: GetMe, args: () => ({}) } },
 });
 
-/** `DEV` in amber, `PROD` in red, anything else as it is named. */
-const stageBadge = AppDef.fragment((h, environment: string) =>
-  h.span
-    .class("stage", environment === "prod" ? "prod" : environment === "dev" ? "dev" : "other")
-    .children(environment.toUpperCase()),
-);
+const pageOf = (route: AdminRoute): PageId | null => {
+  switch (route._tag) {
+    case "Flags":
+    case "Flag":
+      return "flags";
+    case "NotFound":
+      return null;
+  }
+};
+
+const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
+  AdminRoute.match(route, {
+    Flags: () => [{ label: "Flags" }],
+    Flag: ({ params }) => [{ label: "Flags", href: flagsHref }, { label: params.key }],
+    NotFound: () => [{ label: "Not here yet" }],
+  });
 
 export const App = AppDef.make({
-  init: ($) => ({ route: $.props.route, now: $.props.now }),
+  init: ($) => ({ route: $.props.route, now: $.props.now, navOpen: false }),
   update: {
-    ChangedRoute: ($, { route }) => $.evolve({ route }),
+    ChangedRoute: ($, { route }) => $.evolve({ route, navOpen: false }),
     ClickedReload: ($) => $.run(ReloadPanel.make()).run(ReadClock.make({})),
     CompletedReadClock: ($, { at }) => $.evolve({ now: at }),
+    ClickedOpenNav: ($) => $.evolve({ navOpen: true }),
+    ClickedCloseNav: ($) => $.evolve({ navOpen: false }),
   },
   subscriptions: ({ model }) => [
     Router.subscription(AdminRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
   ],
-  view: (h, { route, now }) => {
+  view: (h, { route, now, navOpen }) => {
     const me = h.queries.me;
     const page = AdminRoute.match(route, {
       Flags: () => FlagsPage(h, { props: { now } }),
       Flag: ({ params }) => FlagPage(h, { key: params.key, props: { flagKey: params.key, now } }),
       NotFound: () =>
-        h.div.children(
-          h.h1.children("Not here yet"),
-          h.p.children(
-            "This page is still in the old panel. ",
-            h.a.attr("href", oldPanel()).children("Open the old panel"),
-          ),
-        ),
+        EmptyState(h, {
+          icon: "inbox",
+          title: "Not here yet",
+          body: "This page is still in the old panel.",
+          boxed: true,
+          actions: [h.a.class("button").attr("href", oldPanel()).children("Open the old panel")],
+        }),
     });
-    const onFlags = route._tag === "Flags" || route._tag === "Flag";
 
-    return h.div.class("shell").children(
-      h.nav
-        .class("sidebar")
-        .attr("aria-label", "Pages")
-        .children(
-          h.strong.class("brand").children("billet admin"),
-          h.a
-            .attr("href", AdminRoute.print(AdminRoute.Flags()))
-            .attr("aria-current", onFlags ? "page" : "false")
-            .children("Flags"),
-          h.p.class("sidebar-note").children("In the old panel"),
-          OLD_PAGES.map(([label, hash]) =>
-            h.a.key(hash).class("old").attr("href", oldPanel(hash)).children(label),
-          ),
-        ),
-      h.div
-        .class("main")
-        .children(
-          h.header
-            .class("topbar")
-            .children(
-              AsyncResult.isSuccess(me) && stageBadge(h, me.value.environment),
-              h.button
-                .attr("type", "button")
-                .class("quiet")
-                .disabled(h.isRunning(ReloadPanel))
-                .on("click", AppMessage.ClickedReload())
-                .children("Reload"),
-              h.span.class("spacer"),
-              AsyncResult.isSuccess(me) && h.span.class("sub").children(me.value.email),
-            ),
-          h.main.children(page),
-        ),
-    );
+    return Shell(h, {
+      current: pageOf(route),
+      ported: { flags: flagsHref },
+      environment: AsyncResult.isSuccess(me) ? me.value.environment : null,
+      email: AsyncResult.isSuccess(me) ? me.value.email : null,
+      loadedAt: `Loaded ${clockTime(now)}`,
+      crumbs: crumbsOf(route),
+      navOpen,
+      reloading: h.isRunning(ReloadPanel),
+      onOpenNav: AppMessage.ClickedOpenNav(),
+      onCloseNav: AppMessage.ClickedCloseNav(),
+      onReload: AppMessage.ClickedReload(),
+      children: [page],
+    });
   },
 });

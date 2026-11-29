@@ -1,0 +1,195 @@
+/* The flag page: the editor beside a summary of what is live, then the history. */
+.flag-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-6);
+  align-items: start;
+}
+.live {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-6));
+}
+.live dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.live dl div {
+  display: grid;
+  gap: 2px;
+}
+.live dt {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+.live dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.split-legend {
+  display: grid;
+  gap: var(--space-3);
+}
+.split-legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+.split-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.split-legend li .num {
+  margin-left: auto;
+  color: var(--text-2);
+}
+i.p0,
+i.p1,
+i.p2,
+i.p3 {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--chart-1);
+}
+i.p1 {
+  background: var(--chart-3);
+}
+i.p2 {
+  background: var(--chart-4);
+}
+i.p3 {
+  background: var(--chart-2);
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.weights {
+  display: grid;
+  gap: var(--space-2);
+}
+.weight {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 88px 44px;
+  align-items: center;
+  gap: var(--space-3);
+}
+.weight .input {
+  text-align: right;
+}
+.weight output {
+  text-align: right;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.weight .field-problem {
+  grid-column: 2 / -1;
+}
+.suffixed {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 140px;
+}
+.suffixed .input {
+  padding-right: 28px;
+  text-align: right;
+}
+.suffixed span {
+  position: absolute;
+  right: 10px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+/* Once the form has edits, the save bar sticks to the bottom of the viewport, so the way to
+   review them is always in reach. */
+.save-bar {
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  font-size: var(--text-sm);
+}
+.save-bar.dirty {
+  position: sticky;
+  bottom: var(--space-4);
+  box-shadow: 0 4px 16px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4));
+}
+.save-bar .actions {
+  margin-left: auto;
+}
+
+.history-section {
+  margin-top: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+}
+.history-section header {
+  display: grid;
+  gap: 2px;
+}
+ol.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.history li {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.history-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.history-line .who {
+  font-weight: 500;
+}
+.history-line time {
+  margin-left: auto;
+  color: var(--text-3);
+}
+
+@media (max-width: 1080px) {
+  .flag-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live {
+    position: static;
+    grid-row: 1;
+  }
+}
+@media (max-width: 640px) {
+  .save-bar .actions {
+    margin-left: 0;
+    width: 100%;
+  }
+  .save-bar .actions .button {
+    flex: 1;
+  }
+}
