@@ -1,7 +1,8 @@
 import XCTest
 
 /// Decorate mode on the room's own furniture: a piece is chosen with a touch, turned (it never fails for lack of
-/// room), put away and put back, a change is taken back, and Reset room asks before it puts everything back.
+/// room), put away and put back, a change is taken back, and Reset room asks before it puts everything back. Each
+/// launch starts from the room as it first was (`-uitestFreshRoom`), whatever an earlier test moved.
 final class RearrangeRoomTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -9,7 +10,7 @@ final class RearrangeRoomTests: XCTestCase {
     private func launchDecorate() {
         app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-uitestStill", "YES", "-uitestNoHints", "YES",
-                                "-uitestNoCat", "YES", "-decorate", "closet"]
+                                "-uitestNoCat", "YES", "-uitestFreshRoom", "YES", "-decorate", "closet"]
         app.launch()
         XCTAssertTrue(app.otherElements["decorPanel"].waitForExistence(timeout: 90), "Decorate mode should open on the closet")
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.otherElements["launch-splash"])
@@ -76,12 +77,12 @@ final class RearrangeRoomTests: XCTestCase {
     func testTheChosenPiecesControlsLineUpInTwoEqualColumns() {
         app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-uitestStill", "YES", "-uitestNoHints", "YES",
-                                "-uitestNoCat", "YES", "-decorate", "base-cattree"]
+                                "-uitestNoCat", "YES", "-uitestFreshRoom", "YES", "-decorate", "base-cattree"]
         app.launch()
         let rotate = app.buttons["decorRotate"], fine = app.buttons["decorRotateFine"]
         XCTAssertTrue(rotate.waitForExistence(timeout: 90), "Decorate mode opens on the cat tree")
         let undo = app.buttons["decorUndo"], store = app.buttons["decorStore"]
-        // A turn that fits where the tree stands (its last turn is kept between launches) brings Undo.
+        // A turn that fits where the tree stands brings Undo.
         for turn in [fine, rotate] where !undo.exists {
             turn.tap()
             _ = undo.waitForExistence(timeout: 10)
