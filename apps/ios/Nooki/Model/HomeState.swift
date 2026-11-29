@@ -100,7 +100,7 @@ struct HomeStores {
         let decorSync = DecorSync()
         let decor = DecorStore.decor(
             DecorServices(
-                storage: .appGroup(.directory(AppGroup.container)),
+                storage: decorStorage(),
                 feedback: { feedback in
                     switch feedback {
                     case .placed, .slid, .swapped, .reset: UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -135,6 +135,15 @@ struct HomeStores {
             journal: Journal(moments: moments, notes: notes, streak: streak, couple: profile) { shop.earn($0) },
             decor: decor, decorSync: decorSync, story: story, storyLink: storyLink, events: events,
             mischief: mischief, school: school, schoolLink: schoolLink)
+    }
+
+    /// `-uitestFreshRoom YES` starts from the room as it first was and keeps no change: a Simulator keeps the App
+    /// Group between UI tests, so a piece one test turned or moved would stand elsewhere for the next.
+    private static func decorStorage() -> DecorStorage {
+        guard UserDefaults.standard.bool(forKey: "uitestFreshRoom") else {
+            return .appGroup(.directory(AppGroup.container))
+        }
+        return DecorStorage(load: { nil }, save: { _ in })
     }
 }
 
