@@ -1,5 +1,6 @@
 import { Route } from "@effect/ui";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
+import { PairId } from "@billet/contracts-domain/pair-id";
 
 export const AdminRoute = Route.union({
   Flags: Route.make("/admin/next/"),
@@ -7,6 +8,8 @@ export const AdminRoute = Route.union({
   Experiments: Route.make("/admin/next/experiments"),
   Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
   Audit: Route.make("/admin/next/audit"),
+  Pairs: Route.make("/admin/next/pairs"),
+  Pair: Route.make("/admin/next/pairs/:pairId", { params: { pairId: PairId } }),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
    * the old panel's links load it in full. */
   NotFound: Route.make("/admin/next/*"),
