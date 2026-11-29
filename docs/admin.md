@@ -38,6 +38,38 @@ about the app. There are no per-person timelines and no session replay, by desig
 a note, an image, an Apple identifier or a push token, and shows no user ids. What each setting
 means is in [experiments.md](experiments.md#what-an-experiment-is).
 
+## The next panel (Effect UI)
+
+The panel is being rewritten on [Effect UI](https://github.com/Effect-TS/ui) in
+`packages/backend/admin-ui`, page by page. It is served at **`/admin/next/`** behind the same Access
+check, origin rule, headers and CSP as the panel above, which stays at `/admin` until the new one
+has every page. Its sidebar links the pages not ported yet to the old panel.
+
+| Page | State |
+| --- | --- |
+| Flags | ported: the table (search, kind filter, sort), the form (description, weights with their split, default, exposure, status, kill switch, targeting with "Now" for paired-since, pair ids), review of the field-by-field diff, save against the version (a 409 keeps the edits and offers "Load latest", a 400 shows the server's reason), and the history |
+| everything else | old panel |
+
+- **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`
+  writes them into `src/admin-ui-assets.ts`, which the Worker bundles and serves from
+  `admin-fetch.ts` (any path under `/admin/next/` the panel draws gets its page; a missing hashed
+  file is a 404). After a change: `pnpm --filter @billet/backend-admin-ui build`, and commit the
+  module. The package's `test` builds afresh and fails when the committed module is stale.
+- **Shared Schemas.** The page decodes the API's answers and checks its forms with the Schemas
+  the Worker uses (`FlagConfig`, `FlagChange` from `@billet/backend-flags`), so the two cannot
+  disagree about what is valid.
+- **State** is each component's Model, changed only through its `update`; I/O is a Command or a
+  Query, and a form's stage is a tagged union (`Editing`, `Reviewing`, `Conflict`). The editor's
+  transitions are tested as Stories (`test/flag-editor.test.ts`).
+- **Effect UI is an experimental preview**, not on npm. Its tarballs at a pinned commit are kept in
+  [`vendor/effect-ui`](../vendor/effect-ui/README.md), so a lost pkg.pr.new snapshot changes
+  nothing. It needs `effect` ^4.1.6.
+- **One CSP gap, closed in CSS.** `BrowserRouter`'s route announcer hides itself with a `style`
+  attribute, which `style-src 'self'` blocks (one console error per page load); a rule in
+  `styles.css` hides it instead.
+- **Size:** about 385 KB of script, 131 KB gzipped, for the shell and Flags; most of it is the
+  framework and Effect, so later pages add little.
+
 ## Retention grid
 
 `GET /admin/api/retention[?variant=<key>=<variant>&version=<build>]`, built by

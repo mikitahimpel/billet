@@ -53,6 +53,8 @@ describe("the admin panel behind Cloudflare Access", () => {
     "/admin",
     "/admin/app.js",
     "/admin/lib.js",
+    "/admin/next/",
+    "/admin/next/flags/home-layout",
     "/admin/api/me",
     "/admin/api/flags",
     "/admin/nothing",
@@ -104,6 +106,20 @@ describe("the admin panel behind Cloudflare Access", () => {
     expect((await admin("/admin/app.js")).headers.get("content-type")).toContain("javascript");
     expect((await admin("/admin/app.css")).headers.get("content-type")).toContain("text/css");
     expect((await admin("/admin/lib.js")).headers.get("content-type")).toContain("javascript");
+  });
+
+  it("serves the Effect UI panel, its hashed files and its routes, behind the same policy", async () => {
+    const page = await admin("/admin/next/");
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-security-policy")).toContain("script-src 'self'");
+    const html = await page.text();
+    const script = /src="(\/admin\/next\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+    expect(script).toBeDefined();
+    const js = await admin(script ?? "");
+    expect(js.status).toBe(200);
+    expect(js.headers.get("content-type")).toContain("javascript");
+    expect(await (await admin("/admin/next/flags/home-layout")).text()).toBe(html);
+    expect((await admin("/admin/next/assets/missing.js")).status).toBe(404);
   });
 
   it("answers the API as the Access identity", async () => {
