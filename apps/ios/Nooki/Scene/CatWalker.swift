@@ -1166,6 +1166,9 @@ final class CatWalker {
         planYaw = facing(to.x - from.x, to.z - from.z)
         var looked: Float?
         var time: Float = 0
+        // The side she comes round to, and how far she has come, once she sets off from standing on the floor.
+        var side: (sweep: Float, turned: Float)?
+        var spin: Spin?
         add(until: { [unowned self] dt in
             let here = group.position
             let ahead = SIMD2(to.x - here.x, to.z - here.z)
@@ -1180,7 +1183,20 @@ final class CatWalker {
             }
             if next != nil, left < Self.cornerCut { return true }
             let heading = left > 0.012 ? facing(ahead.x, ahead.y) : yaw
-            let error = shortest(yaw, heading) - yaw
+            if looked == nil, travel.speed < 1e-3, let turn = setOff(toward: to) {
+                switch turn.way {
+                case .asSheWalks:
+                    side = (Float(turn.sweep), 0)
+                case .onTheSpot(let shift):
+                    // She comes round on the spot and walks off facing the way, with no side left to hold.
+                    spin = Spin(from: (here, yaw), shift: SIMD3(Float(shift.x), 0, Float(shift.z)),
+                                sweep: Float(turn.sweep), pace: pace)
+                }
+            }
+            var error = shortest(yaw, heading) - yaw
+            if let side {
+                error = Float(CatTurn.held(Double(error), sweep: Double(side.sweep), turned: Double(side.turned)))
+            }
             lead = min(max(0.7 * error, -0.45), 0.45)
             gaze = -0.15
             // From standing, facing well away from where she is going, her head goes there first.
@@ -1190,6 +1206,14 @@ final class CatWalker {
                 return false
             }
             stepping = true
+            if var s = spin {
+                let pose = s.advance(dt)
+                group.position = pose.at
+                yaw = pose.yaw
+                lead = min(max(0.8 * (s.to - yaw), -0.45), 0.45)
+                spin = s.done ? nil : s
+                return false
+            }
 
             // Chasing she runs while there is far to go, and is back at a walk a stride or two from the end.
             let rest = chase ? left + self.steps.dropFirst().reduce(0) { $0 + ($1.chase ? 0.1 : 0) } : 0
@@ -1213,6 +1237,7 @@ final class CatWalker {
             let turnGoal = min(max(3.5 * error, -pace.turnRate), pace.turnRate)
             travel.turn.follow(turnGoal, rate: 11, dt)
             yaw += travel.turn.value * dt
+            side?.turned += travel.turn.value * dt
 
             let stride = travel.speed * dt
             guard next != nil || stride < left else {
@@ -1227,6 +1252,49 @@ final class CatWalker {
             group.position = at
             return false
         }, toward: to, chase: chase)
+    }
+
+    // Her body round her on the floor, in room units, for the turn she sets off with (CatTurn).
+    private var outline: [Occupancy.Point] { CatTurn.outline(scale: Double(scale)) }
+
+    /// How she comes round to walk to `to` from standing on the floor, so that no part of her passes through what
+    /// stands there; nil off the floor or with no floor plan, where she steers round as the walk has it.
+    private func setOff(toward to: SIMD3<Float>) -> CatTurn? {
+        let here = group.position
+        guard let avoid, here.y < floorTop, to.y < floorTop else { return nil }
+        let speeds = CatTurn.Pace(walkSpeed: Double(pace.walkSpeed), rampTime: Double(pace.rampTime),
+                                  turnRate: Double(pace.turnRate))
+        return avoid.turn(at: (Double(here.x), Double(here.z)), from: Double(yaw),
+                          toward: (Double(to.x), Double(to.z)), outline: outline, pace: speeds)
+    }
+
+    /// A step away without turning and then a turn on the spot, before she walks off facing the way: where she
+    /// stands too near a piece to come round as she walks.
+    private struct Spin {
+        let from: (at: SIMD3<Float>, yaw: Float)
+        let shift: SIMD3<Float>
+        let to: Float
+        let stepTime: Float
+        let turnTime: Float
+        var time: Float = 0
+
+        init(from: (at: SIMD3<Float>, yaw: Float), shift: SIMD3<Float>, sweep: Float, pace: CatPace) {
+            self.from = from
+            self.shift = shift
+            to = from.yaw + sweep
+            // A shuffle at half her walking speed, and the turn as `turn(_:)` paces it.
+            stepTime = simd_length(shift) / (0.5 * pace.walkSpeed)
+            turnTime = 0.15 + abs(sweep) / pace.turnRate
+        }
+
+        var done: Bool { time >= stepTime + turnTime }
+
+        mutating func advance(_ dt: Float) -> (at: SIMD3<Float>, yaw: Float) {
+            time += dt
+            let stepped = stepTime > 0 ? min(time / stepTime, 1) : 1
+            let turned = min(max(time - stepTime, 0) / turnTime, 1)
+            return (from.at + shift * ease(stepped), lerp(from.yaw, to, ease(turned)))
+        }
     }
 
     /// Blends the posture along `keys`, (seconds, posture) in order, at `t` seconds.

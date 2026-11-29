@@ -138,6 +138,17 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     stage.watch(from: stage.viewer ?? roomDirection)
     stage.walker.update(dt)
     time += dt
+    var sample = Sample(time: time, action: action, stage: stage)
+    let at = stage.group.position
+    if at.y < stage.floor + 0.02 {
+      for point in Stage.outline {
+        let world = stage.modelToWorld * SIMD4(point.x, 0, point.y, 1)
+        for piece in footprints where piece.depth(of: [world.x, world.z]) > sample.inside {
+          sample.inside = piece.depth(of: [world.x, world.z])
+          sample.insideOf = piece.item
+        }
+      }
+    }
     var solid: (depth: Float, name: String) = (0, "")
     if !scenario.solids.isEmpty {
       var count: [String: Int] = [:]
@@ -156,13 +167,11 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
         print(String(format: "  %6.2f s %@ at (%.3f %.3f %.3f): %@", time, action, at.x, at.y, at.z, parts))
       }
     }
+    (sample.solid, sample.solidOf) = solid
     guard let recorder else {
-      var sample = Sample(time: time, action: action, stage: stage)
-      (sample.solid, sample.solidOf) = solid
       samples.append(sample)
       return
     }
-    let at = stage.group.position
     let side = Camera(target: [at.x, at.y + 0.1, at.z], from: [0, 0, 1], pixelsPerUnit: sideZoom)
     let bodies = stage.shown
     // Dissolving, each body is a layer of its own, the opaque one under the other.
@@ -176,18 +185,7 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     let roomImages = picture(room)
     if mixed { _ = renderer.draw(bodies, camera: side) }
     let mask = renderer.lastAlpha
-    var sample = Sample(time: time, action: action, stage: stage)
     sample.silhouetteChange = Sample.change(lastMask, mask)
-    (sample.solid, sample.solidOf) = solid
-    if at.y < stage.floor + 0.02 {
-      for point in Stage.outline {
-        let world = stage.modelToWorld * SIMD4(point.x, 0, point.y, 1)
-        for piece in footprints where piece.depth(of: [world.x, world.z]) > sample.inside {
-          sample.inside = piece.depth(of: [world.x, world.z])
-          sample.insideOf = piece.item
-        }
-      }
-    }
     lastMask = mask
     samples.append(sample)
     recorder.add { context in
