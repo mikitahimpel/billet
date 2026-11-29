@@ -504,7 +504,7 @@ export const ChartCard = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   options: {
     readonly title: string;
-    readonly description?: string;
+    readonly description?: string | undefined;
     readonly legend?: ReadonlyArray<{ readonly name: string; readonly tone: Series["tone"] }>;
     readonly children: C;
   },

@@ -1,0 +1,29 @@
+/* Feature usage: a share and its bar in each cell, an area's "any" row set apart. */
+.features .group-head {
+  text-align: center;
+  border-left: 1px solid var(--border);
+}
+.features thead th.num {
+  vertical-align: bottom;
+  height: auto;
+  padding-block: 6px;
+}
+.features thead .cell-sub {
+  display: block;
+  font-weight: 400;
+}
+.features td.usage {
+  min-width: 96px;
+}
+.features td.usage progress.bar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+}
+.features tr.area th,
+.features tr.area td {
+  background: var(--surface-2);
+}
+.features .event {
+  font-size: var(--text-xs);
+}
