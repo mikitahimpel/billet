@@ -9,6 +9,7 @@ import { GuessResult } from "@billet/backend-pair-room/guess";
 import { RiddleResult } from "@billet/backend-pair-room/riddle";
 import { SchoolResult } from "@billet/backend-pair-room/school";
 import { StoryResult } from "@billet/backend-pair-room/story";
+import { PairGamesResult } from "@billet/backend-pair-room/pair-games";
 import { RoomDecision } from "@billet/backend-pair-room/room-decision";
 import { SequencedNote } from "@billet/backend-pair-room/room-state";
 import { CatEntry } from "@billet/contracts-domain/cat";
@@ -39,6 +40,7 @@ const decodeLists = Schema.decodeUnknownEffect(ListsResult);
 const decodePickTonight = Schema.decodeUnknownEffect(PickTonightResult);
 const decodeSchool = Schema.decodeUnknownEffect(SchoolResult);
 const decodeStory = Schema.decodeUnknownEffect(StoryResult);
+const decodePairGames = Schema.decodeUnknownEffect(PairGamesResult);
 const decodeGuess = Schema.decodeUnknownEffect(GuessResult);
 const decodeRiddle = Schema.decodeUnknownEffect(RiddleResult);
 
@@ -146,6 +148,8 @@ export const PairRoomsLive = (rooms: DurableObjectNamespace<PairRoom>): Layer.La
           callRoom(() => rooms.getByName(pairId).school(by, command), decodeSchool),
         story: (pairId, by, command) =>
           callRoom(() => rooms.getByName(pairId).story(by, command), decodeStory),
+        pairGames: (pairId, by, command) =>
+          callRoom(() => rooms.getByName(pairId).pairGames(by, command), decodePairGames),
         lists: (pairId, by, request) =>
           callRoom(() => rooms.getByName(pairId).lists(by, request), decodeLists),
         markActivityRead: (pairId, user, upTo) =>

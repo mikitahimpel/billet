@@ -29,12 +29,13 @@ const decodeSpot = Schema.decodeSync(MouseSpotId);
 const decodeLine = Schema.decodeSync(MouseLine);
 
 /**
- * The spots every living room has (`docs/mischief.md`); the ones a pair adds with furniture are
- * the phone's to know, so the bot never hides there.
+ * The spots an unfurnished living room offers to hide at (the bowl is not among them); the ones a
+ * pair adds with furniture are the phone's to know, so the bot never hides there.
  */
-const mouseSpots = ["home", "tree", "sill", "ball", "basket", "bowl"].map((spot) =>
-  decodeSpot(spot),
-) as [MouseSpotId, ...Array<MouseSpotId>];
+const mouseSpots = ["home", "tree", "sill", "ball", "basket"].map((spot) => decodeSpot(spot)) as [
+  MouseSpotId,
+  ...Array<MouseSpotId>,
+];
 const mouseLines = [
   "No peeking!",
   "Good luck, detective",

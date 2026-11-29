@@ -1,0 +1,25 @@
+{
+  "game": "sudoku",
+  "moves": [
+    {
+      "args": [],
+      "at": 1700000400000,
+      "by": "user-alice",
+      "id": "a1b2c3d4-0001",
+      "kind": "start",
+      "n": 1
+    },
+    {
+      "args": [
+        40,
+        7
+      ],
+      "at": 1700000405000,
+      "by": "user-bob",
+      "id": "b5e6f7a8-0002",
+      "kind": "set",
+      "n": 2
+    }
+  ],
+  "round": "s-e-3f2a9c01d4b7e6a0"
+}

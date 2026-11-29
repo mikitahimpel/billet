@@ -28,6 +28,30 @@ import Testing
     #expect(settled.stored.contains(next))
   }
 
+  @Test func aPlusRoomTakesMorePiecesByItself() {
+    let owned = Set(DecorItem.all.filter { !$0.isBase }.map(\.id))
+    let free = DecorLayout(stored: []).settled(owned: owned)
+    let plus = DecorLayout(stored: []).settled(owned: owned, limit: DecorLayout.plusMaxPlaced)
+    #expect(Self.bought(free) == DecorLayout.maxPlaced)
+    #expect(Self.bought(plus) == DecorLayout.plusMaxPlaced)
+    #expect(DecorLayout.maxPlaced(hasPlus: false) == DecorLayout.maxPlaced)
+    #expect(DecorLayout.maxPlaced(hasPlus: true) == DecorLayout.plusMaxPlaced)
+  }
+
+  @Test func whenPlusEndsEveryPlacedPieceStaysAndTheNextWaitsInTheCloset() {
+    let ids = DecorItem.all.filter { !$0.isBase }.map(\.id)
+    let plus = DecorLayout(stored: []).settled(
+      owned: Set(ids.prefix(DecorLayout.plusMaxPlaced)), limit: DecorLayout.plusMaxPlaced)
+    let next = ids[DecorLayout.plusMaxPlaced]
+    let after = plus.settled(owned: Set(ids.prefix(DecorLayout.plusMaxPlaced + 1)))
+    #expect(after.placements == plus.placements)
+    #expect(after.stored.contains(next))
+  }
+
+  private static func bought(_ layout: DecorLayout) -> Int {
+    layout.placements.filter { DecorItem.item(shopID: $0.item)?.isBase == false }.count
+  }
+
   @Test func everyPieceIsASizeTheRoomCanHold() {
     for item in DecorItem.all where !item.isBase {
       #expect(item.width > 0 && item.width <= 0.6, "\(item.id)")

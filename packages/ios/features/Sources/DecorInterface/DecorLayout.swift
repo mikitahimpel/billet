@@ -163,9 +163,15 @@ struct Span: Equatable {
 /// not yet put anywhere, so it goes into the room by itself. A piece of the room's own furniture in neither
 /// stands where the room has it, so a layout that never heard of them is the room as it always was.
 public struct DecorLayout: Codable, Equatable, Sendable {
-  /// Most pieces the player bought that one room holds, so its draw cost stays bounded however many the
-  /// shop sells. The room's own furniture is not counted.
+  /// Most pieces the player bought that a purchase puts into one room by itself, so its draw cost stays bounded
+  /// however many the shop sells; more wait in the closet. The room's own furniture is not counted, and a piece
+  /// the player places from the closet is not held to it.
   public static let maxPlaced = 8
+  /// `maxPlaced` for a pair with Ourio Plus.
+  public static let plusMaxPlaced = 12
+
+  /// The cap a purchase is put into the room under.
+  public static func maxPlaced(hasPlus: Bool) -> Int { hasPlus ? plusMaxPlaced : maxPlaced }
 
   /// What was placed or moved on purpose. The room's furniture still where it stands is not here: see
   /// `standing`.
@@ -673,15 +679,18 @@ public struct DecorLayout: Codable, Equatable, Sendable {
     return candidates.first { accepts($0, in: room) }
   }
 
-  /// Puts every owned piece the layout has never met into the room, where it fits, else in the closet.
-  public func settled(owned: Set<String>, in room: DecorRoom = .home) -> DecorLayout {
+  /// Puts every owned piece the layout has never met into the room, where it fits and fewer than `limit` bought
+  /// pieces stand, else in the closet. A piece already standing stays, however many there are.
+  public func settled(
+    owned: Set<String>, in room: DecorRoom = .home, limit: Int = DecorLayout.maxPlaced
+  ) -> DecorLayout {
     var next = self
     // A new piece goes into the living room; the bedroom's closet is filled by hand.
     guard room.space == .living else { return self }
     for item in DecorItem.placeable(among: owned, in: room.space)
     where !item.isBase && !next.isPlaced(item.id) && !next.stored.contains(item.id) {
       if next.placements.filter({ !(DecorItem.item(shopID: $0.item)?.isBase ?? false) }).count
-        < Self.maxPlaced,
+        < limit,
         let spot = next.defaultPlacement(for: item.id, in: room)
       {
         next.placements.append(spot)

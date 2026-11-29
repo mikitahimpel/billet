@@ -42,7 +42,7 @@ import Wire
   }
 
   public enum UsGame {
-    case whoKnows, drawGuess
+    case whoKnows, drawGuess, sudoku, shelf
   }
 
   /// The phone's place on the server, which the Us tab uses for the pair, the games and the title search.

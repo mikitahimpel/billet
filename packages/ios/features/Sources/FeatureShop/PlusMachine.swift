@@ -95,7 +95,7 @@ public nonisolated enum PlusMachine: Machine {
   {
     switch plus.state {
     case .none, .ended: .offered(Shelf(plus: plus, offers: offers, plan: plan))
-    case .active, .ending, .grace: .mine(plus)
+    case .active, .trial, .ending, .grace: .mine(plus)
     case .shared: .partners(plus)
     }
   }

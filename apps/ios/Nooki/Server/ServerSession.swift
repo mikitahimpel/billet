@@ -3,6 +3,7 @@ import FeatureInbox
 import FeatureShop
 import Foundation
 import FeatureMoments
+import FeaturePuzzles
 import FeatureOnboarding
 import FeatureUs
 import FeaturePairing
@@ -12,6 +13,7 @@ import WidgetInterface
 import WidgetUI
 import Payments
 import Persistence
+import PuzzlesInterface
 import ServerSync
 import SwiftUI
 import Transport
@@ -69,6 +71,8 @@ final class ServerSession {
     @ObservationIgnored private var partnerCame: (@MainActor () -> Void)?
     /// Set by the open Pick tonight screen; nil while it is closed.
     @ObservationIgnored var matches: (@MainActor (PickMatch) -> Void)?
+    /// The socket's puzzle frames, for the game screen open.
+    @ObservationIgnored let puzzles = PuzzleRelay()
 
     @ObservationIgnored private let backend: Backend
     @ObservationIgnored let payments: (any Payments)?
@@ -199,6 +203,8 @@ final class ServerSession {
                         guessProgress: { [weak self] in self?.whoKnows.progressed(round: $0, answered: $1) },
                         guessRevealed: { [weak self] in self?.whoKnows.revealed(round: $0, reveal: $1, score: $2) },
                         riddle: { [weak self] in self?.drawGuess.changed($0) },
+                        gameMoved: { [weak self] in self?.puzzles.received($0, $1, $2) },
+                        gameCursor: { [weak self] in self?.puzzles.received($0, $1, cursor: $2) },
                         streak: { [weak self] in
                             self?.streak?.received(LoveStreak($0, you: (try? accounts.load())?.record.userID))
                         },
@@ -210,8 +216,12 @@ final class ServerSession {
                             let came = partnerPresence == .away && presence != .away
                             partnerPresence = presence
                             if came { partnerCame?() }
+                            if presence == .away { puzzles.partnerAway?() }
                         },
-                        opened: { [weak self] in self?.socketOpened?() },
+                        opened: { [weak self] in
+                            self?.socketOpened?()
+                            self?.puzzles.online?()
+                        },
                         reopening: { [weak self] in Task { await self?.confirmPair() } }))
             }
             inboxLink?.connect()
@@ -219,6 +229,20 @@ final class ServerSession {
             inboxLink?.disconnect()
             partnerPresence = .away
         }
+    }
+
+    /// The puzzles' room: the pair's on the server once paired, else this phone's own.
+    func puzzleClient() -> PuzzleClient {
+        guard isPaired else { return .local(LocalPuzzles.shared) }
+        return .live(backend.api) { [weak self] message in
+            await MainActor.run { self?.inboxLink?.send(message) }
+        }
+    }
+
+    /// Who plays the puzzles on this phone: the account once paired, else this phone alone.
+    var puzzlePlayer: String {
+        guard isPaired, let userID = (try? backend.accounts.load())?.record.userID else { return LocalPuzzleRounds.me }
+        return userID
     }
 
     /// Opens the followed socket again, so it asks for what this phone follows now.

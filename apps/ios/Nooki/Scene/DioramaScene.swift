@@ -1,4 +1,5 @@
 import DecorInterface
+import MomentsInterface
 import Pet
 import RealityKit
 import SwiftUI
@@ -63,7 +64,7 @@ final class DioramaScene: CatRoom {
         useBakedShell(named: "Room_shell")
         buildFloor()
         buildWalls()
-        setPolaroids([])
+        setPolaroids([], slots: MomentWall.freeSlots)
         addContactShadow(named: "room_contact", x0: -0.595, z0: -0.595, x1: 0.56, z1: 0.56, y: 0.017)
         buildFairyLights()
         buildHitBoxes()
@@ -237,49 +238,64 @@ final class DioramaScene: CatRoom {
         garland.components.set(ShellLive())
         return garland
     }()
-    private static let garlandSlots = 6
-    private static let garlandEnds: (x0: Float, x1: Float, y: Float, sag: Float) = (-0.46, -0.1, 0.64, 0.035)
+    private struct Garland {
+        let x0: Float, x1: Float, y: Float, sag: Float
+        let slots: Int
 
-    private static func garlandPoint(_ t: Float) -> SIMD3<Float> {
-        let e = garlandEnds
-        return [e.x0 + (e.x1 - e.x0) * t, e.y - e.sag * sin(t * .pi), -0.492]
+        func point(_ t: Float) -> SIMD3<Float> {
+            [x0 + (x1 - x0) * t, y - sag * sin(t * .pi), -0.492]
+        }
     }
+
+    /// The first row is the free wall. The second, for a longer wall, hangs 0.13 m lower (a card is 0.084 m
+    /// tall), centred under the first and short of both its ends, so it stays inside the back wall's span kept
+    /// clear of wall pieces (`DecorRoom.home`) and above the corner plant and the stool lamp.
+    private static let garlands = [
+        Garland(x0: -0.46, x1: -0.1, y: 0.64, sag: 0.035, slots: 6),
+        Garland(x0: -0.4, x1: -0.16, y: 0.51, sag: 0.02, slots: 3),
+    ]
+    /// Alternating tilt so a row looks hand-hung.
+    private static let cardTilts: [Float] = [0.07, -0.05, 0.04, -0.08, 0.06, -0.03]
 
     private static let photoName = "photo"
 
-    /// One polaroid per image, the rest of the slots as blank frames.
-    func setPolaroids(_ images: [UIImage]) {
+    /// One polaroid per image, the rest of `slots` as blank frames; a garland past them is not hung.
+    func setPolaroids(_ images: [UIImage], slots: Int) {
         garland.children.removeAll()
         if garland.parent == nil { pivot.addChild(garland) }
 
-        // Twine as short straight segments following the sag.
         let twine = Clay.matte(0xB89A78, roughness: 1)
-        let steps = 12
-        for i in 0..<steps {
-            let a = Self.garlandPoint(Float(i) / Float(steps)), b = Self.garlandPoint(Float(i + 1) / Float(steps))
-            let d = b - a
-            garland.box(simd_length(d) + 0.002, 0.003, 0.003, r: 0, twine, at: (a + b) / 2, rotation: .z(atan2(d.y, d.x)))
-        }
-
         let frame = Clay.matte(0xFFFBF3, roughness: 0.7)
         let blank = Clay.matte(0xE9D6BC, roughness: 0.9)
         let clip = Clay.matte(Tone.woodLight)
-        for slot in 0..<Self.garlandSlots {
-            let t = (Float(slot) + 0.5) / Float(Self.garlandSlots)
-            let top = Self.garlandPoint(t)
-            // Alternating tilt so the row looks hand-hung.
-            let tilt: Float = [0.07, -0.05, 0.04, -0.08, 0.06, -0.03][slot]
-            let card = garland.group(at: top + [0, -0.004, 0], rotation: .z(tilt))
-            card.box(0.066, 0.08, 0.004, r: 0.002, frame, at: [0, -0.04, 0.002])
-            card.box(0.012, 0.018, 0.008, r: 0.002, clip, at: [0, 0, 0.004])
-
-            let photoAt: SIMD3<Float> = [0, -0.033, 0.0045]
-            if slot < images.count, let photo = Self.photoMaterial(images[slot]) {
-                card.model(.generatePlane(width: 0.056, height: 0.056), photo, at: photoAt).name = Self.photoName
-                Self.tappable(card, size: [0.07, 0.086, 0.012], at: [0, -0.04, 0.004])
-            } else {
-                card.box(0.056, 0.056, 0.001, r: 0, blank, at: photoAt)
+        var first = 0
+        for row in Self.garlands where first < slots {
+            // Twine as short straight segments following the sag.
+            let steps = 12
+            for i in 0..<steps {
+                let a = row.point(Float(i) / Float(steps)), b = row.point(Float(i + 1) / Float(steps))
+                let d = b - a
+                garland.box(simd_length(d) + 0.002, 0.003, 0.003, r: 0, twine, at: (a + b) / 2,
+                            rotation: .z(atan2(d.y, d.x)))
             }
+
+            for place in 0..<min(row.slots, slots - first) {
+                let slot = first + place
+                let top = row.point((Float(place) + 0.5) / Float(row.slots))
+                let tilt = Self.cardTilts[slot % Self.cardTilts.count]
+                let card = garland.group(at: top + [0, -0.004, 0], rotation: .z(tilt))
+                card.box(0.066, 0.08, 0.004, r: 0.002, frame, at: [0, -0.04, 0.002])
+                card.box(0.012, 0.018, 0.008, r: 0.002, clip, at: [0, 0, 0.004])
+
+                let photoAt: SIMD3<Float> = [0, -0.033, 0.0045]
+                if slot < images.count, let photo = Self.photoMaterial(images[slot]) {
+                    card.model(.generatePlane(width: 0.056, height: 0.056), photo, at: photoAt).name = Self.photoName
+                    Self.tappable(card, size: [0.07, 0.086, 0.012], at: [0, -0.04, 0.004])
+                } else {
+                    card.box(0.056, 0.056, 0.001, r: 0, blank, at: photoAt)
+                }
+            }
+            first += row.slots
         }
         // Rebuilt after buildLighting handed out the receiver, so the new cards need it too.
         if let iblReceiver { garland.forEachDescendant { $0.components.set(iblReceiver) } }

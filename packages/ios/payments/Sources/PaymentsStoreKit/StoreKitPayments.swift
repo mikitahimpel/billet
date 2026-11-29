@@ -120,12 +120,33 @@ public final class StoreKitPayments: Payments {
     } catch {
       throw .unavailable
     }
-    return plusCatalog.plans.compactMap { definition in
-      guard let product = products.first(where: { $0.id == definition.id }) else { return nil }
-      return PlusOffer(
-        id: product.id, plan: definition.plan, displayName: product.displayName,
-        displayPrice: product.displayPrice)
+    var offers: [PlusOffer] = []
+    for definition in plusCatalog.plans {
+      guard let product = products.first(where: { $0.id == definition.id }) else { continue }
+      offers.append(
+        PlusOffer(
+          id: product.id, plan: definition.plan, displayName: product.displayName,
+          displayPrice: product.displayPrice, trialDays: await Self.freeTrialDays(of: product)))
     }
+    return offers
+  }
+
+  /// The free trial StoreKit would give this Apple Account, in days; 0 when the product has none
+  /// or the account had an introductory offer in the group already.
+  private static func freeTrialDays(of product: Product) async -> Int {
+    guard let subscription = product.subscription,
+      let offer = subscription.introductoryOffer, offer.paymentMode == .freeTrial,
+      await subscription.isEligibleForIntroOffer
+    else { return 0 }
+    let unit =
+      switch offer.period.unit {
+      case .day: 1
+      case .week: 7
+      case .month: 30
+      case .year: 365
+      @unknown default: 0
+      }
+    return unit * offer.period.value
   }
 
   public func subscribe(_ offer: PlusOffer) async throws(PaymentsError) -> SubscribeResult {

@@ -57,7 +57,10 @@ struct HomeView: View {
     @State private var plus: PlusModel?
     @State private var showsPlus = false
     /// The one card about Plus, on screen at most once on this phone.
-    @State private var plusWelcomeShown = false
+    /// The Plus card on screen, once per moment.
+    @State private var plusInviteShown: PlusInvite?
+    /// At most one Plus card per launch, so a dismissed one is never followed by the next moment's.
+    @State private var plusInvitedThisLaunch = false
     /// Read once from `plusWelcomeStore`: the card hasn't been on screen yet.
     @State private var plusWelcome: PlusWelcome?
     @AppStorage(OnboardingFlow.doneKey) private var onboarded = false
@@ -119,6 +122,10 @@ struct HomeView: View {
             await lift()
         }
         .onChange(of: state.shop.owned, initial: true) { _, owned in state.decor.send(.owned(owned)) }
+        .onChange(of: plus?.hasPlus == true, initial: true) { _, hasPlus in
+            state.decor.send(.plus(hasPlus))
+            state.moments.wallSlots = MomentWall.slots(hasPlus: hasPlus)
+        }
         .onChange(of: state.room, initial: true) { _, kind in
             state.decor.send(.roomChanged(kind == .city ? .bedroom : .living))
         }
@@ -136,11 +143,12 @@ struct HomeView: View {
             room.load()
             for await event in room.events { handle(event) }
         }
-        // Nil until the room exists, so the photos are printed once it does and again only when the pins change.
+        // Nil until the room exists, so the photos are printed once it does and again only when the pins or the wall
+        // size change.
         .task(id: wallPins) {
-            guard room.hasHome else { return }
-            let images = await state.moments.filmPrints(for: state.moments.pinned, maxPixels: MomentStore.wallPixels)
-            if !Task.isCancelled { room.setPolaroids(images) }
+            guard let wallPins else { return }
+            let images = await state.moments.filmPrints(for: wallPins.pins, maxPixels: MomentStore.wallPixels)
+            if !Task.isCancelled { room.setPolaroids(images, slots: wallPins.slots) }
         }
         .task(id: boardKey + [room.hasBoard ? "board" : ""]) {
             guard room.hasBoard else { return }
@@ -270,18 +278,21 @@ struct HomeView: View {
             await plus?.follow()
         }
         .task { plusWelcome = Self.plusWelcomeStore.load() }
-        .onChange(of: offersPlusWelcome) { _, offered in
-            guard offered else { return }
-            let shown = PlusWelcome(shownAt: .now)
+        .onChange(of: plusInviteDue) { _, due in
+            guard let due, var shown = plusWelcome else { return }
+            shown.markShown(due, at: .now)
             Self.plusWelcomeStore.save(shown)
             plusWelcome = shown
-            withAnimation(Motion.fade(0.3)) { plusWelcomeShown = true }
+            plusInvitedThisLaunch = true
+            withAnimation(Motion.fade(0.3)) { plusInviteShown = due }
         }
         .onChange(of: state.tab) { _, tab in
-            if tab != .world { plusWelcomeShown = false }
+            if tab != .world { plusInviteShown = nil }
         }
         .sheet(isPresented: $showsPlus) {
-            if let plus { PlusSheet(model: plus, shop: state.shop, petName: state.petName) }
+            if let plus {
+                PlusSheet(model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName)
+            }
         }
         .environment(plus)
         .task(id: session?.isPaired) { await followPair() }
@@ -486,12 +497,12 @@ struct HomeView: View {
                 HomecomingLabel(line: homecoming)
                     .transition(.opacity)
             }
-            if plusWelcomeShown {
-                PlusWelcomeCard {
-                    plusWelcomeShown = false
+            if let plusInviteShown {
+                PlusWelcomeCard(invite: plusInviteShown) {
+                    self.plusInviteShown = nil
                     showsPlus = true
                 } dismiss: {
-                    withAnimation(Motion.fade(0.3)) { plusWelcomeShown = false }
+                    withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
                 }
                 .transition(.opacity)
             }
@@ -583,16 +594,31 @@ struct HomeView: View {
     private func loadPlus() {
         guard plus == nil, let session else { return }
         let shop = state.shop
-        plus = PlusModel(payments: session.payments, client: .live(session.purchases)) { shop.received($0) }
+        plus = PlusModel(payments: session.payments, client: .live(session.purchases), labs: Self.isLabsBuild) {
+            shop.received($0)
+        }
     }
 
-    /// After onboarding, on the World, with the pair together and nothing from the partner waiting.
-    private var offersPlusWelcome: Bool {
-        guard let plus, let plusWelcome, !launching, state.tab == .world, homecoming == nil else { return false }
-        return plusWelcome.shows(
+    #if DEBUG || LABS_YES
+        private static let isLabsBuild = true
+    #else
+        private static let isLabsBuild = false
+    #endif
+
+    /// After onboarding, the pair's first streak or their first gift, on the World, with the pair together and
+    /// nothing from the partner waiting.
+    private var plusInviteDue: PlusInvite? {
+        guard let plus, let plusWelcome, !plusInvitedThisLaunch, !launching, state.tab == .world,
+            homecoming == nil
+        else { return nil }
+        return plusWelcome.invite(
             onboarded: onboarded, paired: session?.isPaired == true,
-            partnerWaiting: (session?.inbox.unread ?? 0) > 0, entry: plus.entry)
+            partnerWaiting: (session?.inbox.unread ?? 0) > 0, entry: plus.entry,
+            streaked: state.streak.streak.best >= Self.firstStreakDays, gifted: state.shop.hasGifted)
     }
+
+    /// The first streak the app celebrates.
+    private static let firstStreakDays = LoveStreak.milestones[0]
 
     private func loadCoinPacks() {
         guard coinPacks == nil, let payments = session?.payments else { return }
@@ -801,7 +827,17 @@ struct HomeView: View {
         }
     }
 
-    private var wallPins: [Moment]? { room.hasHome ? state.moments.pinned : nil }
+    private var wallPins: WallPins? {
+        guard room.hasHome else { return nil }
+        let pins = state.moments.pinned
+        return WallPins(pins: pins, slots: MomentWall.shown(pinned: pins.count, slots: state.moments.wallSlots))
+    }
+}
+
+/// What the room's garland shows: the pinned photos and how many places it hangs.
+private struct WallPins: Equatable {
+    let pins: [Moment]
+    let slots: Int
 }
 
 private struct ShowcaseLabel: View {

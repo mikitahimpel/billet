@@ -144,7 +144,8 @@ private final class FakeServer: Sendable {
   @Test func plusSellsBothPlansMonthlyFirst() async throws {
     let offers = try await payments(.succeed, server: FakeServer()).plusOffers()
     #expect(offers.map(\.plan) == [.monthly, .yearly])
-    #expect(offers.map(\.displayPrice) == ["$3.99", "$29.99"])
+    #expect(offers.map(\.displayPrice) == ["$4.99", "$39.99"])
+    #expect(offers.map(\.trialDays) == [0, 7])
     #expect(PlusCatalog.standard.parcelPriceCeiling == 320)
   }
 
@@ -159,7 +160,7 @@ private final class FakeServer: Sendable {
       server.calls.withLock { $0 } == ["plus subscribe monthly t1", "plus refund monthly t1"])
   }
 
-  @Test func aPlusAskToBuySubscribesWhenApproved() async throws {
+  @Test func anApprovedAskToBuyOfTheYearStartsItsFreeWeek() async throws {
     let server = FakeServer()
     let mock = payments(.pending, server: server)
     let updates = mock.updates()
@@ -168,6 +169,6 @@ private final class FakeServer: Sendable {
     try await mock.approvePending()
     var iterator = updates.makeAsyncIterator()
     #expect(await iterator.next() == .plusChanged)
-    #expect(server.calls.withLock { $0 } == ["plus subscribe yearly t1"])
+    #expect(server.calls.withLock { $0 } == ["plus trial yearly t1"])
   }
 }

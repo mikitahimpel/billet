@@ -14,6 +14,9 @@ const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const PlusState = Schema.TaggedUnion({
   None: {},
   Active: { plan: PlusPlan, renewsOn: isoDate },
+  /** The free trial of `plan`; on `endsOn` the first paid period starts, and the first parcel with
+   * it, unless renewal is turned off first (then the state is `Ending`). */
+  Trial: { plan: PlusPlan, endsOn: isoDate },
   /** Renewal is off; Plus runs until `until`. */
   Ending: { plan: PlusPlan, until: isoDate },
   /** Apple could not take the payment and is retrying; parcels keep coming. */
@@ -56,7 +59,8 @@ export type SubscribeRequest = typeof SubscribeRequest.Type;
 export const MockPlusRequest = Schema.Struct({
   plan: PlusPlan,
   transactionId: Schema.String.check(Schema.isPattern(/^mock-[A-Za-z0-9-]{1,64}$/)),
-  kind: Schema.Literals(["subscribe", "renew", "cancel", "fail", "expire", "refund"]),
+  /** `trial` starts the plan's free trial; `renew` then ends it with the first paid period. */
+  kind: Schema.Literals(["subscribe", "trial", "renew", "cancel", "fail", "expire", "refund"]),
 });
 export type MockPlusRequest = typeof MockPlusRequest.Type;
 

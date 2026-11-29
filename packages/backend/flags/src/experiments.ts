@@ -276,6 +276,18 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     killed: false,
   },
   {
+    key: "pair-puzzles",
+    kind: "experiment",
+    description:
+      "Whether a pair gets the two co-op puzzles on the Us tab's Games shelf: off, or on (Sudoku for two and A way up, played together live). " +
+      "Primary metric: the share of sessions of three minutes or more; inside on, the rounds finished.",
+    variants: { off: 1, on: 1 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
+  {
     key: "home-layout",
     kind: "flag",
     description: "How Home is laid out around the room (Labs > Home).",

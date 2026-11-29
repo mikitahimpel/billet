@@ -3,6 +3,11 @@ import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { Schema } from "effect";
 import { TrickId } from "@billet/contracts-domain/school";
 import { StoryId } from "@billet/contracts-domain/story";
+import {
+  PairGameMoveId,
+  type PairGameMoveKind,
+  PairGameRoundId,
+} from "@billet/contracts-domain/pair-game";
 import { describe, expect, it, vi } from "vitest";
 import { IdempotencyKey, MediaKey, UserId } from "@billet/contracts-domain/ids";
 import { freeInk, InkId } from "@billet/contracts-domain/inks";
@@ -213,6 +218,7 @@ describe("PairRoom storage", () => {
       expect.stringContaining("_owned_postage"),
       expect.stringContaining("_story_marks"),
       expect.stringContaining("_school"),
+      expect.stringContaining("_pair_game_moves"),
     ]);
   });
 
@@ -994,6 +1000,89 @@ describe("PairRoom realtime across eviction", () => {
       _tag: "Listed",
       view: { open: [], ended: [], series: 0, best: 0 },
     });
+  });
+
+  const gameRound = Schema.decodeUnknownSync(PairGameRoundId)("s-e-3f2a9c01d4b7e6a0");
+  const gameMove = (id: string, kind: PairGameMoveKind, args: ReadonlyArray<number> = []) =>
+    ({
+      _tag: "Move",
+      game: "sudoku",
+      round: gameRound,
+      id: Schema.decodeUnknownSync(PairGameMoveId)(id),
+      kind,
+      args,
+    }) as const;
+  const gameFrames = (frames: Array<{ _tag: string; [key: string]: unknown }>) =>
+    frames.filter((f) => f._tag === "GameMoved" || f._tag === "GameCursor");
+
+  it("keeps pair game moves in SQLite, pushes each stored move to every games follower, and forgets them with the pair", async () => {
+    const room = await openRoom();
+    const a = await open(room, alice);
+    const b = await open(room, bob);
+    const notesOnly = await open(room, bob);
+    a.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0, games: true }));
+    b.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0, games: true }));
+    notesOnly.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0 }));
+    await until(() => a.frames.some((f) => f._tag === "Presence"));
+    await settle();
+
+    expect(await room.pairGames(alice, gameMove("a-1", "start"))).toMatchObject({
+      _tag: "Done",
+      round: { round: gameRound, moves: [{ n: 1, by: alice }] },
+    });
+    await until(() => gameFrames(a.frames).length === 1 && gameFrames(b.frames).length === 1);
+    expect(gameFrames(b.frames)).toEqual([
+      {
+        _tag: "GameMoved",
+        game: "sudoku",
+        round: gameRound,
+        move: { id: "a-1", n: 1, by: alice, kind: "start", args: [], at: expect.any(Number) },
+      },
+    ]);
+
+    await evictDurableObject(room);
+    const set = await room.pairGames(bob, gameMove("b-1", "set", [4, 7]));
+    expect(set).toMatchObject({ _tag: "Done", round: { moves: [{ n: 1 }, { n: 2, by: bob }] } });
+    expect(await room.pairGames(bob, gameMove("b-1", "set", [4, 7]))).toEqual(set);
+    await until(() => gameFrames(a.frames).length === 2);
+    await settle();
+    expect(gameFrames(a.frames)).toHaveLength(2);
+    expect(gameFrames(b.frames)).toHaveLength(2);
+    expect(gameFrames(notesOnly.frames)).toEqual([]);
+    expect(await room.pairGames(mallory, { _tag: "View" })).toEqual({
+      _tag: "Refused",
+      reason: "NotOpen",
+    });
+
+    await room.forgetMember(alice);
+    expect(await room.pairGames(bob, { _tag: "View" })).toEqual({
+      _tag: "Listed",
+      view: { rounds: [] },
+    });
+  });
+
+  it("relays a game cursor to the partner's games followers only", async () => {
+    const room = await openRoom();
+    const a = await open(room, alice);
+    const aOther = await open(room, alice);
+    const b = await open(room, bob);
+    const bNotes = await open(room, bob);
+    a.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0, games: true }));
+    aOther.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0, games: true }));
+    b.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0, games: true }));
+    bNotes.socket.send(JSON.stringify({ _tag: "Resume", lastSeq: 0 }));
+    await settle();
+
+    const cursor = { _tag: "GameCursor", game: "sudoku", round: gameRound, at: 40 };
+    a.socket.send(JSON.stringify(cursor));
+    // Out of range: dropped, never relayed.
+    a.socket.send(JSON.stringify({ ...cursor, at: 1000 }));
+    await until(() => gameFrames(b.frames).length === 1);
+    await settle();
+    expect(gameFrames(b.frames)).toEqual([cursor]);
+    expect(gameFrames(bNotes.frames)).toEqual([]);
+    expect(gameFrames(aOther.frames)).toEqual([]);
+    expect(gameFrames(a.frames)).toEqual([]);
   });
 
   it("stores reactions in SQLite, streams each change to sockets that follow them, and forgets them with the pair", async () => {

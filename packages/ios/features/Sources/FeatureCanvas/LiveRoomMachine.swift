@@ -163,11 +163,12 @@ public enum LiveRoomMachine: Machine {
       if presence == .drawing, state.partner != .drawing { return resync(next) }
       return (next, [])
 
-    // The canvas has nothing to do with the cat's journal, the Inbox or the moods.
+    // The canvas has nothing to do with the cat's journal, the Inbox, the moods or the puzzles.
     case .received(.catEntryAdded), .received(.catSaved), .received(.activityUnread),
       .received(.reactionChanged), .received(.shopChanged), .received(.listsChanged),
       .received(.moodChanged), .received(.matchFound), .received(.guessProgress),
-      .received(.guessRevealed), .received(.riddleChanged), .received(.streakChanged):
+      .received(.guessRevealed), .received(.riddleChanged), .received(.streakChanged),
+      .received(.gameMoved), .received(.gameCursor):
       return (state, [])
 
     case .received(.noteReceived(let seq, let note)):

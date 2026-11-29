@@ -39,7 +39,7 @@ extension InboxLine.Names {
     /// The app's words and symbols: catalogue titles, mood names, list icons and reaction emoji.
     static func app(partner: String, cat: String) -> Self {
         Self(
-            partner: partner, cat: cat, title: { id in Catalog.item(id, cat: cat)?.name ?? NotePostage.all.first { $0.id == id }?.name },
+            partner: partner, cat: cat, title: { id in Catalog.name(id, cat: cat) ?? NotePostage.all.first { $0.id == id }?.name },
             mood: { PartnerMood(rawValue: $0.rawValue)?.title ?? $0.rawValue },
             list: { ListKind($0).icon.symbol },
             reaction: { $0.emoji })

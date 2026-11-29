@@ -1,8 +1,9 @@
 # Subscription and paywall
 
 How Ourio sells a subscription, and where a paywall may and may not stand. Proposed and built
-2026-11-25 behind the `plus` flag (off); [As built](#as-built) says where the build differs from
-the proposal below. It sits beside
+2026-11-25 behind the `plus` flag (off), and reworked as Plus v2 on 2026-11-29 with the owner's
+changes ([Plus v2](#plus-v2)); [As built](#as-built) says where the build differs from the proposal
+below, and Plus v2 wins where the two disagree. It sits beside
 [payments.md](payments.md) (the coin packs, built, flag off) and [economy.md](economy.md) (the
 policy for coins).
 
@@ -15,13 +16,13 @@ or sped up.
 
 | | |
 | --- | --- |
-| Price | **$3.99 a month, $29.99 a year** (placeholders for the owner, like the pack prices) |
+| Price | **$4.99 a month, $39.99 a year** (set by the owner, 2026-11-29) |
 | Who it covers | Both partners. Either one buys; the server gives it to the pair |
-| Trial | **None.** The first parcel arrives at once; a month at $3.99 is the trial |
-| What Plus gives | One parcel per paid month: any one room piece, ink, stamp, seal, window view or lighting from the Shop, kept for ever. A thank-you line from the cat |
+| Trial | **7 days free on the yearly plan only**, shown only when StoreKit says the buyer is eligible. No parcel during the trial: the first comes with the first payment |
+| What Plus gives | One parcel per paid month: any one Shop piece up to the Armchair, ink, stamp or seal, or a piece of the **Plus collection**, kept for ever. Room for more (12 pieces placed by themselves, 9 photos on the wall). A thank-you line from the cat |
 | What stays free | Everything there is today, and every new game, story and mechanic |
-| Where it is sold | One row in the Shop and one in Settings. Never on Home, in the Inbox, in a game, in onboarding, in a push or in a widget, and never as a screen that opens by itself |
-| On cancel | Parcels stop coming. Every piece chosen and every parcel not yet opened stays |
+| Where it is sold | One row in the Shop and one in Settings, and one dismissible card on Home at three moments, each once ([Plus v2](#plus-v2)). Never in the Inbox, in a game, in onboarding, in a push or in a widget, and never as a screen that opens by itself |
+| On cancel | Parcels stop coming. Every piece chosen, every parcel not yet opened, every piece placed and every photo pinned stays |
 | Coins | Untouched: Plus mints no coins and changes no earn rate. Packs stay as the one-off way to buy |
 | Not offered to | Accounts that said they are 13 to 17 in onboarding, in the first version |
 
@@ -31,8 +32,9 @@ Why this and not a list of premium features:
    nothing that is built would survive being gated without taking something from a couple. What
    is built and unsold is *things*: 43 bundled models, 15 window views, 6 lightings
    ([Audit](#1-audit)).
-2. **It keeps every economy rule.** Every piece a parcel can hold is also sold for coins, so there
-   is still "no item that is only for sale for money" ([economy.md](economy.md)).
+2. **It keeps the economy's spirit.** Every Shop piece a parcel can hold is also sold for coins.
+   Since Plus v2 the small Plus collection is the one exception the owner chose: pieces only a
+   parcel brings ([economy.md](economy.md#one-currency)).
 3. **Nothing expires, so cancelling is not a loss.** The usual subscription rents features and
    takes them back. This one leaves a thing behind each month.
 4. **It cannot fail "only for her".** The commonest support problem in couples apps is premium that
@@ -62,6 +64,177 @@ Why this and not a list of premium features:
   rules below still hold but apply to nobody.
 - Facts dated after mid-2026 were read from Apple's and regulators' pages on 2026-11-25 by a
   research pass, not checked a second time. Each is in [Evidence](#evidence) with how it was read.
+
+## Plus v2
+
+Built 2026-11-29 on the owner's approved plan. Everything stays behind the `plus` flag (`off` on
+stage and prod; dev ignores it).
+
+### Prices and the free week
+
+| Product | Price | Introductory offer |
+| --- | --- | --- |
+| `com.ourio.app.plus.monthly` | $4.99 a month | none |
+| `com.ourio.app.plus.yearly` | $39.99 a year | 7 days free (`P1W`, "free" payment mode) |
+
+One source: `plusProducts` in `@billet/contracts-domain/plus` (with `trialDays`), mirrored by
+`apps/ios/Ourio.storekit` and `coin-packs.json`; `coin-packs-sync.test.ts` fails when they differ.
+
+- **Eligibility is Apple's.** The app reads `Product.SubscriptionInfo.isEligibleForIntroOffer`
+  and shows the free week only then. An Apple Account that had a trial in the group sees the plan
+  with its price and no trial.
+- **No parcel during the trial, enforced by the server.** A transaction whose `offerType` is 1 and
+  `offerDiscountType` is `FREE_TRIAL` (or, on payloads before iOS 17.2, `price` 0) is stored as a
+  trial period (`plus_periods.trial`) and brings no parcel. The first paid period after it is a
+  new transaction, and its parcels come as for any year. The phone cannot claim a trial is paid:
+  the server reads the signed transaction.
+- **The pair's state during the trial is `Trial {plan, endsOn}`**: Plus is on (perks, the
+  collection on show), no parcel waits, `nextParcel` is the day the trial ends. Cancelled in the
+  trial it is `Ending`, then `Ended`, with nothing to take back.
+- **What the sheet says.** The plan card shows the price in the largest type on the sheet and a
+  "First week free" chip when eligible. Under the button: "Free for 7 days, then $39.99 a year from
+  6 December. Your first parcel comes with that payment; cancel before 6 December and nothing is
+  charged. Renews each year until you cancel." Monthly is selected first.
+
+### The Plus collection
+
+A small set of pieces only a parcel brings, never sold for coins (`plusCollection`):
+
+| Piece | Colours (room item ids) | Value for a refund |
+| --- | --- | --- |
+| Bean bag | `beanbag` (honey), `beanbag-sage`, `beanbag-terracotta` | 260 |
+| Floor cushion | `floorcushion-sage`, `floorcushion-terracotta` | 120 |
+| Record player | `recordplayer` | 280 |
+| Fishbowl | `fishtank` | 300 |
+| Desk globe | `globe` | 160 |
+| Guitar | `guitar` | 300 |
+
+- They are models the app bundles already, placeable and within the room's budget (their footprints
+  are in `decor-catalog.ts`, a test checks it). The pair picks the colour as they open a parcel;
+  each colour is its own piece, so a later parcel can bring another colour.
+- **No release schedule is promised**, in the app or here. A piece joins when it is made: add it to
+  `plusCollection`, `coin-packs.json` and `PlusCollection.words` in the app. Nothing needs doing
+  every month; the collection works the same with no new piece for a year.
+- The ceiling (320) does not apply to the collection: it keeps the two dearest Shop pieces, the
+  Donut Bed (380) and the Cat Tower (540), out of parcels, and they stay out.
+- `value` is what a refund of the parcel's month owes in coins, as for a Shop piece's price. It is
+  never shown as a price.
+- A chosen piece is the pair's for ever, like every parcel's piece.
+
+### Colour variants
+
+Checked how cheaply the bundled models could be recoloured, before building anything:
+
+- The Idol and props-bake pieces (bean bag, desk, cat bed and about 30 more) are one mesh with one
+  baked 512 px texture: a tint multiplies wood, fabric and shadows alike. It looks wrong.
+- The hand-made Blender pieces (armchair, bookcase, tower) name their materials only by hex
+  colour, shared between pieces; a recolour needs a hand map per piece.
+- Only the six Sand3D armchair colourways (`Item_armchair-frost` … `-ember`, PR #537) have a
+  named fabric material. They are finished models already, but they have four materials against the
+  room's three-part budget and no room copy (`tools/decor-lod`, which needs Blender; neither the Mac
+  nor the pc has it), so they cannot stand in the room yet.
+
+So no runtime recolour ships. The colours that ship are the ready-made ones: the bean bag in three
+and the floor cushion in two, as collection pieces. The armchair colourways can join the collection
+once someone with Blender runs `tools/decor-lod` for them (decimate to three parts, add their
+`Item_*.json`); that is a one-time step, not a monthly one.
+
+### Perks for a pair with Plus, and what happens on cancel
+
+Built once, nothing to maintain. A trial counts as Plus.
+
+| Perk | Free | Plus | When Plus ends |
+| --- | --- | --- | --- |
+| Pieces placed in the living room by themselves when bought or opened | 8 (`DecorLayout.maxPlaced`) | 12 (`plusMaxPlaced`) | Nothing placed moves. The next new piece goes to the closet past 8 |
+| Photos on the wall's garland | 6 (`MomentWall.freeSlots`) | 9, a second short garland (`plusSlots`) | Every photo stays pinned and shown. A new pin waits until fewer than 6 hang |
+| Parcels | none | one a month | Unopened parcels still open; chosen pieces stay |
+| The Plus collection | seen in the Plus sheet | through parcels | Chosen pieces stay |
+
+Pieces placed by hand were never capped, and stay so for everyone: the 8 only ever limited the
+pieces a purchase puts into the room by itself. Twelve light pieces (5,000 triangles each, 60,000 in
+all) are under half the living room's own furniture; not measured on a phone yet.
+
+Special cat poses and habits are **not built** in this round: they live in the cat's behaviour
+(`CatWalker`, `CatBehavior`), which another change was editing. The collection's bean bag and cushion
+are rest pieces, so the cat already lies on them where she lies on a sofa.
+
+### Entry points
+
+The Shop row, the Settings row, and one card on Home (World tab) at three moments, **each at most
+once per phone and at most one per launch**: after onboarding (the welcome), after the pair's first
+streak (3 days, the first milestone) and after the first gift either partner gives the other. The
+card is dismissible, opens the sheet only on a tap, and shows only while Plus is on offer, the pair
+is together and nothing from the partner waits. `plus-welcome.json` in the App Group keeps what was
+shown; an unreadable file counts as all shown.
+
+### Teens and the dearest pieces
+
+Unchanged: a declared 13-17 account gets a 404 on every `/v1/plus` route, so no row, card, sheet or
+Labs grant shows. The Donut Bed and the Cat Tower never come in a parcel.
+
+### One pair entitlement, any source
+
+The server keeps Plus as a **pair entitlement made of subscriptions with a source**:
+
+- `plus_subscriptions.source`: `apple` now, `web` for a later web checkout. A subscription is bound
+  to the account that paid, whatever its source. A period is a paid stretch from any source: an
+  App Store transaction or, later, a web invoice.
+- **One resolution rule** when there are several: the pair has Plus while any member has a
+  subscription that is active, in a trial, ending or in grace. The caller sees their own best one
+  (active or trial, then ending, then grace); otherwise the partner's as `Shared`, with no plan,
+  price or dates.
+- **No double parcels for overlapping periods.** A parcel of a subscription is not given while a
+  subscription that began earlier (by its first period) has a paid period running at its arrival.
+  When that one stops, the later one's parcels come again. So both partners paying, or one person
+  paying through the App Store and the web, still brings one parcel a month. Parcels already opened
+  are never taken back. The sheet tells a pair that pays twice that one is enough.
+- **Restore** by source: `apple` restores with `AppStore.sync()` on the sheet; `web` restores by
+  signing in to the same Ourio account, since the entitlement is on the server.
+- **Delete account** by source: `apple` keeps billing until the person cancels with Apple, so the
+  delete screen links to Apple's subscriptions page (built); `web` must be cancelled by the server
+  at the provider when the account is deleted (to build with web checkout).
+
+### Web checkout (design only, not built)
+
+The owner will also sell Plus from the landing site. What it takes:
+
+- **Provider.** Stripe Billing (subscriptions, customer portal, tax, webhooks; a Merchant of
+  Record only through Stripe's own add-on) or Paddle / Lemon Squeezy (Merchant of Record: they file
+  VAT and sales tax, which suits a one-person business in Poland). Recommendation: a Merchant of
+  Record, because it removes the tax filing that would otherwise be monthly work.
+- **Server.** A webhook route (`POST /v1/plus/web/notifications`, signature checked) turns the
+  provider's subscription and invoice events into `plus_subscriptions` rows with `source: "web"`
+  and `plus_periods` rows per paid invoice (`trial` for a trial invoice of 0). Every rule above
+  then applies as it is. Refunds reverse parcels as Apple's do.
+- **Account linking without leaking.** The landing never asks for an email it can match to an
+  account. The app shows nothing; the person signs in on the web with the same Sign in with Apple
+  (the server already knows the Apple `sub`), or with a one-time code the app shows in Settings
+  only after they chose to link. The checkout carries an opaque, short-lived link token, never a
+  user id, pair id or email in a URL. The webhook binds by that token.
+- **App Review 3.1.1 and 3.1.3.** The iOS app must keep selling Plus through In-App Purchase. It
+  must not link to, mention or steer towards the web price ("anti-steering"), except where Apple
+  allows a link entitlement (the US since 2025, the EU under the DMA with its own terms); Ourio would
+  not use one. A subscription bought on the web may be **used** in the app (3.1.3(b) multiplatform
+  services), as long as the app also offers it through IAP. So: no "cheaper on the web" anywhere in
+  the app, and the web page never tells people to cancel an Apple subscription for a web one.
+- **Overlap.** A person with both is handled by the overlap rule (one parcel a month); the web
+  account page says so and links to Apple's subscriptions page.
+
+### Owner and dev steps
+
+- In App Store Connect, add the introductory offer to the yearly product: free trial, 1 week, all
+  territories. Prices $4.99 and $39.99 (Apple's price points), then Apple's automatic prices.
+- **Until the Paid Apps Agreement is accepted, StoreKit returns no products in TestFlight.** The
+  sheet then shows "Not on sale yet" with the plans hidden and nothing to tap but Restore, Terms and
+  Privacy. Nothing else changes.
+- **Trying it without buying (dev stage, Labs builds):** Settings → Labs → Test tools → Ourio Plus:
+  "Try Plus for a year" (a parcel at once), "Start the free week" (no parcel), "Next payment" (the
+  next parcel), "End Plus". They call the dev server's mock store (`POST /v1/plus/mock`) for this
+  account; any other server answers 404 and the row says so. A Labs build with no store
+  (`BILLET_PAYMENTS=none`) still shows the Plus sheet, as "Not on sale yet", so the paywall can be
+  seen; a Release build without Labs is unchanged.
+- Nothing here needs monthly work: parcels are derived from periods, the collection has no
+  schedule, and no job runs.
 
 ## As built
 
@@ -546,7 +719,7 @@ Opening a parcel:
 | Cancelled, period not over | "Plus runs until 12 Dec. Everything you chose stays." | nothing |
 | Ended | The Shop row is "Ourio Plus" again. Unopened parcels still open | the same; **no message that the partner stopped** |
 | Refunded | The parcel from the refunded month goes if unopened; if opened, its price is owed in coins, as a pack refund works today | the balance line, as today |
-| Both paid | "You both have Plus, so two parcels come each month. One is enough: either of you can cancel." with the manage link | the same on their phone |
+| Both paid | "You both pay for Plus, and a pair gets one parcel a month either way. Either of you can cancel without losing anything." (Plus v2: one parcel a month, not two) | the same on their phone |
 | Unpaired | Plus goes with the one who pays, to their next pair | A plain line that parcels came from the partner's Plus; nothing chosen is lost |
 
 The partner is never told that the other cancelled, was refunded or failed to pay. That is a

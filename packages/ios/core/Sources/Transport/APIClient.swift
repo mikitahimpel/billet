@@ -120,6 +120,12 @@ public struct APIClient: Sendable {
   public var story: @Sendable () async throws(TransportError) -> StoryResponse
   /// One story mark; answers the marks after it. `.api(.invalidRequest)` past the limit.
   public var markStory: @Sendable (StoryMarkRequest) async throws(TransportError) -> StoryResponse
+  /// The current round of each pair game. `.api(.notFound)` while unpaired.
+  public var pairGames: @Sendable () async throws(TransportError) -> PairGamesResponse
+  /// One move in a pair game; answers the game's current round after it, which may be another
+  /// round than the move's. `.api(.invalidRequest)` past the limit of a round.
+  public var movePairGame:
+    @Sendable (PairGameMoveRequest) async throws(TransportError) -> PairGameRound
   /// Today's Who knows who round as this user sees it. `.api(.notFound)` while unpaired.
   public var guess: @Sendable () async throws(TransportError) -> GuessResponse
   /// Locks one answer of today's round; answers the round after it. `.api(.invalidRequest)` for
@@ -327,6 +333,13 @@ public struct APIClient: Sendable {
       @escaping @Sendable (StoryMarkRequest) async throws(TransportError) -> StoryResponse = {
         (_) async throws(TransportError) in throw .network("offline")
       },
+    pairGames: @escaping @Sendable () async throws(TransportError) -> PairGamesResponse = {
+      () async throws(TransportError) in throw .network("offline")
+    },
+    movePairGame:
+      @escaping @Sendable (PairGameMoveRequest) async throws(TransportError) -> PairGameRound = {
+        (_) async throws(TransportError) in throw .network("offline")
+      },
     guess: @escaping @Sendable () async throws(TransportError) -> GuessResponse = {
       () async throws(TransportError) in throw .network("offline")
     },
@@ -436,6 +449,8 @@ public struct APIClient: Sendable {
     self.sendRoutine = sendRoutine
     self.story = story
     self.markStory = markStory
+    self.pairGames = pairGames
+    self.movePairGame = movePairGame
     self.guess = guess
     self.answerGuess = answerGuess
     self.guessCatalog = guessCatalog

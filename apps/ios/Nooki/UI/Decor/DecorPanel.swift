@@ -103,7 +103,7 @@ struct DecorPanel: View {
     /// line up whatever their words measure; one under another at accessibility sizes.
     private func controls(for id: String) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text(Catalog.item(id, cat: state.petName)?.name ?? DecorItem.item(shopID: id)?.base?.title ?? id)
+            Text(Catalog.name(id, cat: state.petName) ?? DecorItem.item(shopID: id)?.base?.title ?? id)
                 .font(.ourioCallout.weight(.semibold))
                 .foregroundStyle(Ink.text)
                 .lineLimit(1)
@@ -179,7 +179,7 @@ struct DecorPanel: View {
     private func closetGrid(_ items: [DecorItem]) -> some View {
         ItemGrid(columns: Self.closetColumns(at: dynamicTypeSize)) {
             ForEach(items) { item in
-                let name = Catalog.item(item.id, cat: state.petName)?.name ?? item.base?.title ?? item.id
+                let name = Catalog.name(item.id, cat: state.petName) ?? item.base?.title ?? item.id
                 Button { state.decor.send(.closetTapped(item.id)) } label: {
                     VStack(spacing: Space.s) {
                         art(item.id)

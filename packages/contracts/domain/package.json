@@ -22,6 +22,7 @@
     "./pick-tonight": "./src/pick-tonight.ts",
     "./school": "./src/school.ts",
     "./story": "./src/story.ts",
+    "./pair-game": "./src/pair-game.ts",
     "./delivery-lane": "./src/delivery-lane.ts",
     "./push-token": "./src/push-token.ts",
     "./coin-packs": "./src/coin-packs.ts",

@@ -18,6 +18,7 @@
     "./pick-tonight": "./src/pick-tonight.ts",
     "./school": "./src/school.ts",
     "./story": "./src/story.ts",
+    "./pair-games": "./src/pair-games.ts",
     "./riddle": "./src/riddle.ts",
     "./riddle-rules": "./src/riddle-rules.ts",
     "./room-command": "./src/room-command.ts",

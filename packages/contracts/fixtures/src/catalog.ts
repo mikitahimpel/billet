@@ -159,6 +159,13 @@ import { PickMatch, PickTitle } from "@billet/contracts-domain/pick-tonight";
 import { PickSwipeRequest, PickTonightResponse } from "@billet/contracts-http-api/pick-tonight";
 import { LessonRequest, RoutineRequest, SchoolResponse } from "@billet/contracts-http-api/school";
 import { StoryMarkRequest, StoryResponse } from "@billet/contracts-http-api/story";
+import { PairGameMoveRequest, PairGamesResponse } from "@billet/contracts-http-api/pair-games";
+import {
+  PairGameMove,
+  PairGameMoveId,
+  PairGameRound,
+  PairGameRoundId,
+} from "@billet/contracts-domain/pair-game";
 import { TrickId } from "@billet/contracts-domain/school";
 import { StoryId, StoryMark } from "@billet/contracts-domain/story";
 import {
@@ -217,6 +224,33 @@ const routineSteps = [
   { trick: trickId("high-five"), landed: true },
 ];
 const storyId = Schema.decodeUnknownSync(StoryId);
+const gameMoveId = Schema.decodeUnknownSync(PairGameMoveId);
+const sudokuRound = Schema.decodeUnknownSync(PairGameRoundId)("s-e-3f2a9c01d4b7e6a0");
+const shelfRound = Schema.decodeUnknownSync(PairGameRoundId)("w-2-9c01d4b7e6a03f2a");
+const sudokuStart: PairGameMove = {
+  id: gameMoveId("a1b2c3d4-0001"),
+  n: 1,
+  by: alice,
+  kind: "start",
+  args: [],
+  at: 1_700_000_400_000,
+};
+const sudokuSet: PairGameMove = {
+  id: gameMoveId("b5e6f7a8-0002"),
+  n: 2,
+  by: bob,
+  kind: "set",
+  args: [40, 7],
+  at: 1_700_000_405_000,
+};
+const shelfPlace: PairGameMove = {
+  id: gameMoveId("a1b2c3d4-0003"),
+  n: 2,
+  by: alice,
+  kind: "place",
+  args: [3, 0, -1, 2],
+  at: 1_700_000_410_000,
+};
 const storyEpisode = storyId("fish-plush");
 const otherVariantId = Schema.decodeUnknownSync(VariantId)("control");
 const idempotencyKey = Schema.decodeUnknownSync(IdempotencyKey)(
@@ -1062,6 +1096,39 @@ export const catalog: ReadonlyArray<Fixture> = [
     found: { episode: storyEpisode, kind: "found", ref: storyId("empty-basket") },
     named: { episode: storyEpisode, kind: "named", ref: storyId("crow") },
   }),
+  fixture("PairGameMove", PairGameMove, {
+    start: sudokuStart,
+    set: sudokuSet,
+    place: shelfPlace,
+  }),
+  fixture("PairGameRound", PairGameRound, {
+    sudoku: { game: "sudoku", round: sudokuRound, moves: [sudokuStart, sudokuSet] },
+    empty: { game: "shelf", round: shelfRound, moves: [] },
+  }),
+  fixture("PairGamesResponse", PairGamesResponse, {
+    both: {
+      rounds: [
+        { game: "sudoku", round: sudokuRound, moves: [sudokuStart, sudokuSet] },
+        {
+          game: "shelf",
+          round: shelfRound,
+          moves: [{ ...sudokuStart, id: gameMoveId("b5e6f7a8-0004"), by: bob }, shelfPlace],
+        },
+      ],
+    },
+    none: { rounds: [] },
+  }),
+  fixture("PairGameMoveRequest", PairGameMoveRequest, {
+    start: { game: "sudoku", round: sudokuRound, id: sudokuStart.id, kind: "start", args: [] },
+    set: { game: "sudoku", round: sudokuRound, id: sudokuSet.id, kind: "set", args: [40, 7] },
+    place: {
+      game: "shelf",
+      round: shelfRound,
+      id: shelfPlace.id,
+      kind: "place",
+      args: [3, 0, -1, 2],
+    },
+  }),
   fixture("GuessQuestion", GuessQuestion, { default: guessQuestion }),
   fixture("GuessCatalogResponse", GuessCatalogResponse, {
     default: { version: "0976f7f2a2079c4f", questions: [guessQuestion] },
@@ -1555,6 +1622,7 @@ export const catalog: ReadonlyArray<Fixture> = [
   fixture("PlusState", PlusState, {
     none: PlusState.cases.None.make({}),
     active: PlusState.cases.Active.make({ plan: "monthly", renewsOn: "2026-12-12T09:00:00.000Z" }),
+    trial: PlusState.cases.Trial.make({ plan: "yearly", endsOn: "2026-12-06T09:00:00.000Z" }),
     ending: PlusState.cases.Ending.make({ plan: "yearly", until: "2027-11-12T09:00:00.000Z" }),
     grace: PlusState.cases.Grace.make({ plan: "monthly" }),
     shared: PlusState.cases.Shared.make({}),
@@ -1582,6 +1650,14 @@ export const catalog: ReadonlyArray<Fixture> = [
       choicesLeft: 20,
     },
     none: { state: { _tag: "None" }, parcels: [], opened: 0, bothPay: false, choicesLeft: 24 },
+    trial: {
+      state: { _tag: "Trial", plan: "yearly", endsOn: "2026-12-06T09:00:00.000Z" },
+      parcels: [],
+      opened: 0,
+      nextParcel: "2026-12-06T09:00:00.000Z",
+      bothPay: false,
+      choicesLeft: 33,
+    },
   }),
   fixture("SubscribeRequest", SubscribeRequest, {
     default: { signedTransaction: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" },
@@ -1593,6 +1669,7 @@ export const catalog: ReadonlyArray<Fixture> = [
   fixture("MockPlusRequest", MockPlusRequest, {
     default: { plan: "monthly", transactionId: "mock-plus-1", kind: "subscribe" },
     refund: { plan: "yearly", transactionId: "mock-plus-2", kind: "refund" },
+    trial: { plan: "yearly", transactionId: "mock-plus-3", kind: "trial" },
   }),
   fixture("OpenParcelRequest", OpenParcelRequest, {
     default: { parcel: parcelId, offer: { _tag: "Item", item: yarn } },
@@ -1786,6 +1863,7 @@ export const catalog: ReadonlyArray<Fixture> = [
     "resume-with-guess": ClientMessage.cases.Resume.make({ lastSeq: 7, lists: true, guess: true }),
     "resume-with-riddle": ClientMessage.cases.Resume.make({ lastSeq: 7, riddle: true }),
     "resume-with-streak": ClientMessage.cases.Resume.make({ lastSeq: 7, streak: true }),
+    "resume-with-games": ClientMessage.cases.Resume.make({ lastSeq: 7, games: true }),
     stroke: ClientMessage.cases.Stroke.make({ stroke }),
     presence: ClientMessage.cases.Presence.make({ state: "drawing" }),
     "stroke-begin": ClientMessage.cases.StrokeBegin.make({ id: 3, color: "#7B4FE0", width: 14 }),
@@ -1796,6 +1874,16 @@ export const catalog: ReadonlyArray<Fixture> = [
       strokes: [{ id: 3, color: "#7B4FE0", width: 14, points: stroke.points }],
     }),
     "strokes-kept": ClientMessage.cases.StrokesKept.make({ ids: [3, 5] }),
+    "game-cursor": ClientMessage.cases.GameCursor.make({
+      game: "sudoku",
+      round: sudokuRound,
+      at: 40,
+    }),
+    "game-cursor-left": ClientMessage.cases.GameCursor.make({
+      game: "shelf",
+      round: shelfRound,
+      at: -1,
+    }),
   }),
   fixture("ServerMessage", ServerMessage, {
     stroke: ServerMessage.cases.Stroke.make({ seq: 8, stroke }),
@@ -1851,6 +1939,16 @@ export const catalog: ReadonlyArray<Fixture> = [
     }),
     "streak-changed-half-lit": ServerMessage.cases.StreakChanged.make({
       streak: { days: 12, best: 30, lastDay: dayBeforeGift, marks: [{ user: bob, day: giftDay }] },
+    }),
+    "game-moved": ServerMessage.cases.GameMoved.make({
+      game: "sudoku",
+      round: sudokuRound,
+      move: sudokuSet,
+    }),
+    "game-cursor": ServerMessage.cases.GameCursor.make({
+      game: "sudoku",
+      round: sudokuRound,
+      at: 40,
     }),
   }),
   fixture("PushPayload", PushPayload, {

@@ -358,8 +358,9 @@ struct MomentPrint: View {
     }
 }
 
-/// Pinned moments in wall order, so it's clear what Mochi's room shows: six small prints across the card, each
-/// empty slot a well with the honey "+" of the bar's own button, and the same picker as a pill in the header.
+/// Pinned moments in wall order, so it's clear what Mochi's room shows: six small prints across the card, three more
+/// on a second row with Plus, each empty slot a well with the honey "+" of the bar's own button, and the same picker
+/// as a pill in the header.
 struct WallStrip: View {
     let store: MomentStore
     @Binding var pick: PhotosPickerItem?
@@ -370,7 +371,7 @@ struct WallStrip: View {
                 CardHeader("On \(CatProfile.name())'s wall") {
                     RowIcon(symbol: "house.fill", size: Size.cardMark, style: .clay)
                 } detail: {
-                    Text(WallCopy.detail(pinned: store.pinned.count, slots: MomentStore.wallSlots))
+                    Text(WallCopy.detail(pinned: store.pinned.count, slots: store.wallSlots))
                 } trailing: {
                     PhotosPicker(selection: $pick, matching: .images) {
                         Label("Add photo", systemImage: "plus")
@@ -380,21 +381,38 @@ struct WallStrip: View {
                     .buttonStyle(PillButtonStyle())
                     .accessibilityIdentifier("wallAddPhoto")
                 }
-                HStack(spacing: Space.s) {
-                    ForEach(0..<MomentStore.wallSlots, id: \.self) { slot in
-                        let moment = slot < store.pinned.count ? store.pinned[slot] : nil
-                        if let moment {
-                            WallSlot(store: store, moment: moment).accessibilityHidden(true)
-                        } else {
-                            PhotosPicker(selection: $pick, matching: .images) {
-                                EmptyWallSlot()
+                VStack(spacing: Space.s) {
+                    ForEach(rows, id: \.self) { row in
+                        HStack(spacing: Space.s) {
+                            ForEach(row, id: \.self) { slot in place(slot) }
+                            // A short last row keeps the first row's print size.
+                            ForEach(row.count..<Self.perRow, id: \.self) { _ in
+                                Color.clear.aspectRatio(1, contentMode: .fit).padding(Space.xs)
                             }
-                            .buttonStyle(PressScaleStyle())
-                            .accessibilityLabel("Add a photo to the wall")
                         }
                     }
                 }
             }
+        }
+    }
+
+    /// As many prints as the room's first garland holds; more go on a second row, as in the room.
+    private static let perRow = MomentWall.freeSlots
+
+    private var rows: [Range<Int>] {
+        let shown = MomentWall.shown(pinned: store.pinned.count, slots: store.wallSlots)
+        return stride(from: 0, to: shown, by: Self.perRow).map { $0..<min($0 + Self.perRow, shown) }
+    }
+
+    @ViewBuilder private func place(_ slot: Int) -> some View {
+        if slot < store.pinned.count {
+            WallSlot(store: store, moment: store.pinned[slot]).accessibilityHidden(true)
+        } else {
+            PhotosPicker(selection: $pick, matching: .images) {
+                EmptyWallSlot()
+            }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityLabel("Add a photo to the wall")
         }
     }
 }
@@ -403,6 +421,7 @@ struct WallStrip: View {
 enum WallCopy {
     static func detail(pinned: Int, slots: Int) -> String {
         if pinned == 0 { return "Empty · tap + to hang a photo" }
+        if pinned > slots { return "\(pinned) up from Plus · unpin to \(slots) to pin a new one" }
         if pinned >= slots { return "\(pinned) of \(slots) · full; a new pin swaps the oldest" }
         return "\(pinned) of \(slots) · tap + to hang one"
     }

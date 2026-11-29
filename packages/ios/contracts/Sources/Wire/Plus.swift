@@ -3,12 +3,14 @@ public enum PlusPlan: String, Codable, Hashable, Sendable, CaseIterable {
   case yearly
 }
 
-/// The pair's Plus as the caller sees it. `active`, `ending` and `grace` are the caller's own
+/// The pair's Plus as the caller sees it. `active`, `trial`, `ending` and `grace` are the caller's own
 /// subscription; `shared` is the partner's, with no plan, price or dates. `ended`: the pair had
 /// Plus and has it no longer; parcels not opened yet still open. Dates are ISO 8601 UTC.
 public enum PlusState: Codable, Hashable, Sendable {
   case none
   case active(plan: PlusPlan, renewsOn: String)
+  /// The plan's free trial; on `endsOn` the first paid period starts, and the first parcel with it.
+  case trial(plan: PlusPlan, endsOn: String)
   /// Renewal is off; Plus runs until `until`.
   case ending(plan: PlusPlan, until: String)
   /// Apple could not take the payment and is retrying; parcels keep coming.
@@ -18,7 +20,7 @@ public enum PlusState: Codable, Hashable, Sendable {
 
   private enum CodingKeys: String, CodingKey {
     case tag = "_tag"
-    case plan, renewsOn, until
+    case plan, renewsOn, until, endsOn
   }
 
   public init(from decoder: any Decoder) throws {
@@ -30,6 +32,10 @@ public enum PlusState: Codable, Hashable, Sendable {
       self = .active(
         plan: try container.decode(PlusPlan.self, forKey: .plan),
         renewsOn: try container.decode(String.self, forKey: .renewsOn))
+    case "Trial":
+      self = .trial(
+        plan: try container.decode(PlusPlan.self, forKey: .plan),
+        endsOn: try container.decode(String.self, forKey: .endsOn))
     case "Ending":
       self = .ending(
         plan: try container.decode(PlusPlan.self, forKey: .plan),
@@ -51,6 +57,10 @@ public enum PlusState: Codable, Hashable, Sendable {
       try container.encode("Active", forKey: .tag)
       try container.encode(plan, forKey: .plan)
       try container.encode(renewsOn, forKey: .renewsOn)
+    case .trial(let plan, let endsOn):
+      try container.encode("Trial", forKey: .tag)
+      try container.encode(plan, forKey: .plan)
+      try container.encode(endsOn, forKey: .endsOn)
     case .ending(let plan, let until):
       try container.encode("Ending", forKey: .tag)
       try container.encode(plan, forKey: .plan)
@@ -153,7 +163,7 @@ public struct SubscribeRequest: Codable, Hashable, Sendable {
 /// Dev server only: what Apple would do to a Plus subscription.
 public struct MockPlusRequest: Codable, Hashable, Sendable {
   public enum Kind: String, Codable, Hashable, Sendable, CaseIterable {
-    case subscribe, renew, cancel, fail, expire, refund
+    case subscribe, trial, renew, cancel, fail, expire, refund
   }
 
   public let plan: PlusPlan

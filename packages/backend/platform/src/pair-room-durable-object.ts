@@ -72,6 +72,11 @@ import {
   type SchoolResult,
 } from "@billet/backend-pair-room/school";
 import { StoryRoom, type StoryCommand, type StoryResult } from "@billet/backend-pair-room/story";
+import {
+  PairGamesRoom,
+  type PairGamesCommand,
+  type PairGamesResult,
+} from "@billet/backend-pair-room/pair-games";
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
 import { EconomyTapLive } from "./economy-sink-live.ts";
 import { PairRoomLive } from "./pair-room-runtime.ts";
@@ -159,6 +164,8 @@ interface SocketAttachment {
   readonly riddle?: boolean;
   /** Whether this socket resumed with `streak: true` and is sent the pair's streak when it changes. */
   readonly streak?: boolean;
+  /** Whether this socket resumed with `games: true`: sent each stored move and the partner's cursor. */
+  readonly games?: boolean;
 }
 
 const shopOutputs: ReadonlySet<string> = new Set([
@@ -533,6 +540,26 @@ export class PairRoom extends DurableObject {
     );
     if (command._tag === "Mark" && result._tag === "Done") {
       await this.showDemoBotPlay((bot, now) => storyMarkSeen(bot, by, command, now));
+    }
+    return result;
+  }
+
+  /** Pushes each stored move to every games follower, the mover's own sockets included. */
+  async pairGames(by: UserId, command: PairGamesCommand): Promise<PairGamesResult> {
+    const { result, moved } = await (
+      await this.runtime
+    ).runPromise(
+      PairGamesRoom.use((games) => games.run(by, command)).pipe(
+        Effect.withSpan(`PairRoom.pairGames.${command._tag}`, {
+          root: true,
+          attributes: this.spanAttributes,
+        }),
+      ),
+    );
+    if (moved !== undefined) {
+      for (const socket of this.ctx.getWebSockets()) {
+        if (attachmentOf(socket)?.games === true) send(socket, { _tag: "GameMoved", ...moved });
+      }
     }
     return result;
   }
@@ -1151,6 +1178,7 @@ export class PairRoom extends DurableObject {
     await (await this.runtime).runPromise(PickTonightRoom.use((pick) => pick.forget));
     await (await this.runtime).runPromise(StoryRoom.use((story) => story.forget));
     await (await this.runtime).runPromise(SchoolRoom.use((school) => school.forget));
+    await (await this.runtime).runPromise(PairGamesRoom.use((games) => games.forget));
     await (await this.runtime).runPromise(GuessRoom.use((guess) => guess.forget));
     await (await this.runtime).runPromise(RiddleRoom.use((riddles) => riddles.forget));
     await this.run((room) => room.forgetLists, "PairRoom.forgetLists");
@@ -1233,7 +1261,7 @@ export class PairRoom extends DurableObject {
     switch (message.value._tag) {
       case "Resume": {
         // Start from what the client holds, never more. Each flag it leaves out (`lastCatSeq`,
-        // `activity`, `shop`, `lists`, `guess`, `riddle`) is a stream it does not follow.
+        // `activity`, `shop`, `lists`, `guess`, `riddle`, `games`) is a stream it does not follow.
         const {
           lastSeq,
           lastCatSeq,
@@ -1245,6 +1273,7 @@ export class PairRoom extends DurableObject {
           guess,
           riddle,
           streak,
+          games,
         } = message.value;
         socket.serializeAttachment({
           ...attachment,
@@ -1258,6 +1287,7 @@ export class PairRoom extends DurableObject {
           guess: guess === true,
           riddle: riddle === true,
           streak: streak === true,
+          games: games === true,
         } satisfies SocketAttachment);
         await this.catchUp(socket);
         await this.catchUpCat(socket);
@@ -1330,6 +1360,12 @@ export class PairRoom extends DurableObject {
       case "StrokesKept":
         // Relayed, never stored: the sender sends its strokes again when the partner needs them.
         this.toPartner(attachment.user, message.value);
+        return;
+      case "GameCursor":
+        for (const socket of this.ctx.getWebSockets()) {
+          const other = attachmentOf(socket);
+          if (other?.games === true && other.user !== attachment.user) send(socket, message.value);
+        }
         return;
     }
   }

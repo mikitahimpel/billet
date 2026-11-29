@@ -1,5 +1,6 @@
 #if DEBUG || LABS_YES
 import Design
+import FeatureShop
 import MomentsInterface
 import Pet
 import ProfileInterface
@@ -19,6 +20,7 @@ struct LabsSections: View {
     @AppStorage(AppSettings.catBrainKey) private var catBrain = true
     @AppStorage(AppSettings.followMochiKey) private var followMochi = false
     @AppStorage(AppSettings.softSwapKey) private var softSwap = false
+    @AppStorage(AppSettings.livelyCatKey) private var livelyCat = false
     @AppStorage(AppSettings.quietRoomKey) private var quietRoom = QuietChrome.dim
     @AppStorage(Hints.showAllKey) private var showAllHints = false
     @AppStorage(BakedShell.labsKey) private var roomShellLabs = ""
@@ -27,7 +29,9 @@ struct LabsSections: View {
     @AppStorage(WindowChoice.key) private var windowView = WindowChoice.defaultChoice
     @AppStorage(WindowChoice.weatherKey) private var windowWeather = ViewWeather.clear
     @AppStorage(StoryClock.labsAheadKey) private var storyAhead = false
+    @AppStorage(AppSettings.puzzlesLabsKey) private var puzzles = true
     @Environment(PerfLab.self) private var perfLab: PerfLab?
+    @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var demoBusy = false
     @State private var demoFailed = false
 
@@ -106,7 +110,10 @@ struct LabsSections: View {
                        footer: "Prototypes for two on one phone. Night raid: one hides the treat jar and sets "
                            + "defences on your own living room, the other steers the cat at it. Fold and draw: one "
                            + "draws the top of a creature, the other the bottom, seeing only the fold. Pack for two: "
-                           + "one suitcase, three things each, and only the names of the other's.") {
+                           + "one suitcase, three things each, and only the names of the other's. Puzzles shows Sudoku "
+                           + "for two and A way up on the Us tab whatever the test says.") {
+            ToggleRow("Puzzles", symbol: "square.grid.3x3.fill", tint: UsTint.honey.color, isOn: $puzzles)
+                .accessibilityIdentifier("labsPuzzles")
             NavigationLink {
                 RaidScreen(layout: state.decor.state.layout, cat: CatProfile.name())
             } label: {
@@ -136,6 +143,7 @@ struct LabsSections: View {
             ToggleRow("Cat brain card", symbol: "brain.head.profile", tint: UsTint.lilac.color, isOn: $brainCard)
             ToggleRow("Follow Mochi", symbol: "camera.viewfinder", tint: UsTint.sky.color, isOn: $followMochi)
             ToggleRow("Soft sit and stand", symbol: "circle.lefthalf.filled", tint: UsTint.honey.color, isOn: $softSwap)
+            ToggleRow("Lively cat", symbol: "eye", tint: UsTint.sage.color, isOn: $livelyCat)
         }
 
         if let perfLab {
@@ -155,6 +163,9 @@ struct LabsSections: View {
                       isOn: $showAllHints)
             if let session {
                 LabsCoinsRows(shop: state.shop, purchases: session.purchases)
+                if let plus {
+                    LabsPlusRows(plus: plus, purchases: session.purchases)
+                }
                 if let demo = session.demoPartner {
                     Button { Task { await switchDemoPartner(session, paired: demo) } } label: {
                         Row(demo ? "Remove demo partner" : "Pair with a demo partner",
@@ -171,7 +182,8 @@ struct LabsSections: View {
 
     private var testToolsFooter: String {
         var text = "All hints show at once from the next launch. Coins come from the dev server's mock store, into the "
-            + "pair's wallet."
+            + "pair's wallet. Ourio Plus comes from the same store, for this account: a year brings a parcel at once, "
+            + "the free week none until the next payment, and ending it keeps everything chosen or placed."
         if let session, let demo = session.demoPartner { text += " " + demoFooter(paired: demo, hasPartner: session.isPaired) }
         return text
     }

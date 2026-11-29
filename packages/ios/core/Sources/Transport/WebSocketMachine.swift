@@ -181,7 +181,8 @@ public enum WebSocketMachine: Machine {
     case .stroke, .presence, .strokeBegin, .strokePoints, .strokeEnd, .strokeDropped, .clear,
       .strokesShown, .strokesKept,
       .catEntryAdded, .catSaved, .activityUnread, .reactionChanged, .shopChanged, .listsChanged,
-      .moodChanged, .matchFound, .guessProgress, .guessRevealed, .riddleChanged, .streakChanged:
+      .moodChanged, .matchFound, .guessProgress, .guessRevealed, .riddleChanged, .streakChanged,
+      .gameMoved, .gameCursor:
       return lastSeq
     }
   }

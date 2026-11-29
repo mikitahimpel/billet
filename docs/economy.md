@@ -8,7 +8,10 @@ policy behind them and the plan for turning sales on. Every number here is the o
 
 There is one currency, **coins**, and one signed balance per pair, kept in the pair's `PairRoom`
 wallet. Earned, bought and given coins are the same coin in the same wallet. There is no second
-currency, no per-partner balance and no item that is only for sale for money. Every entry in the
+currency, no per-partner balance and no item that is only for sale for money, with one
+exception the owner chose on 2026-11-29: the small Plus collection, pieces that only a Plus parcel
+brings ([subscription.md](subscription.md#the-plus-collection)). Nothing there is sold for coins or
+for money on its own, and no Shop piece is ever moved into it. Every entry in the
 ledger carries a `kind` (`earn`, `purchase`, `refund`, `gift`, `bonus`, `admin`, `spend`), so what
 a coin was for can always be told apart without reading ids.
 
