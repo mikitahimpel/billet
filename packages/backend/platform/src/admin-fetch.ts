@@ -13,6 +13,7 @@ import {
   type AdminIdentity,
 } from "@billet/backend-admin/access";
 import { adminCss, adminHtml, adminJs, adminLibJs } from "@billet/backend-admin/admin-assets";
+import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
 import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
 import {
   AdminRoutes,
@@ -143,6 +144,19 @@ const isSameOriginWrite = (request: Request) => {
 const asset = (body: string, type: string) =>
   withSecurity(new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } }));
 
+const nextPrefix = "/admin/next/";
+
+/** The Effect UI panel: its hashed files, and its page for every route it draws itself. */
+const nextAsset = (pathname: string) => {
+  const file = adminUiAssets[pathname] ?? adminUiAssets[`${nextPrefix}index.html`];
+  if (pathname.startsWith(`${nextPrefix}assets/`) && adminUiAssets[pathname] === undefined) {
+    return undefined;
+  }
+  return file === undefined
+    ? undefined
+    : withSecurity(new Response(file.body, { headers: { "content-type": file.type } }));
+};
+
 const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
   Layer.mergeAll(
     PairingRepositoryLive(env.DB),
@@ -230,6 +244,10 @@ export const respondAdmin = async (
     if (pathname === "/admin/app.css") return asset(adminCss, "text/css");
     if (pathname === "/admin/app.js") return asset(adminJs, "text/javascript");
     if (pathname === "/admin/lib.js") return asset(adminLibJs, "text/javascript");
+    if (pathname.startsWith(nextPrefix)) {
+      const next = nextAsset(pathname);
+      if (next !== undefined) return next;
+    }
   }
   if (!pathname.startsWith("/admin/api/")) {
     return withSecurity(new Response("Not found", { status: 404 }));
