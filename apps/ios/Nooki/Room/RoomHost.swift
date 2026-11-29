@@ -1,3 +1,4 @@
+import DecorInterface
 import FeatureGames
 import GamesInterface
 import Pet
@@ -105,6 +106,7 @@ private struct RoomStage: View {
                             paused: !visible || controller.corner != nil, petPulse: controller.petPulse,
                             showsBubble: !input.decor.isArranging, rendering: input.rendering, loop: loop,
                             onPet: { controller.petted() }, onTouch: { controller.fingerMoved($0) })
+                .simultaneousGesture(SpatialTapGesture().onEnded { controller.roomTapped(at: $0.location) })
                 .frame(width: shrunk ? 1 : nil, height: shrunk ? 1 : nil)
                 .allowsHitTesting(visible && controller.game == nil)
                 .opacity(visible ? 1 : 0)
@@ -113,6 +115,10 @@ private struct RoomStage: View {
                 .ignoresSafeArea()
 
                 if visible, controller.game == nil { CatVoice(name: input.catName, pronouns: input.catPronouns, controller: controller) }
+            }
+
+            if visible, controller.game == nil, case .at(let piece, _, _, let spoken) = input.play {
+                PlayVoice(piece: piece, spoken: spoken, layout: input.decor.layout, controller: controller)
             }
         }
         .onChange(of: wantsShrunk, initial: true) { _, wanted in
@@ -129,6 +135,7 @@ private struct RoomStage: View {
         .onChange(of: input.rendering, initial: true) { _, rendering in controller.setRendering(rendering) }
         .onChange(of: LampsInput(input), initial: true) { _, lamps in controller.setLights(lamps.choice, fades: lamps.fades) }
         .onChange(of: input.decor, initial: true) { _, decor in controller.showDecor(decor) }
+        .onChange(of: input.play, initial: true) { _, play in controller.showPlay(play) }
         .onChange(of: input.motes, initial: true) { _, motes in controller.showMotes(motes) }
         .onChange(of: input.rendering.splatRate, initial: true) { _, rate in SplatSkinner.limit(toHertz: rate) }
         .onChange(of: input.sway, initial: true) { _, sway in controller.setSway(sway) }
@@ -161,6 +168,56 @@ private struct CatVoice: View {
             .accessibilityAction { controller.petted() }
             .accessibilityAction(named: "Treat or play") { controller.careAsked() }
             .accessibilityIdentifier("cat")
+    }
+}
+
+/// The piece the games live at, as VoiceOver meets it: a button over the piece that says what waits there and
+/// opens the games. Where the room can't say where the piece is on screen yet, it covers the room.
+private struct PlayVoice: View {
+    let piece: String
+    let spoken: String
+    let layout: DecorLayout
+    let controller: RoomController
+
+    /// The room has drawn its first frames by then, so a tap's test can find the piece.
+    private static let settle = Duration.seconds(1)
+
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var size = CGSize.zero
+    @State private var frame: CGRect?
+
+    private struct Look: Equatable {
+        let size: CGSize
+        let layout: DecorLayout
+        let piece: String
+        let voiceOver: Bool
+    }
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+            .overlay(alignment: .topLeading) {
+                Color.clear
+                    .contentShape(.rect)
+                    .frame(width: frame?.width ?? size.width, height: frame?.height ?? size.height)
+                    .offset(x: frame?.minX ?? 0, y: frame?.minY ?? 0)
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel("Play together")
+                    .accessibilityValue(spoken)
+                    .accessibilityHint("Opens your games for two")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { controller.playPressed() }
+                    .accessibilityIdentifier("playPlace")
+            }
+            .ignoresSafeArea()
+            .task(id: Look(size: size, layout: layout, piece: piece, voiceOver: voiceOver)) {
+                guard voiceOver else { return }
+                try? await Task.sleep(for: Self.settle)
+                guard !Task.isCancelled else { return }
+                frame = controller.playFrame(in: size)
+            }
     }
 }
 
