@@ -192,6 +192,33 @@ extension Scenario {
     return ([.init(at: floored(foot)), .init(at: top, move: .jump)], 0.75 + .pi)
   }
 
+  /// The post stood on the open floor before the window seat, she on one side of it and sent to the other: the
+  /// straight walk there and back goes through the post, so any way she takes has to go round it.
+  private static func acrossThePost() -> Scenario {
+    let layout = placed("scratchpost", u: -1, v: 7)
+    let occupancy = layout.occupancy()
+    let start = occupancy.nearestFree(to: (0.15, 0.3)) ?? (0, 0.45)
+    let far = occupancy.nearestFree(to: (-0.22, 0.38)) ?? (0, 0.45)
+    let from = SIMD2(Float(start.x), Float(start.z))
+    let to = SIMD2(Float(far.x), Float(far.z))
+    let post = layout.footprints.first { $0.item == "scratchpost" }
+    let crosses = (0...100).contains { i in (post?.depth(of: from + (to - from) * Float(i) / 100) ?? 0) > 0.02 }
+    precondition(crosses, "the straight walk past the post must go through it")
+    return Scenario(
+      name: "post-in-the-way", home: floored(start), yaw: facing(0, -1), layout: layout, focus: [0, 0.12, 0.2],
+      zoom: 400,
+      cues: [
+        .wait(1),
+        // Seated a little to the left of straight on, so the way home is not a half turn either way.
+        go("beyond the post", [.init(at: floored(far))], rest: facing(-0.5, 1)),
+        .untilStill, .wait(1.5),
+        .act("arrived") { print("post-in-the-way: \($0.walker.place ?? "home") at \($0.walker.at)") },
+        .act("back") { $0.walker.go(to: nil) },
+        .untilStill, .wait(1),
+        .act("at home") { print("post-in-the-way: \($0.walker.place ?? "home") at \($0.walker.at)") },
+      ])
+  }
+
   private static func placed(_ item: String, u: Int, v: Int, eighthTurns: Int = 0) -> DecorLayout {
     DecorLayout().putting(Placement(item: item, surface: .floor, u: u, v: v, eighthTurns: eighthTurns))
   }
@@ -204,6 +231,7 @@ extension Scenario {
     room(
       "post-turned", placed("scratchpost", u: -2, v: 6, eighthTurns: 1), far: [0.3, 0.1],
       way: way(to: .post, in: placed("scratchpost", u: -2, v: 6, eighthTurns: 1))),
+    acrossThePost(),
     room(
       "ball-past-the-tree", placed("base-cattree", u: -1, v: 5, eighthTurns: 6), far: [0.3, 0.1],
       way: wayToTheBall(in: placed("base-cattree", u: -1, v: 5, eighthTurns: 6))),
