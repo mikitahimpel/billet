@@ -4,7 +4,14 @@ import { Clock, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GetAppEvents } from "./events/events-api.ts";
 import { GetFeatures } from "./features/features-api.ts";
+import { ListAudit } from "./audit/audit-api.ts";
+import { RunExperimentAction } from "./experiments/experiment-page.ts";
+import { ListExperiments } from "./experiments/experiments-api.ts";
 import { SaveFlag } from "./flags/flag-editor.ts";
+import { GetStatus, StatusHistory } from "./maintenance/status-api.ts";
+import { SaveStatus } from "./maintenance/status-editor.ts";
+import { SetPairOverride } from "./pairs/pair-detail.ts";
+import { GetPair } from "./pairs/pairs-api.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
 import { GetRetention } from "./retention/retention-api.ts";
@@ -31,6 +38,14 @@ const Services = Layer.mergeAll(
   GetAppEvents.layer,
   GetRetention.layer,
   GetFeatures.layer,
+  ListExperiments.layer,
+  RunExperimentAction.layer,
+  ListAudit.layer,
+  StatusHistory.layer,
+  GetPair.layer,
+  SetPairOverride.layer,
+  GetStatus.layer,
+  SaveStatus.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

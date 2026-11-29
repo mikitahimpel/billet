@@ -32,4 +32,4 @@ export const FilterSelect = <M>(
   );
 
 /** The row of filters above a table or chart. */
-export const FilterBar = <M>(h: Html.H<M>) => h.div.class("filters");
+export const FilterBar = <M>(h: Html.H<M>) => h.div.class("toolbar");

@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
 import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
-import { dayLabel, formatNumber, formatShare } from "../ui/format.ts";
+import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
 import { ErrorState } from "../ui/states.ts";
 import { SkeletonRows, TableFrame } from "../ui/table.ts";
 import type { FeatureGroup, FeaturesAnswer, UsageShare } from "./features-api.ts";
@@ -38,13 +38,15 @@ const activeText = (pairs: number | null) =>
 const usageCell = FeaturesPageDef.fragment(
   (h, key: string, usage: UsageShare, group: string, window: string) => {
     if (usage === null) return h.td.key(key).class("num", "faint").children("too few");
-    const interval = `${formatShare(usage.low, 0)}–${formatShare(usage.high, 0)}`;
     return h.td
       .key(key)
       .class("num", "usage")
-      .attr("title", `${group}, ${window}: ${usage.count} of ${usage.of} pairs; 95% ${interval}`)
+      .attr(
+        "title",
+        `${group}, ${window}: ${usage.count} of ${usage.of} pairs; 95% ${formatInterval(usage)}`,
+      )
       .children(
-        h.span.children(formatShare(usage.share)),
+        h.span.children(formatPercent(usage.share)),
         h.progress
           .class("bar")
           .attr("max", String(BAR_STEPS))
@@ -82,10 +84,7 @@ const usageTable = FeaturesPageDef.fragment((h, usage: FeaturesAnswer) => {
               .key(`${index}-30`)
               .attr("scope", "col")
               .class("num")
-              .children(
-                "30 days",
-                h.span.class("cell-sub").children(activeText(group.active.d30)),
-              ),
+              .children("30 days", h.span.class("cell-sub").children(activeText(group.active.d30))),
           ]),
         ),
       ),

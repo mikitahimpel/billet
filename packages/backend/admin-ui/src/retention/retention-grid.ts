@@ -1,6 +1,6 @@
 import type { RetentionMode } from "../routes.ts";
 import { heatLevel } from "../ui/chart.ts";
-import { dayLabel, formatShare } from "../ui/format.ts";
+import { dayLabel, formatInterval, formatPercent } from "../ui/format.ts";
 import type { RetentionCell, RetentionRow } from "./retention-api.ts";
 
 export const RETENTION_MODES: ReadonlyArray<{
@@ -52,12 +52,11 @@ export const cellView = (cell: RetentionCell, highest: number): CellView => {
     case "too-few":
       return { text: "too few", classes: ["few"], title: "Fewer than 5 pairs: no number is shown" };
     case "value": {
-      const interval = `${formatShare(cell.low, 0)}–${formatShare(cell.high, 0)}`;
       const young = cell.partial ? " · some pairs of this week are still too young" : "";
       return {
-        text: formatShare(cell.share, 0),
+        text: formatPercent(cell.share, 0),
         classes: [heatLevel(cell.share, highest), ...(cell.partial ? ["partial"] : [])],
-        title: `${cell.count} of ${cell.of} pairs · 95% interval ${interval}${young}`,
+        title: `${cell.count} of ${cell.of} pairs · 95% interval ${formatInterval(cell)}${young}`,
       };
     }
   }

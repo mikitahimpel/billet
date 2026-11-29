@@ -16,15 +16,8 @@ import {
   StatGrid,
   StatTile,
 } from "../ui/chart.ts";
-import {
-  countDelta,
-  dayLabel,
-  formatInterval,
-  formatNumber,
-  formatShare,
-  shareDelta,
-  tileDelta,
-} from "../ui/format.ts";
+import { countDelta, shareDelta, tileDelta } from "../ui/delta.ts";
+import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
 import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { GetOverview, type OverviewAnswer, type ShareStat, type Stat } from "./overview-api.ts";
@@ -68,7 +61,7 @@ const shareTile = OverviewPageDef.fragment((h, label: string, stat: ShareStat, n
   const interval = current.interval;
   return StatTile(h, {
     label,
-    value: formatShare(current.share),
+    value: formatPercent(current.share ?? null),
     delta: tileDelta(shareDelta(current.share, stat.previous.share)),
     hint:
       current.of > 0
@@ -80,7 +73,7 @@ const shareTile = OverviewPageDef.fragment((h, label: string, stat: ShareStat, n
             low: interval.low,
             high: interval.high,
             point: current.share,
-            label: `${formatShare(current.share)}, 95% interval ${formatInterval(interval)}`,
+            label: `${formatPercent(current.share)}, 95% interval ${formatInterval(interval)}`,
           })
         : undefined,
   });

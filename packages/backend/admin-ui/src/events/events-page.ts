@@ -9,7 +9,9 @@ import { AdminRoute, DayRange } from "../routes.ts";
 import { Badge } from "../ui/badge.ts";
 import { Sparkline } from "../ui/chart.ts";
 import { Banner } from "../ui/field.ts";
-import { countDelta, dayLabel, formatNumber, formatShare } from "../ui/format.ts";
+import { countDelta } from "../ui/delta.ts";
+import { dayLabel, formatNumber, formatPercent } from "../ui/format.ts";
+import { PageSection } from "../ui/section.ts";
 import { Icon } from "../ui/icons.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { SortDirection } from "../ui/sort.ts";
@@ -285,16 +287,10 @@ const topCard = EventsPageDef.fragment((h, top: TopDetails) =>
 
 const mostChosen = EventsPageDef.fragment((h, answer: AppEventsAnswer, range: string) => {
   const shown = answer.top.filter((top) => top.items.length > 0);
-  return h.section
-    .class("page-section")
-    .attr("aria-label", "Most chosen")
-    .children(
-      h.header
-        .class("section-head")
-        .children(
-          h.h2.children("Most chosen"),
-          h.p.children(`${range} · times chosen; items bought also show coins spent`),
-        ),
+  return PageSection(h, {
+    title: "Most chosen",
+    description: `${range} · times chosen; items bought also show coins spent`,
+    children: [
       shown.length > 0
         ? h.div.class("top-grid").children(shown.map((top) => topCard(h, top)))
         : EmptyState(h, {
@@ -303,29 +299,23 @@ const mostChosen = EventsPageDef.fragment((h, answer: AppEventsAnswer, range: st
             title: "Nothing chosen in this range",
             body: "Cats, shop items, room pieces, toys and tricks appear here once apps report them.",
           }),
-    );
+    ],
+  });
 });
 
 const armText = (arm: HintArm) =>
-  `${arm.actedRate === null ? "too few" : formatShare(arm.actedRate)} · ${formatNumber(arm.acted)} of ${formatNumber(arm.shown)}`;
+  `${arm.actedRate === null ? "too few" : formatPercent(arm.actedRate)} · ${formatNumber(arm.acted)} of ${formatNumber(arm.shown)}`;
 
 const liftText = (lift: number | null) =>
   lift === null ? "—" : `${lift >= 0 ? "+" : ""}${(lift * 100).toFixed(1)} pts`;
 
 const hintRates = EventsPageDef.fragment((h, hints: ReadonlyArray<HintRate>, range: string) =>
-  h.section
-    .class("page-section")
-    .attr("aria-label", "Hints against the holdout")
-    .children(
-      h.header
-        .class("section-head")
-        .children(
-          h.h2.children("Hints against the holdout"),
-          h.p.children(
-            `${range} · shown to acted (the action within 24 hours of the show); the holdout sees ` +
-              "no hints and reports the ones it would have had",
-          ),
-        ),
+  PageSection(h, {
+    title: "Hints against the holdout",
+    description:
+      `${range} · shown to acted (the action within 24 hours of the show); the holdout sees ` +
+      "no hints and reports the ones it would have had",
+    children: [
       hints.length === 0
         ? EmptyState(h, {
             icon: "inbox",
@@ -362,7 +352,8 @@ const hintRates = EventsPageDef.fragment((h, hints: ReadonlyArray<HintRate>, ran
                 ),
               ),
           ),
-    ),
+    ],
+  }),
 );
 
 export const EventsPage = EventsPageDef.make({
