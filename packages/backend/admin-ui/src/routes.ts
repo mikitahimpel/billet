@@ -1,4 +1,11 @@
 import { Route } from "@effect/ui";
+import { FunnelRange, FunnelUnit, FunnelWindow } from "@billet/backend-admin/admin-funnel";
+import {
+  TrendInterval,
+  TrendMetric,
+  TrendRange,
+  TrendSplit,
+} from "@billet/backend-admin/admin-trends";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { Effect, Schema } from "effect";
@@ -42,12 +49,33 @@ export const AdminRoute = Route.union({
   Features: Route.make("/admin/next/features", {
     search: { split: Schema.optional(ExperimentKeyText) },
   }),
+  /** `steps` is the names joined by commas, as the API takes them; the page checks each. */
+  Funnels: Route.make("/admin/next/funnels", {
+    search: {
+      steps: Schema.optional(Schema.String),
+      window: FunnelWindow.pipe(Schema.withDecodingDefaultKey(Effect.succeed("7d"))),
+      unit: FunnelUnit.pipe(Schema.withDecodingDefaultKey(Effect.succeed("pair"))),
+      range: FunnelRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("90"))),
+      split: Schema.optional(ExperimentKeyText),
+    },
+  }),
   Experiments: Route.make("/admin/next/experiments"),
   Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
   Audit: Route.make("/admin/next/audit"),
   Maintenance: Route.make("/admin/next/maintenance"),
   Pairs: Route.make("/admin/next/pairs"),
   Pair: Route.make("/admin/next/pairs/:pairId", { params: { pairId: PairId } }),
+  /** `key` names the experiment when `split` is `variant`; the page asks for no split without it. */
+  Trends: Route.make("/admin/next/trends", {
+    search: {
+      event: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("AppOpened"))),
+      metric: TrendMetric.pipe(Schema.withDecodingDefaultKey(Effect.succeed("count"))),
+      interval: TrendInterval.pipe(Schema.withDecodingDefaultKey(Effect.succeed("day"))),
+      range: TrendRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("90"))),
+      split: TrendSplit.pipe(Schema.withDecodingDefaultKey(Effect.succeed("none"))),
+      key: Schema.optional(ExperimentKeyText),
+    },
+  }),
   /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
    * the old panel's links load it in full. */
   NotFound: Route.make("/admin/next/*"),

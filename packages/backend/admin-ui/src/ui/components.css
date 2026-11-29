@@ -729,7 +729,8 @@ table.data {
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
-.data tbody tr:last-child td {
+.data tbody tr:last-child td,
+.data tbody tr:last-child th {
   border-bottom: 0;
 }
 .data .serving {
@@ -1202,6 +1203,10 @@ table.diff {
   border-radius: var(--radius-lg);
   background: var(--surface);
   overflow: hidden;
+}
+/* As many columns as tiles, for a row that holds fewer than four. */
+.stat-grid.fitted {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 /* Hairlines between tiles without doubling: each tile draws its right and bottom edge, and the
    grid's own border hides the outermost ones behind its overflow. */

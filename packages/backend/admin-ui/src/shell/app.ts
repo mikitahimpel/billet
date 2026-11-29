@@ -9,12 +9,14 @@ import { AuditPage } from "../audit/audit-page.ts";
 import { ExperimentPage } from "../experiments/experiment-page.ts";
 import { ExperimentsPage } from "../experiments/experiments-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
+import { FunnelsPage } from "../funnels/funnels-page.ts";
 import { MaintenancePage } from "../maintenance/maintenance-page.ts";
 import { PairsPage } from "../pairs/pairs-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { OverviewPage } from "../overview/overview-page.ts";
 import { RetentionPage } from "../retention/retention-page.ts";
+import { TrendsPage } from "../trends/trends-page.ts";
 import { AdminRoute, oldPanel } from "../routes.ts";
 import { type Crumb, type PageId, Shell } from "../ui/shell.ts";
 import { EmptyState } from "../ui/states.ts";
@@ -49,6 +51,8 @@ const PORTED = {
   events: eventsHref,
   retention: AdminRoute.print(AdminRoute.Retention({})),
   features: AdminRoute.print(AdminRoute.Features({})),
+  funnels: AdminRoute.print(AdminRoute.Funnels({})),
+  trends: AdminRoute.print(AdminRoute.Trends({})),
   experiments: experimentsHref,
   audit: auditHref,
   pairs: pairsHref,
@@ -77,6 +81,10 @@ const pageOf = (route: AdminRoute): PageId | null => {
       return "retention";
     case "Features":
       return "features";
+    case "Funnels":
+      return "funnels";
+    case "Trends":
+      return "trends";
     case "Experiments":
     case "Experiment":
       return "experiments";
@@ -100,6 +108,8 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Events: () => [{ label: "In the app" }],
     Retention: () => [{ label: "Retention" }],
     Features: () => [{ label: "Feature usage" }],
+    Funnels: () => [{ label: "Funnels" }],
+    Trends: () => [{ label: "Trends" }],
     Event: ({ params, search }) => [
       { label: "In the app", href: AdminRoute.print(AdminRoute.Events({ search })) },
       { label: params.name },
@@ -137,6 +147,8 @@ export const App = AppDef.make({
       Events: (events) => EventsPage(h, { key: "events", props: { route: events } }),
       Retention: (retention) => RetentionPage(h, { key: "retention", props: { route: retention } }),
       Features: (features) => FeaturesPage(h, { key: "features", props: { route: features } }),
+      Funnels: (funnels) => FunnelsPage(h, { key: "funnels", props: { route: funnels } }),
+      Trends: (trends) => TrendsPage(h, { key: "trends", props: { route: trends } }),
       Event: (event) =>
         EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),
       Experiments: () => ExperimentsPage(h, { props: { now } }),
