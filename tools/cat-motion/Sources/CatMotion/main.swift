@@ -61,6 +61,11 @@ if label == "fit" {
   exit(0)
 }
 
+if label == "sweep" {
+  try await Sweep.main(Array(arguments.dropFirst()), resources: resources, renderer: renderer)
+  exit(0)
+}
+
 func drawFloor(_ context: CGContext, camera: Camera, scenario: Scenario, floor: Float, side: Bool) {
   context.setFillColor(CGColor(red: 0.93, green: 0.9, blue: 0.85, alpha: 1))
   context.fill(CGRect(origin: .zero, size: panel))

@@ -1,0 +1,170 @@
+import Foundation
+import Pet
+
+/// The sweep's findings ranked: each kind of pass-through (a step's part through a piece) by the deepest any room
+/// took her, with the room, how long, in how many runs it happens and how often the app plays that step.
+struct SweepReport {
+  struct Finding: Codable {
+    let scenario: String
+    let phase: String
+    let piece: String
+    /// The deepest run of it.
+    let worst: SweepEvent
+    /// Runs (a room with Lively off or on) it happens in, of the runs that play this step.
+    let runs: Int
+    let ofRuns: Int
+    /// Over its runs: the median depth, metres.
+    let medianDepth: Float
+  }
+
+  let events: [SweepEvent]
+  let findings: [Finding]
+  let runs: [(layout: String, lively: String, steps: Int, seconds: Float)]
+  let cache: SolidCache
+  let frequencies: [Set<NookiSpot>: Frequency]
+
+  /// Findings shallower than this are listed in the data, not the report's table.
+  private static let tableDepth: Float = 0.01
+
+  init(
+    events: [SweepEvent], runs: [(layout: String, lively: String, steps: Int, seconds: Float)],
+    played: [String: Int], cache: SolidCache, frequencies: [Set<NookiSpot>: Frequency]
+  ) {
+    self.events = events
+    self.runs = runs
+    self.cache = cache
+    self.frequencies = frequencies
+    let groups = Dictionary(grouping: events) { "\($0.scenario)|\($0.phase)|\($0.piece)" }
+    findings = groups.values.compactMap { group -> Finding? in
+      guard let worst = group.max(by: { $0.depth < $1.depth }) else { return nil }
+      let perRun = Dictionary(grouping: group) { "\($0.layout)|\($0.lively)" }.values.map { $0.map(\.depth).max() ?? 0 }
+        .sorted()
+      return Finding(
+        scenario: worst.scenario, phase: worst.phase, piece: worst.piece, worst: worst, runs: perRun.count,
+        ofRuns: max(played[worst.scenario] ?? 0, perRun.count), medianDepth: perRun[perRun.count / 2])
+    }.sorted { $0.worst.depth > $1.worst.depth }
+  }
+
+  func worst(_ count: Int) -> [SweepEvent] { Array(findings.prefix(count).map(\.worst)) }
+
+  var summary: String {
+    let deep = findings.filter { $0.worst.depth >= Self.tableDepth }.count
+    return "sweep: \(runs.count) runs, \(events.count) events, \(findings.count) kinds, \(deep) deeper than "
+      + "\(Int(Self.tableDepth * 1000)) mm"
+  }
+
+  func write(to folder: URL) throws {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    try encoder.encode(findings).write(to: folder.appending(path: "findings.json"))
+    try csv.write(to: folder.appending(path: "findings.csv"), atomically: true, encoding: .utf8)
+    try markdown.write(to: folder.appending(path: "report.md"), atomically: true, encoding: .utf8)
+  }
+
+  private func mm(_ metres: Float) -> String { String(format: "%.0f", metres * 1000) }
+
+  private var csv: String {
+    let head = "rank,scenario,phase,piece,depth_mm,median_mm,duration_s,runs,of_runs,per_hour,layout,lively,time_s"
+    let rows = findings.enumerated().map { i, f in
+      let w = f.worst
+      return [
+        "\(i + 1)", w.scenario, w.phase, w.piece, mm(w.depth), mm(f.medianDepth), String(format: "%.2f", w.duration),
+        "\(f.runs)", "\(f.ofRuns)", String(format: "%.3f", w.perHour), w.layout, w.lively, String(format: "%.2f", w.time),
+      ].map { "\"\($0.replacingOccurrences(of: "\"", with: "'"))\"" }.joined(separator: ",")
+    }
+    return ([head] + rows).joined(separator: "\n") + "\n"
+  }
+
+  private var markdown: String {
+    var lines: [String] = []
+    let seconds = runs.map(\.seconds).reduce(0, +)
+    let layouts = Set(runs.map(\.layout)).count
+    lines.append("# Where the cat passes through things")
+    lines.append("")
+    lines.append(
+      "\(runs.count) runs: \(layouts) rooms, each with Lively off and Lively seed \(Sweep.livelySeed); "
+        + String(format: "%.0f", seconds / 60) + " minutes of her at 60 frames a second. Pieces are "
+        + "\(PieceShapes.source).")
+    lines.append("")
+    lines.append("## The rule")
+    lines.append("")
+    lines.append(
+      "- Every \(SweepCheck.every)rd opaque splat of hers (opacity over a half), skinned as the app skins it, is "
+        + "checked every frame against each piece's mesh, the room's fixed furniture, the two walls, their "
+        + "baseboards and the floor.")
+    lines.append(
+      "- Depth is the distance from the point to the nearest surface of what it is in (a "
+        + "\(Int(SolidField.step * 1000)) mm grid, good to about 2 mm).")
+    lines.append(
+      "- **Allowed contact:** a point of her underside (the lowest \(Int(SweepCheck.undersideShare * 100)) % of "
+        + "each body as its splat file has it: the paws standing and sitting, the belly and flank lying) up to "
+        + "\(mm(SweepCheck.sink)) mm under the top of what it is in, while she stands on that top (her origin no "
+        + "lower than \(mm(SweepCheck.sink)) mm under it).")
+    lines.append(
+      "- **Passing through:** any other point deeper than \(mm(SweepCheck.through)) mm, in a frame with at least "
+        + "\(SweepCheck.fewestPoints) such points in the same thing. Duration counts those frames.")
+    lines.append(
+      "- **Per hour:** how often the app's brain and script send her through that step, per hour the room is "
+        + "open, over four simulated days with both partners about (Frequency.swift). 0 means the brain never "
+        + "chose it in those days, not that it cannot happen.")
+    lines.append("")
+    lines.append("## Ranked, deeper than \(mm(Self.tableDepth)) mm")
+    lines.append("")
+    lines.append(
+      "| # | scenario | part | piece | deepest mm | median mm | for s | runs | per hour | worst room | Lively |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    for (i, f) in findings.enumerated() where f.worst.depth >= Self.tableDepth {
+      let w = f.worst
+      lines.append(
+        "| \(i + 1) | \(w.scenario) | \(w.phase) | \(w.piece) | \(mm(w.depth)) | \(mm(f.medianDepth)) | "
+          + String(format: "%.2f", w.duration) + " | \(f.runs)/\(f.ofRuns) | " + String(format: "%.2f", w.perHour)
+          + " | \(w.layout) | \(w.lively) |")
+    }
+    lines.append("")
+    lines.append("## By piece")
+    lines.append("")
+    lines.append("| piece | kinds | deepest mm | steps per hour through it |")
+    lines.append("|---|---|---|---|")
+    for (piece, group) in Dictionary(grouping: findings, by: \.piece).sorted(by: {
+      ($0.value.map(\.worst.depth).max() ?? 0) > ($1.value.map(\.worst.depth).max() ?? 0)
+    }) {
+      let perHour = Dictionary(grouping: group, by: \.scenario).values.compactMap { $0.first?.worst.perHour }
+        .reduce(0, +)
+      lines.append(
+        "| \(piece) | \(group.count) | \(mm(group.map(\.worst.depth).max() ?? 0)) | "
+          + String(format: "%.2f", perHour) + " |")
+    }
+    lines.append("")
+    lines.append("## How often the app plays each step (room as it comes)")
+    lines.append("")
+    if let frequency = frequencies.min(by: { $0.key.count < $1.key.count })?.value {
+      lines.append("| step | per hour |")
+      lines.append("|---|---|")
+      for (trip, rate) in frequency.trips.sorted(by: { $0.value > $1.value }) {
+        lines.append("| \(trip.from) → \(trip.to) | " + String(format: "%.2f", rate) + " |")
+      }
+      for (rest, rate) in frequency.rests.sorted(by: { $0.value > $1.value }) {
+        lines.append("| at \(rest.at): \(rest.pose) | " + String(format: "%.2f", rate) + " |")
+      }
+      for (act, rate) in frequency.acts.sorted(by: { $0.value > $1.value }) where SweepTour.acts.contains(act.act) {
+        lines.append("| at \(act.at): \(act.act) | " + String(format: "%.2f", rate) + " |")
+      }
+    }
+    lines.append("")
+    if !cache.failures.isEmpty || !cache.openParts.filter({ $0.value > 0 }).isEmpty {
+      lines.append("## Pieces the check cannot fully judge")
+      lines.append("")
+      for (piece, why) in cache.failures.sorted(by: { $0.key < $1.key }) { lines.append("- \(piece): no mesh (\(why))") }
+      for (piece, open) in cache.openParts.sorted(by: { $0.key < $1.key }) where open > 0 {
+        lines.append("- \(piece): \(open) mesh parts are no closed shell; their inside is voted by rays and may be off")
+      }
+      lines.append("")
+    }
+    lines.append("## Runs")
+    lines.append("")
+    for run in runs {
+      lines.append("- \(run.layout), Lively \(run.lively): \(run.steps) steps, " + String(format: "%.0f s", run.seconds))
+    }
+    return lines.joined(separator: "\n") + "\n"
+  }
+}
