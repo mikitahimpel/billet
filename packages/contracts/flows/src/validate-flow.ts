@@ -23,6 +23,7 @@ export type FlowRule =
   | "paywall-paid"
   | "paywall-skip"
   | "invite-order"
+  | "age-check"
   | "placeholder"
   | "disclaimer";
 
@@ -223,6 +224,32 @@ const orderProblems = (flow: Flow, step: Step, graph: Graph): ReadonlyArray<Flow
   return [];
 };
 
+/** Where something would be stored, counted, compared or sold: never before the age question. */
+const AFTER_AGE: ReadonlyArray<Step["_tag"]> = ["Result", "Paywall", "Success", "InvitePartner"];
+
+/**
+ * One age question, after every question and before anything a run keeps or pays for, so the
+ * answer can decide what happens to the answers.
+ */
+const ageProblems = (flow: Flow, graph: Graph): ReadonlyArray<FlowProblem> => {
+  const checks = flow.steps.filter((step) => step._tag === "AgeCheck");
+  const [check] = checks;
+  if (check === undefined || checks.length > 1) {
+    return [{ rule: "age-check", step: null, message: "A flow asks the age exactly once." }];
+  }
+  const later = graph.after(check.id);
+  const misplaced = flow.steps.filter((step) =>
+    isQuestion(step) ? later.has(step.id) : AFTER_AGE.includes(step._tag) && !later.has(step.id),
+  );
+  return misplaced.map((step) => ({
+    rule: "age-check" as const,
+    step: step.id,
+    message: isQuestion(step)
+      ? "Questions come before the age question."
+      : "Results, the paywall and the partner come after the age question.",
+  }));
+};
+
 const copyProblems = (flow: Flow): ReadonlyArray<FlowProblem> => {
   const problems: Array<FlowProblem> = [];
   for (const step of flow.steps) {
@@ -258,6 +285,7 @@ export const validateFlow = (flow: Flow): ReadonlyArray<FlowProblem> => {
     ...flow.steps.flatMap(questionProblems),
     ...flow.steps.flatMap((step) => conditionProblems(step, graph)),
     ...flow.steps.flatMap((step) => orderProblems(flow, step, graph)),
+    ...ageProblems(flow, graph),
     ...copyProblems(flow),
   ];
 };

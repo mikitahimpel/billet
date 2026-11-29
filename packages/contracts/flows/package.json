@@ -5,6 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./age": "./src/age.ts",
     "./flow": "./src/flow.ts",
     "./offers": "./src/offers.ts",
     "./validate-flow": "./src/validate-flow.ts",
