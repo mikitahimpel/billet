@@ -1,5 +1,5 @@
+import { formatDuration, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
 import type { FunnelGroup } from "./funnels-api.ts";
-import { formatDuration, formatNumber, formatShare } from "../ui/format.ts";
 
 /** The funnel the page opens with, as the old panel did. */
 export const DEFAULT_STEPS: ReadonlyArray<string> = ["PairClaimed", "NoteSent", "WidgetAdded"];
@@ -22,18 +22,10 @@ export const RANGES = [
   { value: "all", label: "All time" },
 ] as const;
 
-/** The steps in the URL, or the default when they are missing or not a funnel of the closed
- * list: 2 to 6 different names. */
-export const stepsOf = (
-  text: string | undefined,
-  events: ReadonlyArray<string> | null,
-): ReadonlyArray<string> => {
-  if (text === undefined) return DEFAULT_STEPS;
-  const steps = text.split(",").filter((step) => step !== "");
-  const known = events === null || steps.every((step) => events.includes(step));
-  const sized = steps.length >= MIN_STEPS && steps.length <= MAX_STEPS;
-  return known && sized && new Set(steps).size === steps.length ? steps : DEFAULT_STEPS;
-};
+/** The steps in the URL, or the default without any. The server checks them and says why it
+ * refuses a funnel, as the old panel let it. */
+export const stepsOf = (text: string | undefined): ReadonlyArray<string> =>
+  text === undefined ? DEFAULT_STEPS : text.split(",").filter((step) => step !== "");
 
 export const replaceStep = (steps: ReadonlyArray<string>, index: number, name: string) =>
   steps.map((step, at) => (at === index ? name : step));
@@ -69,20 +61,23 @@ export const funnelRows = (group: FunnelGroup): ReadonlyArray<FunnelRow> => {
       label: `${index + 1}. ${step.name}`,
       bar: step.count === null ? null : step.count / top,
       count: step.count === null ? TOO_FEW : formatNumber(step.count, 0),
-      conversion: first ? "—" : from === null ? TOO_FEW : formatShare(from.share),
+      conversion: first ? "—" : from === null ? TOO_FEW : formatPercent(from.share),
       conversionTitle:
         first || from === null
           ? null
-          : `95% interval ${formatShare(from.low, 0)}–${formatShare(from.high, 0)}; ` +
-            `${formatShare(step.fromFirst)} of step 1`,
+          : `95% interval ${formatInterval(from)}; ${formatPercent(step.fromFirst)} of step 1`,
       median: first ? "—" : step.count === null ? TOO_FEW : formatDuration(step.medianFromPrevious),
     };
   });
 };
 
+export const groupTitle = (group: FunnelGroup): string => group.variant ?? "Everyone";
+
 /** The line under a group's name: how many did step 1, or that they are too few. */
+export const unitNoun = (unit: string): string => (unit === "pair" ? "Pairs" : "People");
+
 export const enteredText = (group: FunnelGroup, unit: string): string => {
-  const noun = unit === "pair" ? "pairs" : "people";
+  const noun = unitNoun(unit).toLowerCase();
   return group.entered === null
     ? `Under 5 ${noun}: too few`
     : `${formatNumber(group.entered, 0)} ${noun} did step 1`;

@@ -4,6 +4,8 @@ import { Clock, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GetAppEvents } from "./events/events-api.ts";
 import { GetFeatures } from "./features/features-api.ts";
+import { GetFunnel, ListSavedFunnels } from "./funnels/funnels-api.ts";
+import { DeleteFunnel, SaveFunnel } from "./funnels/funnels-page.ts";
 import { ListAudit } from "./audit/audit-api.ts";
 import { RunExperimentAction } from "./experiments/experiment-page.ts";
 import { ListExperiments } from "./experiments/experiments-api.ts";
@@ -38,6 +40,10 @@ const Services = Layer.mergeAll(
   GetAppEvents.layer,
   GetRetention.layer,
   GetFeatures.layer,
+  GetFunnel.layer,
+  ListSavedFunnels.layer,
+  SaveFunnel.layer,
+  DeleteFunnel.layer,
   ListExperiments.layer,
   RunExperimentAction.layer,
   ListAudit.layer,

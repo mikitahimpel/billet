@@ -729,7 +729,8 @@ table.data {
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
-.data tbody tr:last-child td {
+.data tbody tr:last-child td,
+.data tbody tr:last-child th {
   border-bottom: 0;
 }
 .data .serving {
