@@ -172,6 +172,8 @@ private struct PetSheet: View {
         .onReceive(Timer.publish(every: 15, on: .main, in: .common).autoconnect()) { now = $0 }
         // A buy the coins don't cover opens the Coins sheet, which can't show over this one.
         .onChange(of: state.shop.coinsAsk) { _, ask in if ask != nil { dismiss() } }
+        // A school the room did not answer for stays loading; each look at the sheet asks again.
+        .task { if state.schoolOn, state.school.state.desk == nil { state.school.send(.refresh) } }
     }
 
     private func declined(_ care: NeedCare, source: PetNeedsSource?) -> String? {
@@ -247,7 +249,8 @@ private struct PetSheet: View {
                         .accessibilityHint("Hide the toy mouse for \(state.profile.name(of: state.otherPartner)), or look for theirs")
                         .accessibilityIdentifier("mischiefPill")
                 }
-                if state.schoolOn {
+                // Only once the school has loaded: before that the pill would open nothing.
+                if state.schoolOn, state.school.state.desk != nil {
                     PillButton("Tricks", symbol: "graduationcap", action: onSchool)
                         .accessibilityHint("Teach \(state.petName) a trick, or ask for one")
                         .accessibilityIdentifier("schoolPill")
