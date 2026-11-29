@@ -16,7 +16,10 @@
   "dependencies": {
     "@billet/backend-dates": "workspace:*",
     "@billet/backend-guess": "workspace:*",
-    "astro": "catalog:"
+    "@billet/contracts-domain": "workspace:*",
+    "@billet/contracts-flows": "workspace:*",
+    "astro": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
     "oxfmt": "catalog:",

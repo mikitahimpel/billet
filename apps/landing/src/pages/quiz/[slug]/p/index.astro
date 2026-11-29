@@ -1,0 +1,10 @@
+---
+import QuizPage from "../../../../components/quiz-page.astro";
+import { flows, quizData } from "../../../../quiz/flows";
+
+export const getStaticPaths = () => flows.map((flow) => ({ params: { slug: flow.slug }, props: { flow } }));
+
+const { flow } = Astro.props;
+---
+
+<QuizPage data={quizData(flow, "partner")} />
