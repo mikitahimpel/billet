@@ -28,8 +28,8 @@ enum PlayPlace {
     }
 
     @MainActor
-    static func store(defaults: UserDefaults = .standard) -> Store<PlayPlaceMachine> {
-        let memory = defaults.data(forKey: AppSettings.playMemoryKey)
+    static func store() -> Store<PlayPlaceMachine> {
+        let memory = UserDefaults.standard.data(forKey: AppSettings.playMemoryKey)
             .flatMap { try? JSONDecoder().decode(PlayPlaceMachine.Memory.self, from: $0) }
             ?? PlayPlaceMachine.Memory()
         return Store(initial: PlayPlaceMachine.initial(memory)) { output in
@@ -38,7 +38,8 @@ enum PlayPlace {
                 try? await Task.sleep(for: PlayPlaceMachine.firstLook)
                 return .waited(id)
             case .remember(let memory):
-                defaults.set(try? JSONEncoder().encode(memory), forKey: AppSettings.playMemoryKey)
+                // `UserDefaults` is not Sendable, so the run closure reads the shared one rather than capturing it.
+                UserDefaults.standard.set(try? JSONEncoder().encode(memory), forKey: AppSettings.playMemoryKey)
                 return nil
             }
         }
