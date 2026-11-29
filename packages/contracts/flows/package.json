@@ -1,0 +1,34 @@
+{
+  "name": "@billet/contracts-flows",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./flow": "./src/flow.ts",
+    "./offers": "./src/offers.ts",
+    "./validate-flow": "./src/validate-flow.ts",
+    "./answers": "./src/answers.ts",
+    "./scoring": "./src/scoring.ts",
+    "./report": "./src/report.ts",
+    "./couples-quiz.json": "./flows/couples-quiz.json"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@billet/contracts-domain": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@billet/config-typescript": "workspace:*",
+    "@types/node": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "slug": "couples",
+  "locale": "en",
+  "theme": "warm",
+  "steps": [
+    {
+      "_tag": "Intro",
+      "id": "intro",
+      "title": "How alike are your answers?",
+      "body": "A quiz for the two of you. Answer ten questions about evenings, weekends, home and plans, then send the same questions to {partner}. It shows where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality.",
+      "next": {
+        "_tag": "Go",
+        "to": "evening"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "evening",
+      "topic": "evenings",
+      "question": "A free evening together. What sounds best?",
+      "options": [
+        {
+          "id": "cook",
+          "label": "Cooking something together"
+        },
+        {
+          "id": "film",
+          "label": "A film or a series on the sofa"
+        },
+        {
+          "id": "out",
+          "label": "Going out somewhere"
+        },
+        {
+          "id": "friends",
+          "label": "Seeing friends"
+        },
+        {
+          "id": "own-things",
+          "label": "Each doing our own thing, side by side"
+        }
+      ],
+      "prompt": "Plan one evening this week the way the other one picked.",
+      "next": {
+        "_tag": "Go",
+        "to": "quiet-night"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "quiet-night",
+      "topic": "evenings",
+      "question": "How much do you like a quiet night in?",
+      "low": "Not much",
+      "high": "Very much",
+      "points": 5,
+      "prompt": "Swap one quiet night for one out, or the other way round, and see how it feels.",
+      "next": {
+        "_tag": "Go",
+        "to": "saturday"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "saturday",
+      "topic": "weekends",
+      "question": "A whole free Saturday. Pick up to three things you'd do.",
+      "options": [
+        {
+          "id": "sleep-in",
+          "label": "Sleep in"
+        },
+        {
+          "id": "walk",
+          "label": "A long walk"
+        },
+        {
+          "id": "market",
+          "label": "A market or a café"
+        },
+        {
+          "id": "museum",
+          "label": "A museum or a show"
+        },
+        {
+          "id": "sport",
+          "label": "Something active"
+        },
+        {
+          "id": "home-project",
+          "label": "A project at home"
+        },
+        {
+          "id": "trip",
+          "label": "A day trip"
+        }
+      ],
+      "min": 1,
+      "max": 3,
+      "prompt": "Make next Saturday half from each of your picks.",
+      "next": {
+        "_tag": "Go",
+        "to": "weekend-pace"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "weekend-pace",
+      "topic": "weekends",
+      "question": "A weekend should be…",
+      "low": "Slow and empty",
+      "high": "Full of plans",
+      "points": 5,
+      "prompt": "Agree on one fixed plan and one empty half-day for the next weekend.",
+      "next": {
+        "_tag": "Go",
+        "to": "dinner"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "dinner",
+      "topic": "home",
+      "question": "How does dinner usually happen, ideally?",
+      "options": [
+        {
+          "id": "together",
+          "label": "We cook together"
+        },
+        {
+          "id": "take-turns",
+          "label": "We take turns"
+        },
+        {
+          "id": "one-cooks",
+          "label": "One cooks, the other tidies"
+        },
+        {
+          "id": "order",
+          "label": "We order in"
+        },
+        {
+          "id": "whatever",
+          "label": "Whatever happens"
+        }
+      ],
+      "prompt": "Try the other one's way of doing dinner for a week.",
+      "next": {
+        "_tag": "Go",
+        "to": "tidy"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "tidy",
+      "topic": "home",
+      "question": "How tidy do you like home to be?",
+      "low": "Lived in",
+      "high": "Everything in its place",
+      "points": 5,
+      "prompt": "Pick one corner of home that stays the way the tidier one likes it.",
+      "next": {
+        "_tag": "Go",
+        "to": "trip-kind"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "trip-kind",
+      "topic": "plans",
+      "question": "Your next trip together. Where to?",
+      "options": [
+        {
+          "id": "city",
+          "label": "A city to walk around"
+        },
+        {
+          "id": "nature",
+          "label": "Mountains or a forest"
+        },
+        {
+          "id": "beach",
+          "label": "A beach"
+        },
+        {
+          "id": "road-trip",
+          "label": "A road trip"
+        },
+        {
+          "id": "close",
+          "label": "Somewhere close, for one night"
+        }
+      ],
+      "prompt": "Each write down one place you'd go, then pick one together.",
+      "next": {
+        "_tag": "Go",
+        "to": "plan-ahead"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "plan-ahead",
+      "topic": "plans",
+      "question": "How far ahead do you like to plan?",
+      "low": "On the day",
+      "high": "Months ahead",
+      "points": 5,
+      "prompt": "Plan one thing far ahead and leave one to the day itself.",
+      "next": {
+        "_tag": "Go",
+        "to": "small-things"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "small-things",
+      "topic": "little-things",
+      "question": "Which small things are nice to get? Pick up to two.",
+      "options": [
+        {
+          "id": "message",
+          "label": "A message in the day"
+        },
+        {
+          "id": "coffee",
+          "label": "A coffee made for you"
+        },
+        {
+          "id": "note",
+          "label": "A note left somewhere"
+        },
+        {
+          "id": "song",
+          "label": "A song sent your way"
+        },
+        {
+          "id": "photo",
+          "label": "A photo of something you'd like"
+        }
+      ],
+      "min": 1,
+      "max": 2,
+      "prompt": "This week, give the other one the small thing they picked.",
+      "next": {
+        "_tag": "Go",
+        "to": "awake"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "awake",
+      "topic": "little-things",
+      "question": "When are you most awake?",
+      "options": [
+        {
+          "id": "morning",
+          "label": "Early morning"
+        },
+        {
+          "id": "afternoon",
+          "label": "Afternoon"
+        },
+        {
+          "id": "evening",
+          "label": "Late evening"
+        }
+      ],
+      "prompt": "Find one hour of the day that suits you both and keep it for the two of you.",
+      "next": {
+        "_tag": "Go",
+        "to": "result"
+      }
+    },
+    {
+      "_tag": "Result",
+      "id": "result",
+      "title": "Your answers",
+      "sections": [
+        {
+          "_tag": "Answers",
+          "title": "What you said",
+          "topics": ["evenings", "weekends", "home", "plans", "little-things"]
+        },
+        {
+          "_tag": "Text",
+          "title": "What comes next",
+          "body": "Once {partner} answers the same questions, you'll both see how many answers match, theme by theme."
+        }
+      ],
+      "next": {
+        "_tag": "Go",
+        "to": "paywall"
+      }
+    },
+    {
+      "_tag": "Paywall",
+      "id": "paywall",
+      "offer": "plus-with-report",
+      "title": "The full report, with Ourio Plus",
+      "benefits": [
+        "Every question with both your answers side by side",
+        "How many answers match in each theme",
+        "Something to talk about and try where your answers differ",
+        "Ourio Plus in the app, for both of you"
+      ],
+      "paid": "success",
+      "skip": {
+        "label": "Not now: get the free app",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "Success",
+      "id": "success",
+      "title": "You have Ourio Plus",
+      "body": "Keep your claim code. Open Ourio on your iPhone and Plus and your report are there.",
+      "next": {
+        "_tag": "Go",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "InvitePartner",
+      "id": "invite",
+      "title": "Send it to {partner}",
+      "body": "{partner} answers the same questions with this link. Then you both see where you match.",
+      "next": {
+        "_tag": "Go",
+        "to": "get-the-app"
+      }
+    },
+    {
+      "_tag": "GetTheApp",
+      "id": "get-the-app",
+      "title": "Get Ourio",
+      "body": "Ourio is a little home for the two of you, with a cat who lives there. Your quiz waits in the Us tab."
+    }
+  ],
+  "first": "intro",
+  "scoring": {
+    "multiChoiceShared": 1,
+    "scaleWithin": 1
+  },
+  "ageGate": "18+",
+  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality."
+}
