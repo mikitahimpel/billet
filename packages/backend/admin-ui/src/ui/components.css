@@ -1204,6 +1204,10 @@ table.diff {
   background: var(--surface);
   overflow: hidden;
 }
+/* As many columns as tiles, for a row that holds fewer than four. */
+.stat-grid.fitted {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
 /* Hairlines between tiles without doubling: each tile draws its right and bottom edge, and the
    grid's own border hides the outermost ones behind its overflow. */
 .stat {

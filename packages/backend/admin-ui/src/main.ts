@@ -18,6 +18,7 @@ import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
 import { GetRetention } from "./retention/retention-api.ts";
 import { AdminRoute } from "./routes.ts";
+import { GetTrends } from "./trends/trends-api.ts";
 import { App } from "./shell/app.ts";
 import { GetMe } from "./shell/me-api.ts";
 import "./styles.css";
@@ -44,6 +45,7 @@ const Services = Layer.mergeAll(
   ListSavedFunnels.layer,
   SaveFunnel.layer,
   DeleteFunnel.layer,
+  GetTrends.layer,
   ListExperiments.layer,
   RunExperimentAction.layer,
   ListAudit.layer,
