@@ -85,6 +85,9 @@ struct HomeView: View {
     @AppStorage(AppSettings.quietRoomKey) private var quietChrome = QuietChrome.dim
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var quiet = QuietRoom.store()
+    @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoomSwitch = false
+    @State private var playPlace = PlayPlace.store()
+    @State private var playOpening: PlayOpening?
     var hasRoomChoice: Bool { state.rooms.variant.hasRoomChoice }
     @State private var height: CGFloat = 0
     /// The rooms already counted as opened since the app came to the front, so each is reported once.
@@ -110,7 +113,39 @@ struct HomeView: View {
 
     /// In three parts: as one modifier chain, `body` takes the Release type-checker past its time limit on Xcode 26.
     var body: some View {
-        presenting(following(layout))
+        playing(presenting(following(layout)))
+    }
+
+    /// The Living room's piece the games live at, while Labs has them there.
+    private func playing(_ content: some View) -> some View {
+        content
+        .modifier(PlayPresenting(state: state, store: playPlace, opening: $playOpening))
+        .modifier(PlayNewsFeed(state: state, store: playPlace, on: gamesInRoom))
+        .onChange(of: playShown, initial: true) { _, shown in playPlace.send(.shown(shown)) }
+    }
+
+    private var gamesInRoom: Bool { PlayPlace.isOn(gamesInRoomSwitch) }
+
+    /// The place the games live at: the piece while it stands in the Living room, nothing while it is stored.
+    private var roomPlay: RoomPlay {
+        let piece = PlayPlaceMachine.piece
+        guard gamesInRoom, roomScene == .home, state.decor.state.layout.placement(of: piece) != nil else { return .none }
+        let place = playPlace.state
+        return .at(piece: piece, light: place.light, steady: reduceMotion, spoken: place.waiting ?? "Nothing new")
+    }
+
+    /// The Living room is on screen with its place, and nothing over it: a first look can happen.
+    private var playShown: Bool {
+        guard case .at = roomPlay else { return false }
+        return roomInput.visibility == .visible && !arranging && room.game == nil && playOpening == nil
+    }
+
+    private func openPlay() {
+        guard gamesInRoom, playOpening == nil else { return }
+        let fresh = Set(playPlace.state.context.unseen.map(\.key))
+        playPlace.send(.opened)
+        guard case .open(_, let explains) = playPlace.state else { return }
+        playOpening = PlayOpening(fresh: fresh, explains: explains)
     }
 
     private func following(_ content: some View) -> some View {
@@ -751,7 +786,7 @@ struct HomeView: View {
                 activeRate: plan.activeRate, idleRate: plan.idleRate, scale: plan.scale, bloom: plan.bloom,
                 sunShadow: plan.sunShadow, widestLightOnly: plan.widestLightOnly, ambientLift: plan.ambientLift,
                 pulseSlowdown: plan.pulseSlowdown),
-            lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion)
+            lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay)
     }
 
     /// The two accounts of the pair while it has the mysteries; empty otherwise.
@@ -808,6 +843,7 @@ struct HomeView: View {
         case .drawAsked: state.composingNote = .draw
         case .careAsked: state.showsPetSheet = true
         case .spotsKnown(let map): state.mischief.roomSpots(map)
+        case .playOpened: openPlay()
         case .partnerCared(let care):
             withAnimation(Motion.spring(0.3)) {
                 homecoming = HomecomingLine(

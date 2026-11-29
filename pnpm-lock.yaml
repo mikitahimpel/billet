@@ -69,6 +69,9 @@ catalogs:
     ultrahtml:
       specifier: 1.7.0
       version: 1.7.0
+    vite:
+      specifier: 8.3.5
+      version: 8.3.5
     vitest:
       specifier: ^4.1.0
       version: 4.1.12
@@ -293,6 +296,43 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/backend/admin-ui:
+    dependencies:
+      '@billet/backend-flags':
+        specifier: workspace:*
+        version: link:../flags
+      '@billet/contracts-domain':
+        specifier: workspace:*
+        version: link:../../contracts/domain
+      '@effect/ui':
+        specifier: file:../../../vendor/effect-ui/1b89db4/ui.tgz
+        version: file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)
+      '@effect/ui-kit':
+        specifier: file:../../../vendor/effect-ui/1b89db4/ui-kit.tgz
+        version: file:vendor/effect-ui/1b89db4/ui-kit.tgz(@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7))(effect@4.1.7)
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
+    devDependencies:
+      '@billet/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.75.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.90.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
@@ -740,6 +780,9 @@ importers:
       '@billet/backend-admin':
         specifier: workspace:*
         version: link:../admin
+      '@billet/backend-admin-ui':
+        specifier: workspace:*
+        version: link:../admin-ui
       '@billet/backend-auth':
         specifier: workspace:*
         version: link:../auth
@@ -1657,6 +1700,19 @@ packages:
     resolution: {integrity: sha512-V3UVSFU9Fkvb2eU4EnD0mAm5E9DwH7miuMxgBvHm2C5w23nSSw+GuBo7oQdJrzSBwX45l+O1L+MJlVgUW2jxgA==}
     peerDependencies:
       effect: ^4.1.7
+
+  '@effect/ui-kit@file:vendor/effect-ui/1b89db4/ui-kit.tgz':
+    resolution: {integrity: sha512-jP/tg12PeqR0m7he8dSXLjkWUkwP79XCsCib7nEqF1W+ptg2QuhyD5xzizCyr3oVkSY8Mms0ab3TZZOyUQUGTQ==, tarball: file:vendor/effect-ui/1b89db4/ui-kit.tgz}
+    version: 0.0.0
+    peerDependencies:
+      '@effect/ui': ^0.0.0
+      effect: ^4.1.6
+
+  '@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz':
+    resolution: {integrity: sha512-HpNxFSE0KR1OJPRHcv/4KF2TcrkxW6c8GThRN5LbcZERwKtzebXWeCw3HP4BxfLT3gygkWdSHQld/z9gtJ0WwA==, tarball: file:vendor/effect-ui/1b89db4/ui.tgz}
+    version: 0.0.0
+    peerDependencies:
+      effect: ^4.1.4
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -4876,6 +4932,15 @@ snapshots:
     optional: true
 
   '@effect/sql-sqlite-do@4.1.7(effect@4.1.7)':
+    dependencies:
+      effect: 4.1.7
+
+  '@effect/ui-kit@file:vendor/effect-ui/1b89db4/ui-kit.tgz(@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7))(effect@4.1.7)':
+    dependencies:
+      '@effect/ui': file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)
+      effect: 4.1.7
+
+  '@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)':
     dependencies:
       effect: 4.1.7
 

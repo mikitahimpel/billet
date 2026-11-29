@@ -20,7 +20,7 @@ this page builds on), [privacy.md](privacy.md), [analytics.md](analytics.md),
 ## The flow the owner chose
 
 ```text
-ourio.app/quiz/  →  questions  →  short result (free)  →  paywall  →  checkout (web)
+ourio.app/quiz/  →  questions  →  age  →  short result (free)  →  paywall  →  checkout (web)
                                                               │            │
                                                      "Not now: get the      ▼
                                                       free app" ──────►  success: claim code
@@ -31,7 +31,8 @@ ourio.app/quiz/  →  questions  →  short result (free)  →  paywall  →  ch
 ```
 
 1. **The quiz.** Ten questions a couple answers each on their own, about what they like to do
-   together, how they spend an evening, what a good weekend is. Plain choices and scales.
+   together, how they spend an evening, what a good weekend is. Plain choices and scales. Then
+   one question about age, which decides what the rest of the run may do ([Age](#age)).
 2. **A short result, free, at once.** What the visitor said, read back plainly, and what the
    comparison will show once the partner answers. No score from one person's answers: there is
    nothing to compare yet, and inventing one would be a fake result.
@@ -118,7 +119,7 @@ app reads only the answers, the short comparison and the report, which have thei
 | `couples-quiz.json` | the first flow |
 
 - **Steps:** `Intro`, `Info`, the questions `SingleChoice`, `MultiChoice` and `Scale`,
-  `InvitePartner`, `Result`, `Paywall`, `Success` and `GetTheApp`, the end of every path. Each
+  `AgeCheck`, `InvitePartner`, `Result`, `Paywall`, `Success` and `GetTheApp`, the end of every path. Each
   question has a `topic` and a `prompt`, the conversation starter the report offers where the two
   answers differ. A `Paywall` has two ways on: `paid`, where a finished checkout lands, and `skip`,
   the visible way on without paying, with its label.
@@ -132,6 +133,8 @@ app reads only the answers, the short comparison and the report, which have thei
   - a `Paywall`'s `paid` is a `Success` step, and its skip leads to `GetTheApp` or
     `InvitePartner`;
   - an `InvitePartner` comes after the questions, with none after it;
+  - exactly one `AgeCheck`, after every question and before every `Result`, `Paywall`, `Success`
+    and `InvitePartner`;
   - copy has no placeholder but `{partner}`, and `disclaimer` holds "For fun, not science.".
 
   A flow with problems is never published.
@@ -140,7 +143,7 @@ app reads only the answers, the short comparison and the report, which have thei
   asked before it, and the option or point must exist. Nothing branches on time, device or
   anything outside the run.
 - **Topics** are a closed list (`evenings`, `weekends`, `home`, `plans`, `little-things`); the
-  Schema refuses any other, and `ageGate` can only be `18+`.
+  Schema refuses any other, and `ageRule` can only be `from-16` ([Age](#age)).
 - **Scoring** is deterministic and explainable. Two answers to a question match when:
   - single choice: the same option;
   - multi choice: they share `multiChoiceShared` options, or every option of the shorter pick;
@@ -187,11 +190,50 @@ A flow's live state is one version or several published versions with whole-numb
   few" rule. The primary metric is chosen when the test starts: "paywall continue per quiz
   start" or "app claim per quiz start".
 
+## Age
+
+The owner chose rule C, "from 16" (2026-11-29). It lives in code (`@billet/contracts-flows/age`,
+`ageAccess` and `landingStep`, tested), and a flow names it as `ageRule: "from-16"`.
+
+- **One neutral question:** "how old are you?" with four ranges, Under 13, 13 to 15, 16 to 17,
+  18 or older, all alike. Nothing says which range passes; the labels are in code, so a flow
+  cannot word them otherwise.
+- **When:** after the quiz's questions, and before anything is stored or counted for the run,
+  before any pixel, and before the result and the paywall. Until then the answers sit only in the
+  browser's memory.
+
+| Age | The run | Stored, with consent | Partner comparison | Paywall and checkout | Ad pixels and ad data |
+| --- | --- | --- | --- | --- | --- |
+| 18 or older | the whole flow | yes | yes | yes | only with consent |
+| 16 to 17 | the whole quiz; the paywall is passed over to the partner step, then the free app | yes | yes | no | no |
+| 13 to 15 | their own answers read back, then the free app | no, and no consent box | no, and nothing of their answers goes into a link | no | no |
+| under 13 | ends at once with a kind page | nothing | no | no | no |
+
+- **The partner page** asks the same question after the same questions, with the same table: a
+  partner of 13 to 15 sees only their own answers, under 13 ends there.
+- **At checkout** the provider's own 18+ tick still applies, stored with the subscription.
+- **To check before shipping, with a lawyer** (none of this is a legal conclusion):
+  - **Poland** (where the controller is): GDPR Art. 8 lets a member state set the age for consent
+    to information-society services between 13 and 16. Poland has not set one, so it is taken as
+    16 here. Check whether a bill lowering it has passed since.
+  - **Our legal basis for 13 to 15:** nothing is stored and nothing leaves the browser, but the
+    page still runs for them; confirm that showing their own answers back is fine without a
+    parent's consent, in the EU and in the US.
+  - **US state rules for minors:** the state laws on minors online (age assurance, minors' data,
+    targeted ads to under-18s, the app-store age laws named in
+    [subscription.md](subscription.md#thirteen-to-seventeen)) for 13 to 17 on the web. COPPA
+    applies under 13, which the run turns away without keeping anything.
+- **The app** keeps its own age rules ([subscription.md](subscription.md#thirteen-to-seventeen));
+  bringing the Us card in line with "from 16" is part of PR 8.
+
 ## Step counts (analytics)
 
 The rules of [analytics.md](analytics.md) and [admin.md](admin.md#what-it-has) hold: aggregates
 only, no per-person timeline, no session replay, nothing under 5.
 
+- **Nothing is counted before the age answer.** The browser holds the run's events and sends them
+  only once the age question is answered, and only for 16 and over; 13 to 15 and under 13 send
+  none. So drop-off before the age question is not measured beyond the page views below.
 - `flow_step_days`: per flow, version, step, event and UTC day, a count. Events: `viewed`,
   `answered`, `left` (the page closed on this step, sent with `navigator.sendBeacon`), and for the
   paywall `continued`, `skipped`, `checkout-started`, `paid` (from the webhook), and
@@ -203,7 +245,9 @@ only, no per-person timeline, no session replay, nothing under 5.
 - The admin's flow page draws the steps as a funnel-like chart from these counts and hides any
   count under 5, its share and the share after it.
 - The landing already loads Umami for page views ([landing.md](landing.md)); flow pages send it
-  the page view only, never an answer or a step event.
+  the page view only, never an answer or a step event. It sets no cookie and is not an ad pixel.
+  Ad pixels, if any are ever added, fire only after the age answer, only for 18 and over, and
+  only with consent.
 
 ## Where the answers live (GDPR)
 
@@ -217,7 +261,8 @@ little as it can, for as short a time as it can.
 | The partner's answers | the same, under the partner's own consent on their own page | consent | as above |
 | The report in the app | the pair's room (Durable Object), like Who knows who's rounds | contract (the subscription) and consent | while the pair lasts; deleted with the room ([privacy.md](privacy.md)) |
 | Checkout | the provider: email, name, address, card | contract | the provider's terms; we keep the provider's customer and subscription references only |
-| Age | a tick "I am 18 or older" at checkout, stored as `true` with the checkout | legal obligation and contract | with the subscription row |
+| Age range | the browser's memory, for the run; stored with the run only for 16 and over | consent (with the answers) | as the run |
+| Adult at checkout | a tick "I am 18 or older" at checkout, stored as `true` with the checkout | legal obligation and contract | with the subscription row |
 
 - **Minimise:** option ids only, never free text; no names sent; no email collected by us.
 - **Delete:** the result and success pages have "Delete my answers now" (works with the run's
@@ -227,8 +272,8 @@ little as it can, for as short a time as it can.
   [privacy.md](privacy.md) and [legal/privacy-policy.md](legal/privacy-policy.md), and the
   provider as a processor (or, for a Merchant of Record, an independent controller of the
   payment data), with where it stores data.
-- **Teens:** the flow is 18+. The intro says so and asks; under 18 ends the run with a kind page
-  and stores nothing. A claim from an app account that declared 13-17 is refused, and support
+- **Teens:** the [Age](#age) rule: 16 and 17 may keep their answers with consent and compare,
+  but never pay; 13 to 15 keep nothing; under 13 ends the run with nothing stored. A claim from an app account that declared 13-17 is refused, and support
   refunds it.
 
 ## US rules to check
@@ -265,7 +310,8 @@ of it is written from memory: each line names where to look.
   summaries.
 - **Washington My Health My Data Act** and similar consumer-health laws: confirm the quiz asks
   nothing that reads as health data. The topic list above is meant to make the answer "no".
-- **Children:** the flow is 18+, and COPPA concerns under-13s. Check the state app-store
+- **Children and teens:** the run turns away under-13s before anything is kept (COPPA), and
+  13 to 17 never reach the paywall ([Age](#age)). Check the state app-store
   age-verification laws already named in [subscription.md](subscription.md#thirteen-to-seventeen)
   (Texas in force, Utah and California coming) for web sales too.
 - **The privacy policy** must name what the web flow keeps, as in
@@ -511,7 +557,7 @@ after 5. No provider account, key or payment in any of them.
 Taken 2026-11-29. The owner decided how things are sold: **in the app everything is sold through
 Apple only, with no external link; the website sells through Paddle**, behind the provider
 interface, with only the mock checkout built until a Paddle account exists. Decisions 1-4, 6 and 7
-were accepted as recommended. Decision 5 is answered by the provider choice above; asking Paddle for
+were accepted as recommended, and 7 was later replaced by the age rule "from 16". Decision 5 is answered by the provider choice above; asking Paddle for
 pricing and a written OK on the quiz is still to do. Decision 8 is settled: no link-out from the
 app.
 
@@ -526,6 +572,7 @@ app.
    quiz before anything is signed? **Paddle chosen**; the two asks are still open.
 6. **Consent to keep answers** is an unticked box on the result step; without it there is no
    report later. Accept the lower report rate this costs? **Accepted.**
-7. **18+ for the whole flow**, not only the checkout. **Accepted.**
+7. **18+ for the whole flow**, not only the checkout. **Replaced** on 2026-11-29 by rule C, "from
+   16" ([Age](#age)).
 8. **US link-out from the app:** stays out of the plan (IAP only) until you decide otherwise, once
    Apple's fee on US link-outs is known? **Settled: the app sells through Apple only.**

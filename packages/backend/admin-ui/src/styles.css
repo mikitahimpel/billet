@@ -1,0 +1,405 @@
+/* A quiet console, as the old panel: neutral greys, one amber accent, hairlines, an 8px grid. */
+:root {
+  color-scheme: light dark;
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  --ink: light-dark(#1c1c1e, #ececee);
+  --sub: light-dark(#6b6b70, #9a9aa0);
+  --line: light-dark(#e4e4e7, #2c2c30);
+  --paper: light-dark(#fafafa, #141416);
+  --box: light-dark(#ffffff, #1b1b1e);
+  --accent: #c2790a;
+  --good: light-dark(#1a7f37, #4ac26b);
+  --bad: light-dark(#b42318, #f97066);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--ink);
+  background: var(--paper);
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.sub,
+.hint {
+  color: var(--sub);
+}
+.hint {
+  font-size: 12px;
+  margin: 0;
+}
+.problem {
+  color: var(--bad);
+}
+.empty {
+  color: var(--sub);
+  padding: 24px 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 208px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+}
+.brand {
+  padding: 0 8px 16px;
+}
+.sidebar a {
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.sidebar a[aria-current="page"] {
+  background: var(--line);
+  font-weight: 600;
+}
+.sidebar a.old {
+  color: var(--sub);
+}
+.sidebar-note {
+  margin: 16px 8px 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sub);
+}
+.main {
+  min-width: 0;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 32px;
+  border-bottom: 1px solid var(--line);
+}
+.spacer {
+  flex: 1;
+}
+.stage {
+  font: 600 11px/1 var(--mono);
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+.stage.dev {
+  color: var(--accent);
+}
+.stage.prod {
+  color: var(--bad);
+}
+main {
+  padding: 24px 32px;
+  max-width: 1120px;
+}
+
+.page-head {
+  margin-bottom: 16px;
+}
+.page-head h1 {
+  font-size: 20px;
+  margin: 0 0 4px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.page-head p {
+  margin: 0;
+}
+.crumbs {
+  font-size: 12px;
+  color: var(--sub);
+  margin-bottom: 8px;
+}
+h2 {
+  font-size: 16px;
+  margin: 32px 0 4px;
+}
+h3 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+button,
+a.button {
+  font: inherit;
+  color: inherit;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.quiet {
+  background: transparent;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.toolbar input[type="search"] {
+  width: 320px;
+}
+.toolbar label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+table.data {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.data th,
+.data td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.data th.num,
+.data td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.data .lead {
+  display: block;
+  font-weight: 600;
+  text-decoration: none;
+}
+.data .sub {
+  display: block;
+  font-size: 12px;
+}
+button.sort {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-weight: 600;
+}
+th[aria-sort="ascending"] .sort::after {
+  content: " ↑";
+}
+th[aria-sort="descending"] .sort::after {
+  content: " ↓";
+}
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 500;
+}
+.pill.good {
+  border-color: var(--good);
+  color: var(--good);
+}
+.pill.bad {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.narrow {
+  max-width: 640px;
+}
+.box {
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.form {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+fieldset {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 12px 0 0;
+  display: grid;
+  gap: 12px;
+}
+legend {
+  font-weight: 600;
+  padding-right: 8px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+}
+.field .label {
+  font-size: 12px;
+  color: var(--sub);
+}
+.field.invalid input,
+.field.invalid textarea,
+.field.invalid select,
+.weight.invalid input {
+  border-color: var(--bad);
+}
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-right: 12px;
+}
+.weights {
+  display: grid;
+  gap: 8px;
+}
+.weight {
+  display: grid;
+  grid-template-columns: 1fr 96px 48px;
+  gap: 8px;
+  align-items: center;
+}
+.weight output {
+  color: var(--sub);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.notice {
+  border: 1px solid var(--bad);
+  color: var(--bad);
+  border-radius: 6px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.notice p {
+  margin: 0;
+}
+.review {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+ul.diff {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.diff li {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.diff .path {
+  color: var(--sub);
+  min-width: 180px;
+}
+.diff .was {
+  text-decoration: line-through;
+  color: var(--sub);
+}
+.diff .now {
+  color: var(--ink);
+}
+ol.history {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.history li {
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.h-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+  flex-wrap: wrap;
+}
+
+/* BrowserRouter's route announcer hides itself with a style attribute, which the Worker's CSP
+   (style-src 'self') blocks; this rule hides it the same way from the stylesheet. */
+body > [aria-live="assertive"][aria-atomic="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

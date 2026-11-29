@@ -112,6 +112,35 @@ describe("validateFlow", () => {
     expect(rules(early)).toContain("invite-order");
   });
 
+  it("asks the age once, after every question and before results, the paywall and the partner", () => {
+    const twice = edited((flow) => {
+      flow.steps.push({
+        _tag: "AgeCheck",
+        id: "age-again",
+        title: "Again?",
+        next: { _tag: "Go", to: "result" },
+      });
+    });
+    expect(rules(twice)).toContain("age-check");
+    const none = edited((flow) => {
+      flow.steps = flow.steps.filter((candidate) => candidate["id"] !== "age");
+      step(flow, "awake")["next"] = { _tag: "Go", to: "result" };
+    });
+    expect(rules(none)).toEqual(["age-check"]);
+    const early = edited((flow) => {
+      step(flow, "intro")["next"] = { _tag: "Go", to: "age" };
+      step(flow, "age")["next"] = { _tag: "Go", to: "evening" };
+      step(flow, "awake")["next"] = { _tag: "Go", to: "result" };
+    });
+    expect(early.filter((p) => p.rule === "age-check").map((p) => p.step)).toContain("evening");
+    const late = edited((flow) => {
+      step(flow, "awake")["next"] = { _tag: "Go", to: "result" };
+      step(flow, "result")["next"] = { _tag: "Go", to: "age" };
+      step(flow, "age")["next"] = { _tag: "Go", to: "paywall" };
+    });
+    expect(late.filter((p) => p.rule === "age-check").map((p) => p.step)).toEqual(["result"]);
+  });
+
   it("allows only the partner placeholder, and needs the disclaimer's line", () => {
     const placeholder = edited((flow) => {
       step(flow, "intro")["title"] = "Hi {name}, and {partner}";
@@ -130,12 +159,12 @@ describe("validateFlow", () => {
 });
 
 describe("Flow", () => {
-  it("refuses a topic outside the allowed list, and any age gate but 18+", () => {
+  it("refuses a topic outside the allowed list, and any age rule but from-16", () => {
     const decode = Schema.decodeUnknownResult(Flow);
     const topic = structuredClone(couplesQuizJson) as Json;
     step(topic, "evening")["topic"] = "health";
     expect(decode(topic)._tag).toBe("Failure");
-    const age = { ...(structuredClone(couplesQuizJson) as Json), ageGate: "13+" };
+    const age = { ...(structuredClone(couplesQuizJson) as Json), ageRule: "from-13" };
     expect(decode(age)._tag).toBe("Failure");
   });
 });
