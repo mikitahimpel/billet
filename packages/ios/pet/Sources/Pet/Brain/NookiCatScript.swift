@@ -6,6 +6,8 @@ public enum NookiSpot: String, CaseIterable, Codable, Hashable, Sendable {
   case home, tree, sill, ball, basket, bowl, front
   /// Pieces the player stood in the room, each the first of its kind.
   case sofa, windowSeat, post, catBed, crate
+  /// The lid of the games cabinet in the Living room.
+  case cabinet
 
   /// Where the brain's piece of furniture is in Nooki's room, if anywhere.
   public init?(_ kind: RoomAffordance.Kind) {
@@ -21,6 +23,7 @@ public enum NookiSpot: String, CaseIterable, Codable, Hashable, Sendable {
     case .scratchingPost: self = .post
     case .catBed: self = .catBed
     case .crate: self = .crate
+    case .cabinet: self = .cabinet
     case .bowl: self = .bowl
     case .door: self = .front
     }
@@ -42,6 +45,7 @@ public enum NookiSpot: String, CaseIterable, Codable, Hashable, Sendable {
         case .post: RoomAffordance(id: "post", kind: .scratchingPost)
         case .catBed: RoomAffordance(id: "catBed", kind: .catBed)
         case .crate: RoomAffordance(id: "crate", kind: .crate)
+        case .cabinet: RoomAffordance(id: "cabinet", kind: .cabinet)
         }
       })
   }
@@ -128,7 +132,9 @@ public struct NookiCatScript: Sendable {
 
   public let spots: Set<NookiSpot>
   /// Where she may rest: her bed and the window seat. The yarn basket and the toys are for play.
-  public static let beds: Set<NookiSpot> = [.home, .sill, .sofa, .windowSeat, .catBed, .crate]
+  public static let beds: Set<NookiSpot> = [
+    .home, .sill, .sofa, .windowSeat, .catBed, .crate, .cabinet,
+  ]
   private var step: (step: CatActivityStep, start: Double)?
   private var look: NookiLook?
   private var drowse: Double?

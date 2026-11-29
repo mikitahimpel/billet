@@ -79,12 +79,12 @@ struct RoomFurnitureCostTests {
             "Base_cattree": [0.2000, 0.2026, 0.3868],
             "Base_donutbed": [0.0977, 0.3495, 0.3522],
             "Base_lamp": [0.1240, 0.1244, 0.2876],
-            "Base_nightstand": [0.2173, 0.2300, 0.3012],
+            "Base_nightstand": [0.2100, 0.2100, 0.2300],
             "Base_plant": [0.1420, 0.1420, 0.4072],
             "Base_rug": [0.0125, 0.6660, 0.6660],
             "Base_windowseat": [0.1227, 0.1950, 0.4200],
             "Room_ball": [0.0601, 0.0620, 0.0660],
-            "Room_furniture": [0.5054, 0.9664, 0.9754],
+            "Room_furniture": [0.5448, 0.9705, 0.9754],
             "Room_yarn": [0.1692, 0.1729, 0.2023],
         ]
         var total = 0

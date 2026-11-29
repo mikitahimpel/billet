@@ -1,65 +1,54 @@
-"""Builds design options for a games cabinet that stands in the Living room nightstand's place.
+"""Builds the games cabinet: a 2 x 2 cubby case that stands in the Living room nightstand's place.
 
 Run:
-  blender -b --python Tools/make_cabinet.py -- <dir> [cubbies|chest|bench ...]
+  blender -b --python Tools/make_cabinet.py -- <dir> [waiting=<game> ...]
 
-Writes Base_cabinet-<option>.usdz, made like Tools/make_room.py's pieces: the same shapes, palette and bevels, modelled
-in the room's own coordinates at the nightstand's spot (x -0.39, z 0.33, its front facing +x) and moved to the origin
-of the nightstand's home cell (-8, 7), so it can stand in for Base_nightstand.usdz as it is.
+Writes Base_cabinet.usdz, made like Tools/make_room.py's pieces: the same shapes, palette and bevels, modelled in the
+room's own coordinates at the nightstand's spot (x -0.39, z 0.33, its front facing +x) and moved to the origin of the
+nightstand's home cell (-8, 7), so it stands in for Base_nightstand.usdz as it is. It keeps the nightstand's footprint
+(0.21 x 0.23 m at the lid) and lid height (y 0.217); the lid is left bare, for the cat.
 
-Every option keeps the nightstand's footprint (0.21 x 0.23 m at the top) and its lid height (y 0.217), and the pillar
-candle where DioramaScene.buildCandle draws its flame (-0.41, 0.287, 0.38). Each two-player game has a cubby or a
-drawer of its own, with the game's things in it, where its state can show later:
-  draw   Draw & guess: a sketchbook and a pencil
-  cards  Who knows: a deck of cards, one card standing up
-  grid   Sudoku for two: a little tray of tiles
+Each two-player game has a cubby, its things standing at the front, facing the room:
+  draw   Draw & guess: a sketchbook with a page showing, a pencil
+  cards  Who knows: a card standing up, a little stack
+  grid   Sudoku for two: a tray of tiles
   climb  A way up: stacked blocks
+
+Nodes the app moves or lights stay out of the joined `Solid`:
+  Prop_<game>  the game's things, which slide out of the cubby by WAITING_PULL while the game waits on the player;
+  Glow_<game>  the cubby's back as a warm lit panel, shown only while the game waits (DioramaScene.glows makes it
+               emissive, as it does the lamp's shade).
+
+`idle` also writes Base_cabinet-idle.usdz with no glow, and `waiting=<game>` writes Base_cabinet-<game>.usdz with that cubby in its waiting state and the other glows left
+out, to render the state as the app would draw it.
 """
 
-import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_room as room  # noqa: E402  (builds nothing: none of its names are asked for)
 from make_room import (  # noqa: E402
-    BLANKET, CERAMIC, FLOOR, PLUSH, WAX, WOOD, WOOD_DARK, WOOD_LIGHT, kit, mat, rball, rbox, rcone, rcyl, rrod,
+    FLOOR, PLUSH, WOOD, WOOD_DARK, WOOD_LIGHT, bpy, kit, mat, named, rball, rbox, rcone, rrod,
 )
 
 X, Z = -0.39, 0.33
 FRONT = X + 0.095
 LID_TOP = 0.217
 HOME_CELL = (-8, 7)
+# How far a waiting game's things come out past the cubby's front: about half a cubby, which reads as something
+# sticking out at the Home room's framing (a cubby is ~35 px wide there on a 3x phone).
+WAITING_PULL = 0.035
 
 INK = 0x4A3A33
 PAPER = 0xF6E8D4
 RED, SAGE, HONEY, SKY = 0xC0563A, 0x7C9A7E, 0xE3B45C, 0x6F8FB0
+# The lamp shade's warm white (make_room.stool_lamp's Glow_lamp).
+GLOW = 0xFFE2AE
 
 
 def woods():
     return mat(WOOD, rough=0.6), mat(WOOD_LIGHT, rough=0.6), mat(WOOD_DARK, rough=0.6)
-
-
-def legs(dark):
-    for dx in (-0.08, 0.075):
-        for dz in (-0.088, 0.088):
-            rcone(0.009, 0.012, 0.03, (X + dx, 0.015 + FLOOR / 2, Z + dz), dark)
-
-
-def lid(wood, overhang=0.0):
-    rbox((0.21 + overhang, 0.02, 0.23 + overhang), (X, LID_TOP - 0.01, Z), wood, bevel=0.007)
-
-
-def candle():
-    """The nightstand's pillar candle on its saucer, where the app draws the flame."""
-    x, z = X - 0.02, Z + 0.05
-    rcyl(0.03, 0.006, (x, 0.22, z), mat(CERAMIC, rough=0.35), bevel=0.003)
-    rcyl(0.021, 0.05, (x, 0.248, z), mat(WAX, rough=0.55), bevel=0.006)
-    rrod((x, 0.27, z), (x, 0.279, z), 0.0012, mat(0x2E241F))
-
-
-def knob(y, z, dark):
-    rball(0.009, (FRONT + 0.012, y, z), dark, scale=(0.7, 1, 1), detail=(16, 8))
 
 
 # ---------------------------------------------------------------- what each game keeps
@@ -69,36 +58,37 @@ def knob(y, z, dark):
 
 
 def sketchbook(front, floor, lane, width, height):
-    """Draw & guess: a sketchbook facing out, a page showing, a pencil lying in front of it."""
-    w, h = width * 0.72, height * 0.82
-    x = front - 0.026
+    """Draw & guess: a sketchbook facing out, a page with a scribble on it, a pencil lying in front."""
+    w, h = width * 0.66, height * 0.74
+    x = front - 0.02
     rbox((0.012, h, w), (x, floor + h / 2, lane), mat(RED, rough=0.7), bevel=0.003)
-    rbox((0.004, h * 0.62, w * 0.62), (x + 0.007, floor + h * 0.52, lane), mat(PAPER, rough=0.9), bevel=0.0015)
-    rrod((x + 0.0095, floor + h * 0.4, lane - w * 0.18), (x + 0.0095, floor + h * 0.62, lane + w * 0.16), 0.0018,
+    rbox((0.004, h * 0.66, w * 0.68), (x + 0.007, floor + h * 0.53, lane), mat(PAPER, rough=0.9), bevel=0.0015)
+    rrod((x + 0.0095, floor + h * 0.38, lane - w * 0.2), (x + 0.0095, floor + h * 0.66, lane + w * 0.18), 0.0022,
          mat(INK, rough=0.7))
-    y = floor + 0.0045
-    rrod((front - 0.012, y, lane - w * 0.45), (front - 0.006, y, lane + w * 0.3), 0.0045, mat(HONEY, rough=0.6))
-    rcone(0.0045, 0.0008, 0.011, (front - 0.0055, y, lane + w * 0.3 + 0.0055), mat(0xF3E2C0, rough=0.6),
-          bevel=0).rotation_euler = (math.pi / 2, 0, 0)
+    y = floor + 0.005
+    tip_z = lane + w * 0.3
+    rrod((front - 0.006, y, lane - w * 0.45), (front - 0.006, y, tip_z), 0.005, mat(HONEY, rough=0.6))
+    rcone(0.005, 0.0008, 0.012, (front - 0.006, y, tip_z + 0.006), mat(0xF3E2C0, rough=0.6),
+          bevel=0).rotation_euler = (1.5708, 0, 0)
 
 
 def deck(front, floor, lane, width, height):
     """Who knows: a card standing up facing out, a little stack lying in front of it."""
-    w, h = width * 0.6, height * 0.78
-    x = front - 0.03
+    w, h = width * 0.56, height * 0.74
+    x = front - 0.024
     rbox((0.005, h, w), (x, floor + h / 2, lane), mat(SKY, rough=0.7), bevel=0.0025)
-    rbox((0.002, h * 0.72, w * 0.7), (x + 0.003, floor + h / 2, lane), mat(PAPER, rough=0.8), bevel=0.001)
-    rball(min(w, h) * 0.14, (x + 0.004, floor + h * 0.52, lane), mat(RED, rough=0.7), scale=(0.35, 1, 1),
+    rbox((0.002, h * 0.74, w * 0.72), (x + 0.003, floor + h / 2, lane), mat(PAPER, rough=0.8), bevel=0.001)
+    rball(min(w, h) * 0.17, (x + 0.004, floor + h * 0.52, lane), mat(RED, rough=0.7), scale=(0.35, 1, 1),
           detail=(16, 8))
     for k, tone in enumerate((PAPER, SKY, PAPER, SKY)):
-        rbox((0.034, 0.004, w * 0.8), (front - 0.008, floor + 0.002 + k * 0.004, lane + (k % 2) * 0.002),
+        rbox((0.034, 0.004, w * 0.86), (front - 0.008, floor + 0.002 + k * 0.004, lane + (k % 2) * 0.002),
              mat(tone, rough=0.7), bevel=0.0015)
 
 
 def tiles(front, floor, lane, width, height):
     """Sudoku for two: a tray of nine tiles standing up facing out, two of them coloured in."""
-    size = min(width, height) * 0.82
-    x = front - 0.02
+    size = min(width, height) * 0.76
+    x = front - 0.016
     rbox((0.008, size, size), (x, floor + size / 2, lane), mat(WOOD_LIGHT, rough=0.6), bevel=0.003)
     step = size / 3.3
     for i in range(3):
@@ -110,111 +100,104 @@ def tiles(front, floor, lane, width, height):
 
 def blocks(front, floor, lane, width, height):
     """A way up: three rounded blocks stacked a little off true."""
-    s = min(width * 0.5, height * 0.31)
-    x = front - 0.03
+    s = min(width * 0.52, height * 0.32)
+    x = front - 0.024
     for k, (tone, dx, dz, yaw) in enumerate(((SAGE, 0.0, -0.004, 0.0), (HONEY, 0.004, 0.004, 0.3),
                                               (RED, -0.002, -0.002, -0.2))):
         rbox((s, s * 0.92, s), (x + dx, floor + s * 0.46 + k * s * 0.92, lane + dz), mat(tone, rough=0.7),
              bevel=s * 0.2, yaw=yaw)
 
 
-GAMES = [sketchbook, deck, tiles, blocks]
+# Top row first, each row from the back of the room (-z) to the front.
+GAMES = [("draw", sketchbook), ("cards", deck), ("grid", tiles), ("climb", blocks)]
 
 
-# ---------------------------------------------------------------- the options
+# ---------------------------------------------------------------- the case
 
 
-def case(wood, light, y0, y1, back_x):
-    """The open case: two sides, a bottom board and a back, all rounded; returns the opening's floor."""
-    mid_y = (y0 + y1) / 2
+Y0, Y1 = 0.03, 0.197
+SHELF_Y, SHELF = 0.118, 0.016
+BACK_X = X - 0.03
+LANES = (Z - 0.0455, Z + 0.0455)
+INNER = 0.083 - 0.008
+
+
+def legs(dark):
+    for dx in (-0.08, 0.075):
+        for dz in (-0.088, 0.088):
+            rcone(0.009, 0.012, 0.03, (X + dx, 0.015 + FLOOR / 2, Z + dz), dark)
+
+
+def case():
+    """Lid, sides, bottom board, back, the shelf and the divider, all rounded."""
+    wood, _, dark = woods()
+    legs(dark)
+    rbox((0.21, 0.02, 0.23), (X, LID_TOP - 0.01, Z), wood, bevel=0.007)
+    mid_y = (Y0 + Y1) / 2
     for dz in (-0.094, 0.094):
-        rbox((0.19, y1 - y0, 0.022), (X - 0.005, mid_y, Z + dz), wood, bevel=0.01)
-    rbox((0.19, 0.022, 0.21), (X - 0.005, y0 + 0.011, Z), wood, bevel=0.01)
-    rbox((0.02, y1 - y0, 0.2), (back_x, mid_y, Z), light, bevel=0.004)
-    return y0 + 0.022
+        rbox((0.19, Y1 - Y0, 0.022), (X - 0.005, mid_y, Z + dz), wood, bevel=0.01)
+    rbox((0.19, 0.022, 0.21), (X - 0.005, Y0 + 0.011, Z), wood, bevel=0.01)
+    # The cubbies' back in the dark wood, so a lit one stands out of the others.
+    rbox((0.02, Y1 - Y0, 0.2), (BACK_X, mid_y, Z), dark, bevel=0.004)
+    bottom = Y0 + 0.022
+    rbox((0.15, SHELF, 0.19), (X + 0.012, SHELF_Y, Z), wood, bevel=0.007)
+    rbox((0.15, Y1 - bottom, 0.016), (X + 0.012, (Y1 + bottom) / 2, Z), wood, bevel=0.007)
 
 
-def cubbies():
-    """A 2 x 2 cubby case: an open, rounded box for each game, its things at the front."""
-    wood, light, dark = woods()
-    legs(dark)
-    lid(wood)
-    y0, y1 = 0.03, 0.197
-    bottom = case(wood, light, y0, y1, X - 0.03)
-    shelf_y, shelf = 0.118, 0.016
-    rbox((0.15, shelf, 0.19), (X + 0.012, shelf_y, Z), wood, bevel=0.007)
-    rbox((0.15, y1 - bottom, 0.016), (X + 0.012, (y1 + bottom) / 2, Z), wood, bevel=0.007)
-    inner = 0.083 - 0.008
-    rows = ((bottom, shelf_y - shelf / 2 - bottom), (shelf_y + shelf / 2, y1 - shelf_y - shelf / 2))
-    lanes = (Z - 0.0455, Z + 0.0455)
-    k = 0
-    for floor, height in reversed(rows):
-        for lane in lanes:
-            GAMES[k](FRONT, floor, lane, inner, height)
-            k += 1
-    candle()
+def openings():
+    """(floor, height, lane) of each cubby, in GAMES' order."""
+    bottom = Y0 + 0.022
+    rows = ((SHELF_Y + SHELF / 2, Y1 - SHELF_Y - SHELF / 2), (bottom, SHELF_Y - SHELF / 2 - bottom))
+    return [(floor, height, lane) for floor, height in rows for lane in LANES]
 
 
-def chest():
-    """A chest of four drawers, two up and two down, each a game's; the top front one stands open."""
-    wood, light, dark = woods()
-    legs(dark)
-    lid(wood)
-    rbox((0.19, 0.17, 0.21), (X - 0.005, 0.112, Z), wood, bevel=0.01)
-    rows = (0.15, 0.07)
-    lanes = (Z - 0.048, Z + 0.048)
-    tabs = [RED, SKY, SAGE, HONEY]
-    k = 0
-    for y in rows:
-        for lane in lanes:
-            pull = 0.055 if k == 1 else 0.0
-            rbox((0.012, 0.068, 0.088), (FRONT + pull, y, lane), light, bevel=0.006)
-            knob(y + 0.01, lane, dark)
-            # A coloured tab under the knob says whose game it is, the way a card file is labelled.
-            rbox((0.004, 0.012, 0.032), (FRONT + pull + 0.007, y - 0.016, lane), mat(tabs[k], rough=0.7),
-                 bevel=0.002)
-            if pull:
-                # The open drawer: low sides and a floor behind its front, the game lying in it to be seen from above.
-                depth, side = 0.07, 0.03
-                cx = FRONT + pull - depth / 2
-                rbox((depth, 0.007, 0.08), (cx, y - 0.026, lane), light, bevel=0.003)
-                for dz in (-0.037, 0.037):
-                    rbox((depth, side, 0.006), (cx, y - 0.03 + side / 2, lane + dz), light, bevel=0.0025)
-                deck(FRONT + pull - 0.01, y - 0.022, lane, 0.07, 0.05)
-            k += 1
-    candle()
+def glow_panel(game, floor, height, lane):
+    """The cubby's back as a lit panel, just proud of the case's back."""
+    panel = rbox((0.004, height - 0.008, INNER - 0.008), (BACK_X + 0.0125, floor + height / 2, lane), mat(GLOW),
+                 bevel=0.003)
+    return named(panel, f"Glow_{game}")
 
 
-def bench():
-    """A low case with three tall open slots under a plump cushion lid: three of the games stand in them like books."""
-    wood, light, dark = woods()
-    legs(dark)
-    y0, y1 = 0.03, 0.197
-    bottom = case(wood, light, y0, y1, X - 0.03)
-    lid(wood)
-    for dz in (-0.031, 0.031):
-        rbox((0.15, y1 - bottom, 0.014), (X + 0.012, (y1 + bottom) / 2, Z + dz), wood, bevel=0.006)
-    height = y1 - bottom
-    for lane, width, game in ((Z - 0.058, 0.04, sketchbook), (Z, 0.048, tiles), (Z + 0.058, 0.04, deck)):
-        game(FRONT, bottom, lane, width, height)
-    # The cushion, piped like the window seat's, beside the candle's corner.
-    cushion = mat(BLANKET, rough=1, sheen=0.6)
-    rbox((0.18, 0.026, 0.13), (X - 0.004, LID_TOP + 0.011, Z - 0.042), cushion, bevel=0.012)
-    for dz in (-0.075, -0.01):
-        rball(0.006, (X - 0.004, LID_TOP + 0.024, Z + dz), mat(0xC8633F, rough=0.7), scale=(1, 0.5, 1),
-              detail=(12, 6))
-    candle()
+def join(objects, name):
+    """Applies the modifiers of `objects` and joins them into one mesh named `name`."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        bpy.context.view_layer.objects.active = obj
+        for mod in list(obj.modifiers):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    return named(bpy.context.object, name)
 
 
-OPTIONS = {"cubbies": cubbies, "chest": chest, "bench": bench}
+def build(waiting=None, glows=True):
+    """The cabinet; `waiting` pulls that game's things out, and `glows` keeps every cubby's panel or only its."""
+    case()
+    join(list(bpy.context.scene.objects), "Solid")
+    for (game, things), (floor, height, lane) in zip(GAMES, openings()):
+        before = set(bpy.context.scene.objects)
+        pull = WAITING_PULL if game == waiting else 0.0
+        things(FRONT + pull, floor, lane, INNER, height)
+        join([o for o in bpy.context.scene.objects if o not in before], f"Prop_{game}")
+        if glows or game == waiting:
+            glow_panel(game, floor, height, lane)
 
-for name, build in OPTIONS.items():
-    if room.ONLY and name not in room.ONLY:
-        continue
-    room.bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def write(path, **state):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     kit._materials.clear()
-    build()
-    room.join_solid()
+    build(**state)
     room.move_origin(*HOME_CELL)
-    kit.export_usdz(os.path.join(room.OUT_DIR, f"Base_cabinet-{name}.usdz"))
-    print("CABINET", name)
+    kit.export_usdz(path)
+    print("CABINET", path)
+
+
+write(os.path.join(room.OUT_DIR, "Base_cabinet.usdz"))
+for arg in room.ONLY:
+    if arg == "idle":
+        write(os.path.join(room.OUT_DIR, "Base_cabinet-idle.usdz"), glows=False)
+    elif arg.startswith("waiting="):
+        game = arg.split("=", 1)[1]
+        write(os.path.join(room.OUT_DIR, f"Base_cabinet-{game}.usdz"), waiting=game, glows=False)

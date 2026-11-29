@@ -54,7 +54,7 @@ public struct DecorRoom: Equatable, Sendable {
   }
 
   /// Mochi's room as `Tools/make_room.py` builds it. Its floor furniture is in the catalog; what stays here
-  /// is the walls' own: the shelf, the polaroid garland, the round window and the paw picture.
+  /// is the walls' own: the shelf, the polaroid garland, the round window, the paw picture and the hanging fern.
   public static let home = DecorRoom(
     space: .living,
     blocked: [],
@@ -65,6 +65,8 @@ public struct DecorRoom: Equatable, Sendable {
     leftWallBlocked: [
       Span(x: 0.02, z: 0, halfX: 0.22, halfZ: 0.01),
       Span(x: 0.36, z: 0, halfX: 0.08, halfZ: 0.01),
+      // The hanging fern over the paw picture.
+      Span(x: 0.44, z: 0, halfX: 0.04, halfZ: 0.01),
     ],
     floorSpots: [(0, 7), (-3, 7), (4, 5), (-5, -2), (7, 0)],
     spawn: (0.0, 0.19),
@@ -74,6 +76,7 @@ public struct DecorRoom: Equatable, Sendable {
       "ball": DecorFollow(piece: "base-rug", dx: -0.1, dz: 0.21),
       "basket": DecorFollow(piece: "base-basket", dx: -0.08, dz: -0.09),
       "sill": DecorFollow(piece: "base-windowseat", dx: 0.16, dz: 0.04),
+      "cabinet": CabinetLid.stop,
     ],
     minimumFree: 0.35)
 

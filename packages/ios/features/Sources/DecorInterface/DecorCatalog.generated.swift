@@ -8,8 +8,8 @@ extension DecorItem {
       base: BaseSpot(title: "Window seat", u: -8, v: 0, isRest: false)),
     DecorItem(
       id: "base-nightstand", model: "", assetName: "Base_nightstand", fit: .width, size: 0.21,
-      mount: .floor, width: 0.21, depth: 0.23, isFlat: false, height: 0.18, cat: nil,
-      base: BaseSpot(title: "Nightstand", u: -8, v: 7, isRest: false)),
+      mount: .floor, width: 0.21, depth: 0.23, isFlat: false, height: 0.203, cat: nil,
+      base: BaseSpot(title: "Games cabinet", u: -8, v: 7, isRest: false)),
     DecorItem(
       id: "base-plant", model: "", assetName: "Base_plant", fit: .width, size: 0.12, mount: .floor,
       width: 0.12, depth: 0.12, isFlat: false, height: 0.3, cat: nil,

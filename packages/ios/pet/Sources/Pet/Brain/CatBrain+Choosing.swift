@@ -174,7 +174,7 @@ extension CatBrain {
       (.bed, 3), (.soft, 2 + personality.cuddly), (.sunbeam, sunny ? 3 : 0), (.rug, 1),
       (.box, 1 + personality.curious), (.shelf, personality.bold * 1.5),
       (.sofa, 2.5 + personality.cuddly), (.catBed, 3), (.crate, 1 + personality.curious),
-      (.windowSeat, sunny ? 3 : 1.5),
+      (.windowSeat, sunny ? 3 : 1.5), (.cabinet, 1 + personality.bold),
     ]
     return options.filter { kind, weight in
       weight > 0 && (kind == .sunbeam ? sunny && room.reachable(.window) : room.reachable(kind))

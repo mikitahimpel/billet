@@ -39,15 +39,28 @@ CELL = 0.05
 # make_room.PIECES: each piece's home cell.
 HOMES = {"windowseat": (-8, 0), "nightstand": (-8, 7), "plant": (-8, -8), "lamp": (-2, -8), "cattree": (7, -7),
          "bowls": (2, -7), "donutbed": (1, -1), "basket": (7, 7), "books": (4, 8), "rug": (0, 1)}
-# DioramaScene.buildCandle.
-FLAME_AT, FLAME_RADIUS, FLAME_SCALE = (-0.41, 0.287, 0.38), 0.006, (0.85, 1.45, 0.85)
+# DioramaScene.buildCandle: the flame over the nightstand's pillar candle, or with `--candle seat` over the window
+# seat's candle jar, the candle light at the same offset from it.
+CANDLES = {"nightstand": (-0.41, 0.287, 0.38), "seat": (-0.44, 0.326, 0.17)}
+FLAME_AT = CANDLES[option("--candle", "nightstand")]
+FLAME_RADIUS, FLAME_SCALE = 0.006, (0.85, 1.45, 0.85)
+CANDLE_LIGHT_OFFSET = (0.04, 0.043, 0.0)
+# `--cat x,y,z,yaw`: Mochi's seated mesh (Cat.usdz, the app's fallback for splats) at that point, yaw in radians,
+# at DioramaScene's catScale.
+CAT = option("--cat", None)
+# `--cubby-light x,y,z`: the little warm light the app puts in a waiting game's cubby (DioramaScene).
+CUBBY_LIGHT = option("--cubby-light", None)
+# RealityKit's point lights cast no shadow, so it reaches through the cubby's walls as here.
+CUBBY_LIGHT_SPEC = {"color": 0xFFC27A, "lumens": 60, "radius": 0.14, "shadow": False}
+CAT_SCALE = 0.68
 
 SUN = {"color": 0xFFE2BC, "lux": 800, "from": (1.4, 2.2, 0.9)}
 POINTS = [
     {"color": 0xFFB866, "lumens": 1800, "at": (-0.3, 0.47, 0.02), "radius": 1.1},
     {"color": 0xFFC27A, "lumens": 700, "at": (-0.15, 0.314, -0.34), "radius": 0.7},
-    {"color": 0xFFAA55, "lumens": 450, "at": (-0.37, 0.33, 0.38), "radius": 0.6},
-]
+    {"color": 0xFFAA55, "lumens": 450, "at": tuple(a + b for a, b in zip(FLAME_AT, CANDLE_LIGHT_OFFSET)),
+     "radius": 0.6},
+] + ([{**CUBBY_LIGHT_SPEC, "at": tuple(float(v) for v in CUBBY_LIGHT.split(","))}] if CUBBY_LIGHT else [])
 SKY = (0xFFE7C4, 0xB97A45, 0.76)
 BACKDROP = 0x3E2A1E
 SUN_PER_LUX = 0.8 / 1000
@@ -136,6 +149,10 @@ def glow(objects):
         m.node_tree.links.new(emit.outputs[0], nodes.new("ShaderNodeOutputMaterial").inputs[0])
         obj.data.materials.clear()
         obj.data.materials.append(m)
+        # RealityKit's emissive parts light nothing round them; only the scene's point lights do.
+        obj.visible_diffuse = False
+        obj.visible_glossy = False
+        obj.visible_transmission = False
 
 
 def build_room():
@@ -148,6 +165,14 @@ def build_room():
     flame = bpy.context.object
     flame.scale = (FLAME_SCALE[0], FLAME_SCALE[2], FLAME_SCALE[1])
     flame.data.materials.append(emissive(0xFFB45A, 8))
+    flame.visible_diffuse = False
+    if CAT:
+        x, y, z, yaw = (float(v) for v in CAT.split(","))
+        added = import_usd(os.path.join(os.path.dirname(ROOM_DIR.rstrip("/")), "Cat.usdz"))
+        turn = Matrix.Translation(to_blender((x, y, z))) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Scale(CAT_SCALE, 4)
+        for obj in added:
+            if obj.parent is None:
+                obj.matrix_world = turn @ obj.matrix_world
 
 
 def light_room(scene):
@@ -167,6 +192,7 @@ def light_room(scene):
         light.shadow_soft_size = 0.03
         light.use_custom_distance = True
         light.cutoff_distance = spec["radius"]
+        light.use_shadow = spec.get("shadow", True)
         obj = bpy.data.objects.new(f"Point{i}", light)
         obj.location = to_blender(spec["at"])
         scene.collection.objects.link(obj)
