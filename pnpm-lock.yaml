@@ -305,6 +305,9 @@ importers:
       '@billet/backend-review':
         specifier: workspace:*
         version: link:../review
+      '@billet/backend-shop':
+        specifier: workspace:*
+        version: link:../shop
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
@@ -324,9 +327,6 @@ importers:
       '@billet/backend-pairing':
         specifier: workspace:*
         version: link:../pairing
-      '@billet/backend-shop':
-        specifier: workspace:*
-        version: link:../shop
       '@billet/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
