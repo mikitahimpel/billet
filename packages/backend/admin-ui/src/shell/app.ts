@@ -14,7 +14,11 @@ import { MaintenancePage } from "../maintenance/maintenance-page.ts";
 import { PairsPage } from "../pairs/pairs-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
+import { OnboardingPage } from "../onboarding/onboarding-page.ts";
 import { OverviewPage } from "../overview/overview-page.ts";
+import { PurchasesPage } from "../purchases/purchases-page.ts";
+import { ReportsPage } from "../reports/reports-page.ts";
+import { ReviewPage } from "../review/review-page.ts";
 import { RetentionPage } from "../retention/retention-page.ts";
 import { TrendsPage } from "../trends/trends-page.ts";
 import { AdminRoute, oldPanel } from "../routes.ts";
@@ -57,6 +61,10 @@ const PORTED = {
   audit: auditHref,
   pairs: pairsHref,
   maintenance: maintenanceHref,
+  purchases: AdminRoute.print(AdminRoute.Purchases()),
+  reports: AdminRoute.print(AdminRoute.Reports()),
+  review: AdminRoute.print(AdminRoute.Review()),
+  onboarding: AdminRoute.print(AdminRoute.Onboarding()),
 } as const;
 
 const AppDef = Html.component({
@@ -95,6 +103,14 @@ const pageOf = (route: AdminRoute): PageId | null => {
       return "pairs";
     case "Maintenance":
       return "maintenance";
+    case "Purchases":
+      return "purchases";
+    case "Reports":
+      return "reports";
+    case "Review":
+      return "review";
+    case "Onboarding":
+      return "onboarding";
     case "NotFound":
       return null;
   }
@@ -122,6 +138,10 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Audit: () => [{ label: "Audit log" }],
     Pairs: () => [{ label: "Pairs" }],
     Maintenance: () => [{ label: "Maintenance" }],
+    Purchases: () => [{ label: "Purchases" }],
+    Reports: () => [{ label: "Reports" }],
+    Review: () => [{ label: "App Review" }],
+    Onboarding: () => [{ label: "Onboarding" }],
     Pair: ({ params }) => [{ label: "Pairs", href: pairsHref }, { label: params.pairId }],
     NotFound: () => [{ label: "Not here yet" }],
   });
@@ -156,6 +176,10 @@ export const App = AppDef.make({
         ExperimentPage(h, { key: params.key, props: { experimentKey: params.key, now } }),
       Audit: () => AuditPage(h, { props: { now } }),
       Maintenance: () => MaintenancePage(h, { props: { now } }),
+      Purchases: () => PurchasesPage(h, { props: { now } }),
+      Reports: () => ReportsPage(h, { props: { now } }),
+      Review: () => ReviewPage(h, { props: { now } }),
+      Onboarding: () => OnboardingPage(h, { props: { now } }),
       Pairs: () => PairsPage(h, { key: "", props: { pairId: null, now } }),
       Pair: ({ params }) =>
         PairsPage(h, { key: params.pairId, props: { pairId: params.pairId, now } }),
