@@ -18,6 +18,7 @@
   "dependencies": {
     "@billet/backend-admin": "workspace:*",
     "@billet/backend-flags": "workspace:*",
+    "@billet/backend-shop": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",
     "@effect/ui": "file:../../../vendor/effect-ui/1b89db4/ui.tgz",

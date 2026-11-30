@@ -3,7 +3,7 @@ import { AppStatus } from "@billet/contracts-http-api/status";
 import { Effect, Option, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { PanelTag } from "../shell/me-api.ts";
-import { AdminApiError, getJson, putJson } from "../ui/admin-http.ts";
+import { AdminApiError, dropNulls, getJson, putJson } from "../ui/admin-http.ts";
 
 /** One saved status: the whole status as it was set, by whom and when. */
 export const StatusChange = Schema.Struct({
@@ -37,16 +37,20 @@ export class StatusHistory extends Query.Service<StatusHistory>()("admin/StatusH
   );
 }
 
-/** The status as last saved, with who saved it. Version 0 means it was never set. */
+/** The status as last saved, with who saved it. Version 0 means it was never set, and then the
+ * Worker's `null` who and when arrive absent, since this answer is read with `nullsAsAbsent`. */
 export const StoredStatus = Schema.Struct({
   status: AppStatus,
   version: Schema.Int,
-  updatedAt: Schema.NullOr(Schema.Number),
-  updatedBy: Schema.NullOr(Schema.String),
+  updatedAt: Schema.optionalKey(Schema.Number),
+  updatedBy: Schema.optionalKey(Schema.String),
 });
 export type StoredStatus = typeof StoredStatus.Type;
 
 /** `GET /admin/api/status`. Answers from KV, so it works while D1 is down. */
+export const decodeStoredStatus = (body: unknown) =>
+  Schema.decodeUnknownResult(StoredStatus)(dropNulls(body));
+
 export class GetStatus extends Query.Service<GetStatus>()("admin/GetStatus", {
   success: StoredStatus,
   error: AdminApiError,

@@ -14,6 +14,9 @@ import { GetStatus, StatusHistory } from "./maintenance/status-api.ts";
 import { SaveStatus } from "./maintenance/status-editor.ts";
 import { SetPairOverride } from "./pairs/pair-detail.ts";
 import { GetPair } from "./pairs/pairs-api.ts";
+import { ListShopItems, ShopHistory } from "./shop/shop-api.ts";
+import { SaveShopItem, UploadShopArt } from "./shop/shop-editor.ts";
+import { MoveShopItems } from "./shop/shop-page.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
 import { GetRetention } from "./retention/retention-api.ts";
@@ -54,6 +57,11 @@ const Services = Layer.mergeAll(
   SetPairOverride.layer,
   GetStatus.layer,
   SaveStatus.layer,
+  ListShopItems.layer,
+  ShopHistory.layer,
+  MoveShopItems.layer,
+  SaveShopItem.layer,
+  UploadShopArt.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

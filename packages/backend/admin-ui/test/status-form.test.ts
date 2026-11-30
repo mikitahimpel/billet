@@ -8,6 +8,7 @@ import {
   readForm,
   weightOf,
 } from "../src/maintenance/status-form.ts";
+import { decodeStoredStatus } from "../src/maintenance/status-api.ts";
 import { statusRows } from "../src/maintenance/status-history.ts";
 
 const normal: AppStatus = { maintenance: { active: false } };
@@ -71,5 +72,12 @@ describe("statusRows", () => {
       /^Maintenance on · until .+ · message “Moving shelves” · min version 1\.2$/,
     );
     expect(rows[1]?.summary).toBe("Saved with no changes");
+  });
+});
+
+describe("StoredStatus", () => {
+  it("decodes a status that was never saved, whose who and when the Worker sends as null", () => {
+    const never = { status: normal, version: 0, updatedAt: null, updatedBy: null };
+    expect(decodeStoredStatus(never)).toEqual(Result.succeed({ status: normal, version: 0 }));
   });
 });

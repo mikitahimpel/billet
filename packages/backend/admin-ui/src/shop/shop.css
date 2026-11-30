@@ -1,0 +1,52 @@
+/* Shop: the shelf with its move arrows, and an item's form with its picture. */
+.shop-table tr.inactive td {
+  color: var(--text-3);
+}
+.move {
+  display: inline-flex;
+  gap: 2px;
+}
+.shop-form {
+  max-width: 880px;
+}
+.picture {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.picture > .field-hint {
+  grid-column: 2;
+}
+.picture-preview,
+.picture-empty {
+  grid-row: span 2;
+  width: 160px;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.picture-preview {
+  object-fit: contain;
+}
+.picture-empty {
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.input.file {
+  height: auto;
+  padding: var(--space-2);
+}
+@media (max-width: 640px) {
+  .picture {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .picture > .field-hint {
+    grid-column: auto;
+  }
+}

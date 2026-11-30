@@ -297,10 +297,10 @@ export const answer = async (request, response, url, stand) => {
     return respond(200, { changes: options.empty ? [] : changes });
   }
   if (url.pathname === "/admin/api/status" && request.method === "GET") {
-    const latest = statusChanges[0];
+    const latest = options.empty ? undefined : statusChanges[0];
     return respond(200, {
       status: latest?.status ?? { maintenance: { active: false } },
-      version: statusVersion(),
+      version: latest?.version ?? 0,
       updatedAt: latest?.at ?? null,
       updatedBy: latest?.by ?? null,
     });

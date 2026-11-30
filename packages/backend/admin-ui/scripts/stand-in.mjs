@@ -16,6 +16,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { build, createServer as createViteServer } from "vite";
+import { answerShop, serveShopArt } from "./stand-in-shop.mjs";
 import { answer as answerOperations } from "./stand-in-operations.mjs";
 
 const { values: options } = parseArgs({
@@ -327,6 +328,7 @@ const api = async (request, response, url) => {
   await sleep(Number(options.slow));
   const stand = { json, readBody, options, flags: () => flags, setFlags, historyOf };
   if (await answerOperations(request, response, url, stand)) return;
+  if (await answerShop(request, response, url, stand)) return;
   if (url.pathname === "/admin/api/me") {
     return json(response, 200, { email: "owner@example.com", environment: options.stage });
   }
@@ -392,6 +394,7 @@ const fileAt = async (pathname) => {
 createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://stand-in");
   if (url.pathname.startsWith("/admin/api/")) return api(request, response, url);
+  if (url.pathname.startsWith("/v1/shop/art/")) return serveShopArt(response, url);
   if (url.pathname === "/admin/" || url.pathname === "/admin") {
     return send(
       response,

@@ -12,6 +12,8 @@ import { FlagPage } from "../flags/flag-page.ts";
 import { FunnelsPage } from "../funnels/funnels-page.ts";
 import { MaintenancePage } from "../maintenance/maintenance-page.ts";
 import { PairsPage } from "../pairs/pairs-page.ts";
+import { ShopItemPage } from "../shop/shop-item-page.ts";
+import { ShopPage } from "../shop/shop-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { OverviewPage } from "../overview/overview-page.ts";
@@ -43,6 +45,7 @@ const experimentsHref = AdminRoute.print(AdminRoute.Experiments());
 const auditHref = AdminRoute.print(AdminRoute.Audit());
 const pairsHref = AdminRoute.print(AdminRoute.Pairs());
 const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
+const shopHref = AdminRoute.print(AdminRoute.Shop());
 
 /** The pages this panel draws; the sidebar sends every other one to the old panel. */
 const PORTED = {
@@ -57,6 +60,7 @@ const PORTED = {
   audit: auditHref,
   pairs: pairsHref,
   maintenance: maintenanceHref,
+  shop: shopHref,
 } as const;
 
 const AppDef = Html.component({
@@ -95,6 +99,10 @@ const pageOf = (route: AdminRoute): PageId | null => {
       return "pairs";
     case "Maintenance":
       return "maintenance";
+    case "Shop":
+    case "ShopNew":
+    case "ShopItem":
+      return "shop";
     case "NotFound":
       return null;
   }
@@ -122,6 +130,9 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Audit: () => [{ label: "Audit log" }],
     Pairs: () => [{ label: "Pairs" }],
     Maintenance: () => [{ label: "Maintenance" }],
+    Shop: () => [{ label: "Shop" }],
+    ShopNew: () => [{ label: "Shop", href: shopHref }, { label: "New item" }],
+    ShopItem: ({ params }) => [{ label: "Shop", href: shopHref }, { label: params.id }],
     Pair: ({ params }) => [{ label: "Pairs", href: pairsHref }, { label: params.pairId }],
     NotFound: () => [{ label: "Not here yet" }],
   });
@@ -157,6 +168,9 @@ export const App = AppDef.make({
       Audit: () => AuditPage(h, { props: { now } }),
       Maintenance: () => MaintenancePage(h, { props: { now } }),
       Pairs: () => PairsPage(h, { key: "", props: { pairId: null, now } }),
+      Shop: () => ShopPage(h, { props: { now } }),
+      ShopNew: () => ShopItemPage(h, { key: "new", props: { id: null, now } }),
+      ShopItem: ({ params }) => ShopItemPage(h, { key: params.id, props: { id: params.id, now } }),
       Pair: ({ params }) =>
         PairsPage(h, { key: params.pairId, props: { pairId: params.pairId, now } }),
       NotFound: () =>
