@@ -355,6 +355,7 @@ export const featureList: Feature[] = [
       },
     ],
     related: [
+      "lock-screen-drawing-ideas",
       "draw-on-each-others-lock-screen",
       "widgets-and-notifications",
       "moments",
@@ -767,7 +768,13 @@ export const featureList: Feature[] = [
           "You'll see that someone is planning a surprise, never which wish. You learn what it was when it arrives.",
       },
     ],
-    related: ["calendar-and-countdown", "shared-lists", "date-night", "us"],
+    related: [
+      "shared-wishlist-app-for-couples",
+      "calendar-and-countdown",
+      "shared-lists",
+      "date-night",
+      "us",
+    ],
   },
   {
     slug: "shared-lists",
@@ -1185,6 +1192,7 @@ export const featureList: Feature[] = [
       },
     ],
     related: [
+      "couples-games-app",
       "questions-to-ask-your-partner",
       "love-streak",
       "room-and-mochi",
@@ -1344,7 +1352,13 @@ export const featureList: Feature[] = [
         answer: "No. Ourio doesn't use your location at all.",
       },
     ],
-    related: ["lock-screen-drawings", "room-and-mochi", "moments", "best-couple-widget-apps"],
+    related: [
+      "lock-screen-drawings",
+      "room-and-mochi",
+      "moments",
+      "best-couple-widget-apps",
+      "apps-like-locket",
+    ],
   },
 ];
 
