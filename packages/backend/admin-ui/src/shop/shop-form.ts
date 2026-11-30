@@ -91,7 +91,7 @@ export const formOf = (entry: AdminShopItem): ShopItemForm => {
   };
 };
 
-/** The form for a new item, with the old panel's defaults: last on the shelf, last in the deals. */
+/** The form for a new item: last on the shelf, last in the deals. */
 export const newForm = (items: ReadonlyArray<AdminShopItem>): ShopItemForm => ({
   id: "",
   name: "",

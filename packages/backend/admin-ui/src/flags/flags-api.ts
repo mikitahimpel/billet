@@ -22,7 +22,7 @@ export type FlagItem = typeof FlagItem.Type;
 const FlagList = Schema.Struct({ items: Schema.Array(FlagItem) });
 const ChangeList = Schema.Struct({ changes: Schema.Array(FlagChange) });
 
-/** As many changes as the old panel showed on a flag's page. */
+/** As many changes as a flag's page shows. */
 const HISTORY_LIMIT = 50;
 
 export const FlagsTag = Query.Tag("flags");

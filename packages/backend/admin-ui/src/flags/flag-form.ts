@@ -42,7 +42,7 @@ const WHOLE_NUMBER = /^\d+$/;
 const numberOf = (text: string): number | string =>
   WHOLE_NUMBER.test(text.trim()) ? Number(text.trim()) : text;
 
-/** A blank text field means "no rule", so the key is left out, as the old panel sent it. */
+/** A blank text field means "no rule", so the key is left out. */
 const optionalText = (text: string) => (text.trim() === "" ? undefined : text.trim());
 
 const linesOf = (text: string) =>

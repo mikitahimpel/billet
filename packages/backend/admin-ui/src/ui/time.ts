@@ -4,7 +4,7 @@ const DAY = 24 * HOUR;
 const DAYS_BEFORE_A_DATE = 30;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "3 days ago", "in 2 hours", then a date past a month, as the old panel reads times. */
+/** "3 days ago", "in 2 hours", then a date past a month. */
 export const relativeTime = (at: number | null, now: number): string => {
   if (at === null) return "never";
   const ahead = at > now;

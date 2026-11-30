@@ -503,8 +503,7 @@ Done on branch `feat/admin-effect-ui` (2026-11-29), not merged. Effect UI
   through in a browser against a stand-in API under the Worker's exact CSP: list, detail, a
   refused value, review, save, version 3 → 4.
 - **Served the way the Worker can:** `vite build`, then `scripts/embed-assets.mjs` turns `dist/`
-  into one module, as `build-assets.mjs` does for the old panel. `admin-fetch.ts` serves
-  `/admin/next/*` after the Access check, with the same headers and CSP; any route the panel draws
+  into one module. `admin-fetch.ts` serves `/admin/*` after the Access check, with the same headers and CSP; any route the panel draws
   gets its page, a missing hashed file is a 404. `admin-fetch.test.ts` covers it (56 tests green
   in workerd).
 - **Bundle:** 373 KB of JavaScript, **127.5 KB gzipped**, for one page; CSS 2.9 KB. The whole old
@@ -532,8 +531,9 @@ Done on branch `feat/admin-effect-ui` (2026-11-29), not merged. Effect UI
 
 ## Plan
 
-Each PR stands alone and can go to a different agent. The old admin stays at `/admin` until the
-new one, at `/admin/next/`, reaches parity; then one PR moves it to `/admin` and deletes `web/`.
+Each PR stands alone and can go to a different agent. The admin part (PRs 2, 3a–3c and 9) is
+done: the Effect UI panel is the one at `/admin`, `/admin/next/…` redirects to it, and the old
+`web/` panel is deleted ([admin.md](admin.md#how-it-is-built)).
 
 | PR | What | Depends on | Machine |
 | --- | --- | --- | --- |

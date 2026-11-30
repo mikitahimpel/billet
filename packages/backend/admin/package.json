@@ -7,7 +7,6 @@
   "exports": {
     "./access": "./src/access.ts",
     "./admin-app-events": "./src/admin-app-events.ts",
-    "./admin-assets": "./src/admin-assets.ts",
     "./admin-data": "./src/admin-data.ts",
     "./admin-economy": "./src/admin-economy.ts",
     "./admin-experiment-metrics": "./src/admin-experiment-metrics.ts",
@@ -30,8 +29,7 @@
     "lint": "oxlint .",
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "assets": "node scripts/build-assets.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@billet/backend-flags": "workspace:*",

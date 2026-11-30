@@ -38,37 +38,17 @@ about the app. There are no per-person timelines and no session replay, by desig
 a note, an image, an Apple identifier or a push token, and shows no user ids. What each setting
 means is in [experiments.md](experiments.md#what-an-experiment-is).
 
-## The next panel (Effect UI)
+## How it is built
 
-The panel is being rewritten on [Effect UI](https://github.com/Effect-TS/ui) in
-`packages/backend/admin-ui`, page by page. It is served at **`/admin/next/`** behind the same Access
-check, origin rule, headers and CSP as the panel above, which stays at `/admin` until the new one
-has every page. Its sidebar links the pages not ported yet to the old panel.
-
-| Page | State |
-| --- | --- |
-| Flags | ported: the table (search, kind filter, sort), the form (description, weights with their split, default, exposure, status, kill switch, targeting with "Now" for paired-since, pair ids), review of the field-by-field diff, save against the version (a 409 keeps the edits and offers "Load latest", a 400 shows the server's reason), and the history |
-| Overview | ported: the seven figures for 7, 30 or 90 days (in the URL) with their change, sparkline or 95% interval, active people and notes per day (arrow keys read a day, every value as a table), and the all-time funnel |
-| In the app | ported: the event table (search, source filter, sort, "not seen yet"), each event's page with its figures and a day per point, "Most chosen" and "Hints against the holdout" |
-| Retention | ported: the grid by week paired with its three modes, the variant and build filters (all in the URL), the heat steps, italics for young weeks, hatching for days not reached, "too few" under 5 pairs, the count and 95% interval on hover, and the legend |
-| Feature usage | ported: every event and each area's "any" row, the last 7 and 30 days with the active pairs of each, a bar per share, the count and 95% interval on hover, and the split by an experiment's variants (in the URL) |
-| Funnels | ported: 2 to 6 steps from the closed list (a name already used is disabled), window, count by pairs or people, range and split, all in the URL; a card per group with the count, a bar, the conversion from the step before (95% interval and share of step 1 on hover) and the median time, "too few" under 5; save a name (up to 80 characters) and delete a saved funnel after a confirmation, each with a toast |
-| Trends | ported: any event of the closed list by count, people, pairs or per pair, by day or week, over 30 to 365 days, split by build, system or an experiment's variant (all in the URL); a total with its change for up to four groups; the chart with the period before dashed behind a lone line, colours by group name with "other" grey, gaps for "too few", arrow keys to read a point; where the days came from; every value as a table with its source |
-| Experiments | ported: the table (search, status filter with counts, sort, the verdict and "guardrail worse" pills), an experiment's page (verdict, every variant's north star on one axis with its 95% interval, secondary and guardrail metrics with "too few" under 5 pairs, the variants, the history) and start, stop, kill and unkill, each after a confirmation, against the version shown (a 409 says someone else changed it and shows the latest) |
-| Audit log | ported: flag changes, pair overrides and status saves in one table, newest first, with search, the area filter and sort; a status save reads against the one before it |
-| Pairs | ported: one pair by id (no search by person), its facts, every flag with what the pair gets now and why, the stored assignment and the override, set and clear an override (clear after a confirmation), and its event counts |
-| Maintenance | ported: the status form (maintenance, its message and "back around" time in your zone, the minimum build, the notice, product analytics) beside a preview of the app's screen; turning maintenance on or off, or analytics off, asks first and shows the diff; saves against the version shown (a 409 offers the latest), then the history |
-| Shop | ported: the shelf (items, active, on sale now; search, the state filter, sort, the arrows that move an item one place), an item's page (every catalog field, a bundled asset or an uploaded picture with its preview, price, sale and daily deal, active), "Make inactive" after a confirmation, saves against the version shown (a 409 offers the latest, a used id is refused), new items, and the item's history |
-| Purchases | ported: purchases, refunded and flagged counts with a warning for flagged ones, the purchases (status filter: credited, refunded, flagged), the coin ledger and Apple's notifications, each searchable and sortable; an owner's pair links to its page. Read-only |
-| Reports | ported: the count of all reports and of those on a note, and the newest 500 (reason, reported user, pair linked, note, details, when), searchable and sortable. Read-only |
-| App Review | ported: the live code, its claims and the pair; a new code for 1 to 30 days (it asks first when it would end the live one) shown once with Copy, revoke and wipe each after a confirmation, a toast that says why a failure happened; the codes and the changes |
-| Onboarding | ported: accounts, overall skip rate and the questions' version; every step with its kind, answers, skips and skip rate; a bar per option or range value with its share of answers (none for typed steps); retired steps |
-| everything else | old panel |
+The panel is written on [Effect UI](https://github.com/Effect-TS/ui) in
+`packages/backend/admin-ui`. Every page is a path under `/admin/` (`/admin/` itself is the
+Overview); a path the panel doesn't draw opens the Overview, and the former `/admin/next/…` paths
+redirect to the same page under `/admin/` with a 301.
 
 - **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`
   writes them into `src/admin-ui-assets.ts`, which the Worker bundles and serves from
-  `admin-fetch.ts` (any path under `/admin/next/` the panel draws gets its page; a missing hashed
-  file is a 404). After a change: `pnpm --filter @billet/backend-admin-ui build`, and commit the
+  `admin-fetch.ts` (any path under `/admin/` outside `/admin/api/` gets the page, which routes
+  itself; a missing hashed file is a 404). After a change: `pnpm --filter @billet/backend-admin-ui build`, and commit the
   module. The package's `test` builds afresh and fails when the committed module is stale.
 - **Shared Schemas.** The page decodes the API's answers and checks its forms with the Schemas
   the Worker uses (`FlagConfig`, `FlagChange` from `@billet/backend-flags`), so the two cannot
@@ -85,8 +65,6 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 - **One CSP gap, closed in CSS.** `BrowserRouter`'s route announcer hides itself with a `style`
   attribute, which `style-src 'self'` blocks (one console error per page load); a rule in
   `styles.css` hides it instead.
-- **Size:** about 400 KB of script, 136 KB gzipped, and 32 KB of CSS (7 KB gzipped) for the shell,
-  the shared pieces and Flags; most of it is the framework and Effect, so later pages add little.
 
 ### Design
 
@@ -102,8 +80,7 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
 - **Stage.** A 3 px strip across the top and a filled badge by the name: `DEV` amber, `PROD` red,
   any other stage blue. Badges for states (running, killed) are pills with a dot; the stage badge
   is square and filled, so the two never read alike.
-- **Shell** (`ui/shell.ts`): sidebar grouped as Product, Experiments, Operations; pages still in
-  the old panel carry an arrow. Top bar: breadcrumbs, when the data was loaded, Reload. Under
+- **Shell** (`ui/shell.ts`): sidebar grouped as Product, Experiments, Operations. Top bar: breadcrumbs, when the data was loaded, Reload. Under
   860 px the sidebar becomes a drawer behind a menu button.
 - **Tables** (`ui/table.ts`): a toolbar with search (`/` focuses it), a segmented filter with counts
   and the row count; sortable headers with `aria-sort`; the whole row is the link, one tab stop.
@@ -130,8 +107,6 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
   `--slow <ms>`, `--fail` (the flag list, the analytics and the record pages' reads), `--conflict`,
   `--empty` (no flags, no events, no records) and `--fail-writes` (App Review's actions answer 503)
   show the other states. The record pages' answers are in `scripts/stand-in-records.mjs`.
-  `/admin/next/preview/overview.html` is a sample
-  Overview on fake numbers for judging charts. The preview is never embedded.
 
 ## Retention grid
 
