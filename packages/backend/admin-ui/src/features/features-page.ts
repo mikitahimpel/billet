@@ -3,10 +3,10 @@ import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
-import { AdminRoute } from "../routes.ts";
+import { AdminRoute, pushHistory } from "../routes.ts";
 import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
 import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
-import { ErrorState } from "../ui/states.ts";
+import { ErrorState, failedStatus } from "../ui/states.ts";
 import { SkeletonRows, TableFrame } from "../ui/table.ts";
 import type { FeatureGroup, FeaturesAnswer, UsageShare } from "./features-api.ts";
 import { GetFeatures } from "./features-api.ts";
@@ -120,9 +120,14 @@ export const FeaturesPage = FeaturesPageDef.make({
   update: {
     PickedSplit: ($, { value }) =>
       $.run(
-        Router.patchSearch(AdminRoute, $.props.route, {
-          split: value === "" ? undefined : value,
-        }).pipe(Command.asNoop),
+        Router.patchSearch(
+          AdminRoute,
+          $.props.route,
+          {
+            split: value === "" ? undefined : value,
+          },
+          pushHistory,
+        ).pipe(Command.asNoop),
       ),
     ClickedRetry: ($) => $.run(ReloadPanel.make()),
   },
@@ -139,6 +144,7 @@ export const FeaturesPage = FeaturesPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(usage)) {
         return ErrorState(h, {
+          status: failedStatus(usage),
           what: "feature usage",
           onRetry: FeaturesPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

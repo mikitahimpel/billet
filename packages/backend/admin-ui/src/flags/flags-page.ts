@@ -7,7 +7,7 @@ import { AdminRoute } from "../routes.ts";
 import { Badge, type Tone } from "../ui/badge.ts";
 import { Icon } from "../ui/icons.ts";
 import { SortDirection } from "../ui/sort.ts";
-import { EmptyState, ErrorState } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { Segmented, SkeletonRows, SortHeader, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import {
@@ -203,6 +203,7 @@ export const FlagsPage = FlagsPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(flags)) {
         return ErrorState(h, {
+          status: failedStatus(flags),
           what: "the flags",
           onRetry: FlagsPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

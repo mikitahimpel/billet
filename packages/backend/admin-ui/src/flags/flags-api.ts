@@ -73,7 +73,7 @@ export type SaveOutcome =
   | { readonly _tag: "Saved"; readonly item: FlagItem }
   | { readonly _tag: "Conflict"; readonly current: number | null }
   | { readonly _tag: "Refused"; readonly message: string }
-  | { readonly _tag: "Unavailable" };
+  | { readonly _tag: "Unavailable"; readonly status: number };
 
 const ConflictBody = Schema.Struct({ current: Schema.Int });
 const InvalidBody = Schema.Struct({ message: Schema.String });
@@ -108,7 +108,7 @@ export const putFlag = (
       );
       return { _tag: "Refused", message: body.message } as const;
     }
-    if (response.status !== 200) return { _tag: "Unavailable" } as const;
+    if (response.status !== 200) return { _tag: "Unavailable", status: response.status } as const;
     const item = yield* HttpClientResponse.schemaBodyJson(FlagItem)(response);
     return { _tag: "Saved", item } as const;
-  }).pipe(Effect.orElseSucceed(() => ({ _tag: "Unavailable" }) as const));
+  }).pipe(Effect.orElseSucceed(() => ({ _tag: "Unavailable", status: 0 }) as const));

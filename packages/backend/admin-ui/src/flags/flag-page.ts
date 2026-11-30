@@ -7,7 +7,7 @@ import { AsyncResult } from "effect/reactivity";
 import { AdminRoute } from "../routes.ts";
 import { Badge } from "../ui/badge.ts";
 import { SplitBar } from "../ui/chart.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { relativeTime } from "../ui/time.ts";
 import { FlagEditor } from "./flag-editor.ts";
 import { FlagHistoryList } from "./flag-history.ts";
@@ -125,7 +125,12 @@ export const FlagPage = FlagPageDef.make({
     const { flags, history } = h.queries;
     const retrying = h.isRunning(ReloadPanel);
     if (AsyncResult.isFailure(flags)) {
-      return ErrorState(h, { what: "the flag", onRetry: FlagPageMessage.ClickedRetry(), retrying });
+      return ErrorState(h, {
+        status: failedStatus(flags),
+        what: "the flag",
+        onRetry: FlagPageMessage.ClickedRetry(),
+        retrying,
+      });
     }
     if (!AsyncResult.isSuccess(flags)) {
       return h.div
@@ -167,6 +172,7 @@ export const FlagPage = FlagPageDef.make({
             ? FlagHistoryList(h, { changes: history.value, now: h.props.now })
             : AsyncResult.isFailure(history)
               ? ErrorState(h, {
+                  status: failedStatus(history),
                   what: "the history",
                   onRetry: FlagPageMessage.ClickedRetry(),
                   retrying,

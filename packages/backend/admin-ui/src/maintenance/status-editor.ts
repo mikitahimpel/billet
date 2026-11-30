@@ -12,6 +12,7 @@ import { Banner, Card, Field } from "../ui/field.ts";
 import { formatMoment } from "../ui/format.ts";
 import { relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
+import { writeFailureText } from "../ui/admin-http.ts";
 import { PhonePreview } from "./phone-preview.ts";
 import { putStatus, type StatusSaveOutcome, StatusTag, StoredStatus } from "./status-api.ts";
 import {
@@ -122,9 +123,7 @@ const failureNotice = (failure: Exclude<SaveFailure, { _tag: "Conflict" }>): str
     case "Refused":
       return failure.message;
     case "Failed":
-      if (failure.status === 403) return "Not authorised through Cloudflare Access.";
-      if (failure.status === 0) return "The Worker did not answer. Nothing was saved; try again.";
-      return "The server couldn't save the status. Nothing changed; try again in a minute.";
+      return writeFailureText(failure.status);
   }
 };
 

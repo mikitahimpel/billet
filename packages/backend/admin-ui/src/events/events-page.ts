@@ -5,7 +5,7 @@ import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import type { AdminApiError } from "../ui/admin-http.ts";
-import { AdminRoute, DayRange } from "../routes.ts";
+import { AdminRoute, DayRange, pushHistory } from "../routes.ts";
 import { Badge } from "../ui/badge.ts";
 import { Sparkline } from "../ui/chart.ts";
 import { Banner } from "../ui/field.ts";
@@ -15,7 +15,7 @@ import { PageSection } from "../ui/section.ts";
 import { Icon } from "../ui/icons.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { SortDirection } from "../ui/sort.ts";
-import { EmptyState, ErrorState } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { Segmented, SkeletonRows, SortHeader, TableFrame } from "../ui/table.ts";
 import { EventColumn, nextSort, SourceFilter, visibleEvents } from "./event-list.ts";
 import {
@@ -360,7 +360,9 @@ export const EventsPage = EventsPageDef.make({
   init: () => ({ query: "", source: "all", column: "total", direction: "descending" }),
   update: {
     PickedDays: ($, { days }) =>
-      $.run(Router.patchSearch(AdminRoute, $.props.route, { days }).pipe(Command.asNoop)),
+      $.run(
+        Router.patchSearch(AdminRoute, $.props.route, { days }, pushHistory).pipe(Command.asNoop),
+      ),
     UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
     PickedSource: ($, { value }) => $.evolve({ source: value }),
     ClickedColumn: ($, { column }) => $.evolve(nextSort($.model, column)),
@@ -383,6 +385,7 @@ export const EventsPage = EventsPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(answer)) {
         return ErrorState(h, {
+          status: failedStatus(answer),
           what: "the events",
           onRetry: EventsPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

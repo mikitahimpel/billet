@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
-import { AdminRoute, DayRange } from "../routes.ts";
+import { AdminRoute, DayRange, pushHistory } from "../routes.ts";
 import {
   BarList,
   ChartCard,
@@ -18,7 +18,7 @@ import {
 } from "../ui/chart.ts";
 import { countDelta, shareDelta, tileDelta } from "../ui/delta.ts";
 import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { GetOverview, type OverviewAnswer, type ShareStat, type Stat } from "./overview-api.ts";
 import { funnelRows, funnelStarted } from "./overview-funnel.ts";
@@ -191,7 +191,7 @@ export const OverviewPage = OverviewPageDef.make({
   update: {
     PickedDays: ($, { days }) =>
       $.evolve({ hoveredActive: null, hoveredNotes: null }).run(
-        Router.patchSearch(AdminRoute, $.props.route, { days }).pipe(Command.asNoop),
+        Router.patchSearch(AdminRoute, $.props.route, { days }, pushHistory).pipe(Command.asNoop),
       ),
     HoveredActive: ($, { index }) => $.evolve({ hoveredActive: index }),
     HoveredNotes: ($, { index }) => $.evolve({ hoveredNotes: index }),
@@ -208,6 +208,7 @@ export const OverviewPage = OverviewPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(overview)) {
         return ErrorState(h, {
+          status: failedStatus(overview),
           what: "the overview",
           onRetry: OverviewPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
-import { AdminRoute, DayRange } from "../routes.ts";
+import { AdminRoute, DayRange, pushHistory } from "../routes.ts";
 import {
   ChartCard,
   ChartTable,
@@ -16,7 +16,7 @@ import {
 import { countDelta, tileDelta } from "../ui/delta.ts";
 import { dayLabel, formatNumber } from "../ui/format.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { type AppEvent, GetAppEvents } from "./events-api.ts";
 
 const EventRoute = AdminRoute.subset(["Event"]);
@@ -104,7 +104,7 @@ export const EventPage = EventPageDef.make({
   update: {
     PickedDays: ($, { days }) =>
       $.evolve({ hovered: null }).run(
-        Router.patchSearch(AdminRoute, $.props.route, { days }).pipe(Command.asNoop),
+        Router.patchSearch(AdminRoute, $.props.route, { days }, pushHistory).pipe(Command.asNoop),
       ),
     Hovered: ($, { index }) => $.evolve({ hovered: index }),
     ClickedRetry: ($) => $.run(ReloadPanel.make()),
@@ -125,6 +125,7 @@ export const EventPage = EventPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(answer)) {
         return ErrorState(h, {
+          status: failedStatus(answer),
           what: "the event",
           onRetry: EventPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

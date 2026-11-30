@@ -86,5 +86,9 @@ export const AdminRoute = Route.union({
 });
 export type AdminRoute = typeof AdminRoute.Type;
 
+/** For `Router.patchSearch`: each range, mode or filter picked is its own history entry, so Back
+ * returns to the one before, as the old panel's hash links did. */
+export const pushHistory = { history: "push" } as const;
+
 /** Pages not ported yet open in the old panel, which keeps its hash routes. */
 export const oldPanel = (hash = "") => `/admin/${hash === "" ? "" : `#/${hash}`}`;

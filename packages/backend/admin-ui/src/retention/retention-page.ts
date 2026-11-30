@@ -3,11 +3,11 @@ import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
-import { AdminRoute, RetentionMode } from "../routes.ts";
+import { AdminRoute, RetentionMode, pushHistory } from "../routes.ts";
 import { ChartCard } from "../ui/chart.ts";
 import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
 import { formatNumber } from "../ui/format.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { Segmented } from "../ui/table.ts";
 import { GetRetention, type RetentionAnswer, type RetentionRow } from "./retention-api.ts";
 import { cellView, highestShare, RETENTION_MODES, weekLabel } from "./retention-grid.ts";
@@ -109,18 +109,30 @@ export const RetentionPage = RetentionPageDef.make({
   init: () => ({}),
   update: {
     PickedMode: ($, { mode }) =>
-      $.run(Router.patchSearch(AdminRoute, $.props.route, { mode }).pipe(Command.asNoop)),
+      $.run(
+        Router.patchSearch(AdminRoute, $.props.route, { mode }, pushHistory).pipe(Command.asNoop),
+      ),
     PickedVariant: ($, { value }) =>
       $.run(
-        Router.patchSearch(AdminRoute, $.props.route, {
-          variant: value === "" ? undefined : value,
-        }).pipe(Command.asNoop),
+        Router.patchSearch(
+          AdminRoute,
+          $.props.route,
+          {
+            variant: value === "" ? undefined : value,
+          },
+          pushHistory,
+        ).pipe(Command.asNoop),
       ),
     PickedVersion: ($, { value }) =>
       $.run(
-        Router.patchSearch(AdminRoute, $.props.route, {
-          version: value === "" ? undefined : value,
-        }).pipe(Command.asNoop),
+        Router.patchSearch(
+          AdminRoute,
+          $.props.route,
+          {
+            version: value === "" ? undefined : value,
+          },
+          pushHistory,
+        ).pipe(Command.asNoop),
       ),
     ClickedRetry: ($) => $.run(ReloadPanel.make()),
   },
@@ -155,6 +167,7 @@ export const RetentionPage = RetentionPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(answer)) {
         return ErrorState(h, {
+          status: failedStatus(answer),
           what: "retention",
           onRetry: RetentionPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),
