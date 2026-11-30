@@ -100,13 +100,13 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "virtual-pet-app-for-couples",
-    title: "Virtual pet apps for couples: 5 shared pet apps compared",
+    title: "Pet apps for couples: 5 virtual pets to raise together",
     description:
       "Virtual pet apps for couples, compared: raise a pet together in Ourio, Widgetable, SumOne, Pengu or Pokipet. Prices, Android and what each pet does.",
     summary: "Five apps where two people raise one virtual pet, compared.",
     label: "Pet apps for couples",
     h1: "Virtual pet apps for couples",
-    lead: "A shared virtual pet gives two people one small thing to look after together: when one of you feeds it, the other sees. These five apps let a couple raise a pet on two phones. They differ in what else they do and in what you pay for.",
+    lead: "Pet apps for couples let two people raise one virtual pet on two phones. A shared pet gives you one small thing to look after together: when one of you feeds it, the other sees. These five compared here differ in what else they do and in what you pay for.",
     method:
       "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages and websites.",
     picks: [
@@ -199,7 +199,7 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "draw-on-each-others-lock-screen",
-    title: "Apps to draw on each other's Lock Screen (friends and couples)",
+    title: "Apps to draw on your friend's Lock Screen (or partner's): 8 compared",
     description:
       "8 apps to draw on each other's Lock Screen or Home Screen, for couples and groups of friends: Ourio, Widgetable, UsTwo, Drawing Together, Lovly, noteit and more.",
     summary:

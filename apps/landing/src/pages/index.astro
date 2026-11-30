@@ -215,7 +215,14 @@ const schema = [
             <div class="room-img">
               <!-- The room's light, as real renders: none (all off), lamp, full; then the lit room with Mochi for no script,
                    reduced motion or no loop; then Mochi's loop (global.css, the lights coming on). -->
-              <RoomPicture room="none" class="room-pic none" sizes={heroSizes} eager fetchpriority="high" />
+              <RoomPicture
+                room="none"
+                class="room-pic none"
+                sizes={heroSizes}
+                eager
+                fetchpriority="high"
+                alt="The cozy room you and your partner share with Mochi the cat in Ourio"
+              />
               <RoomPicture room="lamp" class="room-pic lamp" sizes={heroSizes} eager motionOnly />
               <RoomPicture room="nocat" class="room-pic full" sizes={heroSizes} eager motionOnly />
               <RoomPicture sizes={heroSizes} eager fetchpriority="low" />
