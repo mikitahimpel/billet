@@ -1758,3 +1758,15 @@ table.heat {
   flex-wrap: wrap;
   gap: var(--space-1);
 }
+
+/* A record table's cell: a value with its pills, wrapping as one group. */
+.record-parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+/* A page's warning under its figures, such as flagged purchases. */
+.stat-grid + .banner {
+  margin-top: var(--space-4);
+}

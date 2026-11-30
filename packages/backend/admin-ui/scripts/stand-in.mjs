@@ -3,10 +3,11 @@
 // backend. It also builds preview/overview.html, a sample analytics page that is never embedded.
 //
 //   node scripts/stand-in.mjs [--port 4800] [--stage dev|prod] [--slow 1500] [--fail] [--conflict]
-//                             [--empty] [--dist <dir>]
+//                             [--empty] [--fail-writes] [--dist <dir>]
 //
 // --slow delays every API answer, --fail answers 500 to the flag list and the analytics reads,
-// --conflict answers 409 to every save, --empty lists no flags and no events, --dist serves a
+// --conflict answers 409 to every save, --empty lists no flags and no events, --fail-writes
+// answers 503 to the App Review actions (stand-in-records.mjs), --dist serves a
 // build made elsewhere instead of building. The analytics pages get the Worker's own builders
 // over the seed's made-up pairs (scripts/stand-in-analytics.ts).
 import { createServer } from "node:http";
@@ -17,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { build, createServer as createViteServer } from "vite";
 import { answer as answerOperations } from "./stand-in-operations.mjs";
+import { answer as answerRecords } from "./stand-in-records.mjs";
 
 const { values: options } = parseArgs({
   options: {
@@ -26,6 +28,7 @@ const { values: options } = parseArgs({
     fail: { type: "boolean", default: false },
     conflict: { type: "boolean", default: false },
     empty: { type: "boolean", default: false },
+    "fail-writes": { type: "boolean", default: false },
     dist: { type: "string" },
   },
 });
@@ -327,6 +330,7 @@ const api = async (request, response, url) => {
   await sleep(Number(options.slow));
   const stand = { json, readBody, options, flags: () => flags, setFlags, historyOf };
   if (await answerOperations(request, response, url, stand)) return;
+  if (await answerRecords(request, response, url, stand)) return;
   if (url.pathname === "/admin/api/me") {
     return json(response, 200, { email: "owner@example.com", environment: options.stage });
   }

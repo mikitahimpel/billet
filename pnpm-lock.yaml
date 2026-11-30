@@ -299,6 +299,12 @@ importers:
       '@billet/backend-flags':
         specifier: workspace:*
         version: link:../flags
+      '@billet/backend-onboarding':
+        specifier: workspace:*
+        version: link:../onboarding
+      '@billet/backend-review':
+        specifier: workspace:*
+        version: link:../review
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
