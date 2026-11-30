@@ -26,6 +26,8 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@billet/backend-onboarding": "workspace:*",
+    "@billet/backend-pairing": "workspace:*",
     "@billet/config-typescript": "workspace:*",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -466,7 +466,7 @@ export const StatusEditor = StatusEditorDef.make({
                 .children(
                   live.version === 0
                     ? "Never set: apps get the normal status."
-                    : `v${live.version} · ${relativeTime(live.updatedAt ?? null, now)} by ${live.updatedBy ?? "unknown"} · reaches apps in about a minute`,
+                    : `v${live.version} · ${relativeTime(live.updatedAt, now)} by ${live.updatedBy ?? "unknown"} · reaches apps in about a minute`,
                 ),
         ),
       h.div.class("actions").children(
