@@ -45,9 +45,19 @@ struct SweepReport {
     }.sorted { ($0.worst.through, $0.worst.depth) > ($1.worst.through, $1.worst.depth) }
   }
 
+  /// The deepest findings, one for each piece in each room: the same piece in the same room again and again (each
+  /// step that passes it) would fill the pictures with one case.
   func worst(_ count: Int, matching text: String? = nil) -> [SweepEvent] {
     let chosen = findings.filter { f in text.map { "\(f.scenario) · \(f.phase) · \(f.piece)".contains($0) } ?? true }
-    return Array(chosen.prefix(count).map(\.worst))
+    var seen: Set<String> = []
+    var picked: [SweepEvent] = []
+    for finding in chosen where picked.count < count {
+      let key = "\(finding.piece)|\(finding.worst.layout)"
+      guard !seen.contains(key) else { continue }
+      seen.insert(key)
+      picked.append(finding.worst)
+    }
+    return picked
   }
 
   var summary: String {

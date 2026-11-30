@@ -14,7 +14,7 @@ enum Sweep {
   /// The seed of the Lively cat runs: a fixed one, so a rerun plays the same attention.
   static let livelySeed: UInt64 = 9
   /// The sweep stops while the disk has less than this free, so a long run never fills it.
-  static let leastFreeDisk: Int64 = 8_000_000_000
+  static let leastFreeDisk: Int64 = 10_000_000_000
 
   /// One room played once, as the report needs it back.
   struct Played: Codable {
