@@ -48,7 +48,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_UNAVAILABLE = 503;
 const NO_ANSWER = 0;
 
-/** Why a load failed, in words, by the status the Worker gave: the old panel's `errorText`. */
+/** Why a load failed, in words, by the status the Worker gave. */
 const failureOf = (what: string, status: number | null) => {
   switch (status) {
     case NO_ANSWER:

@@ -39,6 +39,7 @@ import {
   type VariantMetric,
   type VerdictKind,
 } from "./experiments-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const Outcome = Schema.Union([
   Schema.TaggedStruct("Done", {}),
@@ -490,7 +491,7 @@ export const ExperimentPage = ExperimentPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children(
+            pageTitle(h).children(
               h.span.class("mono").children(item.key),
               Badge(h, { tone: toneOf(state.tone), text: state.text, dot: state.tone !== "muted" }),
             ),

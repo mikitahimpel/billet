@@ -21,6 +21,10 @@ h3,
 p {
   margin: 0;
 }
+/* A page title takes focus after each navigation (ui/page-title.ts); it is not a control. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
 h1 {
   font-size: var(--text-2xl);
   line-height: 1.25;

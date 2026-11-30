@@ -51,8 +51,8 @@ beforeEach(resetDirectory);
 describe("the admin panel behind Cloudflare Access", () => {
   const paths = [
     "/admin",
-    "/admin/app.js",
-    "/admin/lib.js",
+    "/admin/",
+    "/admin/flags/home-layout",
     "/admin/next/",
     "/admin/next/flags/home-layout",
     "/admin/api/me",
@@ -95,31 +95,33 @@ describe("the admin panel behind Cloudflare Access", () => {
     expect(response.status).toBe(403);
   });
 
-  it("serves the page, script and style with a strict policy to a valid token", async () => {
-    const page = await admin("/admin");
+  it("serves the panel, its hashed files and its routes with a strict policy", async () => {
+    const page = await admin("/admin/");
     expect(page.status).toBe(200);
     expect(page.headers.get("content-type")).toContain("text/html");
     expect(page.headers.get("content-security-policy")).toContain("default-src 'none'");
     expect(page.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
     expect(page.headers.get("cache-control")).toBe("no-store");
-    expect(await page.text()).toContain("/admin/app.js");
-    expect((await admin("/admin/app.js")).headers.get("content-type")).toContain("javascript");
-    expect((await admin("/admin/app.css")).headers.get("content-type")).toContain("text/css");
-    expect((await admin("/admin/lib.js")).headers.get("content-type")).toContain("javascript");
-  });
-
-  it("serves the Effect UI panel, its hashed files and its routes, behind the same policy", async () => {
-    const page = await admin("/admin/next/");
-    expect(page.status).toBe(200);
-    expect(page.headers.get("content-security-policy")).toContain("script-src 'self'");
     const html = await page.text();
-    const script = /src="(\/admin\/next\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+    const script = /src="(\/admin\/assets\/[^"]+\.js)"/.exec(html)?.[1];
     expect(script).toBeDefined();
     const js = await admin(script ?? "");
     expect(js.status).toBe(200);
     expect(js.headers.get("content-type")).toContain("javascript");
-    expect(await (await admin("/admin/next/flags/home-layout")).text()).toBe(html);
-    expect((await admin("/admin/next/assets/missing.js")).status).toBe(404);
+    expect(await (await admin("/admin")).text()).toBe(html);
+    expect(await (await admin("/admin/flags/home-layout")).text()).toBe(html);
+    expect((await admin("/admin/assets/missing.js")).status).toBe(404);
+  });
+
+  it.each([
+    ["/admin/next", "/admin/"],
+    ["/admin/next/", "/admin/"],
+    ["/admin/next/overview?days=90", "/admin/?days=90"],
+    ["/admin/next/flags/home-layout", "/admin/flags/home-layout"],
+  ])("sends %s on to %s", async (path, target) => {
+    const response = await admin(path);
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(`${origin}${target}`);
   });
 
   it("answers the API as the Access identity", async () => {
@@ -318,7 +320,7 @@ describe("the read-only agent API", () => {
     },
   );
 
-  it.each(["/admin", "/admin/app.js", "/admin/api/me", "/admin/api/flags", "/admin/api/overview"])(
+  it.each(["/admin", "/admin/flags", "/admin/api/me", "/admin/api/flags", "/admin/api/overview"])(
     "refuses a service token outside the agent API: GET %s",
     async (path) => {
       expect((await admin(path, { token: await signAgent() })).status).toBe(403);

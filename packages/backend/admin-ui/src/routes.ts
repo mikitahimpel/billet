@@ -31,26 +31,26 @@ const BuildFilter = Schema.String.check(
 );
 
 export const AdminRoute = Route.union({
-  Flags: Route.make("/admin/next/"),
-  Flag: Route.make("/admin/next/flags/:key", { params: { key: ExperimentKey } }),
-  Overview: Route.make("/admin/next/overview", { search: daysSearch }),
-  Events: Route.make("/admin/next/events", { search: daysSearch }),
-  Event: Route.make("/admin/next/events/:name", {
+  Flags: Route.make("/admin/flags"),
+  Flag: Route.make("/admin/flags/:key", { params: { key: ExperimentKey } }),
+  Overview: Route.make("/admin/", { search: daysSearch }),
+  Events: Route.make("/admin/events", { search: daysSearch }),
+  Event: Route.make("/admin/events/:name", {
     params: { name: Schema.String },
     search: daysSearch,
   }),
-  Retention: Route.make("/admin/next/retention", {
+  Retention: Route.make("/admin/retention", {
     search: {
       mode: RetentionMode.pipe(Schema.withDecodingDefaultKey(Effect.succeed("both"))),
       variant: Schema.optional(VariantFilter),
       version: Schema.optional(BuildFilter),
     },
   }),
-  Features: Route.make("/admin/next/features", {
+  Features: Route.make("/admin/features", {
     search: { split: Schema.optional(ExperimentKeyText) },
   }),
   /** `steps` is the names joined by commas, as the API takes them; the page checks each. */
-  Funnels: Route.make("/admin/next/funnels", {
+  Funnels: Route.make("/admin/funnels", {
     search: {
       steps: Schema.optional(Schema.String),
       window: FunnelWindow.pipe(Schema.withDecodingDefaultKey(Effect.succeed("7d"))),
@@ -59,22 +59,22 @@ export const AdminRoute = Route.union({
       split: Schema.optional(ExperimentKeyText),
     },
   }),
-  Experiments: Route.make("/admin/next/experiments"),
-  Experiment: Route.make("/admin/next/experiments/:key", { params: { key: ExperimentKey } }),
-  Audit: Route.make("/admin/next/audit"),
-  Maintenance: Route.make("/admin/next/maintenance"),
-  Pairs: Route.make("/admin/next/pairs"),
-  Pair: Route.make("/admin/next/pairs/:pairId", { params: { pairId: PairId } }),
-  Shop: Route.make("/admin/next/shop"),
+  Experiments: Route.make("/admin/experiments"),
+  Experiment: Route.make("/admin/experiments/:key", { params: { key: ExperimentKey } }),
+  Audit: Route.make("/admin/audit"),
+  Maintenance: Route.make("/admin/maintenance"),
+  Pairs: Route.make("/admin/pairs"),
+  Pair: Route.make("/admin/pairs/:pairId", { params: { pairId: PairId } }),
+  Shop: Route.make("/admin/shop"),
   /** Before `ShopItem`, which would read "new" as an id. */
-  ShopNew: Route.make("/admin/next/shop/new"),
-  ShopItem: Route.make("/admin/next/shop/:id", { params: { id: Schema.String } }),
-  Purchases: Route.make("/admin/next/purchases"),
-  Reports: Route.make("/admin/next/reports"),
-  Review: Route.make("/admin/next/review"),
-  Onboarding: Route.make("/admin/next/onboarding"),
+  ShopNew: Route.make("/admin/shop/new"),
+  ShopItem: Route.make("/admin/shop/:id", { params: { id: Schema.String } }),
+  Purchases: Route.make("/admin/purchases"),
+  Reports: Route.make("/admin/reports"),
+  Review: Route.make("/admin/review"),
+  Onboarding: Route.make("/admin/onboarding"),
   /** `key` names the experiment when `split` is `variant`; the page asks for no split without it. */
-  Trends: Route.make("/admin/next/trends", {
+  Trends: Route.make("/admin/trends", {
     search: {
       event: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("AppOpened"))),
       metric: TrendMetric.pipe(Schema.withDecodingDefaultKey(Effect.succeed("count"))),
@@ -84,15 +84,11 @@ export const AdminRoute = Route.union({
       key: Schema.optional(ExperimentKeyText),
     },
   }),
-  /** Only under the panel's base: the router leaves any path it can't parse to the browser, so
-   * the old panel's links load it in full. */
-  NotFound: Route.make("/admin/next/*"),
+  /** Any other path under the panel's base; the app replaces it with the Overview. */
+  NotFound: Route.make("/admin/*"),
 });
 export type AdminRoute = typeof AdminRoute.Type;
 
 /** For `Router.patchSearch`: each range, mode or filter picked is its own history entry, so Back
- * returns to the one before, as the old panel's hash links did. */
+ * returns to the one before. */
 export const pushHistory = { history: "push" } as const;
-
-/** Pages not ported yet open in the old panel, which keeps its hash routes. */
-export const oldPanel = (hash = "") => `/admin/${hash === "" ? "" : `#/${hash}`}`;

@@ -93,7 +93,7 @@ export const trendSeries = (answer: TrendsAnswer): ReadonlyArray<Series> => {
 export const pointLabels = (answer: TrendsAnswer): ReadonlyArray<string> =>
   (answer.groups[0]?.points ?? []).map((point) => dayLabel(point.start));
 
-/** What the point under the pointer says, as the old panel wrote it. */
+/** What the point under the pointer says. */
 export const trendReadout = (answer: TrendsAnswer, index: number): string | null => {
   const first = answer.groups[0]?.points[index];
   if (first === undefined) return null;

@@ -13,6 +13,7 @@ import { ListShopItems, ShopHistory } from "./shop-api.ts";
 import { ShopEditor } from "./shop-editor.ts";
 import { newForm, newSortOrder } from "./shop-form.ts";
 import { changesOf, priceChange } from "./shop-list.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const ShopItemPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });
 
@@ -65,8 +66,8 @@ export const ShopItemPage = ShopItemPageDef.make({
       .children(
         h.div.children(
           found === null
-            ? h.h1.children("New item")
-            : h.h1.children(
+            ? pageTitle(h).children("New item")
+            : pageTitle(h).children(
                 found.item.name,
                 h.span.class("mono", "faint").children(found.item.id),
                 found.active

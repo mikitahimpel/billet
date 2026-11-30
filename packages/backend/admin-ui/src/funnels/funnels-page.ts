@@ -43,6 +43,7 @@ import {
   type SavedFunnel,
   WriteOutcome,
 } from "./funnels-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const FunnelsRoute = AdminRoute.subset(["Funnels"]);
 type FunnelsRoute = typeof FunnelsRoute.Type;
@@ -346,7 +347,7 @@ export const FunnelsPage = FunnelsPageDef.make({
 
     if (AsyncResult.isFailure(saved)) {
       return h.div.children(
-        h.header.class("page-head").children(h.div.children(h.h1.children("Funnels"))),
+        h.header.class("page-head").children(h.div.children(pageTitle(h).children("Funnels"))),
         ErrorState(h, {
           status: failedStatus(saved),
           what: "the event list",
@@ -453,7 +454,7 @@ export const FunnelsPage = FunnelsPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Funnels"),
+            pageTitle(h).children("Funnels"),
             h.p.children(
               "Pick 2 to 6 steps from the event list. Each step counts once it happens after the " +
                 "one before, within the window of step 1. Times come from each day's first and " +

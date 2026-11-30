@@ -24,6 +24,7 @@ import {
   visibleExperiments,
 } from "./experiment-list.ts";
 import { type ExperimentItem, ListExperiments } from "./experiments-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const ExperimentsPageMessage = UiSchema.TaggedEnum({
   UpdatedQuery: { value: Schema.String },
@@ -275,7 +276,7 @@ export const ExperimentsPage = ExperimentsPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Experiments"),
+            pageTitle(h).children("Experiments"),
             h.p.children(
               "Assignment is per pair. The north star: both partners sent a note on day 7.",
             ),

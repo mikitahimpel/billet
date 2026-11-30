@@ -13,8 +13,9 @@ import { exactTime, relativeTime } from "../ui/time.ts";
 import { GetStatus, StatusHistory } from "./status-api.ts";
 import { StatusEditor } from "./status-editor.ts";
 import { StatusColumn, statusRows, visibleStatusRows } from "./status-history.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
-/** As many saves as the old panel listed. */
+/** As many saves as the history lists. */
 const HISTORY_LIMIT = 50;
 
 export const MaintenancePageMessage = UiSchema.TaggedEnum({
@@ -170,7 +171,7 @@ export const MaintenancePage = MaintenancePageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Maintenance"),
+            pageTitle(h).children("Maintenance"),
             h.p.children(
               "What every app is told: maintenance, the oldest build allowed to run, and a notice. Works while D1 is down.",
             ),

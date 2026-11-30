@@ -12,6 +12,7 @@ import { PageSection } from "../ui/section.ts";
 import { ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { ledgerRow, notificationRow, purchaseRow, purchaseSummary } from "./purchase-rows.ts";
 import { GetPurchases, PURCHASES_LIMIT } from "./purchases-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const PurchasesPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });
 
@@ -64,7 +65,7 @@ const pageHead = PurchasesPageDef.fragment((h) =>
     .class("page-head")
     .children(
       h.div.children(
-        h.h1.children("Purchases"),
+        pageTitle(h).children("Purchases"),
         h.p.children(
           "Coin packs bought through the App Store, and on dev the mock ones. Read-only: refunds come from Apple.",
         ),

@@ -1,5 +1,3 @@
-/* Numbers as the old panel wrote them, so the two panels read the same during the port. */
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "Nov 3" for a UTC day like "2026-11-03". */

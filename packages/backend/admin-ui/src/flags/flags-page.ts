@@ -19,6 +19,7 @@ import {
   visibleFlags,
 } from "./flag-list.ts";
 import { type FlagItem, ListFlags, ReloadPanel } from "./flags-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const FlagsPageMessage = UiSchema.TaggedEnum({
   UpdatedQuery: { value: Schema.String },
@@ -261,7 +262,7 @@ export const FlagsPage = FlagsPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Flags"),
+            pageTitle(h).children("Flags"),
             h.p.children(
               "Every experiment and remote flag the code declares, with its live configuration.",
             ),

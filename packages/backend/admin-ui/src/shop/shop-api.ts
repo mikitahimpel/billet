@@ -33,7 +33,7 @@ export type ShopChange = typeof ShopChange.Type;
 const ItemList = Schema.Struct({ items: Schema.Array(AdminShopItem) });
 const ChangeList = Schema.Struct({ changes: Schema.Array(ShopChange) });
 
-/** As many changes as the old panel read for an item's page. */
+/** As many changes as an item's page reads. */
 const HISTORY_LIMIT = 500;
 
 export const ShopTag = Query.Tag("shop");

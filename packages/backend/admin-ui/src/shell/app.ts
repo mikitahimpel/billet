@@ -23,9 +23,9 @@ import { ReportsPage } from "../reports/reports-page.ts";
 import { ReviewPage } from "../review/review-page.ts";
 import { RetentionPage } from "../retention/retention-page.ts";
 import { TrendsPage } from "../trends/trends-page.ts";
-import { AdminRoute, oldPanel } from "../routes.ts";
+import { AdminRoute } from "../routes.ts";
 import { ContentRef, type Crumb, type PageId, Shell } from "../ui/shell.ts";
-import { EmptyState, failedStatus } from "../ui/states.ts";
+import { failedStatus, LoadingBlock } from "../ui/states.ts";
 import { clockTime } from "../ui/time.ts";
 import { GetMe } from "./me-api.ts";
 
@@ -44,7 +44,7 @@ const ReadReloadTime = Command.make("ReadReloadTime", {}, () =>
   Clock.currentTimeMillis.pipe(Effect.map((at) => AppMessage.CompletedReload({ at }))),
 );
 
-/** How often relative times ("5 minutes ago") are redrawn, as the old panel's `tick`. */
+/** How often relative times ("5 minutes ago") are redrawn. */
 const CLOCK_TICK = "30 seconds";
 
 const clockTicks = Subscription.make(
@@ -68,8 +68,10 @@ const pairsHref = AdminRoute.print(AdminRoute.Pairs());
 const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
 const shopHref = AdminRoute.print(AdminRoute.Shop());
 
-/** The pages this panel draws; the sidebar sends every other one to the old panel. */
-const PORTED = {
+/** A path the panel doesn't draw, such as an old bookmark, opens the Overview instead. */
+const toOverview = Router.replace(AdminRoute, AdminRoute.Overview({})).pipe(Command.asNoop);
+
+const HREFS = {
   flags: flagsHref,
   overview: overviewHref,
   events: eventsHref,
@@ -176,13 +178,22 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Review: () => [{ label: "App Review" }],
     Onboarding: () => [{ label: "Onboarding" }],
     Pair: ({ params }) => [{ label: "Pairs", href: pairsHref }, { label: params.pairId }],
-    NotFound: () => [{ label: "Not here yet" }],
+    NotFound: () => [{ label: "Overview" }],
   });
 
 export const App = AppDef.make({
-  init: ($) => ({ route: $.props.route, now: $.props.now, loadedAt: $.props.now, navOpen: false }),
+  init: ($) => {
+    const first = $.set({
+      route: $.props.route,
+      now: $.props.now,
+      loadedAt: $.props.now,
+      navOpen: false,
+    });
+    return $.props.route._tag === "NotFound" ? first.run(toOverview) : first;
+  },
   update: {
-    ChangedRoute: ($, { route }) => $.evolve({ route, navOpen: false }),
+    ChangedRoute: ($, { route }) =>
+      route._tag === "NotFound" ? $.run(toOverview) : $.evolve({ route, navOpen: false }),
     ClickedReload: ($) => $.run(ReloadPanel.make()).run(ReadReloadTime.make({})),
     CompletedReadClock: ($, { at }) => $.evolve({ now: at }),
     CompletedReload: ($, { at }) => $.evolve({ now: at, loadedAt: at }),
@@ -225,19 +236,12 @@ export const App = AppDef.make({
       ShopItem: ({ params }) => ShopItemPage(h, { key: params.id, props: { id: params.id, now } }),
       Pair: ({ params }) =>
         PairsPage(h, { key: params.pairId, props: { pairId: params.pairId, now } }),
-      NotFound: () =>
-        EmptyState(h, {
-          icon: "inbox",
-          title: "Not here yet",
-          body: "This page is still in the old panel.",
-          boxed: true,
-          actions: [h.a.class("button").attr("href", oldPanel()).children("Open the old panel")],
-        }),
+      NotFound: () => LoadingBlock(h, "Opening the Overview"),
     });
 
     return Shell(h, {
       current: pageOf(route),
-      ported: PORTED,
+      hrefs: HREFS,
       environment: AsyncResult.isSuccess(me)
         ? me.value.environment
         : AsyncResult.isFailure(me)

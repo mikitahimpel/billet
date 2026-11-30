@@ -53,20 +53,26 @@ describe("FlagEditor", () => {
     expect(s.model.stage._tag).toBe("Editing");
   });
 
-  it("asks to load the latest after another save won, and reloads on the button", () => {
+  it("refetches when another save won, and loads the latest only once it has arrived", () => {
     const s = Story.start(FlagEditor, { item, now });
+    s.send(FlagEditorMessage.UpdatedExposure({ value: "10" }));
     s.send(FlagEditorMessage.SubmittedForm());
     s.send(FlagEditorMessage.ClickedSave());
     s.resolve(
       SaveFlag,
       FlagEditorMessage.FailedSaveFlag({ failure: { _tag: "Conflict", current: 4 } }),
-    );
+    )
+      .expectExact(ReloadPanel)
+      .keepPending(ReloadPanel);
     expect(s.model.stage).toEqual({ _tag: "Conflict", current: 4 });
-    expect(s.model.base.version).toBe(3);
+
+    s.send(FlagEditorMessage.ClickedLoadLatest());
+    expect(s.model.stage._tag).toBe("Conflict");
+    expect(s.model.form.exposure).toBe("10");
+
     const latest = flagItem({ version: 4, config: { ...item.config, exposure: 20 } });
     s.props({ item: latest, now });
-    expect(s.model.stage._tag).toBe("Conflict");
-    s.send(FlagEditorMessage.ClickedLoadLatest()).expectExact(ReloadPanel);
+    s.send(FlagEditorMessage.ClickedLoadLatest());
     expect(s.model.base.version).toBe(4);
     expect(s.model.form.exposure).toBe("20");
   });

@@ -30,6 +30,7 @@ import {
   trendSeries,
 } from "./trend-view.ts";
 import { GetTrends, type TrendsAnswer } from "./trends-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const TrendsRoute = AdminRoute.subset(["Trends"]);
 type TrendsRoute = typeof TrendsRoute.Type;
@@ -231,7 +232,7 @@ export const TrendsPage = TrendsPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Trends"),
+            pageTitle(h).children("Trends"),
             h.p.children(
               "Any event over time. Points resting on fewer than 5 pairs (or people, before " +
                 "pairing) show as gaps.",

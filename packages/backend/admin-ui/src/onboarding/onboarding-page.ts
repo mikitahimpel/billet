@@ -19,6 +19,7 @@ import {
   stepCounts,
   stepRow,
 } from "./onboarding-rows.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const OnboardingPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });
 
@@ -46,7 +47,7 @@ const pageHead = OnboardingPageDef.fragment((h) =>
     .class("page-head")
     .children(
       h.div.children(
-        h.h1.children("Onboarding"),
+        pageTitle(h).children("Onboarding"),
         h.p.children(
           "How each onboarding step was answered or skipped. Typed answers (names) are never shown here.",
         ),

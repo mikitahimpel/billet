@@ -28,6 +28,7 @@ import {
   stateTitle,
   weightOf,
 } from "./status-form.ts";
+import { LoadLatestButton, latestArrived } from "../ui/conflict.ts";
 
 const Problem = Schema.Struct({ path: Schema.String, message: Schema.String });
 
@@ -186,7 +187,10 @@ export const StatusEditor = StatusEditorDef.make({
     ClickedDiscard: ($) =>
       $.evolve({ base: $.props.stored, form: formOf($.props.stored.status), stage: editing }),
     ClickedLoadLatest: ($) =>
-      $.evolve({ base: $.props.stored, form: formOf($.props.stored.status), stage: editing }),
+      $.model.stage._tag === "Conflict" &&
+      latestArrived($.props.stored.version, $.model.base.version, $.model.stage.current)
+        ? $.evolve({ base: $.props.stored, form: formOf($.props.stored.status), stage: editing })
+        : $.model,
     SucceededSaveStatus: ($, { status }) => {
       const id = $.model.toastCount + 1;
       const base = { ...$.model.base, status, version: $.model.base.version + 1 };
@@ -232,11 +236,11 @@ export const StatusEditor = StatusEditorDef.make({
               h.p.children(
                 `Someone else changed the status while you were editing (now v${stage.current ?? "?"}). Load the latest, then make your change again.`,
               ),
-              h.button
-                .attr("type", "button")
-                .class("button", "small")
-                .on("click", StatusEditorMessage.ClickedLoadLatest())
-                .children("Load latest"),
+              LoadLatestButton(
+                h,
+                latestArrived(live.version, base.version, stage.current),
+                StatusEditorMessage.ClickedLoadLatest(),
+              ),
             ],
           })
         : stage._tag === "Editing" && stage.notice !== null

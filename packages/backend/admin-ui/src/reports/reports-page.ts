@@ -11,6 +11,7 @@ import { PageSection } from "../ui/section.ts";
 import { ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { onANote, reportRow } from "./report-rows.ts";
 import { GetReports, REPORTS_LIMIT } from "./reports-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const ReportsPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });
 
@@ -37,7 +38,7 @@ const pageHead = ReportsPageDef.fragment((h) =>
     .class("page-head")
     .children(
       h.div.children(
-        h.h1.children("Reports"),
+        pageTitle(h).children("Reports"),
         h.p.children(
           "What users told the team about their partner, newest first. Act within a day: block or delete the reported account by hand, and reply to the reporter if they gave a way to.",
         ),

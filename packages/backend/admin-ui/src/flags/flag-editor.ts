@@ -18,6 +18,7 @@ import { diffRows } from "./config-diff.ts";
 import { FlagForm, formOf, pairedSinceAt, readForm } from "./flag-form.ts";
 import { splitShares } from "./flag-list.ts";
 import { FlagItem, FlagsTag, putFlag, ReloadPanel } from "./flags-api.ts";
+import { LoadLatestButton, latestArrived } from "../ui/conflict.ts";
 
 const Problem = Schema.Struct({ path: Schema.String, message: Schema.String });
 
@@ -112,7 +113,7 @@ const FlagEditorDef = Html.component({
 
 const editing: EditorStage = { _tag: "Editing", problems: [], notice: null };
 
-/** Any edit drops a review in progress, as the old panel did, so a save is always of what shows. */
+/** Any edit drops a review in progress, so a save is always of what shows. */
 const edit = FlagEditorDef.update(($) => $.evolve({ stage: editing }));
 
 const failureStage = (failure: typeof SaveFailure.Type): EditorStage => {
@@ -200,11 +201,15 @@ export const FlagEditor = FlagEditorDef.make({
       })
         .run(ToastTimer.make({ id: item.version }))
         .emit(FlagEditorEvents.Saved({ item })),
-    FailedSaveFlag: ($, { failure }) => $.evolve({ stage: failureStage(failure) }),
+    FailedSaveFlag: ($, { failure }) =>
+      failure._tag === "Conflict"
+        ? $.evolve({ stage: failureStage(failure) }).run(ReloadPanel.make())
+        : $.evolve({ stage: failureStage(failure) }),
     ClickedLoadLatest: ($) =>
-      $.evolve({ base: $.props.item, form: formOf($.props.item.config), stage: editing }).run(
-        ReloadPanel.make(),
-      ),
+      $.model.stage._tag === "Conflict" &&
+      latestArrived($.props.item.version, $.model.base.version, $.model.stage.current)
+        ? $.evolve({ base: $.props.item, form: formOf($.props.item.config), stage: editing })
+        : $.model,
     ClickedDismissToast: ($) => $.evolve({ toast: null }),
     ExpiredToast: ($, { id }) => ($.model.toast?.id === id ? $.evolve({ toast: null }) : $.model),
   },
@@ -442,11 +447,11 @@ export const FlagEditor = FlagEditorDef.make({
               h.p.children(
                 `Someone else saved ${item.key} while you were editing (now v${stage.current ?? "?"}). Load the latest, then re-apply your edits.`,
               ),
-              h.button
-                .attr("type", "button")
-                .class("button", "small")
-                .on("click", FlagEditorMessage.ClickedLoadLatest())
-                .children("Load latest"),
+              LoadLatestButton(
+                h,
+                latestArrived(h.props.item.version, item.version, stage.current),
+                FlagEditorMessage.ClickedLoadLatest(),
+              ),
             ],
           })
         : stage._tag === "Editing" && stage.notice !== null

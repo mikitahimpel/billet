@@ -44,7 +44,7 @@ export type RetentionAnswer = typeof RetentionAnswer.Type;
 
 export type RetentionDecodes = Decodes<ServerRetentionGrid, RetentionAnswer>;
 
-/** The filter's query string; an absent filter is left out, as the old panel did. */
+/** The filter's query string; an absent filter is left out. */
 export const retentionQuery = (filter: {
   readonly variant: string | undefined;
   readonly version: string | undefined;

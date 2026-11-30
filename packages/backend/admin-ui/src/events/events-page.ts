@@ -26,6 +26,7 @@ import {
   type HintRate,
   type TopDetails,
 } from "./events-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const EventsRoute = AdminRoute.subset(["Events"]);
 
@@ -420,7 +421,7 @@ export const EventsPage = EventsPageDef.make({
     return h.div.children(
       h.header.class("page-head").children(
         h.div.children(
-          h.h1.children("In the app"),
+          pageTitle(h).children("In the app"),
           h.p.children(`${range} · what the app and the server count, and when each event landed`),
         ),
         h.div.class("actions").children(

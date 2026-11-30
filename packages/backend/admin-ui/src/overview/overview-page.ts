@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { GetOverview, type OverviewAnswer, type ShareStat, type Stat } from "./overview-api.ts";
 import { funnelRows, funnelStarted } from "./overview-funnel.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const OverviewRoute = AdminRoute.subset(["Overview"]);
 
@@ -236,7 +237,7 @@ export const OverviewPage = OverviewPageDef.make({
     return h.div.children(
       h.header.class("page-head").children(
         h.div.children(
-          h.h1.children("Overview"),
+          pageTitle(h).children("Overview"),
           h.p.children(`${range}UTC days · compared with the ${days} days before`),
         ),
         h.div.class("actions").children(

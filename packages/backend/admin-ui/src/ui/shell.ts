@@ -1,6 +1,5 @@
 import type { View } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { oldPanel } from "../routes.ts";
 import { StageBadge, stageOf } from "./badge.ts";
 import { Icon } from "./icons.ts";
 
@@ -31,8 +30,6 @@ interface NavItem {
   readonly label: string;
 }
 
-/** The old panel's pages in its order, grouped. Pages in `ported` open here; the rest open the
- * old panel, which keeps its hash routes, and say so with an arrow. */
 const NAV: ReadonlyArray<{ readonly title: string; readonly items: ReadonlyArray<NavItem> }> = [
   {
     title: "Product",
@@ -74,8 +71,7 @@ export interface Crumb {
 
 export interface ShellOptions<M> {
   readonly current: PageId | null;
-  /** Hrefs of the pages this panel draws; every other page links to the old panel. */
-  readonly ported: Readonly<Partial<Record<PageId, string>>>;
+  readonly hrefs: Readonly<Record<PageId, string>>;
   /** `null` until `/admin/api/me` answers. */
   readonly environment: string | null;
   readonly email: string | null;
@@ -110,24 +106,19 @@ const Sidebar = <M>(h: Html.H<M>, options: ShellOptions<M>) =>
           .class("nav-group")
           .children(
             h.span.class("nav-title").children(group.title),
-            group.items.map((item) => {
-              const here = options.ported[item.id];
-              return h.a
+            group.items.map((item) =>
+              h.a
                 .key(item.id)
                 .class("nav-link")
-                .attr("href", here ?? oldPanel(item.id))
+                .attr("href", options.hrefs[item.id])
                 .attr("aria-current", options.current === item.id ? "page" : "false")
-                .attr("title", here === undefined ? `${item.label} (old panel)` : item.label)
-                .children(item.label, here === undefined && Icon(h, "external"));
-            }),
+                .children(item.label),
+            ),
           ),
       ),
       h.div
         .class("sidebar-foot")
-        .children(
-          options.email !== null && h.span.class("who").children(options.email),
-          h.a.attr("href", oldPanel()).children("Open the old panel"),
-        ),
+        .children(options.email !== null && h.span.class("who").children(options.email)),
     );
 
 /** The frame of every page: stage strip, sidebar (a drawer on a phone), top bar, content. */

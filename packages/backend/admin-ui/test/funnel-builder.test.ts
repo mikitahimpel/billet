@@ -52,7 +52,7 @@ describe("editing steps", () => {
 });
 
 describe("funnelRows", () => {
-  it("reads each step as the old panel did, with too few where a count is hidden", () => {
+  it("reads each step, with too few where a count is hidden", () => {
     const [first, second, third] = funnelRows(group);
     expect(first).toMatchObject({ label: "1. PairClaimed", bar: 1, conversion: "—", median: "—" });
     expect(second).toMatchObject({
