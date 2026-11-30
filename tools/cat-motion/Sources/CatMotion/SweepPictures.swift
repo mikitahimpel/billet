@@ -18,8 +18,8 @@ struct SweepPictures {
   /// The longest stretch of a step a movie shows, seconds round the deepest frame.
   private static let longestMovie: Float = 12
 
-  func draw(_ cases: [SweepEvent], to folder: URL) async throws {
-    let pictures = folder.appending(path: "worst")
+  func draw(_ cases: [SweepEvent], to folder: URL, into name: String = "worst") async throws {
+    let pictures = folder.appending(path: name)
     try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
     var index: [String] = []
     for (rank, event) in cases.enumerated() {

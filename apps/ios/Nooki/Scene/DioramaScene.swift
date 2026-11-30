@@ -338,7 +338,7 @@ final class DioramaScene: CatRoom {
     // MARK: - Furniture
 
     /// Center of the donut bed on the floor.
-    let bedCenter: SIMD3<Float> = [0.06, 0.014, -0.04]
+    let bedCenter = HomeCatAnchors.bedCenter
     /// Mochi sits about as tall as the nightstand, on the bed's cushion; Mochi.ply itself is 0.26 m tall.
     private let catScale: Float = 0.68
 
@@ -392,9 +392,9 @@ final class DioramaScene: CatRoom {
         let rest: Float = 0.75 + .pi
         // Where the standing splat's origin goes for the seated one to sit on the cushion, `mount` behind it.
         let mount: SIMD3<Float> = [0.01, 0, -0.058]
-        let bed = bedCenter + [0, 0.05, 0.01] - simd_quatf.y(rest).act(mount * catScale)
+        let bed = HomeCatAnchors.bedSeat - simd_quatf.y(rest).act(mount * catScale)
         buildCat(at: bed, rests: [rest, rest], route: [
-            .init(at: [0.36, 0.396, -0.36]),
+            .init(at: HomeCatAnchors.treeTop),
             .init(at: [0.3, 0.023, -0.12], move: .jump),
             .init(at: [0.2, 0.023, 0.2], move: .walk),
             .init(at: bed, move: .jump),
@@ -427,7 +427,7 @@ final class DioramaScene: CatRoom {
         sillVisit = .init(id: "sill", path: [
             .init(at: [-0.12, 0.023, 0.1], move: .jump),
             .init(at: [-0.24, 0.023, 0.04]),
-            .init(at: [-0.38, 0.295, 0.01], move: .jump),
+            .init(at: HomeCatAnchors.windowSeatTop, move: .jump),
         ], rest: 0.75 + .pi)
     }
 
@@ -505,7 +505,7 @@ final class DioramaScene: CatRoom {
         }
         // The seat is a board on corbels, open beneath: she goes up only from where her whole body clears its nose.
         if let seat = PieceFrame("base-windowseat", in: next), let near = next.visitStop("sill"),
-           case let top = seat.map([-0.38, 0.295, 0.01]),
+           case let top = seat.map(HomeCatAnchors.windowSeatTop),
            let takeoff = takeoff(onto: top, near: near, in: next), takeoff.depth == 0 {
             sillVisit = .init(
                 id: "sill",
@@ -517,7 +517,7 @@ final class DioramaScene: CatRoom {
         noStop = missing
 
         if let tree = PieceFrame("base-cattree", in: next), let approach = next.anchors().first {
-            let top = tree.map([0.36, 0.396, -0.36])
+            let top = tree.map(HomeCatAnchors.treeTop)
             // The tree is her own place: with no clear way up she still goes, from where she goes least deep.
             let foot = takeoff(onto: top, near: approach, in: next)?.at ?? [Float(approach.x), floor, Float(approach.z)]
             treeVisit = .init(
@@ -532,7 +532,7 @@ final class DioramaScene: CatRoom {
             let seatPoint: SIMD3<Float>
             let yaw: Float
             if let bed = PieceFrame("base-donutbed", in: next), home.item == "base-donutbed" {
-                seatPoint = bed.map(bedCenter + [0, 0.05, 0.01])
+                seatPoint = bed.map(HomeCatAnchors.bedSeat)
                 yaw = Self.restYaw + bed.yaw
             } else {
                 seatPoint = [Float(home.seat.x), 0.014 + Float(home.height) + 0.05, Float(home.seat.z)]

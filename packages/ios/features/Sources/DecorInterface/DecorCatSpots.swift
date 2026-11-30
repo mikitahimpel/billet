@@ -20,7 +20,8 @@ public struct CatSpotPlan: Equatable, Sendable {
 
 extension DecorLayout {
   /// One spot for each use the layout has a piece for, the first by name. A piece she cannot get to
-  /// from her bed, with the others in the way, gives none.
+  /// from her bed, with the others in the way, gives none, and so does one with no free cell beside it far enough
+  /// off for her head: she would stand with her head in it before the jump.
   public func catSpots(in room: DecorRoom = .home) -> [CatSpotPlan] {
     let occupancy = occupancy(in: room)
     var plans: [CatSpotPlan] = []
@@ -30,7 +31,8 @@ extension DecorLayout {
       guard placement.surface == .floor, let item = DecorItem.item(shopID: placement.item),
         let use = item.cat, !seen.contains(use),
         let span = Self.span(of: placement, item: item),
-        let approach = Self.approach(to: span, in: occupancy, from: room.spawn)
+        let approach = Self.approach(
+          to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
       else { continue }
       seen.insert(use)
       let top: (Occupancy.Point, Double)? =
@@ -44,14 +46,20 @@ extension DecorLayout {
     return plans.sorted { $0.use.rawValue < $1.use.rawValue }
   }
 
+  /// How far off a piece she stands facing it with her head clear of it.
+  static let headClear = Occupancy.noseReach + 0.01
+  /// Nearer than her head's reach, for a piece she only has to get to: a hand's width off it.
+  static let handsWidth = 0.07
+
   /// The free cell beside `span` she can walk to from `spawn`, with nothing else standing between it and the
-  /// piece. Far enough off that facing the piece her head is clear of it, and where no such cell is free, a hand's
-  /// width off it; square to a side before off a corner, which is a long way to jump from; then nearest first.
-  static func approach(to span: Span, in occupancy: Occupancy, from spawn: Occupancy.Point)
-    -> Occupancy.Point?
-  {
-    let handsWidth = 0.07
-    for gap in [Occupancy.noseReach + 0.01, handsWidth] {
+  /// piece, the first of `gaps` off it that has one: by default far enough off that facing the piece her head is
+  /// clear of it, else a hand's width off it. Square to a side's middle, then square to a side further along it,
+  /// before off a corner, which is a long way to jump from; then nearest first.
+  static func approach(
+    to span: Span, in occupancy: Occupancy, from spawn: Occupancy.Point,
+    gaps: [Double] = [headClear, handsWidth]
+  ) -> Occupancy.Point? {
+    for gap in gaps {
       // Counted in whole cells outward, so the grid never brings her nearer than the gap.
       let dx = (((span.halfX + gap) / DecorGrid.step) - 0.001).rounded(.up) * DecorGrid.step
       let dz = (((span.halfZ + gap) / DecorGrid.step) - 0.001).rounded(.up) * DecorGrid.step
@@ -62,7 +70,8 @@ extension DecorLayout {
         (span.x + dx, span.z + dz), (span.x - dx, span.z + dz), (span.x + dx, span.z - dz),
         (span.x - dx, span.z - dz),
       ]
-      for around in [sides, corners] {
+      let along = Self.along(span, dx: dx, dz: dz)
+      for around in [sides, along, corners] {
         let onGrid: [Occupancy.Point] = around.map {
           (DecorGrid.metres(DecorGrid.cell($0.x)), DecorGrid.metres(DecorGrid.cell($0.z)))
         }
@@ -78,6 +87,23 @@ extension DecorLayout {
       }
     }
     return nil
+  }
+
+  /// Cells `dx` or `dz` off each side of `span`, slid along the side from its middle a cell at a time, as far as
+  /// her shoulder still has the piece ahead of her: facing the piece from there she still faces it square.
+  static func along(_ span: Span, dx: Double, dz: Double) -> [Occupancy.Point] {
+    func offsets(_ half: Double) -> [Double] {
+      let reach = Int(((half - Occupancy.shoulder) / DecorGrid.step).rounded(.down))
+      guard reach >= 1 else { return [] }
+      return (1...reach).flatMap { [Double($0) * DecorGrid.step, -Double($0) * DecorGrid.step] }
+    }
+    let acrossX: [Occupancy.Point] = offsets(span.halfX).flatMap {
+      [(span.x + $0, span.z + dz), (span.x + $0, span.z - dz)]
+    }
+    let acrossZ: [Occupancy.Point] = offsets(span.halfZ).flatMap {
+      [(span.x + dx, span.z + $0), (span.x - dx, span.z + $0)]
+    }
+    return acrossX + acrossZ
   }
 
   /// The longest way along the floor, in metres, between the middle of a piece she sits on and where she takes

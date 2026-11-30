@@ -19,7 +19,6 @@ struct HomeVisits {
   private static let floor: Float = 0.023
   private static let floorTop: Float = 0.014
   private static let restYaw: Float = 0.75 + .pi
-  private static let bedCenter: SIMD3<Float> = [0.06, 0.014, -0.04]
   /// Where the standing splat's origin goes for the seated one to sit on the cushion, behind it.
   private static let mount: SIMD3<Float> = [0.01, 0, -0.058]
 
@@ -37,7 +36,7 @@ struct HomeVisits {
     let seat: SIMD3<Float>
     let yaw: Float
     if let frame = PieceFrame("base-donutbed", in: layout), home.item == "base-donutbed" {
-      seat = frame.map(bedCenter + [0, 0.05, 0.01])
+      seat = frame.map(HomeCatAnchors.bedSeat)
       yaw = restYaw + frame.yaw
     } else {
       seat = [Float(home.seat.x), floorTop + Float(home.height) + 0.05, Float(home.seat.z)]
@@ -69,7 +68,7 @@ struct HomeVisits {
         play: true)
     }
     if open("sill"), let seat = PieceFrame("base-windowseat", in: layout), let near = layout.visitStop("sill") {
-      let top = seat.map([-0.38, 0.295, 0.01])
+      let top = seat.map(HomeCatAnchors.windowSeatTop)
       if let takeoff = takeoff(onto: top, near: near, in: layout), takeoff.depth == 0 {
         spots[.sill] = .init(
           id: "sill", path: [.init(at: from, move: .jump), .init(at: takeoff.at), .init(at: top, move: .jump)],
@@ -77,7 +76,7 @@ struct HomeVisits {
       }
     }
     if let tree = PieceFrame("base-cattree", in: layout), let approach = layout.anchors().first {
-      let top = tree.map([0.36, 0.396, -0.36])
+      let top = tree.map(HomeCatAnchors.treeTop)
       let foot = takeoff(onto: top, near: approach, in: layout)?.at ?? floored(approach)
       spots[.tree] = .init(
         id: "main", path: [.init(at: from, move: .jump), .init(at: foot), .init(at: top, move: .jump)],

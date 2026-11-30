@@ -29,6 +29,24 @@ import Testing
     #expect(occupancy.connects(from: layout([sofa]).spawn(), to: [plan.approach]))
   }
 
+  /// The room's own bed, basket and nightstand hold the middle of every side of a sofa at -1,6 at her nose's
+  /// reach. The round armchair, narrower, has a cell further along a side, still square to it; the wide one has
+  /// none, and no spot, rather than one a hand's width off it with her head in it.
+  @Test func aCrowdedSofaIsApproachedWithHerHeadClearOrNotAtAll() throws {
+    for item in ["armchair", "armchair-round"] {
+      let sofa = Placement(item: item, surface: .floor, u: -1, v: 6)
+      let room = DecorLayout().putting(sofa)
+      let plan = room.catSpots().first { $0.item == item }
+      #expect((plan != nil) == (item == "armchair-round"))
+      guard let plan else { continue }
+      let shop = try #require(DecorItem.item(shopID: item))
+      let span = try #require(DecorLayout.span(of: sofa, item: shop))
+      let gap = max(
+        abs(plan.approach.x - span.x) - span.halfX, abs(plan.approach.z - span.z) - span.halfZ)
+      #expect(gap >= Occupancy.noseReach)
+    }
+  }
+
   @Test func aPostIsStoodBesideAndNotClimbed() {
     let post = Placement(item: "scratchpost", surface: .floor, u: -2, v: 6)
     let plan = layout([post]).catSpots().first

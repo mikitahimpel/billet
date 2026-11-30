@@ -336,11 +336,13 @@ public struct DecorLayout: Codable, Equatable, Sendable {
     let noseRoom: Bool
   }
 
-  /// Where she stands for the visit `name`, the floor beside its piece; nil while the piece is stored or no floor
-  /// is near.
+  /// Where she stands for the visit `name`, the floor beside its piece, with the visit's head room; nil while the
+  /// piece is stored or no such floor is near.
   public func visitStop(_ name: String, in room: DecorRoom = .home) -> Occupancy.Point? {
     guard let follow = room.visitFollows[name], let stop = point(of: follow) else { return nil }
-    return standing(near: stop, beside: follow.piece, in: room)
+    return standing(
+      near: stop, beside: follow.piece, hop: nil, reaching: nil, in: room, slack: 0.15,
+      headRoom: follow.headRoom)
   }
 
   /// The longest hop along the floor, in metres: further than this she walks.
@@ -367,15 +369,16 @@ public struct DecorLayout: Codable, Equatable, Sendable {
   }
 
   /// With `hop`, a stop that no other piece stands between her seat and; with `floor`, one she can walk to that
-  /// point from.
+  /// point from; with `headRoom`, one with no other piece that near.
   func standing(
     near point: Occupancy.Point, beside piece: String?, hop: Hop?, reaching floor: Occupancy.Point?,
-    in room: DecorRoom, slack: Double
+    in room: DecorRoom, slack: Double, headRoom: Double = 0
   ) -> Occupancy.Point? {
     let full = occupancy(in: room)
     let others = piece.map { storing($0).occupancy(in: room) } ?? full
     func fits(_ p: Occupancy.Point) -> Bool {
       guard !others.isBlocked(at: p), !full.isSolid(at: p) else { return false }
+      if headRoom > 0, others.distanceToPiece(from: p) < headRoom { return false }
       if let hop {
         guard hypot(p.x - hop.seat.x, p.z - hop.seat.z) <= Self.longestJumpUp else { return false }
         var landing = p
