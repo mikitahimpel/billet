@@ -152,6 +152,13 @@ export const pages: SitePage[] = [
     group: "product",
   },
   {
+    path: "/lock-screen-drawing-ideas/",
+    label: "Lock Screen drawing ideas",
+    summary:
+      "Ideas for what to draw on your partner's Lock Screen: good morning, inside jokes, anniversaries and games.",
+    group: "product",
+  },
+  {
     path: "/compare/",
     label: "Compare apps",
     summary:
