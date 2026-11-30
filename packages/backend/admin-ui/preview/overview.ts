@@ -156,6 +156,7 @@ const Overview = OverviewDef.make({
       onOpenNav: Message.Ignored(),
       onCloseNav: Message.Ignored(),
       onReload: Message.Ignored(),
+      onSkipToContent: Message.Ignored(),
       children: [
         h.header.class("page-head").children(
           h.div.children(

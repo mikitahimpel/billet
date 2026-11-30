@@ -1,8 +1,12 @@
 import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import { Html } from "@effect/ui/html";
 import { oldPanel } from "../routes.ts";
 import { StageBadge, stageOf } from "./badge.ts";
 import { Icon } from "./icons.ts";
+
+/** The page's main region: the skip link focuses it, since the Router keeps focus on an
+ * in-page `#hash` jump. */
+export const ContentRef = Html.ref("Content", "main");
 
 export type PageId =
   | "overview"
@@ -82,6 +86,7 @@ export interface ShellOptions<M> {
   readonly onOpenNav: M;
   readonly onCloseNav: M;
   readonly onReload: M;
+  readonly onSkipToContent: M;
 }
 
 const Brand = <M>(h: Html.H<M>, environment: string | null) =>
@@ -133,6 +138,11 @@ export const Shell = <M, C extends View.Children<M>>(
   h.div
     .class("shell", options.environment !== null && `stage-${stageOf(options.environment)}`)
     .children(
+      h.button
+        .attr("type", "button")
+        .class("skip-link")
+        .on("click", options.onSkipToContent)
+        .children("Skip to content"),
       Sidebar(h, options),
       h.dialog
         .class("nav-drawer")
@@ -180,6 +190,11 @@ export const Shell = <M, C extends View.Children<M>>(
                 .children(Icon(h, "reload"), h.span.class("reload-text").children("Reload")),
             ),
         ),
-        h.main.class("content").attr("id", "content").children(options.children),
+        h.main
+          .ref(ContentRef)
+          .class("content")
+          .attr("id", "content")
+          .attr("tabindex", "-1")
+          .children(options.children),
       ),
     );

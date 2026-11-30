@@ -15,9 +15,10 @@ import { Dialog } from "../ui/dialog.ts";
 import { Banner } from "../ui/field.ts";
 import { PageSection } from "../ui/section.ts";
 import { formatDuration, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
+import { writeFailureText } from "../ui/admin-http.ts";
 import {
   ACTIONS,
   actionsOf,
@@ -101,15 +102,10 @@ const ExperimentPageDef = Html.component({
   },
 });
 
-const UNAVAILABLE =
-  "The server couldn't read its data (D1 may be down). Nothing changed; try again in a minute.";
+const HTTP_NOT_FOUND = 404;
 
-const failureText = (status: number) => {
-  if (status === 403) return "Not authorised through Cloudflare Access.";
-  if (status === 404) return "No such experiment any more.";
-  if (status === 0) return "The Worker did not answer. Nothing changed; try again.";
-  return UNAVAILABLE;
-};
+const failureText = (status: number) =>
+  status === HTTP_NOT_FOUND ? "No such experiment any more." : writeFailureText(status);
 
 const VERDICT_TONES: Readonly<Record<VerdictKind, "info" | "warn" | "good">> = {
   "no-data": "info",
@@ -452,6 +448,7 @@ export const ExperimentPage = ExperimentPageDef.make({
     const retrying = h.isRunning(ReloadPanel);
     if (AsyncResult.isFailure(experiments)) {
       return ErrorState(h, {
+        status: failedStatus(experiments),
         what: "the experiment",
         onRetry: ExperimentPageMessage.ClickedRetry(),
         retrying,
@@ -533,6 +530,7 @@ export const ExperimentPage = ExperimentPageDef.make({
             ? FlagHistoryList(h, { changes: history.value, now: h.props.now })
             : AsyncResult.isFailure(history)
               ? ErrorState(h, {
+                  status: failedStatus(history),
                   what: "the history",
                   onRetry: ExperimentPageMessage.ClickedRetry(),
                   retrying,

@@ -96,6 +96,22 @@
   height: 12px;
   color: var(--text-3);
 }
+/* Hidden until a keyboard reaches it: the first Tab after a navigation lands here. */
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent-text);
+  border: 1px solid var(--border);
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
 .sidebar-foot {
   margin-top: auto;
   padding: var(--space-3) var(--space-2) 0;
@@ -470,8 +486,10 @@ kbd {
 /* ---- Choice controls: segmented, checkbox, switch ------------------------------------------ */
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
   justify-self: start;
   width: fit-content;
+  max-width: 100%;
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--border);
@@ -695,6 +713,10 @@ kbd {
   font-size: var(--text-sm);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+}
+/* A table inside a card that may be wider than a phone: it scrolls, the page doesn't. */
+.scroll-x {
+  overflow-x: auto;
 }
 .table-wrap {
   border: 1px solid var(--border);
@@ -1682,8 +1704,10 @@ table.heat {
   font-size: var(--text-xs);
   color: var(--text-3);
 }
+/* `minmax(0, 1fr)`: a wide table scrolls in its own wrap instead of widening the page. */
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 .chart-row {
@@ -1716,6 +1740,7 @@ table.heat {
 /* ---- Page sections and the meta line --------------------------------------------------------- */
 .page-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   margin-top: var(--space-8);
 }

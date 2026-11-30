@@ -8,7 +8,7 @@ import { formatNumber, formatPercent } from "../ui/format.ts";
 import { RecordTable } from "../ui/record-table.ts";
 import { column } from "../ui/records.ts";
 import { PageSection } from "../ui/section.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { GetOnboarding, type OnboardingStep } from "./onboarding-api.ts";
 import {
   anyPicked,
@@ -78,6 +78,7 @@ export const OnboardingPage = OnboardingPageDef.make({
       return h.div.children(
         pageHead(h),
         ErrorState(h, {
+          status: failedStatus(onboarding),
           what: "the onboarding answers",
           onRetry: OnboardingPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

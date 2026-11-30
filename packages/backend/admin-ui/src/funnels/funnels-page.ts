@@ -10,12 +10,12 @@ import { Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
-import { AdminRoute } from "../routes.ts";
+import { AdminRoute, pushHistory } from "../routes.ts";
 import { Dialog } from "../ui/dialog.ts";
 import { FilterSelect } from "../ui/filter-select.ts";
 import { Icon } from "../ui/icons.ts";
 import { PageSection } from "../ui/section.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { Segmented } from "../ui/table.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
 import {
@@ -145,7 +145,7 @@ const funnelHref = (route: FunnelsRoute, patch: Partial<FunnelsRoute["search"]>)
   AdminRoute.print(AdminRoute.Funnels({ search: { ...route.search, ...patch } }));
 
 const patch = (route: FunnelsRoute, search: Partial<FunnelsRoute["search"]>) =>
-  Router.patchSearch(AdminRoute, route, search).pipe(Command.asNoop);
+  Router.patchSearch(AdminRoute, route, search, pushHistory).pipe(Command.asNoop);
 
 const withSteps = (route: FunnelsRoute, steps: ReadonlyArray<string>) =>
   patch(route, { steps: steps.join(",") });
@@ -247,36 +247,38 @@ const groupCard = FunnelsPageDef.fragment((h, group: FunnelGroup, unit: string) 
           h.div.children(h.h2.children(groupTitle(group)), h.p.children(enteredText(group, unit))),
         ),
       h.div.class("card-body").children(
-        h.table.class("data", "compact", "funnel-table").children(
-          h.thead.children(
-            h.tr.children(
-              h.th.attr("scope", "col").children("Step"),
-              h.th.attr("scope", "col").class("bar-col").attr("aria-hidden", "true"),
-              h.th.attr("scope", "col").class("num").children(unitNoun(unit)),
-              h.th.attr("scope", "col").class("num").children("From step before"),
-              h.th.attr("scope", "col").class("num").children("Median time"),
+        h.div.class("scroll-x").children(
+          h.table.class("data", "compact", "funnel-table").children(
+            h.thead.children(
+              h.tr.children(
+                h.th.attr("scope", "col").children("Step"),
+                h.th.attr("scope", "col").class("bar-col").attr("aria-hidden", "true"),
+                h.th.attr("scope", "col").class("num").children(unitNoun(unit)),
+                h.th.attr("scope", "col").class("num").children("From step before"),
+                h.th.attr("scope", "col").class("num").children("Median time"),
+              ),
             ),
-          ),
-          h.tbody.children(
-            funnelRows(group).map((row) =>
-              h.tr.key(row.label).children(
-                h.th.attr("scope", "row").class("mono").children(row.label),
-                h.td
-                  .class("bar-col")
-                  .attr("aria-hidden", "true")
-                  .children(
-                    row.bar !== null &&
-                      h.progress
-                        .class("bar")
-                        .attr("max", String(BAR_STEPS))
-                        .attr("value", String(Math.round(row.bar * BAR_STEPS))),
-                  ),
-                h.td.class("num", row.count === "too few" && "faint").children(row.count),
-                h.td
-                  .class("num")
-                  .attr("title", row.conversionTitle ?? undefined)
-                  .children(row.conversion),
-                h.td.class("num").children(row.median),
+            h.tbody.children(
+              funnelRows(group).map((row) =>
+                h.tr.key(row.label).children(
+                  h.th.attr("scope", "row").class("mono").children(row.label),
+                  h.td
+                    .class("bar-col")
+                    .attr("aria-hidden", "true")
+                    .children(
+                      row.bar !== null &&
+                        h.progress
+                          .class("bar")
+                          .attr("max", String(BAR_STEPS))
+                          .attr("value", String(Math.round(row.bar * BAR_STEPS))),
+                    ),
+                  h.td.class("num", row.count === "too few" && "faint").children(row.count),
+                  h.td
+                    .class("num")
+                    .attr("title", row.conversionTitle ?? undefined)
+                    .children(row.conversion),
+                  h.td.class("num").children(row.median),
+                ),
               ),
             ),
           ),
@@ -346,6 +348,7 @@ export const FunnelsPage = FunnelsPageDef.make({
       return h.div.children(
         h.header.class("page-head").children(h.div.children(h.h1.children("Funnels"))),
         ErrorState(h, {
+          status: failedStatus(saved),
           what: "the event list",
           onRetry: FunnelsPageMessage.ClickedRetry(),
           retrying,
@@ -430,6 +433,7 @@ export const FunnelsPage = FunnelsPageDef.make({
     const results = () => {
       if (AsyncResult.isFailure(result)) {
         return ErrorState(h, {
+          status: failedStatus(result),
           what: "this funnel",
           onRetry: FunnelsPageMessage.ClickedRetry(),
           retrying,

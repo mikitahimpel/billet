@@ -1,6 +1,6 @@
-import { Command, Router, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { Clock, Effect, Schema } from "effect";
+import { Command, Head, Router, Subscription, UiSchema } from "@effect/ui";
+import { Html, HtmlCommand } from "@effect/ui/html";
+import { Clock, Effect, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { EventPage } from "../events/event-page.ts";
 import { EventsPage } from "../events/events-page.ts";
@@ -24,22 +24,39 @@ import { ReviewPage } from "../review/review-page.ts";
 import { RetentionPage } from "../retention/retention-page.ts";
 import { TrendsPage } from "../trends/trends-page.ts";
 import { AdminRoute, oldPanel } from "../routes.ts";
-import { type Crumb, type PageId, Shell } from "../ui/shell.ts";
-import { EmptyState } from "../ui/states.ts";
+import { ContentRef, type Crumb, type PageId, Shell } from "../ui/shell.ts";
+import { EmptyState, failedStatus } from "../ui/states.ts";
 import { clockTime } from "../ui/time.ts";
 import { GetMe } from "./me-api.ts";
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AdminRoute },
   ClickedReload: {},
+  ClickedSkipToContent: {},
+  CompletedFocusContent: {},
   CompletedReadClock: { at: Schema.Number },
+  CompletedReload: { at: Schema.Number },
   ClickedOpenNav: {},
   ClickedCloseNav: {},
 });
 
-const ReadClock = Command.make("ReadClock", {}, () =>
-  Clock.currentTimeMillis.pipe(Effect.map((at) => AppMessage.CompletedReadClock({ at }))),
+const ReadReloadTime = Command.make("ReadReloadTime", {}, () =>
+  Clock.currentTimeMillis.pipe(Effect.map((at) => AppMessage.CompletedReload({ at }))),
 );
+
+/** How often relative times ("5 minutes ago") are redrawn, as the old panel's `tick`. */
+const CLOCK_TICK = "30 seconds";
+
+const clockTicks = Subscription.make(
+  "clock",
+  Stream.tick(CLOCK_TICK).pipe(
+    Stream.mapEffect(() => Clock.currentTimeMillis),
+    Stream.map((at) => AppMessage.CompletedReadClock({ at })),
+  ),
+);
+
+const PANEL_TITLE = "Ourio admin";
+const HTTP_FORBIDDEN = 403;
 
 const flagsHref = AdminRoute.print(AdminRoute.Flags());
 const overviewHref = AdminRoute.print(AdminRoute.Overview({}));
@@ -74,7 +91,12 @@ const PORTED = {
 const AppDef = Html.component({
   name: "App",
   props: Schema.Struct({ route: AdminRoute, now: Schema.Number }),
-  model: Schema.Struct({ route: AdminRoute, now: Schema.Number, navOpen: Schema.Boolean }),
+  model: Schema.Struct({
+    route: AdminRoute,
+    now: Schema.Number,
+    loadedAt: Schema.Number,
+    navOpen: Schema.Boolean,
+  }),
   message: AppMessage,
   queries: { me: { query: GetMe, args: () => ({}) } },
 });
@@ -158,18 +180,24 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
   });
 
 export const App = AppDef.make({
-  init: ($) => ({ route: $.props.route, now: $.props.now, navOpen: false }),
+  init: ($) => ({ route: $.props.route, now: $.props.now, loadedAt: $.props.now, navOpen: false }),
   update: {
     ChangedRoute: ($, { route }) => $.evolve({ route, navOpen: false }),
-    ClickedReload: ($) => $.run(ReloadPanel.make()).run(ReadClock.make({})),
+    ClickedReload: ($) => $.run(ReloadPanel.make()).run(ReadReloadTime.make({})),
     CompletedReadClock: ($, { at }) => $.evolve({ now: at }),
+    CompletedReload: ($, { at }) => $.evolve({ now: at, loadedAt: at }),
+    ClickedSkipToContent: ($) =>
+      $.run(HtmlCommand.focus(ContentRef, () => AppMessage.CompletedFocusContent())),
+    CompletedFocusContent: ($) => $.model,
     ClickedOpenNav: ($) => $.evolve({ navOpen: true }),
     ClickedCloseNav: ($) => $.evolve({ navOpen: false }),
   },
   subscriptions: ({ model }) => [
     Router.subscription(AdminRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+    clockTicks,
   ],
-  view: (h, { route, now, navOpen }) => {
+  head: ({ model }) => [Head.title(`${crumbsOf(model.route).at(-1)?.label} · ${PANEL_TITLE}`)],
+  view: (h, { route, now, loadedAt, navOpen }) => {
     const me = h.queries.me;
     const page = AdminRoute.match(route, {
       Flags: () => FlagsPage(h, { props: { now } }),
@@ -210,15 +238,26 @@ export const App = AppDef.make({
     return Shell(h, {
       current: pageOf(route),
       ported: PORTED,
-      environment: AsyncResult.isSuccess(me) ? me.value.environment : null,
-      email: AsyncResult.isSuccess(me) ? me.value.email : null,
-      loadedAt: `Loaded ${clockTime(now)}`,
+      environment: AsyncResult.isSuccess(me)
+        ? me.value.environment
+        : AsyncResult.isFailure(me)
+          ? "unknown"
+          : null,
+      email: AsyncResult.isSuccess(me)
+        ? me.value.email
+        : AsyncResult.isFailure(me)
+          ? failedStatus(me) === HTTP_FORBIDDEN
+            ? "Not authorised through Cloudflare Access"
+            : "Signed-in email unavailable"
+          : null,
+      loadedAt: `Loaded ${clockTime(loadedAt)}`,
       crumbs: crumbsOf(route),
       navOpen,
       reloading: h.isRunning(ReloadPanel),
       onOpenNav: AppMessage.ClickedOpenNav(),
       onCloseNav: AppMessage.ClickedCloseNav(),
       onReload: AppMessage.ClickedReload(),
+      onSkipToContent: AppMessage.ClickedSkipToContent(),
       children: [page],
     });
   },

@@ -11,7 +11,7 @@ import { formatMoment, formatNumber } from "../ui/format.ts";
 import { RecordTable } from "../ui/record-table.ts";
 import { column } from "../ui/records.ts";
 import { PageSection } from "../ui/section.ts";
-import { ErrorState, LoadingBlock } from "../ui/states.ts";
+import { ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
 import {
   ActionOutcome,
@@ -418,6 +418,7 @@ export const ReviewPage = ReviewPageDef.make({
       return h.div.children(
         pageHead(h),
         ErrorState(h, {
+          status: failedStatus(review),
           what: "the review pair",
           onRetry: ReviewPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

@@ -13,6 +13,7 @@ import { Banner, Card, Field, FieldGroup } from "../ui/field.ts";
 import { Segmented } from "../ui/table.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
 import { relativeTime } from "../ui/time.ts";
+import { writeFailureText } from "../ui/admin-http.ts";
 import { diffRows } from "./config-diff.ts";
 import { FlagForm, formOf, pairedSinceAt, readForm } from "./flag-form.ts";
 import { splitShares } from "./flag-list.ts";
@@ -23,7 +24,7 @@ const Problem = Schema.Struct({ path: Schema.String, message: Schema.String });
 const SaveFailure = Schema.Union([
   Schema.TaggedStruct("Conflict", { current: Schema.NullOr(Schema.Int) }),
   Schema.TaggedStruct("Refused", { message: Schema.String }),
-  Schema.TaggedStruct("Unavailable", {}),
+  Schema.TaggedStruct("Unavailable", { status: Schema.Number }),
 ]);
 
 /** Where the form is: being edited, read back before a save, or beaten to it by another save. */
@@ -64,8 +65,6 @@ export const FlagEditorMessage = UiSchema.TaggedEnum({
 export type FlagEditorMessage = typeof FlagEditorMessage.Type;
 
 export const FlagEditorEvents = UiSchema.TaggedEnum({ Saved: { item: FlagItem } });
-
-const UNAVAILABLE = "The Worker did not answer. Nothing was saved; try again.";
 
 export class SaveFlag extends Command.Service<SaveFlag>()("admin/SaveFlag", {
   args: { key: ExperimentKey, config: FlagConfig, expectedVersion: Schema.Int },
@@ -123,7 +122,7 @@ const failureStage = (failure: typeof SaveFailure.Type): EditorStage => {
     case "Refused":
       return { _tag: "Editing", problems: [], notice: failure.message };
     case "Unavailable":
-      return { _tag: "Editing", problems: [], notice: UNAVAILABLE };
+      return { _tag: "Editing", problems: [], notice: writeFailureText(failure.status) };
   }
 };
 

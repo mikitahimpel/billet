@@ -12,7 +12,7 @@ import { Dialog } from "../ui/dialog.ts";
 import { formatNumber } from "../ui/format.ts";
 import { PageSection } from "../ui/section.ts";
 import { SortDirection } from "../ui/sort.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { SortHeader, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
@@ -303,6 +303,7 @@ export const PairDetail = PairDetailDef.make({
     const retrying = h.isRunning(ReloadPanel);
     if (AsyncResult.isFailure(pair) || AsyncResult.isFailure(flags)) {
       return ErrorState(h, {
+        status: failedStatus(pair, flags),
         what: "the pair",
         onRetry: PairDetailMessage.ClickedRetry(),
         retrying,

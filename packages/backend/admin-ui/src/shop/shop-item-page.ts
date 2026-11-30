@@ -6,7 +6,7 @@ import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
 import { Badge } from "../ui/badge.ts";
 import { PageSection } from "../ui/section.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { ListShopItems, ShopHistory } from "./shop-api.ts";
@@ -40,6 +40,7 @@ export const ShopItemPage = ShopItemPageDef.make({
     if (AsyncResult.isFailure(items)) {
       return ErrorState(h, {
         what: "the shop",
+        status: failedStatus(items),
         onRetry: ShopItemPageMessage.ClickedRetry(),
         retrying,
       });
@@ -92,6 +93,7 @@ export const ShopItemPage = ShopItemPageDef.make({
     const historyBody = AsyncResult.isFailure(history)
       ? ErrorState(h, {
           what: "the history",
+          status: failedStatus(history),
           onRetry: ShopItemPageMessage.ClickedRetry(),
           retrying,
         })

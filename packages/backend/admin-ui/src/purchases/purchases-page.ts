@@ -9,7 +9,7 @@ import { formatNumber } from "../ui/format.ts";
 import { RecordTable } from "../ui/record-table.ts";
 import { ALL, column } from "../ui/records.ts";
 import { PageSection } from "../ui/section.ts";
-import { ErrorState, LoadingBlock } from "../ui/states.ts";
+import { ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { ledgerRow, notificationRow, purchaseRow, purchaseSummary } from "./purchase-rows.ts";
 import { GetPurchases, PURCHASES_LIMIT } from "./purchases-api.ts";
 
@@ -83,6 +83,7 @@ export const PurchasesPage = PurchasesPageDef.make({
       return h.div.children(
         pageHead(h),
         ErrorState(h, {
+          status: failedStatus(purchases),
           what: "the purchases",
           onRetry: PurchasesPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

@@ -8,7 +8,7 @@ import { formatNumber } from "../ui/format.ts";
 import { RecordTable } from "../ui/record-table.ts";
 import { column } from "../ui/records.ts";
 import { PageSection } from "../ui/section.ts";
-import { ErrorState, LoadingBlock } from "../ui/states.ts";
+import { ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { onANote, reportRow } from "./report-rows.ts";
 import { GetReports, REPORTS_LIMIT } from "./reports-api.ts";
 
@@ -55,6 +55,7 @@ export const ReportsPage = ReportsPageDef.make({
       return h.div.children(
         pageHead(h),
         ErrorState(h, {
+          status: failedStatus(reports),
           what: "the reports",
           onRetry: ReportsPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

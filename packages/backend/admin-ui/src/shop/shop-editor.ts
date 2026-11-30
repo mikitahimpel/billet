@@ -5,6 +5,7 @@ import { Effect, Result, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
+import { writeFailureText } from "../ui/admin-http.ts";
 import { Badge } from "../ui/badge.ts";
 import { Dialog } from "../ui/dialog.ts";
 import { Banner, Card, Field } from "../ui/field.ts";
@@ -187,10 +188,7 @@ const failureNotice = (failure: Exclude<SaveFailure, { _tag: "Conflict" }>): str
     case "Refused":
       return failure.message;
     case "Failed":
-      if (failure.status === 403) return "Not authorised through Cloudflare Access.";
-      if (failure.status === 404) return "No such item any more.";
-      if (failure.status === 0) return "The Worker did not answer. Nothing was saved; try again.";
-      return "The server couldn't save the item (D1 may be down). Try again in a minute.";
+      return writeFailureText(failure.status);
   }
 };
 
@@ -201,9 +199,7 @@ const uploadNoteOf = (result: typeof UploadResult.Type): string | null => {
     case "Refused":
       return result.message;
     case "Failed":
-      return result.status === 0
-        ? "The Worker did not answer. Try the upload again."
-        : "The server couldn't store the picture. Try again in a minute.";
+      return writeFailureText(result.status);
   }
 };
 

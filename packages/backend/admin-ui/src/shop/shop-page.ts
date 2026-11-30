@@ -6,13 +6,14 @@ import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
+import { writeFailureText } from "../ui/admin-http.ts";
 import { Badge } from "../ui/badge.ts";
 import { StatGrid, StatTile } from "../ui/chart.ts";
 import { formatNumber } from "../ui/format.ts";
 import { Icon } from "../ui/icons.ts";
 import { PageSection } from "../ui/section.ts";
 import { SortDirection } from "../ui/sort.ts";
-import { EmptyState, ErrorState } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { Segmented, SkeletonRows, SortHeader, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
@@ -200,13 +201,14 @@ export const ShopPage = ShopPageDef.make({
     CompletedMove: ($, { failed }) => {
       if (failed === null) return $.model;
       const id = $.model.toastCount + 1;
-      const detail =
-        failed === 0
-          ? "The Worker did not answer. The order is unchanged."
-          : "The server couldn't save the order. Try again in a minute.";
       return $.evolve({
         toastCount: id,
-        toast: { id, tone: "bad", title: "Couldn't move the item", detail },
+        toast: {
+          id,
+          tone: "bad",
+          title: "Couldn't move the item",
+          detail: writeFailureText(failed),
+        },
       }).run(ToastTimer.make({ id }));
     },
     PressedSlash: ($) =>
@@ -288,6 +290,7 @@ export const ShopPage = ShopPageDef.make({
       if (AsyncResult.isFailure(result)) {
         return ErrorState(h, {
           what: "the shop",
+          status: failedStatus(result),
           onRetry: ShopPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),
         });
