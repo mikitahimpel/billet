@@ -513,14 +513,14 @@ export const ChartCard = <M, C extends View.Children<M>>(
     .class("card", "chart-card")
     .attr("aria-label", options.title)
     .children(
-      h.header
-        .class("card-head")
-        .children(
-          h.div.children(
-            h.h2.children(options.title),
-            options.description !== undefined && h.p.children(options.description),
-          ),
+      h.header.class("card-head").children(
+        h.div.children(
+          h.h2.children(options.title),
+          // Pages put the point under the pointer here, so a screen reader hears it.
+          options.description !== undefined &&
+            h.p.attr("aria-live", "polite").children(options.description),
         ),
+      ),
       h.div
         .class("card-body")
         .children(

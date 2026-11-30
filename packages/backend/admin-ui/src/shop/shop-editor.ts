@@ -204,7 +204,7 @@ const uploadNoteOf = (result: typeof UploadResult.Type): string | null => {
 };
 
 const startOf = (saved: AdminShopItem | null, start: ShopItemForm) =>
-  saved === null ? start : formOf(saved);
+  saved === null ? start : formOf(saved, start.dealOrder);
 
 /** A text field's control, reporting each keystroke under the field's name. */
 const textInput = ShopEditorDef.fragment(
@@ -309,7 +309,7 @@ export const ShopEditor = ShopEditorDef.make({
       const id = $.model.toastCount + 1;
       return $.evolve({
         base: saved,
-        form: formOf(saved),
+        form: formOf(saved, $.props.start.dealOrder),
         stage: editing,
         uploadNote: null,
         toastCount: id,

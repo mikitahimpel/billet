@@ -779,6 +779,11 @@ table.data {
   position: absolute;
   inset: 0;
 }
+/* Other controls in a linked row sit above the row's link, or a click on them opens the row. */
+.data tr.linked td :is(button, input, select, a:not(.row-link)) {
+  position: relative;
+  z-index: 1;
+}
 .data .row-link {
   color: var(--text);
   font-weight: 500;
@@ -1095,6 +1100,9 @@ dialog::backdrop {
 }
 .toast.good > .icon {
   color: var(--good);
+}
+.toast.warn > .icon {
+  color: var(--warn);
 }
 .toast.bad > .icon {
   color: var(--bad);

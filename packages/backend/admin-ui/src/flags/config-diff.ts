@@ -29,8 +29,18 @@ export const diffConfig = (before: unknown, after: unknown): ReadonlyArray<Field
     .map((path) => ({ path, before: left.get(path), after: right.get(path) }));
 };
 
-export const showValue = (value: unknown): string =>
-  value === undefined ? "—" : typeof value === "string" ? value : JSON.stringify(value);
+/** A value as a person reads it: a list as its items, an object as `key: value` pairs. */
+export const showValue = (value: unknown): string => {
+  if (value === undefined) return "—";
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.length === 0 ? "none" : value.map(showValue).join(", ");
+  if (isRecord(value)) {
+    return Object.entries(value)
+      .map(([key, child]) => `${key}: ${showValue(child)}`)
+      .join(", ");
+  }
+  return JSON.stringify(value);
+};
 
 /** The diff as the rows `DiffTable` draws; a side the value is missing from is `null`. */
 export const diffRows = (before: unknown, after: unknown): ReadonlyArray<DiffRow> =>

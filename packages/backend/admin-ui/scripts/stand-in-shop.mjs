@@ -107,6 +107,7 @@ let changes = [
 
 const art = new Map();
 
+// `before` is null for a create, as the Worker writes an absent field (`respondJson`).
 const log = (itemId, action, before, after) => {
   changes = [
     { id: nextChange++, itemId, at: Date.now(), by: "owner@example.com", action, before, after },
@@ -183,7 +184,7 @@ export const answerShop = async (request, response, url, stand) => {
       updatedBy: "owner@example.com",
     };
     items = [...items, made];
-    log(item.id, "create", undefined, snapshot(made));
+    log(item.id, "create", null, snapshot(made));
     return respond(201, made);
   }
   const one = pathname.match(/^\/admin\/api\/shop-items\/([^/]+)$/);

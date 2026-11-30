@@ -86,12 +86,19 @@ describe("shop form", () => {
       minBuild: 40,
       plus: true,
     });
-    expect(readShopForm(formOf(sale), 10, sale)).toEqual(Result.succeed(sale.item));
+    expect(readShopForm(formOf(sale, "0"), 10, sale)).toEqual(Result.succeed(sale.item));
   });
 
   it("starts a new item after the last one on the shelf and in the deals", () => {
     const deal = entry("fern", { deal: { discount: 0.5, order: 0 } });
     expect(newForm([deal, hidden])).toMatchObject({ dealOrder: "1", price: "100", active: true });
+  });
+
+  it("puts an item that joins the deals after the others", () => {
+    const deal = entry("fern", { deal: { discount: 0.5, order: 0 } });
+    const next = newForm([deal, hidden]).dealOrder;
+    expect(formOf(hidden, next)).toMatchObject({ dealOn: false, dealOrder: "1" });
+    expect(formOf(deal, next)).toMatchObject({ dealOn: true, dealOrder: "0" });
   });
 
   it("names the fields the Schema refuses, then the server's rule", () => {
@@ -107,7 +114,7 @@ describe("shop form", () => {
   });
 
   it("asks for a picture before an uploaded one can be saved", () => {
-    const form = { ...formOf(onSale), source: "Picture" as const, picture: "" };
+    const form = { ...formOf(onSale, "0"), source: "Picture" as const, picture: "" };
     expect(readShopForm(form, 10, onSale)).toEqual(
       Result.fail([{ path: "asset.key", message: "Upload a picture, or use a bundled one." }]),
     );

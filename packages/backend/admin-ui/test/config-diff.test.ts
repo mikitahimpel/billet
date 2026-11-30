@@ -25,9 +25,12 @@ describe("diffConfig", () => {
     ]);
   });
 
-  it("shows text as it is and anything else as JSON", () => {
+  it("shows text as it is, lists as their items and objects as key: value", () => {
     expect(showValue("classic")).toBe("classic");
-    expect(showValue(["a"])).toBe('["a"]');
+    expect(showValue(["a", "b"])).toBe("a, b");
+    expect(showValue([])).toBe("none");
+    expect(showValue([{ id: "classic", weight: 1 }])).toBe("id: classic, weight: 1");
+    expect(showValue(0.5)).toBe("0.5");
     expect(showValue(undefined)).toBe("—");
   });
 });
