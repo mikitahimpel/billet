@@ -22,6 +22,7 @@ import {
   mergeAudit,
   visibleAudit,
 } from "./audit-list.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const AuditPageMessage = UiSchema.TaggedEnum({
   UpdatedQuery: { value: Schema.String },
@@ -244,7 +245,7 @@ export const AuditPage = AuditPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Audit log"),
+            pageTitle(h).children("Audit log"),
             h.p.children("Every change made in this panel, with the Access email that made it."),
           ),
         ),

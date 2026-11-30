@@ -76,7 +76,9 @@ const Services = Layer.mergeAll(
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(
-  Layer.provide(BrowserRouter.layer({ routes: AdminRoute })),
+  // The Router's own announcer hides itself with a `style` attribute, which the Worker's CSP
+  // (style-src 'self') refuses; the shell announces each page instead.
+  Layer.provide(BrowserRouter.layer({ routes: AdminRoute, announce: false })),
   Layer.provide(Services),
   Layer.provide(FetchHttpClient.layer),
 );

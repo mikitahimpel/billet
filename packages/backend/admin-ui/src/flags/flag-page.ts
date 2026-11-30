@@ -14,6 +14,7 @@ import { FlagHistoryList } from "./flag-history.ts";
 import { splitShares, stateOf } from "./flag-list.ts";
 import { FlagHistory, type FlagItem, ListFlags, ReloadPanel } from "./flags-api.ts";
 import { toneOf } from "./flags-page.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const FlagPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });
 
@@ -98,7 +99,7 @@ const pageHead = FlagPageDef.fragment((h, item: FlagItem) => {
   const state = stateOf(item.config);
   return h.header.class("page-head").children(
     h.div.children(
-      h.h1.children(
+      pageTitle(h).children(
         h.span.class("mono").children(item.key),
         Badge(h, { tone: toneOf(state.tone), text: state.text, dot: state.tone !== "muted" }),
         Badge(h, {

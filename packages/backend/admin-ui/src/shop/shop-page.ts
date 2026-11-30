@@ -29,6 +29,7 @@ import {
   stateOf,
   visibleShopItems,
 } from "./shop-list.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 export const ShopPageMessage = UiSchema.TaggedEnum({
   UpdatedQuery: { value: Schema.String },
@@ -350,7 +351,7 @@ export const ShopPage = ShopPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children("Shop"),
+            pageTitle(h).children("Shop"),
             h.p.children(
               "What the shop sells and for how much. The app fetches this on opening the shop; an item made inactive disappears from the shelves but stays owned by every pair that bought it.",
             ),

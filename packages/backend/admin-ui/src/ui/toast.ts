@@ -6,7 +6,7 @@ import { Icon } from "./icons.ts";
  * for, never a newer one. */
 export const Toast = Schema.Struct({
   id: Schema.Number,
-  tone: Schema.Literals(["good", "bad"]),
+  tone: Schema.Literals(["good", "warn", "bad"]),
   title: Schema.String,
   detail: Schema.String,
 });

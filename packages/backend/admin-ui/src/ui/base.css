@@ -21,6 +21,10 @@ h3,
 p {
   margin: 0;
 }
+/* A page title takes focus after each navigation (ui/page-title.ts); it is not a control. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
 h1 {
   font-size: var(--text-2xl);
   line-height: 1.25;
@@ -82,18 +86,4 @@ svg.icon {
   width: 16px;
   height: 16px;
   flex: none;
-}
-
-/* BrowserRouter's route announcer hides itself with a style attribute, which the Worker's CSP
-   (style-src 'self') blocks; this rule hides it the same way from the stylesheet. */
-body > [aria-live="assertive"][aria-atomic="true"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
 }

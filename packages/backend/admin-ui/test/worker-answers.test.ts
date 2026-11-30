@@ -28,6 +28,7 @@ import { InMemoryShopStore } from "@billet/backend-shop/test/in-memory-shop-stor
 import { ReviewService } from "@billet/backend-review/review-service";
 import { ReviewCode, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
+import { ShopCatalogItem } from "@billet/contracts-domain/shop-catalog";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { ListAudit } from "../src/audit/audit-api.ts";
 import { GetAppEvents } from "../src/events/events-api.ts";
@@ -42,6 +43,13 @@ import { GetPair } from "../src/pairs/pairs-api.ts";
 import { GetPurchases } from "../src/purchases/purchases-api.ts";
 import { GetReports } from "../src/reports/reports-api.ts";
 import { GetReview, postIssue, postReviewAction } from "../src/review/review-api.ts";
+import {
+  createShopItem,
+  ListShopItems,
+  putShopOrder,
+  saveShopItem,
+  ShopHistory,
+} from "../src/shop/shop-api.ts";
 import { GetRetention } from "../src/retention/retention-api.ts";
 import { GetMe } from "../src/shell/me-api.ts";
 import { GetTrends } from "../src/trends/trends-api.ts";
@@ -330,6 +338,8 @@ describe.each([
     reports: run(GetReports, GetReports.layer, {}),
     onboarding: run(GetOnboarding, GetOnboarding.layer, {}),
     review: run(GetReview, GetReview.layer, {}),
+    shopItems: run(ListShopItems, ListShopItems.layer, {}),
+    shopHistory: run(ShopHistory, ShopHistory.layer, {}),
   } as const;
 
   it.each(Object.keys(queries))("decodes %s", async (name) => {
@@ -360,6 +370,43 @@ describe.each([
       { _tag: "Done" },
       { _tag: "Done" },
     ]);
+  });
+
+  it("reads the Shop's answers to a create, an edit, a stale edit, a used id and a move", async () => {
+    const lamp = Schema.decodeSync(ShopCatalogItem)({
+      id: "test-lamp",
+      kind: "furniture",
+      name: "Test lamp",
+      rarity: "common",
+      price: 100,
+      section: "furniture",
+      sortOrder: 990,
+      asset: { _tag: "Bundled", id: "test-lamp" },
+    });
+    const writes = Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+      const created = yield* createShopItem(client, lamp, true);
+      const version = created._tag === "Saved" ? created.saved.version : -1;
+      return [
+        created,
+        yield* saveShopItem(client, { ...lamp, price: 120 }, false, version),
+        yield* saveShopItem(client, { ...lamp, price: 140 }, false, version),
+        yield* createShopItem(client, lamp, true),
+        yield* putShopOrder(client, [lamp.id]),
+      ];
+    });
+    const value = await valueOf(await ask(worker.client, writes));
+    expect((value as ReadonlyArray<{ readonly _tag: string }>).map((o) => o._tag)).toEqual([
+      "Saved",
+      "Saved",
+      "Conflict",
+      "Exists",
+      "Done",
+    ]);
+    const history = await valueOf(await ask(worker.client, queries.shopHistory));
+    expect(history).toEqual(
+      expect.arrayContaining([expect.objectContaining({ itemId: lamp.id, action: "create" })]),
+    );
   });
 
   it("refuses more days than a code may live with the Worker's reason", async () => {

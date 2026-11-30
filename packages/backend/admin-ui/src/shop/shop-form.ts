@@ -60,7 +60,8 @@ const msFromLocal = (value: string): number | undefined => {
 const numberOf = (value: string): number | undefined =>
   value.trim() === "" ? undefined : Number(value);
 
-export const formOf = (entry: AdminShopItem): ShopItemForm => {
+/** `nextDealOrder` is where the item joins the deals if they are turned on: after the others. */
+export const formOf = (entry: AdminShopItem, nextDealOrder: string): ShopItemForm => {
   const { item } = entry;
   const picture = item.asset._tag === "Picture" ? item.asset.key : "";
   return {
@@ -86,7 +87,7 @@ export const formOf = (entry: AdminShopItem): ShopItemForm => {
     dealPercent: String(
       item.deal === undefined ? NEW_DEAL_PERCENT : Math.round(item.deal.discount * 100),
     ),
-    dealOrder: String(item.deal?.order ?? 0),
+    dealOrder: item.deal === undefined ? nextDealOrder : String(item.deal.order),
     active: entry.active,
   };
 };

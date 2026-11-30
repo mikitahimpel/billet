@@ -134,6 +134,11 @@ export const Shell = <M, C extends View.Children<M>>(
         .class("skip-link")
         .on("click", options.onSkipToContent)
         .children("Skip to content"),
+      h.p
+        .class("visually-hidden")
+        .attr("aria-live", "polite")
+        .attr("aria-atomic", "true")
+        .children(options.crumbs.at(-1)?.label ?? ""),
       Sidebar(h, options),
       h.dialog
         .class("nav-drawer")

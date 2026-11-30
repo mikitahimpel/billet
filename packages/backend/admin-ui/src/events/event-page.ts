@@ -18,6 +18,7 @@ import { dayLabel, formatNumber } from "../ui/format.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { type AppEvent, GetAppEvents } from "./events-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const EventRoute = AdminRoute.subset(["Event"]);
 
@@ -145,7 +146,10 @@ export const EventPage = EventPageDef.make({
 
     return h.div.children(
       h.header.class("page-head").children(
-        h.div.children(h.h1.children(h.span.class("mono").children(name)), h.p.children(lede())),
+        h.div.children(
+          pageTitle(h).children(h.span.class("mono").children(name)),
+          h.p.children(lede()),
+        ),
         h.div.class("actions").children(
           DayRangePicker(h, {
             value: h.props.route.search.days,

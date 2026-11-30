@@ -39,6 +39,7 @@ import {
   type VariantMetric,
   type VerdictKind,
 } from "./experiments-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const Outcome = Schema.Union([
   Schema.TaggedStruct("Done", {}),
@@ -142,12 +143,16 @@ const forest = ExperimentPageDef.fragment((h, results: Results, leader: string |
             .class(variant.variant === leader && "leader")
             .children(
               h.span.class("mono", "forest-name").children(variant.variant),
-              northStar.interval !== null && northStar.share !== null
+              northStar.share !== null
                 ? IntervalBar(h, {
-                    low: scaled(northStar.interval.low),
-                    high: scaled(northStar.interval.high),
+                    // Without an interval the share still gets its dot, on a bar of no width.
+                    low: scaled(northStar.interval?.low ?? northStar.share),
+                    high: scaled(northStar.interval?.high ?? northStar.share),
                     point: scaled(northStar.share),
-                    label: `${variant.variant}: ${formatPercent(northStar.share)}, 95% ${formatInterval(northStar.interval)}`,
+                    label:
+                      northStar.interval === null
+                        ? `${variant.variant}: ${formatPercent(northStar.share)}`
+                        : `${variant.variant}: ${formatPercent(northStar.share)}, 95% ${formatInterval(northStar.interval)}`,
                   })
                 : h.span.class("forest-empty").attr("aria-hidden", "true"),
               h.span.class("num", "forest-value").children(value),
@@ -402,7 +407,7 @@ const toastOf = (key: string, action: ExperimentAction, outcome: Outcome, id: nu
     case "Conflict":
       return {
         id,
-        tone: "bad",
+        tone: "warn",
         title: `Someone else changed ${key}`,
         detail: "Showing the latest; check it and try again.",
       };
@@ -486,7 +491,7 @@ export const ExperimentPage = ExperimentPageDef.make({
         .class("page-head")
         .children(
           h.div.children(
-            h.h1.children(
+            pageTitle(h).children(
               h.span.class("mono").children(item.key),
               Badge(h, { tone: toneOf(state.tone), text: state.text, dot: state.tone !== "muted" }),
             ),

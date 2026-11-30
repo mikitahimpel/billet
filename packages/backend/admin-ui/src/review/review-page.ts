@@ -31,6 +31,7 @@ import {
   liveCode,
   MAX_CODE_DAYS,
 } from "./review-rows.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 /** What waits for a confirmation. A new code asks only when it would end a live one. */
 export const ReviewStep = Schema.Literals(["issue", "revoke", "wipe"]);
@@ -179,7 +180,7 @@ const pageHead = ReviewPageDef.fragment((h) =>
     .class("page-head")
     .children(
       h.div.children(
-        h.h1.children("App Review"),
+        pageTitle(h).children("App Review"),
         h.p.children(
           "The reviewer's pair (docs/app-review.md): a long code that pairs whoever types it with the review partner. Each claim resets the pair.",
         ),

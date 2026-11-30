@@ -10,6 +10,7 @@ import { ErrorState, failedStatus } from "../ui/states.ts";
 import { SkeletonRows, TableFrame } from "../ui/table.ts";
 import type { FeatureGroup, FeaturesAnswer, UsageShare } from "./features-api.ts";
 import { GetFeatures } from "./features-api.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const FeaturesRoute = AdminRoute.subset(["Features"]);
 
@@ -167,7 +168,7 @@ export const FeaturesPage = FeaturesPageDef.make({
     return h.div.children(
       h.header
         .class("page-head")
-        .children(h.div.children(h.h1.children("Feature usage"), h.p.children(lede))),
+        .children(h.div.children(pageTitle(h).children("Feature usage"), h.p.children(lede))),
       FilterBar(h).children(
         FilterSelect(h, {
           label: "Split by",

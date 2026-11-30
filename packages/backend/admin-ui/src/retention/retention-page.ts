@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states
 import { Segmented } from "../ui/table.ts";
 import { GetRetention, type RetentionAnswer, type RetentionRow } from "./retention-api.ts";
 import { cellView, highestShare, RETENTION_MODES, weekLabel } from "./retention-grid.ts";
+import { pageTitle } from "../ui/page-title.ts";
 
 const RetentionRoute = AdminRoute.subset(["Retention"]);
 
@@ -190,7 +191,7 @@ export const RetentionPage = RetentionPageDef.make({
     return h.div.children(
       h.header.class("page-head").children(
         h.div.children(
-          h.h1.children("Retention"),
+          pageTitle(h).children("Retention"),
           h.p.children(
             "Pairs by the week they formed (UTC, from Monday), and the share retained N days " +
               "after. Day 0 is the day they paired.",
