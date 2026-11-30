@@ -33,6 +33,7 @@ extension RoomController {
         if moved || places.count != home.placedSpots.count { home.placedSpots = places }
         home.arrange(next.layout)
         city?.arrange(next)
+        playPieceMoved()
         #if DEBUG || LABS_YES
         perfDecorChanged()
         #endif

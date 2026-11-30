@@ -116,13 +116,15 @@ public struct RoomInput: Equatable, Sendable {
   public var lights: Bool?
   /// The lamps ease to their new state; off, they change at once (Reduce Motion).
   public var lightsFade: Bool
+  /// The Living room's piece the pair's games live at.
+  public var play: RoomPlay
 
   public init(
     scene: RoomScene, coat: CatCoat, visibility: RoomVisibility, catName: String = "Mochi",
     catPronouns: CatPronouns = .unchosen, partnerHere: Bool = false, motes: Bool = false,
     sway: Bool = true,
     decor: RoomDecor = RoomDecor(), rendering: RoomRendering = RoomRendering(), lights: Bool? = nil,
-    lightsFade: Bool = true
+    lightsFade: Bool = true, play: RoomPlay = .none
   ) {
     self.scene = scene
     self.coat = coat
@@ -136,5 +138,6 @@ public struct RoomInput: Equatable, Sendable {
     self.rendering = rendering
     self.lights = lights
     self.lightsFade = lightsFade
+    self.play = play
   }
 }

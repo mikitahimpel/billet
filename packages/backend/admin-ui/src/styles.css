@@ -1,0 +1,16 @@
+/* One stylesheet for the panel, served from 'self' as the Worker's CSP asks; Vite inlines the
+   imports. Tokens first, then the document, the shared pieces and each page's own rules. */
+@import "./ui/tokens.css";
+@import "./ui/base.css";
+@import "./ui/components.css";
+@import "./flags/flags.css";
+@import "./events/events.css";
+@import "./retention/retention.css";
+@import "./features/features.css";
+@import "./funnels/funnels.css";
+@import "./experiments/experiments.css";
+@import "./audit/audit.css";
+@import "./maintenance/maintenance.css";
+@import "./pairs/pairs.css";
+@import "./shop/shop.css";
+@import "./review/review.css";

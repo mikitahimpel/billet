@@ -21,6 +21,8 @@ public enum RoomEvent: Equatable, Sendable {
   case decor(DecorGesture)
   /// Where the cat's spots are in the living room, sent when a piece changes them. Hiding and hunting read it.
   case spotsKnown(MischiefSpotMap)
+  /// The piece the games live at (`RoomInput.play`) was tapped, or VoiceOver pressed it.
+  case playOpened
 }
 
 /// What the player did to the pieces in the room. A drag reports the snapped spot each time it

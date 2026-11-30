@@ -12,9 +12,11 @@ interface Props {
   fetchpriority?: "high" | "low";
   // Reduced motion gets an empty pixel instead, so the room costs nothing there.
   motionOnly?: boolean;
+  // Only the bottom layer of a stack of renders gets one, so the room is read once.
+  alt?: string;
 }
 
-const { room = "clean", sizes, class: className = "room-pic clean", eager = false, fetchpriority, motionOnly = false } =
+const { room = "clean", sizes, class: className = "room-pic clean", eager = false, fetchpriority, motionOnly = false, alt = "" } =
   Astro.props;
 const set = (format: "avif" | "webp") =>
   [1000, 1600, 2560].map((width) => `${roomAsset(`room-${room}-${width}.${format}`)} ${width}w`).join(", ");
@@ -26,7 +28,7 @@ const set = (format: "avif" | "webp") =>
   <source type="image/webp" srcset={set("webp")} sizes={sizes} />
   <img
     src={roomAsset(`room-${room}-1600.webp`)}
-    alt=""
+    alt={alt}
     width="2560"
     height="1440"
     loading={eager ? undefined : "lazy"}

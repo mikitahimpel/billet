@@ -23,8 +23,8 @@ catalog:
   better-auth: 1.7.15
   "@cloudflare/vitest-pool-workers": 0.23.0
   "@cloudflare/workers-types": 5.20261101.1
-  "@effect/sql-d1": 4.1.1
-  "@effect/sql-sqlite-do": 4.1.1
+  "@effect/sql-d1": 4.1.7
+  "@effect/sql-sqlite-do": 4.1.7
   "@types/node": 24.19.2
   # Landing (apps/landing): Astro bundles its own Vite 8. wrangler deploys it to Cloudflare Pages.
   astro: 7.4.5
@@ -32,7 +32,7 @@ catalog:
   wrangler: 4.124.0
   drizzle-kit: 1.0.0-rc.5-ab785fc
   drizzle-orm: 1.0.0-rc.5-ab785fc
-  effect: 4.1.1
+  effect: 4.1.7
   kysely: 0.29.8
   oxfmt: 0.75.0
   oxlint: 1.90.0
@@ -40,6 +40,8 @@ catalog:
   typescript: 7.0.2
   # @cloudflare/vitest-pool-workers 0.23 peers on vitest ^4.1.0, so vitest stays on 4.x.
   vitest: ^4.1.0
+  # Admin UI (packages/backend/admin-ui): the Vite that Astro already resolves, so one copy.
+  vite: 8.3.5
 
 catalogs:
   # Alchemy 2.0.0-beta.84 imports `effect/Crypto`, which effect 4.1 moved to `effect/crypto`, so the

@@ -107,7 +107,7 @@ final class RoomPerfCoordinator {
                 .attenuationRadius ?? 0
         }
         let keeper = points.max { radius($0) < radius($1) }
-        for light in points where light !== keeper {
+        for light in points where light !== keeper && light.name != PlayGlow.name {
             var stash = light.components[StashedLight.self] ?? StashedLight()
             if switches.fewerLights {
                 if let point = light.components[PointLightComponent.self] {

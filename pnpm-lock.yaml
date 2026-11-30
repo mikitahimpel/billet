@@ -25,11 +25,11 @@ catalogs:
       specifier: 5.20261101.1
       version: 5.20261101.1
     '@effect/sql-d1':
-      specifier: 4.1.1
-      version: 4.1.1
+      specifier: 4.1.7
+      version: 4.1.7
     '@effect/sql-sqlite-do':
-      specifier: 4.1.1
-      version: 4.1.1
+      specifier: 4.1.7
+      version: 4.1.7
     '@types/node':
       specifier: 24.19.2
       version: 24.19.2
@@ -49,8 +49,8 @@ catalogs:
       specifier: 1.0.0-rc.5-ab785fc
       version: 1.0.0-rc.5-ab785fc
     effect:
-      specifier: 4.1.1
-      version: 4.1.1
+      specifier: 4.1.7
+      version: 4.1.7
     kysely:
       specifier: 0.29.8
       version: 0.29.8
@@ -69,6 +69,9 @@ catalogs:
     ultrahtml:
       specifier: 1.7.0
       version: 1.7.0
+    vite:
+      specifier: 8.3.5
+      version: 8.3.5
     vitest:
       specifier: ^4.1.0
       version: 4.1.12
@@ -100,7 +103,7 @@ importers:
         version: 2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/node@24.19.2)(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)(typescript@7.0.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
       '@alchemy.run/drizzle':
         specifier: 'catalog:'
-        version: 2.0.0-beta.84(@alchemy.run/cloudflare@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/node@24.19.2)(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)(typescript@7.0.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.0.6))(@effect/sql-sqlite-do@4.1.1(effect@4.0.6))(effect@4.0.6)(zod@4.6.7))(effect@4.0.6)
+        version: 2.0.0-beta.84(@alchemy.run/cloudflare@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/node@24.19.2)(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)(typescript@7.0.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261129.1)(@effect/sql-d1@4.1.7(effect@4.0.6))(@effect/sql-sqlite-do@4.1.7(effect@4.0.6))(effect@4.0.6)(zod@4.6.7))(effect@4.0.6)
       '@billet/backend-platform':
         specifier: workspace:*
         version: link:packages/backend/platform
@@ -118,7 +121,7 @@ importers:
         version: 1.0.0-rc.5-ab785fc
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.0.6))(@effect/sql-sqlite-do@4.1.1(effect@4.0.6))(effect@4.0.6)(zod@4.6.7)
+        version: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261129.1)(@effect/sql-d1@4.1.7(effect@4.0.6))(@effect/sql-sqlite-do@4.1.7(effect@4.0.6))(effect@4.0.6)(zod@4.6.7)
       effect:
         specifier: catalog:infra
         version: 4.0.6
@@ -185,7 +188,7 @@ importers:
         version: 1.7.0
       wrangler:
         specifier: 'catalog:'
-        version: 4.124.0(@cloudflare/workers-types@5.20261101.1)
+        version: 4.124.0(@cloudflare/workers-types@5.20261129.1)
 
   packages/backend/account:
     dependencies:
@@ -212,7 +215,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -261,7 +264,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/backend-demo-partner':
         specifier: workspace:*
@@ -288,6 +291,61 @@ importers:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/backend/admin-ui:
+    dependencies:
+      '@billet/backend-admin':
+        specifier: workspace:*
+        version: link:../admin
+      '@billet/backend-flags':
+        specifier: workspace:*
+        version: link:../flags
+      '@billet/backend-onboarding':
+        specifier: workspace:*
+        version: link:../onboarding
+      '@billet/backend-review':
+        specifier: workspace:*
+        version: link:../review
+      '@billet/backend-shop':
+        specifier: workspace:*
+        version: link:../shop
+      '@billet/contracts-domain':
+        specifier: workspace:*
+        version: link:../../contracts/domain
+      '@billet/contracts-http-api':
+        specifier: workspace:*
+        version: link:../../contracts/http-api
+      '@effect/ui':
+        specifier: file:../../../vendor/effect-ui/1b89db4/ui.tgz
+        version: file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)
+      '@effect/ui-kit':
+        specifier: file:../../../vendor/effect-ui/1b89db4/ui-kit.tgz
+        version: file:vendor/effect-ui/1b89db4/ui-kit.tgz(@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7))(effect@4.1.7)
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
+    devDependencies:
+      '@billet/backend-pairing':
+        specifier: workspace:*
+        version: link:../pairing
+      '@billet/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.75.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.90.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/backend/auth:
     dependencies:
       '@billet/backend-observability':
@@ -301,7 +359,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -332,7 +390,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -375,7 +433,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -412,7 +470,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -443,7 +501,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -480,7 +538,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -529,7 +587,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -554,7 +612,7 @@ importers:
     dependencies:
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -588,7 +646,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -622,7 +680,7 @@ importers:
         version: link:../../contracts/realtime
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -656,7 +714,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -699,7 +757,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -731,6 +789,9 @@ importers:
       '@billet/backend-admin':
         specifier: workspace:*
         version: link:../admin
+      '@billet/backend-admin-ui':
+        specifier: workspace:*
+        version: link:../admin-ui
       '@billet/backend-auth':
         specifier: workspace:*
         version: link:../auth
@@ -790,26 +851,26 @@ importers:
         version: link:../../contracts/realtime
       '@effect/sql-d1':
         specifier: 'catalog:'
-        version: 4.1.1(effect@4.1.1)
+        version: 4.1.7(effect@4.1.7)
       '@effect/sql-sqlite-do':
         specifier: 'catalog:'
-        version: 4.1.1(effect@4.1.1)
+        version: 4.1.7(effect@4.1.7)
       better-auth:
         specifier: 'catalog:'
-        version: 1.7.15(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))
+        version: 1.7.15(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7)
+        version: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7)
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
       kysely:
         specifier: 'catalog:'
         version: 0.29.8
     devDependencies:
       '@alchemy.run/sql':
         specifier: 'catalog:'
-        version: 2.0.0-beta.84(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.1)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.1)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.1.1)
+        version: 2.0.0-beta.84(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.7)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.7)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.1.7)
       '@billet/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
@@ -857,7 +918,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -888,7 +949,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -922,7 +983,7 @@ importers:
         version: link:../../contracts/http-api
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -951,7 +1012,7 @@ importers:
     dependencies:
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -985,7 +1046,35 @@ importers:
         version: link:../realtime
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
+    devDependencies:
+      '@billet/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.75.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.90.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/contracts/flows:
+    dependencies:
+      '@billet/contracts-domain':
+        specifier: workspace:*
+        version: link:../domain
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -1013,7 +1102,7 @@ importers:
         version: link:../domain
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -1035,7 +1124,7 @@ importers:
         version: link:../domain
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -1057,7 +1146,7 @@ importers:
         version: link:../domain
       effect:
         specifier: 'catalog:'
-        version: 4.1.1
+        version: 4.1.7
     devDependencies:
       '@billet/config-typescript':
         specifier: workspace:*
@@ -1553,6 +1642,9 @@ packages:
   '@cloudflare/workers-types@5.20261101.1':
     resolution: {integrity: sha512-malJEW9V9x+MygAc9RDGiWF0I8HFYfMzY5CXMn3tbzCxUiQBHtHWUTG5aFmO9oaFenc2z5OyT7e+a46ZaGs3cQ==}
 
+  '@cloudflare/workers-types@5.20261129.1':
+    resolution: {integrity: sha512-jBsVCaw85CI+Unqy3XTwWu/jdKeZaHX92plaSJ8Gh5qvNguOwyNqWYlwiJDDYjNEMv5hU2BCW0HuMKB6yisPgg==}
+
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
@@ -1603,10 +1695,33 @@ packages:
     peerDependencies:
       effect: ^4.1.1
 
+  '@effect/sql-d1@4.1.7':
+    resolution: {integrity: sha512-qv+D3+xktP+7vVlUKnNiX5NQhyu0nPtyHgtl/C0xMPrdWodiOZUCtCa6ciY0bjLSTPF1ZUjJLRaGOXxGH0h4Tw==}
+    peerDependencies:
+      effect: ^4.1.7
+
   '@effect/sql-sqlite-do@4.1.1':
     resolution: {integrity: sha512-9U5xF0vFo/48n0cSeFPOEnUAM4sQ9Tdajk8fF3+I/0YQJ8ce5UH4VDeTAr+wkhXULB7hvAE/ZUJrEgaAl0Jjfw==}
     peerDependencies:
       effect: ^4.1.1
+
+  '@effect/sql-sqlite-do@4.1.7':
+    resolution: {integrity: sha512-V3UVSFU9Fkvb2eU4EnD0mAm5E9DwH7miuMxgBvHm2C5w23nSSw+GuBo7oQdJrzSBwX45l+O1L+MJlVgUW2jxgA==}
+    peerDependencies:
+      effect: ^4.1.7
+
+  '@effect/ui-kit@file:vendor/effect-ui/1b89db4/ui-kit.tgz':
+    resolution: {integrity: sha512-jP/tg12PeqR0m7he8dSXLjkWUkwP79XCsCib7nEqF1W+ptg2QuhyD5xzizCyr3oVkSY8Mms0ab3TZZOyUQUGTQ==, tarball: file:vendor/effect-ui/1b89db4/ui-kit.tgz}
+    version: 0.0.0
+    peerDependencies:
+      '@effect/ui': ^0.0.0
+      effect: ^4.1.6
+
+  '@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz':
+    resolution: {integrity: sha512-HpNxFSE0KR1OJPRHcv/4KF2TcrkxW6c8GThRN5LbcZERwKtzebXWeCw3HP4BxfLT3gygkWdSHQld/z9gtJ0WwA==, tarball: file:vendor/effect-ui/1b89db4/ui.tgz}
+    version: 0.0.0
+    peerDependencies:
+      effect: ^4.1.4
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -3483,8 +3598,8 @@ packages:
   effect@4.0.6:
     resolution: {integrity: sha512-Tc3mkzuLR6t6P9dhLt0D2GrxYtmU5td4XEJEiXCmILz53IRIfJyHsKZWjTA3xEjiwpNTtXBgI4iqYPxMztBDrw==}
 
-  effect@4.1.1:
-    resolution: {integrity: sha512-XYu65BrcmNqu5i7PPvP4dqL+R5ma37zIsfuSPjcn78mog+6e5PkilNg7Xo+pBpjXJYlWEIpH4j91tMrfW05CMw==}
+  effect@4.1.7:
+    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -4441,13 +4556,13 @@ snapshots:
       effect: 4.0.6
       rolldown: 1.2.13
 
-  '@alchemy.run/drizzle@2.0.0-beta.84(@alchemy.run/cloudflare@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/node@24.19.2)(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)(typescript@7.0.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.0.6))(@effect/sql-sqlite-do@4.1.1(effect@4.0.6))(effect@4.0.6)(zod@4.6.7))(effect@4.0.6)':
+  '@alchemy.run/drizzle@2.0.0-beta.84(@alchemy.run/cloudflare@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/node@24.19.2)(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)(typescript@7.0.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261129.1)(@effect/sql-d1@4.1.7(effect@4.0.6))(@effect/sql-sqlite-do@4.1.7(effect@4.0.6))(effect@4.0.6)(zod@4.6.7))(effect@4.0.6)':
     dependencies:
       '@alchemy.run/sql': 2.0.0-beta.84(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)
       '@effect/sql-d1': 4.1.1(effect@4.0.6)
       '@effect/sql-sqlite-do': 4.1.1(effect@4.0.6)
       alchemy: 2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)
-      drizzle-orm: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.0.6))(@effect/sql-sqlite-do@4.1.1(effect@4.0.6))(effect@4.0.6)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261129.1)(@effect/sql-d1@4.1.7(effect@4.0.6))(@effect/sql-sqlite-do@4.1.7(effect@4.0.6))(effect@4.0.6)(zod@4.6.7)
       effect: 4.0.6
     optionalDependencies:
       '@alchemy.run/cloudflare': 2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/node@24.19.2)(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.0.6)(typescript@7.0.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
@@ -4470,10 +4585,10 @@ snapshots:
       alchemy: 2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.0.6)(redis@6.3.1))(@types/react@19.3.0)(effect@4.0.6)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)
       effect: 4.0.6
 
-  '@alchemy.run/sql@2.0.0-beta.84(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.1)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.1)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.1.1)':
+  '@alchemy.run/sql@2.0.0-beta.84(alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.7)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.7)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1))(effect@4.1.7)':
     dependencies:
-      alchemy: 2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.1)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.1)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)
-      effect: 4.1.1
+      alchemy: 2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.7)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.7)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)
+      effect: 4.1.7
 
   '@astrojs/compiler-binding-android-arm64@0.5.2':
     optional: true
@@ -4579,12 +4694,12 @@ snapshots:
       nanostores: 1.5.5
       zod: 4.6.7
 
-  '@better-auth/drizzle-adapter@1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7))':
+  '@better-auth/drizzle-adapter@1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7)
 
   '@better-auth/kysely-adapter@1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(kysely@0.29.8)':
     dependencies:
@@ -4728,6 +4843,8 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261101.1': {}
 
+  '@cloudflare/workers-types@5.20261129.1': {}
+
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
@@ -4767,10 +4884,10 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node-shared@4.0.6(effect@4.1.1)':
+  '@effect/platform-node-shared@4.0.6(effect@4.1.7)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.1
+      effect: 4.1.7
       ws: 8.22.1
     transitivePeerDependencies:
       - bufferutil
@@ -4787,10 +4904,10 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.0.6(effect@4.1.1)(redis@6.3.1)':
+  '@effect/platform-node@4.0.6(effect@4.1.7)(redis@6.3.1)':
     dependencies:
-      '@effect/platform-node-shared': 4.0.6(effect@4.1.1)
-      effect: 4.1.1
+      '@effect/platform-node-shared': 4.0.6(effect@4.1.7)
+      effect: 4.1.7
       redis: 6.3.1
       undici: 8.12.3
     transitivePeerDependencies:
@@ -4803,18 +4920,38 @@ snapshots:
       '@cloudflare/workers-types': 5.20261101.1
       effect: 4.0.6
 
-  '@effect/sql-d1@4.1.1(effect@4.1.1)':
+  '@effect/sql-d1@4.1.7(effect@4.0.6)':
     dependencies:
-      '@cloudflare/workers-types': 5.20261101.1
-      effect: 4.1.1
+      '@cloudflare/workers-types': 5.20261129.1
+      effect: 4.0.6
+    optional: true
+
+  '@effect/sql-d1@4.1.7(effect@4.1.7)':
+    dependencies:
+      '@cloudflare/workers-types': 5.20261129.1
+      effect: 4.1.7
 
   '@effect/sql-sqlite-do@4.1.1(effect@4.0.6)':
     dependencies:
       effect: 4.0.6
 
-  '@effect/sql-sqlite-do@4.1.1(effect@4.1.1)':
+  '@effect/sql-sqlite-do@4.1.7(effect@4.0.6)':
     dependencies:
-      effect: 4.1.1
+      effect: 4.0.6
+    optional: true
+
+  '@effect/sql-sqlite-do@4.1.7(effect@4.1.7)':
+    dependencies:
+      effect: 4.1.7
+
+  '@effect/ui-kit@file:vendor/effect-ui/1b89db4/ui-kit.tgz(@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7))(effect@4.1.7)':
+    dependencies:
+      '@effect/ui': file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)
+      effect: 4.1.7
+
+  '@effect/ui@file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.1.7)':
+    dependencies:
+      effect: 4.1.7
 
   '@emnapi/core@1.11.1':
     dependencies:
@@ -5726,12 +5863,12 @@ snapshots:
       - '@types/react'
       - react-devtools-core
 
-  alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.1)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.1)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1):
+  alchemy@2.0.0-beta.84(@effect/platform-node@4.0.6(effect@4.1.7)(redis@6.3.1))(@types/react@19.3.0)(effect@4.1.7)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1):
     dependencies:
       '@alchemy.run/node-utils': 2.0.0-beta.84
       '@alchemy.run/sigil': 0.1.0-alpha.1(@types/react@19.3.0)
       capnweb: 0.12.0
-      effect: 4.1.1
+      effect: 4.1.7
       fflate: 0.8.3
       pathe: 2.0.3
       picomatch: 4.0.7
@@ -5739,7 +5876,7 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.1
     optionalDependencies:
-      '@effect/platform-node': 4.0.6(effect@4.1.1)(redis@6.3.1)
+      '@effect/platform-node': 4.0.6(effect@4.1.7)(redis@6.3.1)
       vite: 8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)
       ws: 8.22.1
     transitivePeerDependencies:
@@ -5856,10 +5993,10 @@ snapshots:
 
   bail@2.0.2: {}
 
-  better-auth@1.7.15(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))):
+  better-auth@1.7.15(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))):
     dependencies:
       '@better-auth/core': 1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5)
-      '@better-auth/drizzle-adapter': 1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7))
+      '@better-auth/drizzle-adapter': 1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7))
       '@better-auth/kysely-adapter': 1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(kysely@0.29.8)
       '@better-auth/memory-adapter': 1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)
       '@better-auth/mongo-adapter': 1.7.15(@better-auth/core@1.7.15(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.4(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)
@@ -5877,7 +6014,7 @@ snapshots:
       zod: 4.6.7
     optionalDependencies:
       drizzle-kit: 1.0.0-rc.5-ab785fc
-      drizzle-orm: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       vitest: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
@@ -6014,27 +6151,27 @@ snapshots:
       get-tsconfig: 4.14.3
       jiti: 2.7.0
 
-  drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.0.6))(@effect/sql-sqlite-do@4.1.1(effect@4.0.6))(effect@4.0.6)(zod@4.6.7):
+  drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(effect@4.1.7)(zod@4.6.7):
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261101.1
-      '@effect/sql-d1': 4.1.1(effect@4.0.6)
-      '@effect/sql-sqlite-do': 4.1.1(effect@4.0.6)
-      effect: 4.0.6
+      '@effect/sql-d1': 4.1.7(effect@4.1.7)
+      '@effect/sql-sqlite-do': 4.1.7(effect@4.1.7)
+      effect: 4.1.7
       zod: 4.6.7
 
-  drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.1(effect@4.1.1))(@effect/sql-sqlite-do@4.1.1(effect@4.1.1))(effect@4.1.1)(zod@4.6.7):
+  drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261129.1)(@effect/sql-d1@4.1.7(effect@4.0.6))(@effect/sql-sqlite-do@4.1.7(effect@4.0.6))(effect@4.0.6)(zod@4.6.7):
     optionalDependencies:
-      '@cloudflare/workers-types': 5.20261101.1
-      '@effect/sql-d1': 4.1.1(effect@4.1.1)
-      '@effect/sql-sqlite-do': 4.1.1(effect@4.1.1)
-      effect: 4.1.1
+      '@cloudflare/workers-types': 5.20261129.1
+      '@effect/sql-d1': 4.1.7(effect@4.0.6)
+      '@effect/sql-sqlite-do': 4.1.7(effect@4.0.6)
+      effect: 4.0.6
       zod: 4.6.7
 
   dset@3.1.4: {}
 
   effect@4.0.6: {}
 
-  effect@4.1.1: {}
+  effect@4.1.7: {}
 
   emoji-regex@10.6.0: {}
 
@@ -6904,6 +7041,23 @@ snapshots:
       workerd: 1.20260815.1
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261101.1
+      fsevents: 2.3.3
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  wrangler@4.124.0(@cloudflare/workers-types@5.20261129.1):
+    dependencies:
+      '@cloudflare/kv-asset-handler': 0.5.0
+      '@cloudflare/unenv-preset': 2.16.1(unenv@2.0.0-rc.24)(workerd@1.20260815.1)
+      blake3-wasm: 2.1.5
+      esbuild: 0.28.1
+      miniflare: 5.20260815.0-alpha
+      path-to-regexp: 6.3.0
+      unenv: 2.0.0-rc.24
+      workerd: 1.20260815.1
+    optionalDependencies:
+      '@cloudflare/workers-types': 5.20261129.1
       fsevents: 2.3.3
     transitivePeerDependencies:
       - bufferutil

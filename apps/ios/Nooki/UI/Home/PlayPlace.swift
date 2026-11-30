@@ -1,0 +1,330 @@
+import BilletKit
+import Design
+import FeatureMischief
+import FeatureStory
+import FeatureUs
+import Foundation
+import RoomInterface
+import StoryInterface
+import SwiftUI
+import UsInterface
+
+extension AppSettings {
+    /// Labs: the pair's games live at a piece in the Living room. Off unless switched on, and off in Release.
+    nonisolated static let gamesInRoomKey = "labs.gamesInRoom"
+    /// What the place has shown: the partner's moves already seen and whether its sheet has explained itself.
+    nonisolated static let playMemoryKey = "play.memory"
+}
+
+/// The Labs switch and the store of the piece in the Living room the pair's games live at
+/// (`PlayPlaceMachine`).
+enum PlayPlace {
+    static func isOn(_ switched: Bool) -> Bool {
+        #if DEBUG || LABS_YES
+        switched
+        #else
+        false
+        #endif
+    }
+
+    @MainActor
+    static func store() -> Store<PlayPlaceMachine> {
+        let memory = UserDefaults.standard.data(forKey: AppSettings.playMemoryKey)
+            .flatMap { try? JSONDecoder().decode(PlayPlaceMachine.Memory.self, from: $0) }
+            ?? PlayPlaceMachine.Memory()
+        return Store(initial: PlayPlaceMachine.initial(memory)) { output in
+            switch output {
+            case .wait(let id):
+                try? await Task.sleep(for: PlayPlaceMachine.firstLook)
+                return .waited(id)
+            case .remember(let memory):
+                // `UserDefaults` is not Sendable, so the run closure reads the shared one rather than capturing it.
+                UserDefaults.standard.set(try? JSONEncoder().encode(memory), forKey: AppSettings.playMemoryKey)
+                return nil
+            }
+        }
+    }
+}
+
+/// A game the place offers.
+enum PlayGame: Hashable, Identifiable {
+    case sudoku, shelf, hideAndSeek, drawGuess, mystery
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .sudoku: "Sudoku for two"
+        case .shelf: "A way up"
+        case .hideAndSeek: "Hide & seek"
+        case .drawGuess: "Draw & guess"
+        case .mystery: "The mystery"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .sudoku: "square.grid.3x3.fill"
+        case .shelf: "books.vertical.fill"
+        case .hideAndSeek: "sparkle.magnifyingglass"
+        case .drawGuess: "scribble.variable"
+        case .mystery: "magnifyingglass.circle.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .sudoku: UsTint.honey.color
+        case .shelf: UsTint.sage.color
+        case .hideAndSeek: UsTint.lilac.color
+        case .drawGuess: UsTint.coral.color
+        case .mystery: UsTint.sky.color
+        }
+    }
+}
+
+/// One game on the place's sheet: what it is, what is going on in it, and what the partner did there that can be
+/// seen. Sudoku for two and A way up report no moves: their frames reach only a game screen that is open.
+struct PlayLine: Identifiable {
+    let game: PlayGame
+    let detail: String
+    /// What is going on now, nil when nothing is.
+    let going: String?
+    let news: PlayPlaceMachine.News?
+
+    var id: PlayGame { game }
+}
+
+/// The games this phone has, each by its own flag, in the order the sheet lists them.
+@MainActor
+struct PlayBoard {
+    let state: HomeState
+    let session: ServerSession?
+
+    private var partner: String { state.profile.name(of: state.otherPartner) }
+
+    var lines: [PlayLine] {
+        var lines: [PlayLine] = []
+        if PuzzlesGate.isOn(remote: state.rooms.remote) {
+            lines.append(puzzle(.sudoku, detail: "One board, both of you on it"))
+            lines.append(puzzle(.shelf, detail: "Pack the shelf, leave \(state.petName) a way up"))
+        }
+        if state.mischiefOn { lines.append(hideAndSeek) }
+        lines.append(drawGuess)
+        if let book = state.story.state.book { lines.append(mystery(book)) }
+        return lines
+    }
+
+    var news: [PlayPlaceMachine.News] { lines.compactMap(\.news) }
+
+    private func puzzle(_ game: PlayGame, detail: String) -> PlayLine {
+        let here = session?.partnerHere == true ? "\(partner) is here now" : nil
+        return PlayLine(game: game, detail: detail, going: here, news: nil)
+    }
+
+    private var hideAndSeek: PlayLine {
+        let model = state.mischief
+        let detail = "Hide the toy mouse, or look for \(partner)'s"
+        if let theirs = model.theirs {
+            let line = "\(partner) hid the mouse for you"
+            return PlayLine(game: .hideAndSeek, detail: detail, going: line,
+                            news: .init(key: "mischief.\(theirs.id)", line: line))
+        }
+        let going = model.mine == nil ? nil : "Your mouse is still hidden"
+        return PlayLine(game: .hideAndSeek, detail: detail, going: going, news: nil)
+    }
+
+    private var drawGuess: PlayLine {
+        guard let model = session?.drawGuess else {
+            return PlayLine(game: .drawGuess, detail: "Pair up to play", going: nil, news: nil)
+        }
+        let status = DrawGuessModel.status(
+            model.phase, partner: partner, letters: model.theirs?.shape.reduce(0, +) ?? 0,
+            lastEnded: model.lastEnded, endedMine: model.lastEnded.map(model.isMine) ?? false)
+        switch model.phase {
+        case .guess:
+            let news = model.theirs.map { PlayPlaceMachine.News(key: "riddle.\($0.id.rawValue)", line: status) }
+            return PlayLine(game: .drawGuess, detail: "Draw a word, guess a word", going: status, news: news)
+        case .waiting:
+            return PlayLine(game: .drawGuess, detail: "Draw a word, guess a word", going: status, news: nil)
+        case .loading, .draw, .ended, .unpaired, .offline:
+            return PlayLine(game: .drawGuess, detail: status, going: nil, news: nil)
+        }
+    }
+
+    private func mystery(_ book: CaseMachine.Book) -> PlayLine {
+        let detail = "One case, a clue a day, each of you holds half"
+        let latest = book.partner.filter { $0.episode == book.episode.id }.max { $0.at < $1.at }
+        let news = latest.map { mark in
+            PlayPlaceMachine.News(key: "story.\(mark.episode).\(mark.ref)", line: Self.line(for: mark, partner: partner))
+        }
+        return PlayLine(game: .mystery, detail: detail, going: Self.going(book.progress, partner: partner),
+                        news: news)
+    }
+
+    private static func line(for mark: CaseMark, partner: String) -> String {
+        switch mark.kind {
+        case .found: mark.ref == Episode.endingRef ? "\(partner) watched the ending" : "\(partner) found a clue"
+        case .named: "\(partner) named a suspect"
+        }
+    }
+
+    private static func going(_ progress: CaseProgress, partner: String) -> String? {
+        switch progress.stage {
+        case .clues(let next):
+            guard progress.beats.indices.contains(next) else { return nil }
+            switch progress.beats[next] {
+            case .waiting(partnerLooked: true): return "\(partner) has their half of a clue"
+            case .waiting(partnerLooked: false): return "A clue is waiting"
+            case .looked(partnerLooked: false): return "Waiting for \(partner)'s half"
+            case .looked(partnerLooked: true), .compared, .notYet: return nil
+            }
+        case .naming: return "Time to name a suspect"
+        case .named: return "Waiting for \(partner) to name a suspect"
+        case .readyToTell: return "The ending is ready"
+        case .told: return nil
+        }
+    }
+}
+
+/// The place's sheet was asked for: what was new when it opened, which the sheet raises, and whether it explains
+/// itself this time.
+struct PlayOpening: Identifiable {
+    let id = UUID()
+    let fresh: Set<String>
+    let explains: Bool
+}
+
+/// What is going on in the pair's games, then the games to start. A game opens through its own way in, once this
+/// sheet is down.
+struct PlayTogetherSheet: View {
+    let lines: [PlayLine]
+    let opening: PlayOpening
+    let partner: String
+    let start: (PlayGame) -> Void
+
+    private var going: [PlayLine] { lines.filter { $0.going != nil } }
+
+    var body: some View {
+        BilletSheet("Play together", size: .fit) {
+            VStack(alignment: .leading, spacing: Space.section) {
+                if opening.explains {
+                    Text("Your games for two live here. When \(partner) makes a move, this dresser glows "
+                        + "softly until you look.")
+                        .font(.ourioCallout)
+                        .foregroundStyle(Ink.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if going.isEmpty {
+                    Text("Nothing is waiting for you right now.")
+                        .font(.ourioCallout)
+                        .foregroundStyle(Ink.textSecondary)
+                } else {
+                    GroupedSection(header: "Going on", inset: StatusRow.inset) {
+                        ForEach(going) { line in
+                            StatusRow(line.game.title, state: line.going ?? "", symbol: line.game.symbol,
+                                      tint: line.game.tint, emphasis: isNew(line) ? .raised : .quiet,
+                                      action: "Open") { start(line.game) }
+                        }
+                    }
+                }
+                GroupedSection(header: "Games") {
+                    ForEach(lines) { line in
+                        Button { start(line.game) } label: {
+                            Row(line.game.title, detail: line.detail, symbol: line.game.symbol, tint: line.game.tint) {
+                                RowChevron()
+                            }
+                        }
+                        .buttonStyle(RowButtonStyle())
+                        .accessibilityIdentifier("play-\(line.game)")
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("playSheet")
+    }
+
+    private func isNew(_ line: PlayLine) -> Bool {
+        line.news.map { opening.fresh.contains($0.key) } ?? false
+    }
+}
+
+/// The place's sheet and the game it starts, presented over Home. Each game opens as it does elsewhere: the puzzles
+/// and Draw & guess as their Us screens, Hide & seek as its sheet, the mystery as its case file.
+struct PlayPresenting: ViewModifier {
+    let state: HomeState
+    let store: Store<PlayPlaceMachine>
+    @Binding var opening: PlayOpening?
+
+    @Environment(ServerSession.self) private var session: ServerSession?
+    @State private var chosen: PlayGame?
+    @State private var screen: PlayScreen?
+    @State private var hideAndSeek = false
+
+    private struct PlayScreen: Identifiable {
+        let game: UsGame
+        var id: String { "\(game)" }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $opening, onDismiss: closed) { opening in
+                PlayTogetherSheet(
+                    lines: PlayBoard(state: state, session: session).lines, opening: opening,
+                    partner: state.profile.name(of: state.otherPartner)
+                ) { game in
+                    chosen = game
+                    self.opening = nil
+                }
+            }
+            .sheet(item: $screen) { screen in UsGameScreen(state: state, game: screen.game) }
+            .sheet(isPresented: $hideAndSeek) { MischiefSheet(state: state) }
+    }
+
+    /// A sheet cannot present over the one that is leaving, so the game opens once this one is down.
+    private func closed() {
+        store.send(.closed)
+        guard let game = chosen else { return }
+        chosen = nil
+        switch game {
+        case .sudoku: screen = PlayScreen(game: .sudoku)
+        case .shelf: screen = PlayScreen(game: .shelf)
+        case .drawGuess: screen = PlayScreen(game: .drawGuess)
+        case .hideAndSeek: hideAndSeek = true
+        case .mystery: state.story.send(.opened)
+        }
+    }
+}
+
+/// Tells the place's store what the games report the partner did, while the place is on. Only this modifier reads
+/// the games' models, so their changes never re-evaluate Home's body.
+struct PlayNewsFeed: ViewModifier {
+    let state: HomeState
+    let store: Store<PlayPlaceMachine>
+    let on: Bool
+
+    @Environment(ServerSession.self) private var session: ServerSession?
+
+    func body(content: Content) -> some View {
+        let news = reported
+        content
+            .onChange(of: news, initial: true) { _, news in store.send(.news(news)) }
+            // Draw & guess reads its round when its screen is opened; Home asks too, so a riddle can be told here.
+            .task(id: on && session?.isPaired == true) {
+                guard on, let model = session?.drawGuess else { return }
+                await model.load()
+            }
+    }
+
+    private var reported: [PlayPlaceMachine.News] {
+        guard on else { return [] }
+        var news = PlayBoard(state: state, session: session).news
+        #if DEBUG
+        // `-playNews "<line>"` adds one move by the partner, to look at the place without a partner playing.
+        if let line = UserDefaults.standard.string(forKey: "playNews") {
+            news.append(PlayPlaceMachine.News(key: "seeded.\(line)", line: line))
+        }
+        #endif
+        return news
+    }
+}

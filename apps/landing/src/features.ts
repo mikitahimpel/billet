@@ -264,7 +264,7 @@ export const featureList: Feature[] = [
       },
       {
         id: "other-apps",
-        heading: "Other apps that draw on your partner's Lock Screen",
+        heading: "Other apps that draw on a partner's or friend's Lock Screen",
         body: [
           "A few apps put drawings or photos on someone else's screen. Some are only for drawing, some are for friends rather than a partner:",
           "Ourio pairs with one partner only. To draw on a group of friends' Lock Screens, see our list of apps to draw on each other's Lock Screen, linked below.",
@@ -348,8 +348,14 @@ export const featureList: Feature[] = [
         answer:
           "Ourio, Tuyo and Lovly all put a drawing on your partner's Lock Screen. Ourio is free with no subscription and adds notes, a shared cat and games; Tuyo and Lovly focus on drawing and have paid tiers.",
       },
+      {
+        question: "What app lets you draw on your friend's Lock Screen?",
+        answer:
+          "Ourio pairs two iPhones, so it works with one other person, though it's made for couples. For a group of friends, Widgetable and Drawing Together on Lockscreen let several people draw on each other's Lock Screens; our list of apps to draw on each other's Lock Screen compares eight of them.",
+      },
     ],
     related: [
+      "lock-screen-drawing-ideas",
       "draw-on-each-others-lock-screen",
       "widgets-and-notifications",
       "moments",
@@ -762,7 +768,13 @@ export const featureList: Feature[] = [
           "You'll see that someone is planning a surprise, never which wish. You learn what it was when it arrives.",
       },
     ],
-    related: ["calendar-and-countdown", "shared-lists", "date-night", "us"],
+    related: [
+      "shared-wishlist-app-for-couples",
+      "calendar-and-countdown",
+      "shared-lists",
+      "date-night",
+      "us",
+    ],
   },
   {
     slug: "shared-lists",
@@ -829,7 +841,7 @@ export const featureList: Feature[] = [
   },
   {
     slug: "movie-night",
-    title: "App to pick a movie together: Pick tonight for couples · Ourio",
+    title: "Movie picker for couples: swipe and match on what to watch",
     description:
       "Can't decide what to watch? You and your partner each swipe movies and shows in Ourio's Pick tonight. When you both want the same title, it's a match.",
     eyebrow: "Movie night",
@@ -1180,6 +1192,7 @@ export const featureList: Feature[] = [
       },
     ],
     related: [
+      "couples-games-app",
       "questions-to-ask-your-partner",
       "love-streak",
       "room-and-mochi",
@@ -1339,7 +1352,13 @@ export const featureList: Feature[] = [
         answer: "No. Ourio doesn't use your location at all.",
       },
     ],
-    related: ["lock-screen-drawings", "room-and-mochi", "moments", "best-couple-widget-apps"],
+    related: [
+      "lock-screen-drawings",
+      "room-and-mochi",
+      "moments",
+      "best-couple-widget-apps",
+      "apps-like-locket",
+    ],
   },
 ];
 
@@ -1513,47 +1532,97 @@ export const freeApp: Feature = {
 // The hub's card for each feature: its picture and a longer line than the page's description.
 export const hub: Record<string, { picture: Picture; text: string }> = {
   "room-and-mochi": {
-    picture: { src: room, alt: "", kind: "scene" },
+    picture: {
+      src: room,
+      alt: "Mochi the cat in the shared room you and your partner decorate",
+      kind: "scene",
+    },
     text: "Ourio is a couples app with a shared virtual pet. You and your partner raise one cat, Mochi, in one cozy room on two iPhones: feed, water, play, brush and pet her, and the other sees it.",
   },
   "lock-screen-drawings": {
-    picture: { kind: "shot", shot: "lock-screen-drawings-1", src: shotLockDrawings, alt: "" },
+    picture: {
+      kind: "shot",
+      shot: "lock-screen-drawings-1",
+      src: shotLockDrawings,
+      alt: "Ourio drawing canvas for a note on your partner's Lock Screen",
+    },
     text: "Draw on a canvas that looks like your partner's Lock Screen. Ourio sends it to their iPhone with a notification and shows it in the Drawing widget on their Lock Screen or Home Screen.",
   },
   moments: {
-    picture: { kind: "shot", shot: "moments-1", src: shotMoments, alt: "" },
+    picture: {
+      kind: "shot",
+      shot: "moments-1",
+      src: shotMoments,
+      alt: "Moments: shared photos of the two of you on Mochi's wall",
+    },
     text: "Send your partner a photo in Ourio and it lands on Mochi's wall as an instant-film polaroid with your caption. React with a heart, pin it, and share it as a polaroid.",
   },
   us: {
-    picture: { src: shotUsCards, alt: "", kind: "shot" },
+    picture: {
+      src: shotUsCards,
+      alt: "The Us tab with cards for date night, wishlists, lists and the calendar",
+      kind: "shot",
+    },
     text: "The Us tab in Ourio is a shared planner for two: days together and countdowns, a shared calendar, date night ideas you swipe together, wishlists with secret gifting, shared lists, movie night and a love streak.",
   },
   "date-night": {
-    picture: { kind: "slot", shot: "date-night-1", src: datePlans, alt: "" },
+    picture: {
+      kind: "slot",
+      shot: "date-night-1",
+      src: datePlans,
+      alt: "Date night plans picked together in Ourio",
+    },
     text: "Ourio's date night has 150 date ideas you each swipe on your own iPhone. When you both love one, it's a match; plan it, get reminders, and rate it. Ideas for home, out, outdoors and long distance.",
   },
   wishlists: {
-    picture: { src: shotMineAdded, alt: "", kind: "shot" },
+    picture: {
+      src: shotMineAdded,
+      alt: "A shared couples wishlist with a gift idea just added",
+      kind: "shot",
+    },
     text: "Ourio wishlists let partners keep gift ideas for each other: paste a link, mark what's most wanted, and keep sizes, coffee order and allergies. Claim a gift secretly with “I'll get this”. Add from Safari's share sheet.",
   },
   "shared-lists": {
-    picture: { src: shotGroceries, alt: "", kind: "shot" },
+    picture: {
+      src: shotGroceries,
+      alt: "A shared grocery list both partners can check off",
+      kind: "shot",
+    },
     text: "Ourio's shared lists sync between two iPhones: Groceries sorted by aisle with suggestions, To watch, Places to go, Places to eat, To read, a Bucket list and lists of your own. Tick items off as done together.",
   },
   "movie-night": {
-    picture: { kind: "shot", shot: "movie-night-1", src: shotMovieNight, alt: "" },
+    picture: {
+      kind: "shot",
+      shot: "movie-night-1",
+      src: shotMovieNight,
+      alt: "Movie night: swiping movies together to find a match",
+    },
     text: "Can't decide what to watch? In Ourio's Pick tonight you and your partner each swipe movies and shows: Not tonight, Seen it or Want to. When you both want the same title, it's a match. Plus a shared To watch list.",
   },
   "calendar-and-countdown": {
-    picture: { src: shotUsTop, alt: "", kind: "shot" },
+    picture: {
+      src: shotUsTop,
+      alt: "Shared calendar and a countdown to your next date",
+      kind: "shot",
+    },
     text: "Ourio counts your days together, keeps a shared calendar of birthdays, trips and anniversaries that repeat every year, and counts down to them on both iPhones and in the Lock Screen widget.",
   },
   "love-streak": {
-    picture: { kind: "slot", shot: "love-streak-1", src: streakDay, alt: "" },
+    picture: {
+      kind: "slot",
+      shot: "love-streak-1",
+      src: streakDay,
+      alt: "A love streak day lit up after you both checked in",
+    },
     text: "Ourio's love streak grows each day either partner does something together. Milestones at 3, 7, 14, 30, 50, 100, 200 and 365 days, and a broken streak can be restored once a month.",
   },
   games: {
-    picture: { kind: "slot", shot: "games-1", crop: "post", alt: "" },
+    picture: {
+      kind: "slot",
+      shot: "games-1",
+      crop: "post",
+      alt: "A two-player game for couples in Ourio",
+    },
     text: "Two free couples games in Ourio: Who knows who, a daily 5-question quiz about how well you know your partner, and Draw & guess, where one draws a word and the other spells it from letter tiles.",
   },
   "shop-and-coins": {

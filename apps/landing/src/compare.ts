@@ -45,6 +45,7 @@ const november13: Checked = { iso: "2026-11-13", label: "November 13, 2026" };
 export const november19: Checked = { iso: "2026-11-19", label: "November 19, 2026" };
 export const november22: Checked = { iso: "2026-11-22", label: "November 22, 2026" };
 export const november28: Checked = { iso: "2026-11-28", label: "November 28, 2026" };
+export const november30: Checked = { iso: "2026-11-30", label: "November 30, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -161,24 +162,28 @@ export const apps: App[] = [
     what: "A shared calendar and planner for couples",
     price: "Free; paid plans from $34.99 a year or $4.99 a month",
     android: true,
-    rating: "4.7 (2.3k ratings)",
+    rating: "4.7 (2.4k ratings)",
     has: ["widgets", "calendar", "dates", "lists"],
     sources: [
       "https://apps.apple.com/us/app/cupla-couples-shared-calendar/id1557764033",
       "https://www.cupla.app",
+      "https://www.cupla.app/help/en/articles/15051405-what-is-the-difference-between-the-free-and-paid-version",
     ],
+    checked: november30,
   },
   {
     name: "SumOne",
     what: "A daily question for partners and a pet you raise together",
-    price: "Free; subscription $29.99 a year or $5.99 a month, plus gems",
+    price: "Free; subscription $29.99 a year or $5.99 a month, SumOne Gold $14.99, plus gems",
     android: true,
-    rating: "4.9 (18k ratings)",
+    rating: "4.9 (19k ratings)",
     has: ["questions", "widgets", "pet", "calendar"],
     sources: [
       "https://apps.apple.com/us/app/sumone-for-relationships/id1469506430",
+      "https://www.sumone.co/en",
       "https://play.google.com/store/apps/details?id=com.sumone",
     ],
+    checked: november30,
   },
   {
     name: "Pengu",
@@ -378,6 +383,116 @@ export const nearby: App[] = [
     ],
     checked: november28,
   },
+  {
+    name: "Giftful",
+    what: "A wishlist and registry with gifts from any store, for family and friends",
+    price: "Free; the store page lists no in-app purchases",
+    android: true,
+    rating: "4.8 (139k ratings)",
+    has: ["lists"],
+    sources: [
+      "https://apps.apple.com/us/app/id1450175505",
+      "https://giftful.com",
+      "https://play.google.com/store/apps/details?id=com.giftful.Giftful",
+    ],
+    checked: november30,
+  },
+  {
+    name: "Elfster",
+    what: "Secret Santa gift exchanges with wishlists, for groups of 3 to 300 and more",
+    price: "Free, with no subscriptions",
+    android: true,
+    rating: "4.9 (336k ratings)",
+    has: ["lists"],
+    sources: [
+      "https://apps.apple.com/us/app/id751594890",
+      "https://www.elfster.com/content/ultimate-wish-list-app",
+      "https://play.google.com/store/apps/details?id=com.elfster.elfdroid",
+    ],
+    checked: november30,
+  },
+  {
+    name: "Giftster",
+    what: "The family wish list: a group, lists for kids and Secret Santa",
+    price: "Free; the store page lists no in-app purchases",
+    android: true,
+    rating: "4.8 (23k ratings)",
+    has: ["lists"],
+    sources: [
+      "https://apps.apple.com/us/app/id478126039",
+      "https://www.giftster.com/android/",
+      "https://www.globenewswire.com/news-release/2024/08/07/2926263/0/en/Giftster-Announces-the-All-New-Android-Phone-Tablet-App-for-Sharing-Gift-Wish-Lists-Among-Family.html",
+    ],
+    checked: november30,
+  },
+  {
+    name: "Moonsift",
+    what: "A wishlist from any store, with price drop alerts and registries",
+    price: "Free; the site sells Moonsift Pro",
+    android: true,
+    rating: "4.8 (2.4k ratings)",
+    has: ["lists"],
+    sources: [
+      "https://apps.apple.com/us/app/id1609475671",
+      "https://moonsift.com",
+      "https://play.google.com/store/apps/details?id=com.moonsift.wish.list.maker.christmas.birthday.baby.shopping.gift.list",
+    ],
+    checked: november30,
+  },
+  {
+    name: "LiveIn",
+    what: "A camera that sends photos straight to your friends' Home Screens",
+    price: "Free; the store page lists no in-app purchases",
+    android: false,
+    rating: "4.7 (30k ratings)",
+    has: ["widgets"],
+    sources: ["https://apps.apple.com/us/app/id1606780589"],
+    checked: november30,
+  },
+  {
+    name: "Paint Love",
+    what: "Draw together in real time on a couple's Lock Screen widget, over a photo",
+    price: "Free; Premium $1.99 or $19.00, Remove Ads $2.99",
+    android: false,
+    rating: "4.5 (1.1k ratings)",
+    has: ["widgets", "drawing"],
+    sources: ["https://apps.apple.com/us/app/paint-love-widget-for-couple/id6463862890"],
+    checked: november30,
+  },
+  {
+    name: "GamePigeon",
+    what: "24 turn-based games inside iMessage: 8-Ball, Mini Golf, Word Hunt, Anagrams and more",
+    price: "Free; GamePigeon+ $4.99, game packs $1.99 to $4.99",
+    android: false,
+    rating: "4.0 (234k ratings)",
+    has: ["games"],
+    sources: ["https://apps.apple.com/us/app/id1124197642"],
+    checked: november30,
+  },
+  {
+    name: "Couple Game",
+    what: "Couple quizzes where you both answer, then guess each other's answers, plus conversation cards",
+    price: "Free; $39.99 a year, $4.99 to $10.99 a month, packs from $1.99",
+    android: false,
+    rating: "4.5 (5.7k ratings)",
+    has: ["questions", "games", "chat"],
+    sources: ["https://apps.apple.com/us/app/id1391022038"],
+    checked: november30,
+  },
+  {
+    name: "Plato",
+    what: "About 50 multiplayer games in a chat app: cards, pool, darts, Werewolf and more",
+    price: "Free; coins $0.49 to $49.99",
+    android: true,
+    rating: "4.7 (289k ratings)",
+    has: ["games", "chat"],
+    sources: [
+      "https://apps.apple.com/us/app/id1054747306",
+      "https://platoapp.com",
+      "https://play.google.com/store/apps/details?id=com.plato.android",
+    ],
+    checked: november30,
+  },
 ];
 
 export type Alternative = {
@@ -450,7 +565,7 @@ export const alternatives: Alternative[] = [
     slug: "locket-widget-alternative",
     app: "Locket Widget",
     others: ["Cozy Couples", "Widgetable", "Couple Joy"],
-    title: "Locket Widget alternative for couples · Ourio",
+    title: "Locket Widget alternative for couples: drawings on the Lock Screen",
     description:
       "A Locket Widget alternative for couples: Ourio sends drawings and notes to your partner's Lock Screen and Home Screen widgets. Free, no subscription.",
     summary: "Ourio vs Locket Widget: drawings and notes on your partner's Lock Screen, for two.",
@@ -751,6 +866,92 @@ export const alternatives: Alternative[] = [
         question: "Does the cat die if we forget her?",
         answer:
           "No. Mochi never gets sick, runs away or dies. Her needs go down slowly, and nothing is lost if you miss a day.",
+      },
+    ],
+  },
+  {
+    slug: "cupla-alternative",
+    app: "Cupla",
+    title: "Is Cupla free? Cupla pricing and a free Cupla alternative · Ourio",
+    description:
+      "Cupla is free with limits; Cupla Premium is $4.99 to $7.99 a month or $34.99 to $44.99 a year. Ourio is a free couples planner with a shared calendar, lists and wishlists.",
+    summary:
+      "Ourio vs Cupla: a shared calendar, lists and wishlists for two, free with no premium tier.",
+    h1: "Cupla pricing, and a free Cupla alternative.",
+    lead: "Cupla is free to download, but the free plan shows your partner's events and to-dos only for a window around today; Premium, one subscription per couple, lists at $4.99 to $7.99 a month or $34.99 to $44.99 a year on the US App Store. Ourio is a free alternative for iPhone: a shared calendar with countdowns, shared lists, wishlists with secret gifting and 150 date ideas, plus a shared cat and drawings on your partner's Lock Screen. It has no paid tier.",
+    theyFit: [
+      "You want your Apple, Google or Outlook calendars in one shared view. Cupla syncs them; Ourio's calendar holds only the dates you add.",
+      "You plan a busy week together: appointments, chores and to-dos with dates.",
+      "You want an AI assistant, Cupla Assist, to add plans for you.",
+      "One of you uses Android.",
+    ],
+    oursFit: [
+      "You want the planner free with no limits: no time window, no premium tier.",
+      "You plan the fun dates more than the chores: birthdays, trips, anniversaries and date nights, each with a countdown.",
+      "You'd like a little play in the same app: a shared cat, Lock Screen drawings and two daily games.",
+    ],
+    questions: [
+      {
+        question: "Is Cupla free?",
+        answer:
+          "Cupla is free to download and its help center says the free plan includes all core features, but your partner's events and to-dos show only for a window around today and Cupla AI has usage limits. Premium removes the window, raises the AI limits and covers both partners.",
+      },
+      {
+        question: "How much is Cupla Premium?",
+        answer:
+          "The US App Store listed Cupla's in-app purchases at $4.99, $5.99 and $7.99 a month, $34.99 and $44.99 a year, and $39.99 for Cupla Plus on November 30, 2026. The store page doesn't say which price belongs to which plan.",
+      },
+      {
+        question: "Is there a free app like Cupla?",
+        answer:
+          "Yes. Ourio has a shared calendar with yearly repeats and countdowns, shared lists, wishlists and a date night planner, free for both partners with no subscription. It doesn't sync with Apple or Google Calendar.",
+      },
+      {
+        question: "Does Ourio have widgets like Cupla?",
+        answer:
+          "Yes. The Us widget shows your days together or the next date on the Lock Screen, and the Block widget can show a countdown on the Home Screen.",
+      },
+    ],
+  },
+  {
+    slug: "sumone-alternative",
+    app: "SumOne",
+    others: ["Pengu", "Cozy Couples"],
+    title: "SumOne alternative: a free couples app with a shared pet · Ourio",
+    description:
+      "A SumOne alternative: Ourio has daily couple questions, a shared cat you raise together, Lock Screen drawings and games. Free, no subscription, no gems.",
+    summary: "Ourio vs SumOne: daily questions and a shared pet, with nothing to buy.",
+    h1: "A SumOne alternative with nothing to buy.",
+    lead: "SumOne sends you and your partner one question a day, and answering it helps your EggMon pet grow and hatch; a subscription costs $5.99 a month or $29.99 a year, with gems and SumOne Gold sold on top. Ourio is a free alternative for iPhone: a daily game of five questions about one of you, a cat named Mochi you both look after in a shared room, and drawings on your partner's Lock Screen. Everything is free, with no gems.",
+    theyFit: [
+      "You want one open question a day to answer in your own words.",
+      "You want an egg that hatches into a surprise; SumOne's pet grows from your answers.",
+      "One of you uses Android.",
+    ],
+    oursFit: [
+      "You want nothing to buy: no subscription, no gems, no pass. Coins come from playing together.",
+      "You want to look after the pet yourselves: pet, feed and play with Mochi, and decorate her room.",
+      "You want more than a question: Lock Screen drawings, Draw & guess, date ideas, wishlists and countdowns.",
+    ],
+    questions: [
+      {
+        question: "Is SumOne free?",
+        answer:
+          "SumOne is free to download. On the US App Store on November 30, 2026, it sold a subscription at $5.99 a month or $29.99 a year, SumOne Gold at $14.99 and gem packs from $1.99 to $11.99.",
+      },
+      {
+        question: "What is a free app like SumOne?",
+        answer:
+          "Ourio has daily couple questions and a shared pet too, free for both partners. Its daily game Who knows who asks five multiple-choice questions about one of you, and the other guesses.",
+      },
+      {
+        question: "What pet do you raise in Ourio?",
+        answer:
+          "A cat, Mochi, who lives in a room you decorate together. She never gets sick or dies if you miss a day.",
+      },
+      {
+        question: "Is Ourio on Android?",
+        answer: "Not yet. Ourio is iPhone-only for now; SumOne runs on iPhone and Android.",
       },
     ],
   },

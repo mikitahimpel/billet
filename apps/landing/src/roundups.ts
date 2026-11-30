@@ -1,4 +1,4 @@
-import { november19, november28, type Capability, type Checked } from "./compare";
+import { november19, november28, november30, type Capability, type Checked } from "./compare";
 
 // Ranked lists of apps for one need, each a page at the site's root. Facts about the apps come from `apps` in
 // compare.ts; only the verdict ("best for") is written here.
@@ -100,13 +100,13 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "virtual-pet-app-for-couples",
-    title: "Virtual pet apps for couples: 5 shared pet apps compared",
+    title: "Pet apps for couples: 5 virtual pets to raise together",
     description:
       "Virtual pet apps for couples, compared: raise a pet together in Ourio, Widgetable, SumOne, Pengu or Pokipet. Prices, Android and what each pet does.",
     summary: "Five apps where two people raise one virtual pet, compared.",
     label: "Pet apps for couples",
     h1: "Virtual pet apps for couples",
-    lead: "A shared virtual pet gives two people one small thing to look after together: when one of you feeds it, the other sees. These five apps let a couple raise a pet on two phones. They differ in what else they do and in what you pay for.",
+    lead: "Pet apps for couples let two people raise one virtual pet on two phones. A shared pet gives you one small thing to look after together: when one of you feeds it, the other sees. These five compared here differ in what else they do and in what you pay for.",
     method:
       "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages and websites.",
     picks: [
@@ -199,7 +199,7 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "draw-on-each-others-lock-screen",
-    title: "Apps to draw on each other's Lock Screen (friends and couples)",
+    title: "Apps to draw on your friend's Lock Screen (or partner's): 8 compared",
     description:
       "8 apps to draw on each other's Lock Screen or Home Screen, for couples and groups of friends: Ourio, Widgetable, UsTwo, Drawing Together, Lovly, noteit and more.",
     summary:
@@ -349,5 +349,215 @@ export const roundups: Roundup[] = [
     updated: november28,
     rows: [],
     feature: { slug: "movie-night", label: "how Pick tonight works" },
+  },
+  {
+    slug: "shared-wishlist-app-for-couples",
+    title: "Shared wishlist apps for couples: 5 gift list apps compared",
+    description:
+      "5 shared wishlist apps compared for couples: Ourio, Giftful, Elfster, Giftster and Moonsift. Which keep a gift a secret, prices and Android.",
+    summary: "Five wishlist apps where a partner can claim a gift in secret, compared for couples.",
+    label: "Shared wishlist apps for couples",
+    h1: "Shared wishlist apps for couples",
+    lead: "A shared wishlist app lets each of you keep a list of things you'd love, and lets the other claim one without spoiling the surprise. We compared 5 for iPhone: Ourio, Giftful, Elfster, Giftster and Moonsift. All 5 are free to download; Ourio is the only one made for two people, and the other 4 are built for family, friends and registries.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play. The rest is ordered by how well a couple can use it: hidden claims first, then group features.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Couples: a wishlist each, a “What I love” card with sizes and allergies, and “I'll get this” that hides what your partner is buying.",
+      },
+      {
+        app: "Giftful",
+        bestFor:
+          "A wishlist you share with family and friends too, who claim gifts privately, with a Gift Exchange for the holidays.",
+      },
+      {
+        app: "Giftster",
+        bestFor:
+          "A family group with lists for kids, where the list's owner never sees what was claimed.",
+      },
+      {
+        app: "Elfster",
+        bestFor:
+          "A Secret Santa for a group of friends or family, with a wishlist for each person.",
+      },
+      {
+        app: "Moonsift",
+        bestFor:
+          "Saving things from any store and getting an alert when the price drops, or a wedding or baby registry.",
+      },
+    ],
+    questions: [
+      {
+        question: "What is the best shared wishlist app for couples?",
+        answer:
+          "For two people, Ourio: you each keep a wishlist, and claiming a gift with “I'll get this” keeps it a surprise. For a list you share with family as well, Giftful or Giftster.",
+      },
+      {
+        question: "Can my partner see that I bought something from their wishlist?",
+        answer:
+          "Not in Ourio: they see only that someone is planning a surprise, never what. Giftful and Giftster also hide claims from the list's owner.",
+      },
+      {
+        question: "Can I add things to a wishlist from any website?",
+        answer:
+          "Yes, in all 5. In Ourio, tap Share in Safari or any app and choose Ourio; the link and its picture fill in.",
+      },
+      {
+        question: "Are wishlist apps free?",
+        answer:
+          "Ourio, Giftful, Giftster and Elfster listed no paid plan on their US App Store pages on November 30, 2026. Moonsift's site sells Moonsift Pro.",
+      },
+      {
+        question: "Which wishlist apps work on Android?",
+        answer: "Giftful, Elfster, Giftster and Moonsift. Ourio is iPhone-only for now.",
+      },
+    ],
+    updated: november30,
+    rows: [],
+    feature: { slug: "wishlists", label: "how Ourio's wishlists work" },
+  },
+  {
+    slug: "apps-like-locket",
+    title: "Apps like Locket: 6 widget apps for friends and couples",
+    description:
+      "6 apps like Locket Widget compared: Ourio, Widgetable, noteit, LiveIn, Paint Love and UsTwo. Photos, drawings and notes on a friend's or partner's screen.",
+    summary:
+      "Six apps like Locket that put photos, drawings or notes on a friend's or partner's screen, compared.",
+    label: "Apps like Locket",
+    h1: "Apps like Locket for friends and couples",
+    lead: "Locket Widget puts live photos from up to 20 friends on your Home Screen. We compared 6 apps like it for iPhone: LiveIn sends photos the same way, noteit and Widgetable add drawings and notes, and Ourio, Paint Love and UsTwo are made for couples. Ourio is the only one with no paid tier.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play; Android says Yes only where we found the app on Google Play. The rest is ordered by App Store ratings.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Couples: drawings and notes on your partner's Lock Screen, with a shared cat, games and a planner, all free.",
+      },
+      {
+        app: "Widgetable",
+        bestFor:
+          "Friends: a widget for a group of four, pinned photos, doodles and pets you raise together.",
+      },
+      {
+        app: "noteit",
+        bestFor: "Notes, pictures and drawings on a partner's or best friend's Home Screen.",
+      },
+      {
+        app: "LiveIn",
+        bestFor:
+          "The closest to Locket: a camera that sends photos straight to friends' Home Screens.",
+      },
+      {
+        app: "Paint Love",
+        bestFor: "Two people drawing at the same time on one Lock Screen canvas over a photo.",
+      },
+      {
+        app: "UsTwo",
+        bestFor:
+          "A couples canvas with widgets, daily questions, games and a pet, for up to 5 people.",
+      },
+    ],
+    questions: [
+      {
+        question: "What app is like Locket but for couples?",
+        answer:
+          "Ourio, Paint Love and UsTwo are made for couples. In Ourio your partner's drawings and notes arrive on your Lock Screen, free with no subscription.",
+      },
+      {
+        question: "Is there an app like Locket for drawings?",
+        answer:
+          "Yes. Ourio, noteit, Widgetable, Paint Love and UsTwo all send drawings to a widget. Our list of apps to draw on each other's Lock Screens compares 8 of them.",
+      },
+      {
+        question: "Which apps like Locket show on the Lock Screen?",
+        answer:
+          "Locket and LiveIn live on the Home Screen. Ourio and Paint Love put drawings on the Lock Screen; Widgetable and UsTwo have Lock Screen widgets too.",
+      },
+      {
+        question: "Is there a free app like Locket?",
+        answer:
+          "All 6 are free to download. Ourio is the only one with nothing to buy; the others sell a premium tier, coins or extras, like Locket's Locket Gold.",
+      },
+      {
+        question: "Which apps like Locket work on Android?",
+        answer: "Widgetable, noteit and UsTwo are on Google Play. Ourio is iPhone-only for now.",
+      },
+    ],
+    updated: november30,
+    rows: ["widgets", "drawing", "pet", "games"],
+    feature: { slug: "widgets-and-notifications", label: "Ourio's widgets" },
+  },
+  {
+    slug: "couples-games-app",
+    title: "Couple games on your phone: 7 apps to play together",
+    description:
+      "7 apps with games for couples on iPhone: Ourio, Paired, GamePigeon, Couple Game, Plato, Lovewick and Evergreen. Quizzes, drawing games and classics, compared.",
+    summary:
+      "Seven iPhone apps with games for couples, from daily quizzes to iMessage classics, compared.",
+    label: "Couple games on your phone",
+    h1: "Couple games on your phone: 7 apps to play together",
+    lead: "Couple games on a phone come in three kinds: quizzes about each other, like Ourio's Who knows who and Couple Game; classic games you play against each other, like GamePigeon in iMessage and Plato; and conversation cards, like Paired and Lovewick. We compared 7 apps for iPhone. Ourio is the only one with no paid tier.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play; Android says Yes only where we found the app on Google Play. The rest is ordered by kind of game: quizzes about each other first, then classic games, then conversation cards.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Two free games across two iPhones: a daily quiz about each other and Draw & guess, both turn-based.",
+      },
+      {
+        app: "Couple Game",
+        bestFor: "Couple quizzes where you both answer, then guess each other's answers.",
+      },
+      {
+        app: "Paired",
+        bestFor: "Daily questions and quizzes with expert guides, built for long distance too.",
+      },
+      {
+        app: "GamePigeon",
+        bestFor:
+          "Quick classics in iMessage, like 8-Ball, Mini Golf and Word Hunt, if you both have an iPhone.",
+      },
+      {
+        app: "Plato",
+        bestFor: "About 50 multiplayer games in a chat, on iPhone and Android.",
+      },
+      {
+        app: "Lovewick",
+        bestFor: "Question cards and date ideas to play in person or over a call, with no score.",
+      },
+      {
+        app: "Evergreen",
+        bestFor: "Quizzes next to lessons from relationship experts.",
+      },
+    ],
+    questions: [
+      {
+        question: "What are good games for couples to play on the phone?",
+        answer:
+          "A quiz about each other, like Ourio's Who knows who; a drawing game, like Draw & guess; and quick classics, like GamePigeon's 8-Ball and Word Hunt in iMessage.",
+      },
+      {
+        question: "What couple games can we play long distance?",
+        answer:
+          "Ourio's two games are turn-based, so you play your part when you have a minute and a notification tells your partner it's their turn. GamePigeon and Plato work apart too, and Paired is built for long distance.",
+      },
+      {
+        question: "Is there a free couples game app?",
+        answer:
+          "Ourio's games are free, with no subscription and no in-app purchases. The other 6 are free to download and sell a subscription, packs or coins.",
+      },
+      {
+        question: "Which couple game apps work on Android?",
+        answer:
+          "Paired, Plato, Lovewick and Evergreen are on Google Play. GamePigeon runs only in iMessage, and Ourio is iPhone-only for now.",
+      },
+    ],
+    updated: november30,
+    rows: ["games", "questions", "chat"],
+    feature: { slug: "games", label: "Ourio's couples games" },
   },
 ];

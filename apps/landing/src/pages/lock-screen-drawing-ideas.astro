@@ -1,0 +1,189 @@
+---
+import DocArticle from "../components/doc-article.astro";
+import { november30 } from "../compare";
+import Page from "../layouts/page.astro";
+
+const groups = [
+  {
+    id: "morning-and-night",
+    heading: "Good morning and goodnight",
+    intro: "The drawings people send most: the first thing they see when they pick up the phone, or the last.",
+    ideas: [
+      "A sun rising behind the clock, with “morning, you”",
+      "A coffee cup with steam in the shape of a heart",
+      "Two pillows side by side, one with a tiny “zzz”",
+      "A moon wearing a sleep mask",
+      "Their alarm as a little monster they have to beat today",
+      "A cat curled up on the date line, asleep",
+      "Stars around the clock, one bigger than the others: “that one's you”",
+      "A to-do list with one item: “smile at least once”",
+    ],
+  },
+  {
+    id: "you-two",
+    heading: "About the two of you",
+    intro: "Inside jokes beat good art. A wobbly drawing that only your partner understands lands better than a perfect heart.",
+    ideas: [
+      "The food you always fight over, split in half",
+      "Two stick figures doing the thing you always do together",
+      "Your pet, or the pet you plan to get, badly drawn and labeled",
+      "A map of your first date: an X, an arrow, a heart",
+      "Their face as a potato, with a crown",
+      "The word only you two say, in bubble letters",
+      "A tally of days until you see each other",
+      "Your matching mugs, toothbrushes or socks",
+    ],
+  },
+  {
+    id: "quick",
+    heading: "Ten-second doodles",
+    intro: "For a busy day. Small, so the clock stays readable.",
+    ideas: [
+      "One heart in the corner, nothing else",
+      "A smiley with their haircut",
+      "“Thinking of you” in your worst handwriting",
+      "A thumbs up for the exam, the interview, the dentist",
+      "An arrow pointing at the time: “3 more hours”",
+      "A lip print in red ink",
+      "A tiny you waving from behind the clock",
+      "A question mark and “dinner?”",
+    ],
+  },
+  {
+    id: "photo",
+    heading: "Drawings over a photo",
+    intro: "In Ourio you can set a photo from your Moments as the canvas, then draw over it.",
+    ideas: [
+      "Mustaches and party hats on a selfie of you two",
+      "Hearts flying out of a photo of your last date",
+      "Speech bubbles on a photo of your pet",
+      "Circle yourself in a crowd photo: “guess who misses you”",
+      "Draw the missing person into a photo you took apart",
+      "Arrows and notes on a picture of the dinner you're cooking",
+    ],
+  },
+  {
+    id: "occasions",
+    heading: "Birthdays, anniversaries and holidays",
+    intro: "Send one at midnight, so it's waiting on their Lock Screen when they wake up.",
+    ideas: [
+      "A cake around the clock, with the right number of candles",
+      "“Day 365” for a one-year anniversary, with a tiny firework",
+      "A pumpkin with your two faces carved in for Halloween",
+      "A snowman holding a sign with their name",
+      "A heart made of the numbers of your anniversary date for Valentine's Day",
+      "A gift box with “open it tonight”",
+    ],
+  },
+  {
+    id: "games",
+    heading: "Games on the Lock Screen",
+    intro: "Drawings they answer with a drawing. Each one starts a back and forth.",
+    ideas: [
+      "A tic-tac-toe grid with your first X; they send it back with an O",
+      "Hangman with blanks for a word about your next date",
+      "Half a drawing: “finish it”",
+      "Connect the dots that make a heart, or something ruder",
+      "A rebus: three tiny pictures that spell a plan for tonight",
+      "A map with an X: the place you want to take them next",
+    ],
+  },
+];
+const ideaCount = groups.reduce((total, group) => total + group.ideas.length, 0);
+const faq = [
+  {
+    question: "What should I draw on my partner's Lock Screen?",
+    answer:
+      "Something only they get: an inside joke, the food you fight over, a doodle of your pet. Short good-morning and goodnight drawings are the ones people send most.",
+  },
+  {
+    question: "How do I send a drawing to my partner's Lock Screen?",
+    answer:
+      "In Ourio, tap + and choose Draw. The canvas shows your partner's wallpaper and clock; draw and send, and the drawing shows up in Ourio's Drawing widget on their Lock Screen with a notification.",
+  },
+  {
+    question: "Will my drawing cover the clock?",
+    answer:
+      "Not if you see where the clock is. Ourio's canvas shows your partner's clock and date, so you can draw around them.",
+  },
+  {
+    question: "Can I draw on my friend's Lock Screen too?",
+    answer:
+      "Ourio is for two partners. For friends, see our list of apps to draw on each other's Lock Screens, which compares 8 apps.",
+  },
+];
+const topics = [
+  ...groups.map((group) => ({ id: group.id, label: group.heading })),
+  { id: "tips", label: "Tips for a drawing that lands" },
+  { id: "send", label: "How to send it" },
+  { id: "questions", label: "Questions" },
+];
+const schema = [
+  {
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  },
+];
+---
+
+<Page
+  title={`${ideaCount} Lock Screen drawing ideas for your partner: cute and easy`}
+  description={`What to draw on your partner's Lock Screen: ${ideaCount} cute, easy ideas for good morning, goodnight, inside jokes, anniversaries and games you play back and forth.`}
+  schema={schema}
+  bodyClass="site-doc"
+>
+  <DocArticle
+    eyebrow="Drawing ideas"
+    title="What to draw on your partner's Lock Screen"
+    lead={`The best Lock Screen drawing for your partner is small, quick and about the two of you: a coffee cup for good morning, the food you fight over, a tic-tac-toe grid they answer. Here are ${ideaCount} ideas in ${groups.length} groups, none of which need drawing skills.`}
+    updated={november30}
+    topics={topics}
+  >
+    {
+      groups.map((group) => (
+        <section>
+          <h2 id={group.id}>{group.heading}</h2>
+          <p>{group.intro}</p>
+          <ul>
+            {group.ideas.map((idea) => (
+              <li>{idea}</li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <h2 id="tips">Tips for a drawing that lands</h2>
+    <ul>
+      <li>Leave the clock and date clear. Draw under or around them, or small in a corner.</li>
+      <li>Thick strokes read better at Lock Screen size than fine detail.</li>
+      <li>Light ink on a dark wallpaper, dark ink on a light one.</li>
+      <li>Send one a day, not ten. A new drawing replaces the last one.</li>
+      <li>Ask for one back: “your turn” is a whole message.</li>
+    </ul>
+
+    <h2 id="send">How to send it</h2>
+    <p>
+      iOS doesn't let an app change someone's wallpaper, so Lock Screen drawings travel through a widget. In Ourio, a free
+      couples app for iPhone, you draw on a canvas that shows your partner's Lock Screen, clock and wallpaper included.
+      When you send it, they get a notification and the drawing appears in the Drawing widget on their Lock Screen. If you
+      both have the canvas open, you see each other's strokes live. See <a href="/features/lock-screen-drawings/"
+        >how Lock Screen drawings work</a
+      >, or compare <a href="/draw-on-each-others-lock-screen/">apps to draw on each other's Lock Screens</a>.
+    </p>
+
+    <h2 id="questions">Questions</h2>
+    {
+      faq.map((item) => (
+        <>
+          <h3>{item.question}</h3>
+          <p>{item.answer}</p>
+        </>
+      ))
+    }
+  </DocArticle>
+</Page>
