@@ -120,7 +120,7 @@ const reports = [
 // The review pair's state, changed by the actions as the Worker would.
 const SYMBOLS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () =>
-  Array.from({ length: 24 }, () => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]).join("");
+  Array.from({ length: 26 }, () => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]).join("");
 
 const review = {
   pairId: PAIRS[0],
