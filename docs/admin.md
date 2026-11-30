@@ -58,6 +58,7 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 | Audit log | ported: flag changes, pair overrides and status saves in one table, newest first, with search, the area filter and sort; a status save reads against the one before it |
 | Pairs | ported: one pair by id (no search by person), its facts, every flag with what the pair gets now and why, the stored assignment and the override, set and clear an override (clear after a confirmation), and its event counts |
 | Maintenance | ported: the status form (maintenance, its message and "back around" time in your zone, the minimum build, the notice, product analytics) beside a preview of the app's screen; turning maintenance on or off, or analytics off, asks first and shows the diff; saves against the version shown (a 409 offers the latest), then the history |
+| Shop | ported: the shelf (items, active, on sale now; search, the state filter, sort, the arrows that move an item one place), an item's page (every catalog field, a bundled asset or an uploaded picture with its preview, price, sale and daily deal, active), "Make inactive" after a confirmation, saves against the version shown (a 409 offers the latest, a used id is refused), new items, and the item's history |
 | everything else | old panel |
 
 - **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`
