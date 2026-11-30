@@ -450,7 +450,7 @@ export const alternatives: Alternative[] = [
     slug: "locket-widget-alternative",
     app: "Locket Widget",
     others: ["Cozy Couples", "Widgetable", "Couple Joy"],
-    title: "Locket Widget alternative for couples · Ourio",
+    title: "Apps like Locket for couples: a Locket Widget alternative",
     description:
       "A Locket Widget alternative for couples: Ourio sends drawings and notes to your partner's Lock Screen and Home Screen widgets. Free, no subscription.",
     summary: "Ourio vs Locket Widget: drawings and notes on your partner's Lock Screen, for two.",
