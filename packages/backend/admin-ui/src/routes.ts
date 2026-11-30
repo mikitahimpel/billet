@@ -69,6 +69,10 @@ export const AdminRoute = Route.union({
   /** Before `ShopItem`, which would read "new" as an id. */
   ShopNew: Route.make("/admin/next/shop/new"),
   ShopItem: Route.make("/admin/next/shop/:id", { params: { id: Schema.String } }),
+  Purchases: Route.make("/admin/next/purchases"),
+  Reports: Route.make("/admin/next/reports"),
+  Review: Route.make("/admin/next/review"),
+  Onboarding: Route.make("/admin/next/onboarding"),
   /** `key` names the experiment when `split` is `variant`; the page asks for no split without it. */
   Trends: Route.make("/admin/next/trends", {
     search: {

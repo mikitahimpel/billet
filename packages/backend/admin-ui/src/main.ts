@@ -18,7 +18,12 @@ import { ListShopItems, ShopHistory } from "./shop/shop-api.ts";
 import { SaveShopItem, UploadShopArt } from "./shop/shop-editor.ts";
 import { MoveShopItems } from "./shop/shop-page.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
+import { GetOnboarding } from "./onboarding/onboarding-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
+import { GetPurchases } from "./purchases/purchases-api.ts";
+import { GetReports } from "./reports/reports-api.ts";
+import { GetReview } from "./review/review-api.ts";
+import { IssueReviewCode, RunReviewAction } from "./review/review-page.ts";
 import { GetRetention } from "./retention/retention-api.ts";
 import { AdminRoute } from "./routes.ts";
 import { GetTrends } from "./trends/trends-api.ts";
@@ -62,6 +67,12 @@ const Services = Layer.mergeAll(
   MoveShopItems.layer,
   SaveShopItem.layer,
   UploadShopArt.layer,
+  GetPurchases.layer,
+  GetReports.layer,
+  GetReview.layer,
+  IssueReviewCode.layer,
+  RunReviewAction.layer,
+  GetOnboarding.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

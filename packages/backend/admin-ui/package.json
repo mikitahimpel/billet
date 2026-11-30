@@ -18,6 +18,8 @@
   "dependencies": {
     "@billet/backend-admin": "workspace:*",
     "@billet/backend-flags": "workspace:*",
+    "@billet/backend-onboarding": "workspace:*",
+    "@billet/backend-review": "workspace:*",
     "@billet/backend-shop": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",

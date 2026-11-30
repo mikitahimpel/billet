@@ -1,0 +1,35 @@
+/* App Review: the days box beside its actions, and the new code with its copy button. */
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.review-actions .days {
+  width: 96px;
+}
+.review-actions .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.issued-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.issued-code code {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-md);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.stat-grid + .review-actions,
+.banner + .review-actions {
+  margin-top: var(--space-4);
+}
