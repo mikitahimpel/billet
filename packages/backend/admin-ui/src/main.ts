@@ -15,7 +15,12 @@ import { SaveStatus } from "./maintenance/status-editor.ts";
 import { SetPairOverride } from "./pairs/pair-detail.ts";
 import { GetPair } from "./pairs/pairs-api.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
+import { GetOnboarding } from "./onboarding/onboarding-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
+import { GetPurchases } from "./purchases/purchases-api.ts";
+import { GetReports } from "./reports/reports-api.ts";
+import { GetReview } from "./review/review-api.ts";
+import { IssueReviewCode, RunReviewAction } from "./review/review-page.ts";
 import { GetRetention } from "./retention/retention-api.ts";
 import { AdminRoute } from "./routes.ts";
 import { GetTrends } from "./trends/trends-api.ts";
@@ -54,6 +59,12 @@ const Services = Layer.mergeAll(
   SetPairOverride.layer,
   GetStatus.layer,
   SaveStatus.layer,
+  GetPurchases.layer,
+  GetReports.layer,
+  GetReview.layer,
+  IssueReviewCode.layer,
+  RunReviewAction.layer,
+  GetOnboarding.layer,
 );
 
 const Main = BrowserHost.mount(App, props, root).pipe(

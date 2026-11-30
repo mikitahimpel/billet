@@ -58,6 +58,10 @@ has every page. Its sidebar links the pages not ported yet to the old panel.
 | Audit log | ported: flag changes, pair overrides and status saves in one table, newest first, with search, the area filter and sort; a status save reads against the one before it |
 | Pairs | ported: one pair by id (no search by person), its facts, every flag with what the pair gets now and why, the stored assignment and the override, set and clear an override (clear after a confirmation), and its event counts |
 | Maintenance | ported: the status form (maintenance, its message and "back around" time in your zone, the minimum build, the notice, product analytics) beside a preview of the app's screen; turning maintenance on or off, or analytics off, asks first and shows the diff; saves against the version shown (a 409 offers the latest), then the history |
+| Purchases | ported: purchases, refunded and flagged counts with a warning for flagged ones, the purchases (status filter: credited, refunded, flagged), the coin ledger and Apple's notifications, each searchable and sortable; an owner's pair links to its page. Read-only |
+| Reports | ported: the count of all reports and of those on a note, and the newest 500 (reason, reported user, pair linked, note, details, when), searchable and sortable. Read-only |
+| App Review | ported: the live code, its claims and the pair; a new code for 1 to 30 days (it asks first when it would end the live one) shown once with Copy, revoke and wipe each after a confirmation, a toast that says why a failure happened; the codes and the changes |
+| Onboarding | ported: accounts, overall skip rate and the questions' version; every step with its kind, answers, skips and skip rate; a bar per option or range value with its share of answers (none for typed steps); retired steps |
 | everything else | old panel |
 
 - **How it is built.** Vite builds `index.html` and its hashed script and style; `scripts/embed-assets.mjs`
@@ -122,8 +126,10 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
   port 4800 with made-up flags, under the Worker's CSP and headers. The analytics routes answer
   with the Worker's own builders over the seed's made-up pairs (`scripts/stand-in-analytics.ts`),
   so "too few", the filters and saved funnels behave as they do behind Access. `--stage prod`,
-  `--slow <ms>`, `--fail` (the flag list and the analytics reads), `--conflict` and `--empty` (no
-  flags, no events) show the other states, and `/admin/next/preview/overview.html` is a sample
+  `--slow <ms>`, `--fail` (the flag list, the analytics and the record pages' reads), `--conflict`,
+  `--empty` (no flags, no events, no records) and `--fail-writes` (App Review's actions answer 503)
+  show the other states. The record pages' answers are in `scripts/stand-in-records.mjs`.
+  `/admin/next/preview/overview.html` is a sample
   Overview on fake numbers for judging charts. The preview is never embedded.
 
 ## Retention grid

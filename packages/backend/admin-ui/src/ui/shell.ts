@@ -21,6 +21,9 @@ export type PageId =
   | "maintenance"
   | "shop"
   | "purchases"
+  | "reports"
+  | "review"
+  | "onboarding"
   | "audit";
 
 interface NavItem {
@@ -54,8 +57,11 @@ const NAV: ReadonlyArray<{ readonly title: string; readonly items: ReadonlyArray
     items: [
       { id: "pairs", label: "Pairs" },
       { id: "maintenance", label: "Maintenance" },
-      { id: "shop", label: "Shop" },
       { id: "purchases", label: "Purchases" },
+      { id: "reports", label: "Reports" },
+      { id: "review", label: "App Review" },
+      { id: "shop", label: "Shop" },
+      { id: "onboarding", label: "Onboarding" },
       { id: "audit", label: "Audit log" },
     ],
   },

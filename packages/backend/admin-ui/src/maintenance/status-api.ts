@@ -37,12 +37,17 @@ export class StatusHistory extends Query.Service<StatusHistory>()("admin/StatusH
   );
 }
 
-/** The status as last saved, with who saved it. Version 0 means it was never set. */
+/** `dropNulls` removes the Worker's nulls, so a key it took away reads back as `null`. */
+const absentAsNull = <S extends Schema.Top>(schema: S) =>
+  Schema.NullOr(schema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)));
+
+/** The status as last saved, with who saved it. Version 0 means it was never set: then the
+ * Worker sends `updatedAt` and `updatedBy` as null. */
 export const StoredStatus = Schema.Struct({
   status: AppStatus,
   version: Schema.Int,
-  updatedAt: Schema.NullOr(Schema.Number),
-  updatedBy: Schema.NullOr(Schema.String),
+  updatedAt: absentAsNull(Schema.Number),
+  updatedBy: absentAsNull(Schema.String),
 });
 export type StoredStatus = typeof StoredStatus.Type;
 
