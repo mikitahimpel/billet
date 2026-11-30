@@ -14,7 +14,7 @@ import { GetStatus, StatusHistory } from "./status-api.ts";
 import { StatusEditor } from "./status-editor.ts";
 import { StatusColumn, statusRows, visibleStatusRows } from "./status-history.ts";
 
-/** As many saves as the old panel listed. */
+/** As many saves as the history lists. */
 const HISTORY_LIMIT = 50;
 
 export const MaintenancePageMessage = UiSchema.TaggedEnum({

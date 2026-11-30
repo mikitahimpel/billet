@@ -1,6 +1,6 @@
 // Serves the panel against a stand-in API with made-up flags, under the same CSP and headers the
 // Worker sends (packages/backend/platform/src/admin-fetch.ts), to look at the design without a
-// backend. It also builds preview/overview.html, a sample analytics page that is never embedded.
+// backend.
 //
 //   node scripts/stand-in.mjs [--port 4800] [--stage dev|prod] [--slow 1500] [--fail] [--conflict]
 //                             [--empty] [--fail-writes] [--dist <dir>]
@@ -35,7 +35,7 @@ const { values: options } = parseArgs({
 });
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const base = "/admin/next/";
+const base = "/admin/";
 
 // The Worker's policy, kept word for word; a page that works here works behind Access.
 const securityHeaders = {
@@ -70,12 +70,6 @@ const distOf = async () => {
     build: {
       outDir: dist,
       emptyOutDir: true,
-      rollupOptions: {
-        input: {
-          index: join(root, "index.html"),
-          overview: join(root, "preview/overview.html"),
-        },
-      },
     },
   });
   return dist;
@@ -399,15 +393,8 @@ createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://stand-in");
   if (url.pathname.startsWith("/admin/api/")) return api(request, response, url);
   if (url.pathname.startsWith("/v1/shop/art/")) return serveShopArt(response, url);
-  if (url.pathname === "/admin/" || url.pathname === "/admin") {
-    return send(
-      response,
-      200,
-      TYPES[".html"],
-      "<!doctype html><p>The old panel is not part of the stand-in.</p>",
-    );
-  }
-  if (!url.pathname.startsWith(base)) return send(response, 404, "text/plain", "not found");
+  const underBase = url.pathname.startsWith(base) || `${url.pathname}/` === base;
+  if (!underBase) return send(response, 404, "text/plain", "not found");
   const file = await fileAt(url.pathname);
   if (file === null) return send(response, 404, "text/plain", "not found");
   send(response, 200, TYPES[extname(file)] ?? "application/octet-stream", await readFile(file));

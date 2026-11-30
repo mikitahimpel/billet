@@ -38,7 +38,7 @@ describe("purchases", () => {
     expect(packName("com.mikitahimpel.billet.coins.large")).toBe("coins.large");
     expect(ownerCell("pair-1").parts[0]).toMatchObject({
       _tag: "Link",
-      href: "/admin/next/pairs/pair-1",
+      href: "/admin/pairs/pair-1",
     });
     expect(ownerCell("demo:ABC").parts[0]).toMatchObject({ _tag: "Text", text: "demo:ABC" });
   });

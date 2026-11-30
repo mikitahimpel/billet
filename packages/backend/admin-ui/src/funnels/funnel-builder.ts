@@ -1,7 +1,7 @@
 import { formatDuration, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
 import type { FunnelGroup } from "./funnels-api.ts";
 
-/** The funnel the page opens with, as the old panel did. */
+/** The funnel the page opens with. */
 export const DEFAULT_STEPS: ReadonlyArray<string> = ["PairClaimed", "NoteSent", "WidgetAdded"];
 export const MIN_STEPS = 2;
 export const MAX_STEPS = 6;
@@ -23,7 +23,7 @@ export const RANGES = [
 ] as const;
 
 /** The steps in the URL, or the default without any. The server checks them and says why it
- * refuses a funnel, as the old panel let it. */
+ * refuses a funnel. */
 export const stepsOf = (text: string | undefined): ReadonlyArray<string> =>
   text === undefined ? DEFAULT_STEPS : text.split(",").filter((step) => step !== "");
 

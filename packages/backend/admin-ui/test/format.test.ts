@@ -3,7 +3,7 @@ import { dropNulls } from "../src/ui/admin-http.ts";
 import { clip, dayLabel, formatDuration, formatInterval, formatPercent } from "../src/ui/format.ts";
 
 describe("format", () => {
-  it("writes shares and intervals as the old panel did", () => {
+  it("writes shares and intervals", () => {
     expect(formatPercent(0.425)).toBe("42.5%");
     expect(formatPercent(0.4)).toBe("40%");
     expect(formatPercent(null)).toBe("—");

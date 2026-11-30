@@ -112,7 +112,7 @@ const FlagEditorDef = Html.component({
 
 const editing: EditorStage = { _tag: "Editing", problems: [], notice: null };
 
-/** Any edit drops a review in progress, as the old panel did, so a save is always of what shows. */
+/** Any edit drops a review in progress, so a save is always of what shows. */
 const edit = FlagEditorDef.update(($) => $.evolve({ stage: editing }));
 
 const failureStage = (failure: typeof SaveFailure.Type): EditorStage => {

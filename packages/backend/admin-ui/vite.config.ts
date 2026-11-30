@@ -1,8 +1,8 @@
 import { defineConfig } from "vite";
 
-// Served by the Api Worker under /admin/next/ behind Cloudflare Access, beside the old panel.
+// Served by the Api Worker under /admin/ behind Cloudflare Access.
 export default defineConfig({
-  base: "/admin/next/",
+  base: "/admin/",
   build: {
     outDir: "dist",
     emptyOutDir: true,

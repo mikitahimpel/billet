@@ -12,7 +12,6 @@ import {
   type AccessIdentity,
   type AdminIdentity,
 } from "@billet/backend-admin/access";
-import { adminCss, adminHtml, adminJs, adminLibJs } from "@billet/backend-admin/admin-assets";
 import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
 import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
 import {
@@ -141,20 +140,35 @@ const isSameOriginWrite = (request: Request) => {
   return origin === new URL(request.url).origin && (site === null || site === "same-origin");
 };
 
-const asset = (body: string, type: string) =>
-  withSecurity(new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } }));
+const panelPrefix = "/admin/";
+const panelPage = `${panelPrefix}index.html`;
+/** Where the panel was served while the old one still had `/admin`; bookmarks still point here. */
+const formerPrefix = "/admin/next";
 
-const nextPrefix = "/admin/next/";
-
-/** The Effect UI panel: its hashed files, and its page for every route it draws itself. */
-const nextAsset = (pathname: string) => {
-  const file = adminUiAssets[pathname] ?? adminUiAssets[`${nextPrefix}index.html`];
-  if (pathname.startsWith(`${nextPrefix}assets/`) && adminUiAssets[pathname] === undefined) {
+/** The panel: its hashed files, and its page for every other path, which it routes itself. A
+ * missing hashed file is a 404, so a stale tab reloads instead of running the page as script. */
+const panelAsset = (pathname: string) => {
+  const file = adminUiAssets[pathname] ?? adminUiAssets[panelPage];
+  if (pathname.startsWith(`${panelPrefix}assets/`) && adminUiAssets[pathname] === undefined) {
     return undefined;
   }
   return file === undefined
     ? undefined
     : withSecurity(new Response(file.body, { headers: { "content-type": file.type } }));
+};
+
+const isFormerPath = (pathname: string) =>
+  pathname === formerPrefix || pathname.startsWith(`${formerPrefix}/`);
+
+/** The Overview's former path; it is the panel's root now. */
+const formerOverview = "overview";
+
+/** `/admin/next/flags/x?y` → `/admin/flags/x?y`, permanently. */
+const redirectFromFormer = (url: URL) => {
+  const path = url.pathname.slice(formerPrefix.length).replace(/^\//, "");
+  const rest = path === formerOverview ? "" : path;
+  const target = new URL(`${panelPrefix}${rest}${url.search}`, url.origin);
+  return withSecurity(Response.redirect(target.toString(), 301));
 };
 
 const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
@@ -225,7 +239,8 @@ export const respondAdmin = async (
   const context = options.context ?? Context.empty();
   const identity = await verifyAccess(request, env, options.accessKeys, context);
   if (identity === undefined) return forbidden();
-  const { pathname } = new URL(request.url);
+  const url = new URL(request.url);
+  const { pathname } = url;
 
   if (identity.kind === "agent") {
     if (request.method !== "GET" || !pathname.startsWith(agentApiPrefix)) return forbidden();
@@ -240,13 +255,10 @@ export const respondAdmin = async (
 
   if (!isSameOriginWrite(request)) return forbidden();
   if (request.method === "GET") {
-    if (pathname === "/admin" || pathname === "/admin/") return asset(adminHtml, "text/html");
-    if (pathname === "/admin/app.css") return asset(adminCss, "text/css");
-    if (pathname === "/admin/app.js") return asset(adminJs, "text/javascript");
-    if (pathname === "/admin/lib.js") return asset(adminLibJs, "text/javascript");
-    if (pathname.startsWith(nextPrefix)) {
-      const next = nextAsset(pathname);
-      if (next !== undefined) return next;
+    if (isFormerPath(pathname)) return redirectFromFormer(url);
+    if (!pathname.startsWith("/admin/api/")) {
+      const page = panelAsset(pathname);
+      if (page !== undefined) return page;
     }
   }
   if (!pathname.startsWith("/admin/api/")) {

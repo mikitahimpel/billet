@@ -1,5 +1,5 @@
-// Turns Vite's build into one module the Api Worker bundles, as the old panel's build-assets.mjs
-// does: the Worker serves every file itself, after the Access check.
+// Turns Vite's build into one module the Api Worker bundles: the Worker serves every file
+// itself, after the Access check.
 //
 //   node scripts/embed-assets.mjs           writes src/admin-ui-assets.ts from dist/
 //   node scripts/embed-assets.mjs --check   builds afresh and fails if the committed module differs
@@ -11,7 +11,7 @@ import { build } from "vite";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = join(root, "src/admin-ui-assets.ts");
-const base = "/admin/next/";
+const base = "/admin/";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",

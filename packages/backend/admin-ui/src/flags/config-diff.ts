@@ -19,7 +19,7 @@ const flatten = (value: unknown, prefix = ""): ReadonlyArray<readonly [string, u
       ? []
       : [[prefix, value]];
 
-/** Every leaf that differs, as the old panel's review and history showed them. */
+/** Every leaf that differs, for a save's review and the flag's history. */
 export const diffConfig = (before: unknown, after: unknown): ReadonlyArray<FieldChange> => {
   const left = new Map(flatten(before));
   const right = new Map(flatten(after));

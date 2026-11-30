@@ -64,7 +64,7 @@ export const FunnelArgs = {
   split: Schema.optional(Schema.String),
 };
 
-/** The funnel's query string, as the old panel sent it. */
+/** The funnel's query string. */
 export const funnelQuery = (args: {
   readonly steps: ReadonlyArray<string>;
   readonly window: string;

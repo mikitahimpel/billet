@@ -61,7 +61,7 @@ export const TrendArgs = {
   key: Schema.optional(Schema.String),
 };
 
-/** The trend's query string; `key` goes only with a split by variant, as the old panel sent it. */
+/** The trend's query string; `key` goes only with a split by variant. */
 export const trendQuery = (args: {
   readonly event: string;
   readonly metric: string;
