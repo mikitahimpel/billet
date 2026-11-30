@@ -5,11 +5,11 @@ import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { ListSavedFunnels } from "../funnels/funnels-api.ts";
-import { AdminRoute } from "../routes.ts";
+import { AdminRoute, pushHistory } from "../routes.ts";
 import { ChartCard, ChartTable, LineChart, StatGrid, StatTile } from "../ui/chart.ts";
 import { countDelta, tileDelta } from "../ui/delta.ts";
 import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { Segmented } from "../ui/table.ts";
 import {
   effectiveSplit,
@@ -71,7 +71,7 @@ const TrendsPageDef = Html.component({
 });
 
 const patch = (route: TrendsRoute, search: Partial<TrendsRoute["search"]>) =>
-  Router.patchSearch(AdminRoute, route, search).pipe(Command.asNoop);
+  Router.patchSearch(AdminRoute, route, search, pushHistory).pipe(Command.asNoop);
 
 const totals = TrendsPageDef.fragment((h, answer: TrendsAnswer) => {
   const { metric, range } = answer.query;
@@ -206,6 +206,7 @@ export const TrendsPage = TrendsPageDef.make({
     const body = () => {
       if (AsyncResult.isFailure(trends)) {
         return ErrorState(h, {
+          status: failedStatus(trends),
           what: "this trend",
           onRetry: TrendsPageMessage.ClickedRetry(),
           retrying,

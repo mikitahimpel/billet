@@ -10,7 +10,7 @@ import { AdminRoute } from "../routes.ts";
 import { Badge } from "../ui/badge.ts";
 import { Icon } from "../ui/icons.ts";
 import { SortDirection } from "../ui/sort.ts";
-import { EmptyState, ErrorState } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { Segmented, SkeletonRows, SortHeader, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { ListAudit, STATUS_CHANGES_LIMIT } from "./audit-api.ts";
@@ -189,6 +189,7 @@ export const AuditPage = AuditPageDef.make({
     const body = () => {
       if (failed) {
         return ErrorState(h, {
+          status: failedStatus(flags, statuses),
           what: "the audit log",
           onRetry: AuditPageMessage.ClickedRetry(),
           retrying: h.isRunning(ReloadPanel),

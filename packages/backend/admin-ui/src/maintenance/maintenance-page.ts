@@ -7,7 +7,7 @@ import { ReloadPanel } from "../flags/flags-api.ts";
 import { Badge } from "../ui/badge.ts";
 import { PageSection } from "../ui/section.ts";
 import { SortDirection } from "../ui/sort.ts";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { SortHeader, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { GetStatus, StatusHistory } from "./status-api.ts";
@@ -75,6 +75,7 @@ export const MaintenancePage = MaintenancePageDef.make({
 
     const editor = AsyncResult.isFailure(status)
       ? ErrorState(h, {
+          status: failedStatus(status),
           what: "the status",
           onRetry: MaintenancePageMessage.ClickedRetry(),
           retrying,
@@ -87,6 +88,7 @@ export const MaintenancePage = MaintenancePageDef.make({
     const rows = visibleStatusRows(all, model);
     const historyBody = AsyncResult.isFailure(history)
       ? ErrorState(h, {
+          status: failedStatus(history),
           what: "the history",
           onRetry: MaintenancePageMessage.ClickedRetry(),
           retrying,
