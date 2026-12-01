@@ -16,11 +16,11 @@ import Testing
     #expect(DecorItem.item(shopID: "lamp")?.cat == nil)
   }
 
-  @Test func aPlacedSofaGivesASpotBesideItAndATopToSitOn() {
+  @Test func aPlacedSofaGivesASpotBesideItAndATopToSitOn() throws {
     let sofa = Placement(item: "armchair", surface: .floor, u: -2, v: 6)
     let plans = layout([sofa]).catSpots()
     #expect(plans.count == 1)
-    let plan = plans[0]
+    let plan = try #require(plans.first)
     #expect(plan.use == .sofa && plan.item == "armchair")
     #expect(plan.top?.point.x == DecorGrid.metres(-2))
     #expect((plan.top?.height ?? 0) > 0.1)
