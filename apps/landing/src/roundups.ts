@@ -1,4 +1,11 @@
-import { november19, november28, november30, type Capability, type Checked } from "./compare";
+import {
+  december1,
+  november19,
+  november28,
+  november30,
+  type Capability,
+  type Checked,
+} from "./compare";
 
 // Ranked lists of apps for one need, each a page at the site's root. Facts about the apps come from `apps` in
 // compare.ts; only the verdict ("best for") is written here.
@@ -559,5 +566,83 @@ export const roundups: Roundup[] = [
     updated: november30,
     rows: ["games", "questions", "chat"],
     feature: { slug: "games", label: "Ourio's couples games" },
+  },
+  {
+    slug: "days-together-counter-app",
+    title: "Days together counter apps: 7 love counters for iPhone",
+    description:
+      "7 apps that count how long you've been together: Ourio, My Love, Love Days, Been Together, Memories, Love Widget and CoupleLink. Widgets, milestones and prices.",
+    summary:
+      "Seven iPhone apps that count your days together, with widgets, milestones and prices, compared.",
+    label: "Days together counters",
+    h1: "Apps that count your days together",
+    lead: "A days together counter shows how long you've been a couple, like “Day 412”, and marks milestones such as 100 days or a year. We compared 7 for iPhone. My Love has the most ratings (4.8 from 1.1 million), with its Home Screen widget in My Love Pro for $0.99. Love Days and Memories put the count on the Lock Screen, and so does Ourio, inside a free couples app you both use.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages; Android says Yes only where we found the app on Google Play. The rest is ordered by number of App Store ratings.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Couples: days together and your next date on the Lock Screen, a shared calendar with countdowns, a cat and games, all free.",
+      },
+      {
+        app: "My Love",
+        bestFor:
+          "The classic counter: anniversaries like the 333rd day or the 50th month, and a Home Screen widget for $0.99.",
+      },
+      {
+        app: "Love Days",
+        bestFor:
+          "Photo widgets with your names and the count, on the Home Screen and the Lock Screen.",
+      },
+      {
+        app: "Been Together",
+        bestFor:
+          "Reminders for your 100th day and first anniversary, and a shared Lounge you invite your partner to.",
+      },
+      {
+        app: "Memories",
+        bestFor:
+          "Milestones like 100 days and 1 year, Home Screen and Lock Screen widgets, and a $14.99 lifetime VIP.",
+      },
+      {
+        app: "Love Widget",
+        bestFor:
+          "A plain counter widget for 100 days, 1,000 days and anniversaries, with nothing to buy.",
+      },
+      {
+        app: "CoupleLink",
+        bestFor: "A counter with a shared journal, mood tracker and pet, made for two.",
+      },
+    ],
+    questions: [
+      {
+        question: "What app counts the days you've been together?",
+        answer:
+          "My Love, Love Days, Been Together, Memories, Love Widget and CoupleLink are day counters, and Ourio has one in its Us tab. All 7 are free to download.",
+      },
+      {
+        question: "Is there a days together widget for the Lock Screen?",
+        answer:
+          "Yes. Love Days and Memories list Lock Screen widgets, and Ourio's Us widget shows your days together on the Lock Screen. My Love's widget is for the Home Screen and comes with My Love Pro.",
+      },
+      {
+        question: "Which days together counter is free?",
+        answer:
+          "Love Widget lists no in-app purchases, and Ourio is free with nothing to buy. My Love Pro is $0.99, Love Days sells ad removal for $6.99, and Memories VIP is $2.99 a month or $14.99 for life.",
+      },
+      {
+        question: "Do these apps remind you of anniversaries?",
+        answer:
+          "Most do. Been Together reminds you of your 100th day and first anniversary, Memories and Love Widget track 100 days and 1 year, and My Love marks dates like the 333rd day. Ourio counts down to anniversaries in a shared calendar.",
+      },
+      {
+        question: "Is Ourio on Android?",
+        answer: "Not yet. Ourio is iPhone-only for now.",
+      },
+    ],
+    updated: december1,
+    rows: ["widgets", "calendar", "pet", "games"],
+    feature: { slug: "calendar-and-countdown", label: "how Ourio counts your days together" },
   },
 ];
