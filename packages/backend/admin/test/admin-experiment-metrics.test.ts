@@ -26,6 +26,8 @@ interface PairPlan {
   readonly opensPerDay?: number;
   readonly notesPerDay?: number;
   readonly bothDay7?: boolean;
+  /** What both partners send on day 7 when `bothDay7` is set. */
+  readonly day7Event?: MetricEventName;
   readonly bothWidget?: boolean;
   readonly formedDay?: string;
 }
@@ -43,7 +45,8 @@ const pair = (id: string, plan: PairPlan = {}): Array<BuildEventRow> => {
     if (notes > 0 && offset < 7) rows.push(row(id, `${id}-b`, "NoteSent", day, notes));
   }
   if (plan.bothDay7 === true) {
-    for (const user of members) rows.push(row(id, user, "AppOpened", addDays(day0, 7)));
+    const day7Event = plan.day7Event ?? "AppOpened";
+    for (const user of members) rows.push(row(id, user, day7Event, addDays(day0, 7)));
   }
   if (plan.bothWidget === true) {
     for (const user of members) rows.push(row(id, user, "WidgetAdded", addDays(day0, 2)));
@@ -101,6 +104,20 @@ describe("buildExperimentMetrics", () => {
       expect.objectContaining({ metric: "opensPerDay", variant: "b" }),
     ]);
     expect(result[0]?.warnings[0]?.text).toContain("App opens per pair per day is worse in b");
+  });
+
+  it("counts RoomOpened on day 7 as active, as app 1.0 sends no AppOpened", () => {
+    const events: Array<BuildEventRow> = [];
+    const flags: Array<FlagRow> = [];
+    for (let i = 0; i < 5; i += 1) {
+      events.push(...pair(`a${i}`, { bothDay7: true, day7Event: "RoomOpened" }));
+      flags.push(flag(`a${i}`, "a"));
+      events.push(...pair(`b${i}`));
+      flags.push(flag(`b${i}`, "b"));
+    }
+    const result = buildExperimentMetrics(events, flags, today, new Map([["home-layout", "a"]]));
+    const d7 = metric(result, "d7BothActive");
+    expect(d7?.variants.map(({ estimate }) => estimate?.value)).toEqual([1, 0]);
   });
 
   it("says too few under 5 pairs, and leaves out pairs younger than a week", () => {

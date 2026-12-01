@@ -15,7 +15,7 @@ hover.
 | --- | --- | --- |
 | Overview | for the last 7, 30 or 90 days against the same span before it: daily active (mean per day), weekly active (on the last day), new pairs, pair completion (inviters whose first invite fell in the range and are now in a pair), notes per pair per day (notes over the days each pair existed), D1/D7 retention (pairs formed in the range, both partners active on day N), each with its change and a sparkline or its 95% interval; active people and notes per day; the funnel installed → signed in → paired → first note → second day (all time) with each step's conversion from the one before | nothing |
 | In the app | every event in the contract (sent by the app or counted by the server): its count in the range against the range before, a daily sparkline, the pairs that had it in the last 7 days, people, and the first and latest day it landed; one event per day on its detail page. An event never reported shows "not seen yet". "Hints against the holdout": per hint, shown to acted for the pairs that saw it against the `hints` holdout, the lift in points and how many closed it (from `event_details`; under 5 shown, no rate). "Most chosen": the top cats, shop items, room pieces, toys and tricks over the range, with stamps spent on bought items (from `event_details`, which holds no person or pair; see [analytics.md](analytics.md)) | nothing |
-| Retention | pairs by the week they formed (UTC, from Monday), one row per week and one for all weeks, and columns for day 1, 3, 7, 14, 30 and 60 after forming. Three modes: **both active** (both partners opened the app or sent a note on day N), **either active**, and **both sent a note** (the north star at day 7). Filters: an experiment's variant (from `pair_flags`) and the build the pair formed on. Each cell is a share of the week's pairs that have reached that day, coloured from faint to strong within the view; hover shows the count and its 95% Wilson interval. A day no pair of the week has reached is hatched grey, and a share resting on only some of the week's pairs (the others are too young) is in italics. See [below](#retention-grid) | nothing |
+| Retention | pairs by the week they formed (UTC, from Monday), one row per week and one for all weeks, and columns for day 1, 3, 7, 14, 30 and 60 after forming. Three modes: **both active** (both partners opened the app or a room, or sent a note, on day N), **either active**, and **both sent a note** (the north star at day 7). Filters: an experiment's variant (from `pair_flags`) and the build the pair formed on. Each cell is a share of the week's pairs that have reached that day, coloured from faint to strong within the view; hover shows the count and its 95% Wilson interval. A day no pair of the week has reached is hatched grey, and a share resting on only some of the week's pairs (the others are too young) is in italics. See [below](#retention-grid) | nothing |
 | Funnels | a funnel built from 2 to 6 steps picked from the closed event list, a window (the same UTC day as step 1, within 1 day, within 7 days), counted per pair or per person, for step 1 in the last 7, 30 or 90 days or all time; per step the count, the share of the step before (95% interval on hover), and the median time from the step before; split by an experiment's variants. Saved funnels as chips. See [below](#funnel-builder) | save a funnel under a name, delete one after a confirmation |
 | Trends | any event over time, by day or week: its count, unique people, unique pairs or count per pair, over 30, 90, 180 or 365 days, against the same span before (a dashed line, and the change on each total); split by app version, system or an experiment's variant (up to eight groups, the rest as "other"); every value as a table. See [below](#trends-explorer) | nothing |
 | Feature usage | for each product event (cat, room, shop, streak, widget) and each area as a whole, the share of pairs active in the last 7 and the last 30 days that used it, with a bar; split by an experiment's variants side by side; the count and 95% interval on hover. See [below](#feature-usage) | nothing |
@@ -116,7 +116,10 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
 
 - **A pair** is the people with a `PairClaimed` row under its id; it formed on the earliest of those
   days (UTC), and day N is N days after that. It is counted in day N only once that day has come.
-- **Active** is `AppOpened` or `NoteSent` that day, as in the owner report (`buildReport`).
+- **Active** is `AppOpened`, `RoomOpened` or `NoteSent` that day (`activeEventNames` in
+  `packages/backend/metrics/src/funnel.ts`), the same in the Overview, the experiment metrics and
+  the owner report (`buildReport`). `RoomOpened` counts because app 1.0 never sends `AppOpened`;
+  the rows are kept, so this holds for every day since 2026-11-15.
 - **The build a pair formed on** is the `app_version` on its earliest row the app sent (the
   server's own rows, such as the claim, carry none). Pairs from before the column existed
   (2026-11-04) are `unknown`.
@@ -208,10 +211,10 @@ built by `buildExperimentMetrics` (`packages/backend/admin/src/admin-experiment-
 
   | Metric | Role | What it is |
   | --- | --- | --- |
-  | D7 both active | secondary | share of pairs where both partners opened the app or sent a note on day 7 |
+  | D7 both active | secondary | share of pairs where both partners were active (opened the app or a room, or sent a note) on day 7 |
   | Widget added | secondary | share of pairs where both partners added the widget on days 0 to 6 |
   | Notes per pair per day | guardrail | notes the pair sent on days 0 to 6, divided by 7, averaged over pairs |
-  | App opens per pair per day | guardrail | app opens by both partners on days 0 to 6, divided by 7, averaged over pairs |
+  | App opens per pair per day | guardrail | `AppOpened` by both partners on days 0 to 6, divided by 7, averaged over pairs; app 1.0 never sends it |
   | Crash-free share | guardrail | waiting for crash monitoring (#38); shown as "waiting" until it has data |
 
 - **Intervals.** A share has its 95% Wilson interval, and its difference from the baseline has

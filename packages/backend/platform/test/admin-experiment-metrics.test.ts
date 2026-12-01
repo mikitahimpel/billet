@@ -28,7 +28,7 @@ const metricsSql = `
   measured AS (
     SELECT p.pair_id, f.variant,
       p.members = 2 AND (SELECT COUNT(DISTINCT e.user_id) FROM pair_events e
-        WHERE e.pair_id = p.pair_id AND e.name IN ('AppOpened', 'NoteSent')
+        WHERE e.pair_id = p.pair_id AND e.name IN ('AppOpened', 'RoomOpened', 'NoteSent')
           AND e.day = date(p.formed, '+7 days')) = 2 AS d7,
       p.members = 2 AND (SELECT COUNT(DISTINCT e.user_id) FROM pair_events e
         WHERE e.pair_id = p.pair_id AND e.name = 'WidgetAdded'

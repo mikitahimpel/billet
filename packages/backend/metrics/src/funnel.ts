@@ -9,6 +9,19 @@ export interface EventRow {
   readonly firstAt: number;
 }
 
+/**
+ * What makes a person active on a day. `RoomOpened` is there because app 1.0 sends it each time a
+ * room comes on screen but never `AppOpened`, which came after it; a newer app sends both, which
+ * marks the same day twice and changes nothing.
+ */
+export const activeEventNames: ReadonlySet<MetricEventName> = new Set([
+  "AppOpened",
+  "RoomOpened",
+  "NoteSent",
+]);
+
+export const isActiveEvent = (name: MetricEventName): boolean => activeEventNames.has(name);
+
 export interface FlagRow {
   readonly pairId: string;
   readonly experimentKey: string;
@@ -122,7 +135,8 @@ interface PairFacts {
   readonly firstNoteBy: ReadonlyMap<string, number>;
   /** Day to the users who sent a note on it. */
   readonly noteUsersByDay: ReadonlyMap<string, ReadonlySet<string>>;
-  readonly openUsersByDay: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Day to the users active on it (`isActiveEvent`). */
+  readonly activeUsersByDay: ReadonlyMap<string, ReadonlySet<string>>;
   readonly notesByDay: ReadonlyMap<string, number>;
 }
 
@@ -150,7 +164,7 @@ const factsFor = (rows: ReadonlyArray<EventRow>): ReadonlyArray<PairFacts> => {
     const widgetUsers = new Set<string>();
     const firstNoteBy = new Map<string, number>();
     const noteUsersByDay = new Map<string, Set<string>>();
-    const openUsersByDay = new Map<string, Set<string>>();
+    const activeUsersByDay = new Map<string, Set<string>>();
     const notesByDay = new Map<string, number>();
     for (const row of list) {
       if (row.name === "WidgetAdded") widgetUsers.add(row.userId);
@@ -159,7 +173,7 @@ const factsFor = (rows: ReadonlyArray<EventRow>): ReadonlyArray<PairFacts> => {
         addTo(noteUsersByDay, row.day, row.userId);
         notesByDay.set(row.day, (notesByDay.get(row.day) ?? 0) + row.count);
       }
-      if (row.name === "AppOpened") addTo(openUsersByDay, row.day, row.userId);
+      if (isActiveEvent(row.name)) addTo(activeUsersByDay, row.day, row.userId);
     }
     facts.push({
       pairId,
@@ -169,7 +183,7 @@ const factsFor = (rows: ReadonlyArray<EventRow>): ReadonlyArray<PairFacts> => {
       widgetUsers,
       firstNoteBy,
       noteUsersByDay,
-      openUsersByDay,
+      activeUsersByDay,
       notesByDay,
     });
   }
@@ -182,13 +196,8 @@ const bothIn = (members: ReadonlyArray<string>, present: ReadonlySet<string> | u
 const bothSentOn = (pair: PairFacts, day: string) =>
   bothIn(pair.members, pair.noteUsersByDay.get(day));
 
-const bothActiveOn = (pair: PairFacts, day: string) => {
-  const active = new Set([
-    ...(pair.noteUsersByDay.get(day) ?? []),
-    ...(pair.openUsersByDay.get(day) ?? []),
-  ]);
-  return bothIn(pair.members, active);
-};
+const bothActiveOn = (pair: PairFacts, day: string) =>
+  bothIn(pair.members, pair.activeUsersByDay.get(day));
 
 const timeToFirstNote = (pair: PairFacts): number | undefined => {
   if (pair.firstNoteBy.size === 0) return undefined;

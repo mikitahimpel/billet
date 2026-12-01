@@ -1,4 +1,10 @@
-import { addDays, type EventRow, type FlagRow, wilson } from "@billet/backend-metrics/funnel";
+import {
+  addDays,
+  type EventRow,
+  type FlagRow,
+  isActiveEvent,
+  wilson,
+} from "@billet/backend-metrics/funnel";
 
 /** A day is a UTC day and day 0 is the day the pair formed, as in `buildReport`. */
 
@@ -16,7 +22,7 @@ export interface BuildEventRow extends EventRow {
   readonly os?: string | null;
 }
 
-/** Active means opened the app or sent a note. `bothNote` at day 7 is the north star. */
+/** Active is `isActiveEvent`. `bothNote` at day 7 is the north star. */
 export type RetentionMode = "both" | "either" | "bothNote";
 export const retentionModes: ReadonlyArray<RetentionMode> = ["both", "either", "bothNote"];
 
@@ -76,7 +82,7 @@ interface Pair {
   readonly members: ReadonlyArray<string>;
   readonly formedDay: string;
   readonly appVersion: string;
-  /** Day to the members active (opened or sent a note) on it. */
+  /** Day to the members active (`isActiveEvent`) on it. */
   readonly active: ReadonlyMap<string, ReadonlySet<string>>;
   /** Day to the members who sent a note on it. */
   readonly noted: ReadonlyMap<string, ReadonlySet<string>>;
@@ -109,7 +115,7 @@ export const pairsOf = (events: ReadonlyArray<BuildEventRow>): ReadonlyArray<Pai
     const active = new Map<string, Set<string>>();
     const noted = new Map<string, Set<string>>();
     for (const row of rows) {
-      if (row.name === "AppOpened" || row.name === "NoteSent") add(active, row.day, row.userId);
+      if (isActiveEvent(row.name)) add(active, row.day, row.userId);
       if (row.name === "NoteSent") add(noted, row.day, row.userId);
     }
     pairs.push({

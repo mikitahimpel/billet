@@ -28,7 +28,7 @@ const adminData = () =>
 // reached day N and how many of them meet the mode. Written apart from `buildRetentionGrid`, in
 // SQL, so the two only agree if both read the rows the same way.
 const retentionSql = (mode: RetentionMode) => {
-  const names = mode === "bothNote" ? "('NoteSent')" : "('AppOpened', 'NoteSent')";
+  const names = mode === "bothNote" ? "('NoteSent')" : "('AppOpened', 'RoomOpened', 'NoteSent')";
   const meets = mode === "either" ? "hits >= 1" : "hits = 2 AND size = 2";
   return `
     WITH claims AS (

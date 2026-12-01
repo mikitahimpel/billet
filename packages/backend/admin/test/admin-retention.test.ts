@@ -89,6 +89,24 @@ describe("buildRetentionGrid", () => {
     expect(all?.cells.either[2]).toMatchObject({ state: "value", count: 3, of: 6, partial: true });
   });
 
+  it("counts a partner whose only event is RoomOpened as active, as app 1.0 sends no AppOpened", () => {
+    const events = Array.from({ length: minimumGroup }, (_, i) => {
+      const id = `r${i}`;
+      const roomOpened = (who: string): BuildEventRow => ({
+        pairId: id,
+        userId: `${id}-${who}`,
+        name: "RoomOpened",
+        day: "2026-10-27",
+        count: 1,
+        firstAt: Date.parse("2026-10-27T09:00:00Z"),
+      });
+      return [...pair(id, "2026-10-26", {}), roomOpened("a"), roomOpened("b")];
+    }).flat();
+    const all = buildRetentionGrid(events, [], today).rows.at(-1);
+    expect(all?.cells.both[0]).toMatchObject({ state: "value", count: minimumGroup });
+    expect(all?.cells.bothNote[0]).toMatchObject({ state: "value", count: 0 });
+  });
+
   it("filters by variant and by the build the pair formed on", () => {
     const events = [
       ...Array.from({ length: 5 }, (_, i) => pair(`a${i}`, "2026-10-01", { a: [1] }, "1.1.0+12")),
