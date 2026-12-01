@@ -629,7 +629,7 @@ struct HomeView: View {
     private func loadPlus() {
         guard plus == nil, let session else { return }
         let shop = state.shop
-        plus = PlusModel(payments: session.payments, client: .live(session.purchases), labs: Self.isLabsBuild) {
+        plus = PlusModel(payments: session.payments, client: session.plus, labs: Self.isLabsBuild) {
             shop.received($0)
         }
     }
