@@ -61,6 +61,11 @@ if label == "fit" {
   exit(0)
 }
 
+if label == "tops" {
+  try Tops.main(Array(arguments.dropFirst()))
+  exit(0)
+}
+
 if label == "sweep" {
   try await Sweep.main(Array(arguments.dropFirst()), resources: resources, renderer: renderer)
   exit(0)

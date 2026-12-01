@@ -213,4 +213,20 @@ import Testing
 
     #expect(!fresh.canHop(from: (-0.2, -0.45), to: (-0.05, -0.45)))
   }
+
+  /// She pounces and turns round at the ball: her stop keeps every piece her head's reach off, and where pieces
+  /// stood round the ball leave no such floor near, she has no ball visit.
+  @Test func theBallStopLeavesRoomForHerHead() throws {
+    let fresh = try #require(DecorLayout().visitStop("ball"))
+    #expect(DecorLayout().occupancy().distanceToPiece(from: fresh) >= Occupancy.noseReach)
+    let rooms = [
+      Placement(item: "base-nightstand", surface: .floor, u: -3, v: 7, eighthTurns: 2),
+      Placement(item: "base-cattree", surface: .floor, u: -1, v: 5, eighthTurns: 0),
+      Placement(item: "base-lamp", surface: .floor, u: -2, v: 6, eighthTurns: 0),
+    ].map { DecorLayout().putting($0) }
+    for room in rooms {
+      guard let ball = room.visitStop("ball") else { continue }
+      #expect(room.occupancy().distanceToPiece(from: ball) >= Occupancy.noseReach)
+    }
+  }
 }

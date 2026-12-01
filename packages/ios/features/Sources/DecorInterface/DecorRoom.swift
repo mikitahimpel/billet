@@ -5,11 +5,15 @@ public struct DecorFollow: Equatable, Sendable {
   /// Metres from the piece's middle with no turn; a piece turned a quarter swings it round.
   public let dx: Double
   public let dz: Double
+  /// Metres of floor round the stop no other piece may stand on, for a visit where she turns round and pounces:
+  /// her head reaches this far from where she stands. 0 keeps only her shoulders clear.
+  public let headRoom: Double
 
-  public init(piece: String, dx: Double, dz: Double) {
+  public init(piece: String, dx: Double, dz: Double, headRoom: Double = 0) {
     self.piece = piece
     self.dx = dx
     self.dz = dz
+    self.headRoom = headRoom
   }
 }
 
@@ -71,7 +75,7 @@ public struct DecorRoom: Equatable, Sendable {
     spawnFollow: DecorFollow(piece: "base-donutbed", dx: -0.05, dz: 0.24),
     anchorPieces: ["base-cattree"],
     visitFollows: [
-      "ball": DecorFollow(piece: "base-rug", dx: -0.1, dz: 0.21),
+      "ball": DecorFollow(piece: "base-rug", dx: -0.1, dz: 0.21, headRoom: Occupancy.noseReach),
       "basket": DecorFollow(piece: "base-basket", dx: -0.08, dz: -0.09),
       "sill": DecorFollow(piece: "base-windowseat", dx: 0.16, dz: 0.04),
     ],

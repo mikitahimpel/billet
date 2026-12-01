@@ -143,8 +143,8 @@ func compareBaseSeats() throws {
   // The round window's frame and the shelf stand over the sill: what never moves counts there.
   let fixtures = try roomFixtureTriangles()
   let seats: [(id: String, origin: SIMD3<Float>, label: String, extra: [Triangle])] = [
-    ("base-windowseat", [-0.38, 0.295, 0.01], "sill landing, with the window and shelf", fixtures),
-    ("base-cattree", [0.36, 0.396, -0.36], "tree top", []),
+    ("base-windowseat", HomeCatAnchors.windowSeatTop, "sill landing, with the window and shelf", fixtures),
+    ("base-cattree", HomeCatAnchors.treeTop, "tree top", []),
   ]
   for seat in seats {
     guard let base = DecorItem.item(shopID: seat.id)?.base else { continue }

@@ -36,7 +36,10 @@ deep her body got into one.
 ## The sweep
 
 ```sh
-tools/cat-motion/sweep.sh "$(artifact-dir billet-cat-sweep)" [--quick] [--only <room>] [--worst <n>]
+tools/cat-motion/sweep.sh "$(artifact-dir billet-cat-sweep)" [--quick] [--only <room>[;<room>...]] [--worst <n>]
+tools/cat-motion/sweep.sh <out> --collect --points "<step> · <part> · <piece>"   # which of her points go in
+tools/cat-motion/sweep.sh <out> --collect --show "<room>|<step>|<piece>"         # film any step
+tools/cat-motion/run.sh tops <item> [<step mm>] [<u> <v> <eighth turns>]          # a piece's top, from above
 ```
 
 Every activity of hers at every piece, numbers only, in one process (`Sweep*.swift`):
@@ -45,7 +48,8 @@ Every activity of hers at every piece, numbers only, in one process (`Sweep*.swi
   elsewhere and turned (three places for the room's own and for the pieces she uses, one for the rest, picked by a
   seed of the piece's own); twelve rooms rearranged at random with CatWaysTests' generator and seed.
 - **Her places** (`SweepVisits`): her bed and every visit, with the app's own paths, mirrored from
-  DioramaScene.arrange and RoomController+Decor's cat(places:). A change there has to be made here too.
+  DioramaScene.arrange and RoomController+Decor's cat(places:). A change there has to be made here too. Her points
+  on the room's own pieces (`HomeCatAnchors`) and every stop and approach (`DecorLayout`) are the app's own.
 - **The tour** (`SweepTour`): from her bed, every way between two of her places once, and at each place the first
   time, each rest pose she may take there and the four moves on the spot (pounce, spin, pats, crouch). Each room
   plays it with Lively off and with Lively seed 9.
@@ -62,6 +66,9 @@ Every activity of hers at every piece, numbers only, in one process (`Sweep*.swi
 
 It writes `report.md` (ranked), `findings.csv`, `findings.json`, `events.jsonl` and, under `worst/`, a movie and a
 still of each of the worst cases played again (the piece see-through over her, her points through it in red).
+`--points` prints, for the worst case matching, her points inside the piece in her own frame (ahead is -z), to see
+which part of her goes in; `--show` films a step whether or not she goes through anything, into `shown/`; `tops`
+prints a piece's model height on a grid, to read a seat or a stop off it.
 
 ## The numbers
 

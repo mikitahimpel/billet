@@ -281,7 +281,7 @@ extension Scenario {
       part("window seat corbel", [0.07, 0.05, 0.022], [-0.465, 0.226, 0.15]),
     ]
     let spawn = floored(layout.spawnSpot())
-    let landing = map([-0.38, 0.295, 0.01])
+    let landing = map(HomeCatAnchors.windowSeatTop)
     let up: [CatWalker.Waypoint] = [
       .init(at: takeoff(onto: landing, near: stop, in: layout)), .init(at: landing, move: .jump),
     ]

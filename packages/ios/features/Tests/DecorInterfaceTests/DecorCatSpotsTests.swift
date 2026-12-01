@@ -7,6 +7,12 @@ import Testing
     DecorLayout(placements: spots, stored: [])
   }
 
+  /// With the room's basket put away: the wide armchair fits only at -2,6 and -1,6, where the basket, her bed
+  /// and the nightstand otherwise hold every side of it at her nose's reach.
+  private func roomy(_ spots: [Placement]) -> DecorLayout {
+    layout(spots).storing("base-basket")
+  }
+
   @Test func theCatalogSaysWhatTheCatDoesWithAPiece() {
     #expect(DecorItem.item(shopID: "armchair")?.cat == .sofa)
     #expect(DecorItem.item(shopID: "windowseat")?.cat == .windowSeat)
@@ -16,17 +22,35 @@ import Testing
     #expect(DecorItem.item(shopID: "lamp")?.cat == nil)
   }
 
-  @Test func aPlacedSofaGivesASpotBesideItAndATopToSitOn() {
+  @Test func aPlacedSofaGivesASpotBesideItAndATopToSitOn() throws {
     let sofa = Placement(item: "armchair", surface: .floor, u: -2, v: 6)
-    let plans = layout([sofa]).catSpots()
+    let plans = roomy([sofa]).catSpots()
     #expect(plans.count == 1)
-    let plan = plans[0]
+    let plan = try #require(plans.first)
     #expect(plan.use == .sofa && plan.item == "armchair")
     #expect(plan.top?.point.x == DecorGrid.metres(-2))
     #expect((plan.top?.height ?? 0) > 0.1)
-    let occupancy = layout([sofa]).occupancy()
+    let occupancy = roomy([sofa]).occupancy()
     #expect(!occupancy.isBlocked(at: plan.approach))
-    #expect(occupancy.connects(from: layout([sofa]).spawn(), to: [plan.approach]))
+    #expect(occupancy.connects(from: roomy([sofa]).spawn(), to: [plan.approach]))
+  }
+
+  /// The room's own bed, basket and nightstand hold the middle of every side of a sofa at -1,6 at her nose's
+  /// reach. The round armchair, narrower, has a cell further along a side, still square to it; the wide one has
+  /// none, and no spot, rather than one a hand's width off it with her head in it.
+  @Test func aCrowdedSofaIsApproachedWithHerHeadClearOrNotAtAll() throws {
+    for item in ["armchair", "armchair-round"] {
+      let sofa = Placement(item: item, surface: .floor, u: -1, v: 6)
+      let room = DecorLayout().putting(sofa)
+      let plan = room.catSpots().first { $0.item == item }
+      #expect((plan != nil) == (item == "armchair-round"))
+      guard let plan else { continue }
+      let shop = try #require(DecorItem.item(shopID: item))
+      let span = try #require(DecorLayout.span(of: sofa, item: shop))
+      let gap = max(
+        abs(plan.approach.x - span.x) - span.halfX, abs(plan.approach.z - span.z) - span.halfZ)
+      #expect(gap >= Occupancy.noseReach)
+    }
   }
 
   @Test func aPostIsStoodBesideAndNotClimbed() {
@@ -39,7 +63,7 @@ import Testing
   @Test func oneSpotForEachUseTheFirstByName() {
     let first = Placement(item: "beanbag", surface: .floor, u: -2, v: 7)
     let second = Placement(item: "armchair", surface: .floor, u: -2, v: 6)
-    let plans = layout([first, second]).catSpots()
+    let plans = roomy([first, second]).catSpots()
     #expect(plans.map(\.item) == ["armchair"])
   }
 
