@@ -1022,6 +1022,7 @@ export const featureList: Feature[] = [
       },
     ],
     related: [
+      "days-together-counter-app",
       "widgets-and-notifications",
       "date-night",
       "wishlists",

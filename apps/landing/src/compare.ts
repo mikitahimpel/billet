@@ -46,6 +46,7 @@ export const november19: Checked = { iso: "2026-11-19", label: "November 19, 202
 export const november22: Checked = { iso: "2026-11-22", label: "November 22, 2026" };
 export const november28: Checked = { iso: "2026-11-28", label: "November 28, 2026" };
 export const november30: Checked = { iso: "2026-11-30", label: "November 30, 2026" };
+export const december1: Checked = { iso: "2026-12-01", label: "December 1, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -251,6 +252,21 @@ export const apps: App[] = [
     has: ["questions", "games", "pet", "calendar"],
     sources: ["https://apps.apple.com/us/app/id6463766369", "https://www.cozycouples.co"],
     checked: november22,
+  },
+  {
+    name: "Couply",
+    what: "Couple quizzes, daily questions, date ideas, courses and an AI relationship coach",
+    price:
+      "Free; Couply Premium $69.99 a year for both partners, plus $9.49, $14.99 and $70.99 options",
+    android: true,
+    rating: "4.6 (267 ratings)",
+    has: ["questions", "games", "calendar", "dates"],
+    sources: [
+      "https://apps.apple.com/us/app/couply/id1484241314",
+      "https://couply.io",
+      "https://couply.io/faqs",
+    ],
+    checked: december1,
   },
 ];
 
@@ -492,6 +508,66 @@ export const nearby: App[] = [
       "https://play.google.com/store/apps/details?id=com.plato.android",
     ],
     checked: november30,
+  },
+  {
+    name: "My Love",
+    what: "A relationship counter that marks anniversaries like the 333rd day or the 50th month",
+    price: "Free; My Love Pro $0.99 adds the Home Screen widget",
+    android: false,
+    rating: "4.8 (1.1M ratings)",
+    has: ["widgets", "calendar"],
+    sources: ["https://apps.apple.com/us/app/my-love-relationship-counter/id409609608"],
+    checked: december1,
+  },
+  {
+    name: "Love Days",
+    what: "A relationship counter with photo widgets, anniversaries and reminders",
+    price: "Free with ads; Remove advertisements $6.99",
+    android: false,
+    rating: "4.7 (1.1k ratings)",
+    has: ["widgets", "calendar"],
+    sources: ["https://apps.apple.com/us/app/love-days-counter-for-couples/id1467362455"],
+    checked: december1,
+  },
+  {
+    name: "Been Together",
+    what: "A couple D-day counter with reminders for your 100th day and anniversaries",
+    price: "Free with ads; Premium $1.99, themes $1.99 to $3.99",
+    android: false,
+    rating: "4.2 (926 ratings)",
+    has: ["calendar"],
+    sources: ["https://apps.apple.com/us/app/been-together-ad/id539392422"],
+    checked: december1,
+  },
+  {
+    name: "Memories",
+    what: "A love days counter with milestones, Home Screen and Lock Screen widgets",
+    price: "Free; VIP $2.99 a month or $14.99 for life, coins and extras $0.49 to $6.99",
+    android: false,
+    rating: "4.6 (856 ratings)",
+    has: ["widgets", "calendar"],
+    sources: ["https://apps.apple.com/us/app/memories-my-love-days-counter/id1542797267"],
+    checked: december1,
+  },
+  {
+    name: "Love Widget",
+    what: "A Home Screen widget that counts your days together, with anniversary reminders",
+    price: "Free; the store page lists no in-app purchases",
+    android: false,
+    rating: "4.7 (39 ratings)",
+    has: ["widgets", "calendar"],
+    sources: ["https://apps.apple.com/us/app/love-widget-couple-countdown/id6673889893"],
+    checked: december1,
+  },
+  {
+    name: "CoupleLink",
+    what: "A love counter with a shared journal, mood tracker and pet for two",
+    price: "Free; Premium $2.99 a month, $9.99 for 6 months or $14.99 a year",
+    android: false,
+    rating: "4.3 (21 ratings)",
+    has: ["widgets", "calendar", "pet"],
+    sources: ["https://apps.apple.com/us/app/couple-love-counter-widget/id1606367028"],
+    checked: december1,
   },
 ];
 
@@ -952,6 +1028,55 @@ export const alternatives: Alternative[] = [
       {
         question: "Is Ourio on Android?",
         answer: "Not yet. Ourio is iPhone-only for now; SumOne runs on iPhone and Android.",
+      },
+    ],
+  },
+  {
+    slug: "couply-alternative",
+    app: "Couply",
+    others: ["Paired", "Lovewick", "Flamme"],
+    title: "Couply alternatives and pricing: Ourio, Paired, Lovewick, Flamme",
+    description:
+      "Is Couply free? Couply Premium is $69.99 a year for two. Couply alternatives side by side: Ourio (free), Paired, Lovewick and Flamme, with prices and ratings.",
+    summary: "Couply pricing and Couply alternatives compared: Ourio, Paired, Lovewick and Flamme.",
+    h1: "Couply alternatives, and what Couply costs.",
+    lead: "Couply is free to download, and its FAQ prices Couply Premium at $69.99 a year for you and your partner; the US App Store also lists $9.49, $14.99 and $70.99 options. The best Couply alternative depends on what you used it for: Paired (Premium from $39.99 a year) for daily questions and guided journeys, Lovewick (Plus $29.99 a year) for a question game and a relationship tracker, Flamme for quizzes with an AI coach. Ourio is free with nothing to buy: a daily question game, a shared cat and drawings on your partner's Lock Screen.",
+    theyFit: [
+      "You want personality quizzes: Couply has Love Language, Attachment Style, Myers-Briggs and Enneagram quizzes.",
+      "You want courses on sex, intimacy and communication, and an AI coach for advice.",
+      "You want date plans that sync to both of your calendars.",
+      "One of you uses Android. Couply, Paired, Lovewick and Flamme run on both; Ourio is iPhone-only for now.",
+    ],
+    oursFit: [
+      "You don't want a subscription. Everything in Ourio is free for both of you.",
+      "You want something small to do together every day: a cat to look after, a doodle on their Lock Screen, a streak to keep lit.",
+      "You want widgets: Ourio puts your partner's drawings, your days together and countdowns on the Lock Screen.",
+    ],
+    questions: [
+      {
+        question: "Is Couply free?",
+        answer:
+          "Couply is free to download and has a free tier. Couply Premium unlocks the rest; its FAQ gives $69.99 a year, covering both partners.",
+      },
+      {
+        question: "How much is Couply Premium?",
+        answer:
+          "Couply's FAQ says $69.99 USD a year plus taxes for you and your partner, about $2.91 a month per person. On December 1, 2026 the US App Store listed Couply Premium at $9.49, $14.99, $69.99 and $70.99 without saying which plan each price is.",
+      },
+      {
+        question: "What are the best Couply alternatives?",
+        answer:
+          "Paired for daily questions and guided journeys, Lovewick for a question game and a relationship tracker, Flamme for quizzes with an AI coach, and Ourio for free games, a shared cat and Lock Screen drawings.",
+      },
+      {
+        question: "Is there a free app like Couply?",
+        answer:
+          "Ourio is free with no subscription: a daily game of five questions about one of you, couple games, date ideas and a shared calendar. It has no personality quizzes or courses.",
+      },
+      {
+        question: "Does Couply have a widget?",
+        answer:
+          "Couply's App Store page and website don't mention one. Ourio has Lock Screen and Home Screen widgets for your partner's drawings, your days together and countdowns.",
       },
     ],
   },
