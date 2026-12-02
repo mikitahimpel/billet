@@ -24,6 +24,7 @@ hover.
 | Pairs | one pair by **pair id only** (there is no search by person): members, when it formed, its Analytics Engine hash, stored variants, overrides, what it is sent now and why, event counts | set or clear an override for testing |
 | Maintenance | one card: the current state with a switch, the maintenance message and "back around" time, the minimum build, the notice, the product analytics switch ([analytics.md](analytics.md#switching-it-off)), a preview of the app's maintenance screen or notice, and every change with who made it ([maintenance.md](maintenance.md)) | all of it, turning maintenance on or analytics off after a confirmation; works while D1 is down |
 | Shop | every shop item, active or not, in shelf order: kind, shelf, rarity, price (and sale price while a sale holds), deals draw, state, who changed it last and when; an item's page has its form and its history ([below](#shop-catalog)) | create an item, edit it, make it active or inactive (inactive after a confirmation), move it up or down, set its price, a sale window and its place in the daily deals, upload its picture |
+| Web flows | each quiz on the website ([web-flows.md](web-flows.md)): its live version or split, its published versions and its draft. A flow's page has the draft editor (title and the definition as JSON, checked as typed with the Schema and `validateFlow`, problems listed by step), a preview of the draft at phone or desktop width with "Run through" (answers at random down one path), the versions with who saved each, the step counts per version and event over 7, 30 or 90 days ("too few" under 5) and every change. See [below](#web-flows) | create a flow, save its draft against its revision, publish the draft (only with no problems, after a confirmation), roll back to a published version (after a confirmation), split visitors between published versions by whole percents |
 | Purchases | coin-pack purchases (owner pair or demo room, pack, coins, environment, status, flagged, dates), the coin ledger and the App Store notifications with what was done with each, newest first ([payments.md](payments.md#backend)). A flagged purchase is one whose refund left the pair's wallet below 0 | nothing |
 | Economy | API only, no page yet: coins minted and spent per UTC day and per source, the median and p90 pair balance, how many pairs are in debt after a refund, the share of pairs holding more than N typical days of earnings, and the daily-cap hit rate per source, from the `economy_days` and `economy_pair_days` tables ([economy.md](economy.md#metrics)). Pair-level aggregates only; a figure over fewer than 5 pairs is left out | nothing |
 | Audit log | every flag change, pair override and status change in one table, newest first, filterable by area | nothing |
@@ -300,6 +301,26 @@ Until the Shop lists furniture from this catalog, the app's shelves still show o
 bundled pieces (`Catalog` in `packages/ios/features/Sources/FeatureShop/Shop.swift`). An active row makes the server
 sell the item, but no shelf shows it until the app reads its furniture from `GET /v1/shop/catalog`,
 which is a separate app change.
+
+## Web flows
+
+The quizzes the site serves (`/quiz/<slug>/`) and their paywall. Nothing here reaches a visitor
+while the `web-flows` flag is off; with it on, visitors get only published versions.
+
+- **Draft and versions.** A flow has published versions, which never change, and at most one draft
+  after them. Saving writes the draft against the flow's revision; someone else's save in between
+  is a conflict, and "Load latest" opens theirs. The slug is fixed at create.
+- **Check.** The editor runs the same Schema and `validateFlow` as the Worker on every keystroke,
+  and lists problems by step. A draft saves with problems; Publish stays disabled until there are
+  none, and the Worker refuses one that has any.
+- **Preview.** The draft as typed, step by step: its words and its ways on, not the site's look
+  (that is the landing renderer). "Run through" answers at random down one path and prints it.
+- **Live.** Publish makes the new version the only live one. A rollback makes any published
+  version the only live one; a split shares new visitors between 2 to 4 published versions by
+  whole percents that add up to 100. A run keeps the version it started on.
+- **Results.** Counts per version, step and event over the range; options chosen per step. Under
+  5 reads "too few", as in the analytics views.
+- **History.** Every create, save, publish, rollback and split with who did it.
 
 ## App Review pair
 

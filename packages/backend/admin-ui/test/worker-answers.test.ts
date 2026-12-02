@@ -12,6 +12,11 @@ import { AppStatusStore } from "@billet/backend-admin/app-status-store";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
 import { AdminRoutes, CurrentAdmin, PanelEnvironment } from "@billet/backend-admin/admin-routes";
 import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
+import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
+import { FlowEditor } from "@billet/backend-flows/flow-editor";
+import { InMemoryFlowRunStore } from "@billet/backend-flows/test/in-memory-flow-run-store";
+import { InMemoryFlowStore } from "@billet/backend-flows/test/in-memory-flow-store";
+import couplesQuiz from "@billet/contracts-flows/couples-quiz.json" with { type: "json" };
 import { makeInMemoryAppStatusStore } from "@billet/backend-admin/test/in-memory-app-status-store";
 import { makeInMemoryFunnelStore } from "@billet/backend-admin/test/in-memory-funnel-store";
 import { Experiments } from "@billet/backend-flags/experiments";
@@ -53,6 +58,17 @@ import {
 import { GetRetention } from "../src/retention/retention-api.ts";
 import { GetMe } from "../src/shell/me-api.ts";
 import { GetTrends } from "../src/trends/trends-api.ts";
+import {
+  createFlow,
+  GetFlow,
+  GetFlowCounts,
+  GetFlowHistory,
+  ListFlows,
+  publishFlow,
+  rollbackFlow,
+  saveDraft,
+  setLive,
+} from "../src/flows/flows-api.ts";
 
 /** The panel's moment, so the seed's days fall inside every range the queries ask for. */
 const now = Date.UTC(2026, 9, 31, 22, 42);
@@ -174,7 +190,17 @@ const makeWorker = (seeded: boolean) => {
   const pairing = makeInMemoryPairingRepository();
   const appStatus = makeInMemoryAppStatusStore();
   const funnels = makeInMemoryFunnelStore();
-  const routes = Layer.mergeAll(AdminRoutes, ReviewAdminRoutes).pipe(
+  const flowRoutes = FlowsAdminRoutes.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        FlowEditor.layer.pipe(
+          Layer.provide(Layer.mergeAll(InMemoryFlowStore(), InMemoryFlowRunStore())),
+        ),
+        Layer.succeed(CurrentAdmin, { email: "owner@example.com" }),
+      ),
+    ),
+  );
+  const routes = Layer.mergeAll(AdminRoutes, ReviewAdminRoutes, flowRoutes).pipe(
     Layer.provide(
       Layer.mergeAll(
         FlagsService.layer,
@@ -340,6 +366,7 @@ describe.each([
     review: run(GetReview, GetReview.layer, {}),
     shopItems: run(ListShopItems, ListShopItems.layer, {}),
     shopHistory: run(ShopHistory, ShopHistory.layer, {}),
+    flows: run(ListFlows, ListFlows.layer, {}),
   } as const;
 
   it.each(Object.keys(queries))("decodes %s", async (name) => {
@@ -406,6 +433,93 @@ describe.each([
     const history = await valueOf(await ask(worker.client, queries.shopHistory));
     expect(history).toEqual(
       expect.arrayContaining([expect.objectContaining({ itemId: lamp.id, action: "create" })]),
+    );
+  });
+
+  it("reads the Web flows answers to a create, saves, a used slug, publishes and a rollback", async () => {
+    const slug = seeded ? "panel-quiz-seeded" : "panel-quiz";
+    const definition = { ...couplesQuiz, slug };
+    const flowQueries = Effect.gen(function* () {
+      return [
+        yield* run(GetFlow, GetFlow.layer, { slug }),
+        yield* run(GetFlowCounts, GetFlowCounts.layer, { slug, days: "7" }),
+        yield* run(GetFlowHistory, GetFlowHistory.layer, { slug }),
+      ];
+    });
+    const writes = Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+      const created = yield* createFlow(client, "Panel quiz", definition);
+      const revision = created._tag === "Done" ? created.flow.revision : -1;
+      const draft = { title: "Panel quiz", definition, expectedRevision: revision };
+      const saved = yield* saveDraft(client, slug, draft);
+      const stale = yield* saveDraft(client, slug, draft);
+      const used = yield* createFlow(client, "Again", definition);
+      const unfit = yield* saveDraft(client, slug, {
+        ...draft,
+        definition: { ...definition, theme: "neon" },
+        expectedRevision: revision + 1,
+      });
+      const broken = yield* saveDraft(client, slug, {
+        ...draft,
+        definition: { ...definition, disclaimer: "Just for fun." },
+        expectedRevision: revision + 1,
+      });
+      const refused = yield* publishFlow(client, slug, revision + 2);
+      const fixed = yield* saveDraft(client, slug, { ...draft, expectedRevision: revision + 2 });
+      const first = yield* publishFlow(client, slug, revision + 3);
+      yield* saveDraft(client, slug, { ...draft, expectedRevision: revision + 4 });
+      const second = yield* publishFlow(client, slug, revision + 5);
+      const split = yield* setLive(
+        client,
+        slug,
+        [
+          { version: 1, weight: 50 },
+          { version: 2, weight: 50 },
+        ],
+        revision + 6,
+      );
+      const back = yield* rollbackFlow(client, slug, 1, revision + 7);
+      return [
+        created,
+        saved,
+        stale,
+        used,
+        unfit,
+        broken,
+        refused,
+        fixed,
+        first,
+        second,
+        split,
+        back,
+      ];
+    });
+    const outcomes = (await valueOf(await ask(worker.client, writes))) as ReadonlyArray<{
+      readonly _tag: string;
+    }>;
+    expect(outcomes.map((outcome) => outcome._tag)).toEqual([
+      "Done",
+      "Done",
+      "Conflict",
+      "Exists",
+      "Refused",
+      "Done",
+      "Problems",
+      "Done",
+      "Done",
+      "Done",
+      "Done",
+      "Done",
+    ]);
+    expect(outcomes[4]).toMatchObject({ message: expect.stringContaining("theme") });
+    expect(outcomes[11]).toMatchObject({ flow: { live: [{ version: 1, weight: 100 }] } });
+    const [detail, counts, history] = (await valueOf(
+      await ask(worker.client, flowQueries),
+    )) as ReadonlyArray<unknown>;
+    expect(detail).toMatchObject({ flow: { slug, latest: 2, hasDraft: false } });
+    expect(counts).toEqual({ days: 7, steps: [] });
+    expect(history).toEqual(
+      expect.arrayContaining([expect.objectContaining({ flow: slug, action: "rollback" })]),
     );
   });
 

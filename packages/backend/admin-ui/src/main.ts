@@ -17,6 +17,9 @@ import { GetPair } from "./pairs/pairs-api.ts";
 import { ListShopItems, ShopHistory } from "./shop/shop-api.ts";
 import { SaveShopItem, UploadShopArt } from "./shop/shop-editor.ts";
 import { MoveShopItems } from "./shop/shop-page.ts";
+import { WriteFlow } from "./flows/draft-editor.ts";
+import { GetFlow, GetFlowCounts, GetFlowHistory, ListFlows } from "./flows/flows-api.ts";
+import { ChangeLive } from "./flows/live-panel.ts";
 import { FlagHistory, ListFlags, ReloadPanel } from "./flags/flags-api.ts";
 import { GetOnboarding } from "./onboarding/onboarding-api.ts";
 import { GetOverview } from "./overview/overview-api.ts";
@@ -67,6 +70,12 @@ const Services = Layer.mergeAll(
   MoveShopItems.layer,
   SaveShopItem.layer,
   UploadShopArt.layer,
+  ListFlows.layer,
+  GetFlow.layer,
+  GetFlowCounts.layer,
+  GetFlowHistory.layer,
+  WriteFlow.layer,
+  ChangeLive.layer,
   GetPurchases.layer,
   GetReports.layer,
   GetReview.layer,

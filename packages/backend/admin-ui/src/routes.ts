@@ -69,6 +69,13 @@ export const AdminRoute = Route.union({
   /** Before `ShopItem`, which would read "new" as an id. */
   ShopNew: Route.make("/admin/shop/new"),
   ShopItem: Route.make("/admin/shop/:id", { params: { id: Schema.String } }),
+  WebFlows: Route.make("/admin/web-flows"),
+  /** Before `WebFlow`, which would read "new" as a slug. */
+  WebFlowNew: Route.make("/admin/web-flows/new"),
+  WebFlow: Route.make("/admin/web-flows/:slug", {
+    params: { slug: Schema.String },
+    search: daysSearch,
+  }),
   Purchases: Route.make("/admin/purchases"),
   Reports: Route.make("/admin/reports"),
   Review: Route.make("/admin/review"),

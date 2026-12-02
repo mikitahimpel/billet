@@ -11,6 +11,8 @@
     "./admin-economy": "./src/admin-economy.ts",
     "./admin-experiment-metrics": "./src/admin-experiment-metrics.ts",
     "./admin-features": "./src/admin-features.ts",
+    "./admin-flows": "./src/admin-flows.ts",
+    "./admin-flows-paths": "./src/admin-flows-paths.ts",
     "./admin-funnel": "./src/admin-funnel.ts",
     "./admin-overview": "./src/admin-overview.ts",
     "./admin-retention": "./src/admin-retention.ts",
@@ -23,8 +25,7 @@
     "./seed-data": "./src/seed-data.ts",
     "./test/access-tokens": "./test/access-tokens.ts",
     "./test/in-memory-app-status-store": "./test/in-memory-app-status-store.ts",
-    "./test/in-memory-funnel-store": "./test/in-memory-funnel-store.ts",
-    "./admin-flows": "./src/admin-flows.ts"
+    "./test/in-memory-funnel-store": "./test/in-memory-funnel-store.ts"
   },
   "scripts": {
     "lint": "oxlint .",

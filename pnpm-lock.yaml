@@ -305,6 +305,9 @@ importers:
       '@billet/backend-flags':
         specifier: workspace:*
         version: link:../flags
+      '@billet/backend-flows':
+        specifier: workspace:*
+        version: link:../flows
       '@billet/backend-onboarding':
         specifier: workspace:*
         version: link:../onboarding
@@ -317,6 +320,9 @@ importers:
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
+      '@billet/contracts-flows':
+        specifier: workspace:*
+        version: link:../../contracts/flows
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
