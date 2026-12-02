@@ -1,6 +1,7 @@
 import { Clock, Context, Effect, Layer, Option, type Redacted } from "effect";
 import type { MediaKey, UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
+import { Metrics } from "@billet/backend-metrics/metrics";
 import { MediaStore } from "@billet/backend-notes/media-store";
 import { PairRooms } from "@billet/backend-notes/pair-rooms";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
@@ -28,7 +29,7 @@ export class AccountDeletion extends Context.Service<
   static readonly layer: Layer.Layer<
     AccountDeletion,
     never,
-    AccountRepository | AppleTokenRevoker | PairingRepository | PairRooms | MediaStore
+    AccountRepository | AppleTokenRevoker | PairingRepository | PairRooms | MediaStore | Metrics
   > = Layer.effect(
     AccountDeletion,
     Effect.gen(function* () {
@@ -37,6 +38,7 @@ export class AccountDeletion extends Context.Service<
       const pairing = yield* PairingRepository;
       const rooms = yield* PairRooms;
       const media = yield* MediaStore;
+      const metrics = yield* Metrics;
 
       /** Deletes the user's notes in one room and every image of theirs under its prefix. */
       const clearRoom = Effect.fn("AccountDeletion.clearRoom")(function* (
@@ -79,6 +81,18 @@ export class AccountDeletion extends Context.Service<
         }
 
         yield* repository.erase({ userId, partner, at: yield* Clock.currentTimeMillis });
+
+        // The account's own counts went with it, so the partner, who stays, carries both.
+        if (Option.isSome(current) && Option.isSome(partner)) {
+          yield* metrics.recordMany(
+            (["PairDissolved", "PartnerLeft"] as const).map((name) => ({
+              userId: partner.value,
+              pairId: current.value,
+              name,
+              detail: "account-deleted",
+            })),
+          );
+        }
 
         // A note or socket reconnect between clearing the room and the erase would outlive the
         // account; one more pass catches both. Its failure is logged and the deletion stands.

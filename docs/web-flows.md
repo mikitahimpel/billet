@@ -572,6 +572,23 @@ after 5. No provider account, key or payment in any of them.
 - Not yet: tying the partner invite to the run, moving answers into the room (PR 8), and the
   provider's cancel and portal links.
 
+### PR 7 as built
+
+- `apps/landing/src/quiz/`: the renderer is plain TypeScript (about 8 KB gzipped). It imports
+  only types and the Effect-free modules of `@billet/contracts-flows` (`steps`, `age-rules`,
+  `read-back`), so the browser loads neither Effect nor the Schema; the Worker checks every request.
+- Pages are built only with `WEB_FLOWS_API` set ([landing.md](landing.md#the-couple-quiz)); each is
+  `noindex`. The intro's first paint is the bundled flow; the steps are the version the run drew.
+- The partner token travels after `#`, so no server or log sees it. The run token stays in the
+  page's memory; a restart is a new run.
+- Step counts wait in the page until the age answer and are sent only from 16; under 16 they are
+  dropped. The consent box keeps the answers at once, and unticking it deletes them.
+- The paywall asks "I am 18 or older" before the checkout; Not on sale shows its notice and the
+  skip. The success page asks for the claim code, retrying while the webhook is on its way, and its
+  App Store button copies the code first.
+- Not yet: a claim link (`/c/<code>`, with PR 8), the full report on the site, a per-flow intro
+  page with its own SEO copy, and owner sign-off on the privacy and terms sections.
+
 ### PR 8, the claim code, as built
 
 - A second flag, `web-claim` (draft), opens the app's side: `GET /v1/flows/claim` answers 204 to a

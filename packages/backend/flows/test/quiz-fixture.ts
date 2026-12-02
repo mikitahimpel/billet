@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import type { Answer, Answers } from "@billet/contracts-flows/answers";
-import { Flow, type FlowSlug, isQuestion, type QuestionStep } from "@billet/contracts-flows/flow";
+import { Flow, type FlowSlug, type QuestionStep } from "@billet/contracts-flows/flow";
+import { isQuestion } from "@billet/contracts-flows/steps";
 import raw from "@billet/contracts-flows/couples-quiz.json" with { type: "json" };
 
 export const couplesQuiz: Flow = Schema.decodeUnknownSync(Flow)(raw);

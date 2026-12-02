@@ -87,6 +87,10 @@ describe("the reaction routes", () => {
     );
     expect(list.reactions).toEqual([expect.objectContaining({ rev: 2, by: "ben" })]);
     expect(list.reactions[0]?.reaction).toBeUndefined();
+    // Counted once: the repeat and the take-back are no new answer.
+    expect(world.recorded.filter(({ name }) => name === "NoteReacted")).toEqual([
+      { userId: "ben", pairId: "pair-a", name: "NoteReacted", detail: "heart" },
+    ]);
   });
 
   it("refuses a reaction to an own photo, to an unknown note, or that is not one", async () => {

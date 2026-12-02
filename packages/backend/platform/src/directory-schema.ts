@@ -326,6 +326,24 @@ export const eventDetails = sqliteTable(
   ],
 );
 
+// One row per install's first launch (`InstallReport`), before any account. The id is random and
+// never stored with a user, pair, device or address: it only keeps a retried report from counting
+// twice. Storefront is a country code, campaign a link's `ct`.
+export const appInstalls = sqliteTable(
+  "app_installs",
+  {
+    installId: text("install_id").primaryKey(),
+    day: text("day").notNull(),
+    at: integer("at").notNull(),
+    referrer: text("referrer").notNull(),
+    campaign: text("campaign"),
+    storefront: text("storefront"),
+    appVersion: text("app_version").notNull(),
+    os: text("os").notNull(),
+  },
+  (table) => [index("app_installs_day_index").on(table.day)],
+);
+
 // Coins moved per UTC day and source (`EconomySource`), summed over every pair. No pair, no person.
 export const economyDays = sqliteTable(
   "economy_days",

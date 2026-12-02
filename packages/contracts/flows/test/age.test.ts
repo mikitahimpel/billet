@@ -1,9 +1,10 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { AgeBand, ageAccess, ageBandLabels, landingStep } from "../src/age.ts";
+import { AgeBand } from "../src/age.ts";
 import { StepId } from "../src/flow.ts";
 import { alex } from "./answers-fixtures.ts";
 import { couplesQuiz } from "./couples-quiz.ts";
+import { ageAccess, ageBandLabels, landingStep } from "../src/age-rules.ts";
 
 const id = Schema.decodeUnknownSync(StepId);
 const land = (band: AgeBand, to: string) => landingStep(couplesQuiz, id(to), alex, ageAccess(band));

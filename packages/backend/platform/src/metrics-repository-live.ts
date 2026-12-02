@@ -6,10 +6,11 @@ import {
   type MetricOccurrence,
   MetricsRepository,
   StoredDetail,
+  StoredInstall,
   StoredMetric,
 } from "@billet/backend-metrics/metrics-repository";
 import { atomically, type DirectoryDatabase, openDirectoryDatabase } from "./directory-database.ts";
-import { eventDetails, pairEvents } from "./directory-schema.ts";
+import { appInstalls, eventDetails, pairEvents } from "./directory-schema.ts";
 import { spanMethods } from "@billet/backend-observability/span-methods";
 
 // A storage error can quote bound values, so nothing from it survives this label.
@@ -20,6 +21,22 @@ const guarded = <A, E>(effect: Effect.Effect<A, E>) => Effect.mapError(effect, u
 
 const decodeRows = Schema.decodeUnknownEffect(Schema.Array(StoredMetric));
 const decodeDetails = Schema.decodeUnknownEffect(Schema.Array(StoredDetail));
+const decodeInstalls = Schema.decodeUnknownEffect(Schema.Array(StoredInstall));
+
+const detailStatement = (
+  db: DirectoryDatabase,
+  row: { name: string; detail: string; day: string; total: number },
+) =>
+  db
+    .insert(eventDetails)
+    .values({ ...row, count: 1 })
+    .onConflictDoUpdate({
+      target: [eventDetails.name, eventDetails.detail, eventDetails.day],
+      set: {
+        count: sql`${eventDetails.count} + 1`,
+        total: sql`${eventDetails.total} + ${row.total}`,
+      },
+    });
 
 const statementsOf =
   (db: DirectoryDatabase) =>
@@ -41,18 +58,7 @@ const statementsOf =
         },
       });
     if (detail === undefined) return [person];
-    const total = value ?? 0;
-    const thing = db
-      .insert(eventDetails)
-      .values({ name, detail, day, count: 1, total })
-      .onConflictDoUpdate({
-        target: [eventDetails.name, eventDetails.detail, eventDetails.day],
-        set: {
-          count: sql`${eventDetails.count} + 1`,
-          total: sql`${eventDetails.total} + ${total}`,
-        },
-      });
-    return [person, thing];
+    return [person, detailStatement(db, { name, detail, day, total: value ?? 0 })];
   };
 
 const makeMetricsRepository = (db: DirectoryDatabase): MetricsRepository["Service"] => {
@@ -66,6 +72,19 @@ const makeMetricsRepository = (db: DirectoryDatabase): MetricsRepository["Servic
         occurrences.length === 0
           ? Effect.void
           : guarded(atomically(db, occurrences.flatMap(statements))).pipe(Effect.asVoid),
+      recordDetail: ({ name, detail, at }) =>
+        guarded(detailStatement(db, { name, detail, day: utcDay(at), total: 0 })).pipe(
+          Effect.asVoid,
+        ),
+      recordInstall: (install) =>
+        guarded(db.insert(appInstalls).values(install).onConflictDoNothing()).pipe(Effect.asVoid),
+      installs: guarded(
+        db
+          .select()
+          .from(appInstalls)
+          .orderBy(asc(appInstalls.at))
+          .pipe(Effect.flatMap(decodeInstalls)),
+      ),
       all: guarded(
         db
           .select()

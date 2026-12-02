@@ -1,6 +1,7 @@
 import { Context, type Effect, Schema } from "effect";
 import { EpochMillis, UserId } from "@billet/contracts-domain/ids";
 import { MetricEventName } from "@billet/contracts-domain/metrics";
+import { InstallReferrer } from "@billet/contracts-http-api/installs";
 import type { MetricsUnavailable } from "./metrics-error.ts";
 
 /**
@@ -32,6 +33,26 @@ export const StoredDetail = Schema.Struct({
 });
 export type StoredDetail = typeof StoredDetail.Type;
 
+/** One install's first launch, as stored. No user, pair, device or address. */
+export const StoredInstall = Schema.Struct({
+  installId: Schema.String,
+  day: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/)),
+  at: EpochMillis,
+  referrer: InstallReferrer,
+  campaign: Schema.NullOr(Schema.String),
+  storefront: Schema.NullOr(Schema.String),
+  appVersion: Schema.String,
+  os: Schema.String,
+});
+export type StoredInstall = typeof StoredInstall.Type;
+
+/** A count for a detail apart from anyone, with no `pair_events` row: what has no person. */
+export interface DetailOccurrence {
+  readonly name: MetricEventName;
+  readonly detail: string;
+  readonly at: EpochMillis;
+}
+
 /** One occurrence, before it is added to its day's count. */
 export interface MetricOccurrence {
   readonly pairId: string;
@@ -56,6 +77,14 @@ export class MetricsRepository extends Context.Service<
     readonly recordMany: (
       occurrences: ReadonlyArray<MetricOccurrence>,
     ) => Effect.Effect<void, MetricsUnavailable>;
+    /** Adds one to the detail's day count only. */
+    readonly recordDetail: (
+      occurrence: DetailOccurrence,
+    ) => Effect.Effect<void, MetricsUnavailable>;
+    /** Keeps the first report of an install; a repeat of the same id changes nothing. */
+    readonly recordInstall: (install: StoredInstall) => Effect.Effect<void, MetricsUnavailable>;
+    /** Every install, oldest first, for tests. */
+    readonly installs: Effect.Effect<ReadonlyArray<StoredInstall>, MetricsUnavailable>;
     /** Every row, oldest day first, for tests. */
     readonly all: Effect.Effect<ReadonlyArray<StoredMetric>, MetricsUnavailable>;
     /** Every detail row, oldest day first, for tests. */

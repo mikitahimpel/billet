@@ -6,7 +6,11 @@ import {
   StoredUser,
 } from "@billet/backend-auth/auth-repository";
 import { StoredAssignment } from "@billet/backend-flags/flags-repository";
-import { StoredDetail, StoredMetric } from "@billet/backend-metrics/metrics-repository";
+import {
+  StoredDetail,
+  StoredInstall,
+  StoredMetric,
+} from "@billet/backend-metrics/metrics-repository";
 import { StoredDemoPartner } from "@billet/backend-demo-partner/demo-partner-repository";
 import {
   StoredBlock,
@@ -57,6 +61,7 @@ import {
   flowStepDays,
   flowVersions,
   adminFunnels,
+  appInstalls,
   appStoreNotifications,
   authAccounts,
   authChallenges,
@@ -211,6 +216,7 @@ const checked = [
   ["economy_days", economyDays, EconomyDayRow],
   ["economy_pair_days", economyPairDays, EconomyPairDayRow],
   ["event_details", eventDetails, StoredDetail],
+  ["app_installs", appInstalls, StoredInstall],
   ["onboarding_answers", onboardingAnswers, OnboardingAnswerRow],
   ["pair_events", pairEvents, StoredMetric],
   ["pair_flags", pairFlags, StoredAssignment],

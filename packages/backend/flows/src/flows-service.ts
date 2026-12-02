@@ -2,16 +2,11 @@ import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { inviteCodeAlphabet, type UserId } from "@billet/contracts-domain/ids";
 import { plusProductFor, plusProductOf } from "@billet/contracts-domain/plus";
-import { type AgeBand, ageAccess } from "@billet/contracts-flows/age";
+import { type AgeBand } from "@billet/contracts-flows/age";
 import type { Answers } from "@billet/contracts-flows/answers";
-import { type Flow, type FlowSlug, isQuestion, type StepId } from "@billet/contracts-flows/flow";
+import { type Flow, type FlowSlug, type StepId } from "@billet/contracts-flows/flow";
 import { offerById } from "@billet/contracts-flows/offers";
-import {
-  pairReport,
-  readBack,
-  type ShortComparison,
-  shortComparison,
-} from "@billet/contracts-flows/report";
+import { pairReport, type ShortComparison, shortComparison } from "@billet/contracts-flows/report";
 import { answerFits } from "@billet/contracts-flows/scoring";
 import {
   CheckoutReference,
@@ -59,6 +54,9 @@ import {
 import { RunEventGate } from "./run-event-gate.ts";
 import { eventProblem, incrementsOf } from "./step-counts.ts";
 import { WebPlus, type WebSubscription } from "./web-plus.ts";
+import { ageAccess } from "@billet/contracts-flows/age-rules";
+import { isQuestion } from "@billet/contracts-flows/steps";
+import { readBack } from "@billet/contracts-flows/read-back";
 
 const DAY_MS = 86_400_000;
 /** Kept answers, partner links and claim codes live 30 days (docs/web-flows.md#where-the-answers-live-gdpr). */

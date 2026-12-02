@@ -67,6 +67,7 @@ import { TitleCatalog } from "@billet/backend-titles/title-catalog";
 import { TitlesRoutes } from "@billet/backend-titles/titles-routes";
 import { isAdminPath, respondAdmin } from "./admin-fetch.ts";
 import { respondAppLink } from "./app-links.ts";
+import { countInvitePage, opensInvitePage } from "./invite-page-count.ts";
 import { readServedStatus } from "./app-status-live.ts";
 import { gateRequest } from "./maintenance-gate.ts";
 import { EventSinkLive } from "./event-sink-live.ts";
@@ -286,8 +287,9 @@ export const respondApi = (
   }
   const appLink = respondAppLink(pathname);
   if (appLink === undefined) return Promise.resolve(respondPlaceholder(env.STACK));
-  return limitRequest(request, env.DB, now()).then((limited) =>
-    limited === undefined
+  return limitRequest(request, env.DB, now()).then((limited) => {
+    if (limited === undefined && opensInvitePage(request)) ctx.waitUntil(countInvitePage(env));
+    return limited === undefined
       ? appLink
       : new Response("Too many tries. Open the link again in a minute.", {
           status: 429,
@@ -296,8 +298,8 @@ export const respondApi = (
             "cache-control": "no-store",
             "retry-after": limited.headers.get("retry-after") ?? "60",
           },
-        }),
-  );
+        });
+  });
 };
 
 const routeApi = async (

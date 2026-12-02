@@ -1,8 +1,9 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { PairReport, pairReport, readBack, shortComparison } from "../src/report.ts";
+import { PairReport, pairReport, shortComparison } from "../src/report.ts";
 import { alex, sam } from "./answers-fixtures.ts";
 import { couplesQuiz } from "./couples-quiz.ts";
+import { readBack } from "../src/read-back.ts";
 
 describe("readBack", () => {
   it("reads one person's answers back as the labels they chose, with no score", () => {

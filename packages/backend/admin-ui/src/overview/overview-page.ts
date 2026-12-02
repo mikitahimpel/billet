@@ -150,6 +150,7 @@ const figures = OverviewPageDef.fragment((h, overview: OverviewAnswer, hovered: 
   const days = overview.range.days;
   return h.div.class("stack").children(
     StatGrid(h).children(
+      countTile(h, "Installs", stats.installs, (value) => formatNumber(value, 0), days),
       countTile(h, "Daily active", stats.dau, (value) => formatNumber(value, 1), days),
       countTile(h, "Weekly active", stats.wau, (value) => formatNumber(value, 0), days),
       countTile(h, "New pairs", stats.newPairs, (value) => formatNumber(value, 0), days),

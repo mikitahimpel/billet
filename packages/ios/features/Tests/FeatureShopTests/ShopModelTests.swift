@@ -389,6 +389,36 @@ private final class FakeCare: CatTending {
     #expect(model.coins == 400)
   }
 
+  @Test func anEarnStillTryingWhenTheShopIsFreedFinishesWithoutIt() async {
+    defer { cleanUp() }
+    let server = room(400)
+    let tries = Mutex(0)
+    let answered = Mutex(false)
+    weak var freed: ShopModel?
+    do {
+      let (model, _) = shop()
+      await model.connect(
+        ShopClient(
+          fetch: { server }, order: { _ throws(TransportError) in throw .status(500) },
+          wish: { _ in server },
+          earn: { (_) async throws(TransportError) in
+            tries.withLock { $0 += 1 }
+            while !answered.withLock({ $0 }) {
+              try? await Task.sleep(for: .milliseconds(1))
+            }
+            throw .network("lost")
+          }))
+      model.earn(.listTicked(item: "item-1"))
+      await settle { tries.withLock { $0 } == 1 }
+      freed = model
+    }
+    #expect(freed == nil)
+
+    answered.withLock { $0 = true }
+    await settle { tries.withLock { $0 } == ShopModel.attempts }
+    #expect(tries.withLock { $0 } == ShopModel.attempts)
+  }
+
   @Test func theGiftIsOpenedOnTheServer() async throws {
     defer { cleanUp() }
     let (model, _) = shop()

@@ -108,6 +108,7 @@ import Testing
       "listActivity": Routes.listActivity,
       "markActivityRead": Routes.markActivityRead,
       "reportEvents": Routes.reportEvents,
+      "reportInstall": Routes.reportInstall,
       "purchase": Routes.purchase,
       "mockPurchase": Routes.mockPurchase,
       "createDemoPartner": Routes.createDemoPartner,

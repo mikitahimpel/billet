@@ -67,12 +67,18 @@ describe("Metrics", () => {
     const failing = Layer.succeed(MetricsRepository, {
       record: () => Effect.fail(new MetricsUnavailable({ reason: "directory-unavailable" })),
       recordMany: () => Effect.fail(new MetricsUnavailable({ reason: "directory-unavailable" })),
+      recordDetail: () => Effect.fail(new MetricsUnavailable({ reason: "directory-unavailable" })),
+      recordInstall: () => Effect.fail(new MetricsUnavailable({ reason: "directory-unavailable" })),
+      installs: Effect.succeed([]),
       all: Effect.succeed([]),
       details: Effect.succeed([]),
     });
     const dying = Layer.succeed(MetricsRepository, {
       record: () => Effect.die("storage is on fire: user-a pair-1"),
       recordMany: () => Effect.die("storage is on fire: user-a pair-1"),
+      recordDetail: () => Effect.die("storage is on fire"),
+      recordInstall: () => Effect.die("storage is on fire"),
+      installs: Effect.succeed([]),
       all: Effect.succeed([]),
       details: Effect.succeed([]),
     });
@@ -83,6 +89,11 @@ describe("Metrics", () => {
             const metrics = yield* Metrics;
             yield* metrics.record({ userId: ana, pairId: pair, name: "NoteSent" });
             yield* metrics.recordMany([{ userId: ana, pairId: pair, name: "NoteSent" }]);
+            yield* metrics.recordDetail("InviteLinkOpened", "web");
+            yield* metrics.recordInstall(
+              { installId: "0b7e2f4a-9c1d-4e8b-a3f6-5d2c8e1b7a90", referrer: "direct" },
+              { appVersion: "1.1.0", os: "iOS 26.1" },
+            );
             return "carried on";
           }).pipe(Effect.provide(Metrics.layer.pipe(Layer.provide(repository)))),
         ),

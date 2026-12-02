@@ -73,14 +73,24 @@ import Testing
     #"{"name":"ShopItemBought","detail":"fish","value":100001}"#,
     #"{"name":"ShopItemBought","detail":"fish","value":1.5}"#,
     #"{"name":"NoteSent"}"#,
+    #"{"name":"NoteReacted","detail":"heart"}"#,
+    #"{"name":"WidgetAdded"}"#,
+    #"{"name":"InviteShared","detail":"whatsapp"}"#,
+    #"{"name":"InviteLinkOpened","detail":"web"}"#,
+    #"{"name":"PurchaseFailed","detail":"card-declined"}"#,
+    #"{"name":"PushOpened"}"#,
   ])
   func anEventThatBreaksItsRuleIsRejected(_ event: String) {
     expectRejected(ReportEventsRequest.self, #"{"events":[\#(event)]}"#)
   }
 
   @Test(arguments: [
-    #"{"name":"WidgetAdded"}"#,
-    #"{"name":"WidgetAdded","detail":"LatestNote"}"#,
+    #"{"name":"WidgetAdded","detail":"system-small"}"#,
+    #"{"name":"WidgetRemoved","detail":"accessory-circular"}"#,
+    #"{"name":"InviteShared","detail":"messages"}"#,
+    #"{"name":"InviteLinkOpened","detail":"after-install"}"#,
+    #"{"name":"PushReceived","detail":"note"}"#,
+    #"{"name":"PurchaseFailed","detail":"pending"}"#,
     #"{"name":"CatPlayed"}"#,
     #"{"name":"CatChosen","detail":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#,
     #"{"name":"ShopItemBought","detail":"fish","value":0}"#,
@@ -152,5 +162,12 @@ import Testing
   @Test(arguments: ClientEventName.allCases)
   func eachRuleIsTheContracts(_ name: ClientEventName) throws {
     #expect(try Self.contract().rules[name.rawValue] == name.rule)
+  }
+
+  @Test func theShareSheetsActivityNamesTheInviteChannel() {
+    #expect(InviteChannel(activityType: "com.apple.UIKit.activity.Message") == .messages)
+    #expect(InviteChannel(activityType: "com.apple.UIKit.activity.CopyToPasteboard") == .copy)
+    #expect(InviteChannel(activityType: "net.whatsapp.WhatsApp.ShareExtension") == .other)
+    #expect(InviteChannel(activityType: nil) == .other)
   }
 }

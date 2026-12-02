@@ -4,7 +4,7 @@ import { minimumGroup } from "./admin-retention.ts";
 
 /** "Of pairs" means pairs active in that window, so one that left long ago doesn't count. */
 
-export type FeatureArea = "cat" | "room" | "shop" | "streak" | "widget";
+export type FeatureArea = "cat" | "room" | "shop" | "streak" | "widget" | "notifications" | "plus";
 
 export const featureAreas: ReadonlyArray<{
   readonly area: FeatureArea;
@@ -41,7 +41,17 @@ export const featureAreas: ReadonlyArray<{
     ],
   },
   { area: "streak", label: "Streak", events: ["StreakOpened", "StreakMilestoneSeen"] },
-  { area: "widget", label: "Widget", events: ["WidgetAdded", "WidgetButtonTapped"] },
+  {
+    area: "widget",
+    label: "Widget",
+    events: ["WidgetAdded", "WidgetRemoved", "WidgetButtonTapped"],
+  },
+  { area: "notifications", label: "Notifications", events: ["PushReceived", "PushOpened"] },
+  {
+    area: "plus",
+    label: "Plus",
+    events: ["PaywallShown", "PurchaseStarted", "PurchaseCompleted", "PurchaseFailed"],
+  },
 ];
 
 export const featureWindows = [7, 30] as const;

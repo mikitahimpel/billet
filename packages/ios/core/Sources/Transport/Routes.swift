@@ -104,6 +104,8 @@ public enum Routes {
   public static let shopArtPrefix = "/v1/shop/art/"
   public static let getShopArt = Route(.get, shopArtPrefix + "*")
   public static let reportEvents = Route(.post, "/v1/events")
+  /// No session: an install's first launch, before any account.
+  public static let reportInstall = Route(.post, "/v1/installs")
   public static let getOnboarding = Route(.get, "/v1/onboarding")
   public static let saveOnboardingAnswer = Route(.post, "/v1/onboarding/answers")
   /// The couple's cat: its profile, temper and needs; `PUT` adopts or renames it.
