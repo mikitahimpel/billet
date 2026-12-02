@@ -163,4 +163,11 @@ import Testing
   func eachRuleIsTheContracts(_ name: ClientEventName) throws {
     #expect(try Self.contract().rules[name.rawValue] == name.rule)
   }
+
+  @Test func theShareSheetsActivityNamesTheInviteChannel() {
+    #expect(InviteChannel(activityType: "com.apple.UIKit.activity.Message") == .messages)
+    #expect(InviteChannel(activityType: "com.apple.UIKit.activity.CopyToPasteboard") == .copy)
+    #expect(InviteChannel(activityType: "net.whatsapp.WhatsApp.ShareExtension") == .other)
+    #expect(InviteChannel(activityType: nil) == .other)
+  }
 }

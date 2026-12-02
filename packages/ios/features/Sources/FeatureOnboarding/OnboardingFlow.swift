@@ -417,8 +417,23 @@ public final class OnboardingFlow {
   /// Event details take no underscore, which step ids such as `cat_coat` have: it is sent as `cat-coat`.
   private func count(_ name: ClientEventName, _ stepId: OnboardingStepId) {
     guard let detail = ClientEvent.detail(from: stepId.rawValue) else { return }
-    events.append(ClientEvent(name, detail: detail))
+    count(ClientEvent(name, detail: detail))
+  }
+
+  private func count(_ event: ClientEvent) {
+    events.append(event)
     Task { await send() }
+  }
+
+  /// The share sheet sent the invite link out through `channel`.
+  public func inviteShared(_ channel: InviteChannel) {
+    count(ClientEvent(.inviteShared, detail: channel.rawValue))
+  }
+
+  /// "Join with the copied invite": the first launch picked up the link the invite page put on
+  /// the clipboard before the App Store.
+  public func copiedInviteUsed() {
+    count(ClientEvent(.inviteLinkOpened, detail: "after-install"))
   }
 
   /// The pair's room has her in the coat now kept in the defaults: Home dresses her in it.

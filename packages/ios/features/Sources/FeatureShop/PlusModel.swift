@@ -23,6 +23,13 @@ public nonisolated struct PlusClient: Sendable {
   }
 }
 
+/// Where the Plus sheet came up, as `PaywallShown` reports it.
+public enum PlusPlacement: String, Sendable {
+  case home
+  case settings
+  case shop
+}
+
 /// What the Shop and Settings rows show.
 public enum PlusEntry: Equatable, Sendable {
   /// Not offered to this account, or not read yet: no row at all.
@@ -43,16 +50,20 @@ public final class PlusModel {
   private let plusStore: Store<PlusMachine>
   private let parcelStore: Store<ParcelMachine>
 
+  @ObservationIgnored private let events: EventReporter
+
   public var state: PlusMachine.State { plusStore.state }
   public var parcel: ParcelMachine.State { parcelStore.state }
 
   /// `applied` takes the server's shop after a parcel opened.
   public init(
     payments: (any Payments)?, client: PlusClient, labs: Bool = false,
+    events: EventReporter = .none,
     applied: @escaping @MainActor @Sendable (ShopResponse) -> Void
   ) {
     self.payments = payments
     self.labs = labs
+    self.events = events
     let plus = Store<PlusMachine>(initial: .initial) { output in
       switch output {
       case .load:
@@ -74,15 +85,21 @@ public final class PlusModel {
         return .loaded(plus, offers: offers)
       case .subscribe(let offer):
         guard let payments else { return .buyFailed(.unavailable) }
+        let plan = offer.plan.rawValue
+        await events(.purchaseStarted, detail: plan)
+        let result: Result<SubscribeResult, PaymentsError>
         do throws(PaymentsError) {
-          return switch try await payments.subscribe(offer) {
-          case .subscribed: .subscribed
-          case .cancelled: .cancelled
-          case .pending: .pending
-          case .awaitingServer: .awaitingServer
-          }
+          result = .success(try await payments.subscribe(offer))
         } catch {
-          return .buyFailed(error)
+          result = .failure(error)
+        }
+        await events(Self.purchaseEvent(result, plan: plan))
+        return switch result {
+        case .success(.subscribed): .subscribed
+        case .success(.cancelled): .cancelled
+        case .success(.pending): .pending
+        case .success(.awaitingServer): .awaitingServer
+        case .failure(let error): .buyFailed(error)
         }
       case .restore:
         guard let payments else { return .restoreFailed(.unavailable) }
@@ -138,6 +155,30 @@ public final class PlusModel {
   }
 
   public func send(_ event: PlusMachine.Event) { plusStore.send(event) }
+
+  /// The sheet came up from `placement`.
+  public func shown(from placement: PlusPlacement) {
+    events(.paywallShown, detail: placement.rawValue)
+  }
+
+  /// A purchase the App Store took counts as done even while the server has not seen it yet.
+  static func purchaseEvent(_ result: Result<SubscribeResult, PaymentsError>, plan: String)
+    -> ClientEvent
+  {
+    let failure: PurchaseFailure
+    switch result {
+    case .success(.subscribed), .success(.awaitingServer):
+      return ClientEvent(.purchaseCompleted, detail: plan)
+    case .success(.cancelled): failure = .cancelled
+    case .success(.pending): failure = .pending
+    case .failure(.rejected), .failure(.subscriptionTaken): failure = .unverified
+    case .failure(.notAllowed), .failure(.unavailable), .failure(.failed),
+      .failure(.unknownProduct):
+      failure = .failed
+    }
+    return ClientEvent(.purchaseFailed, detail: failure.rawValue)
+  }
+
   public func send(_ event: ParcelMachine.Event) { parcelStore.send(event) }
 
   /// Reads the pair's Plus, then follows renewals and refunds for as long as the caller's task runs.

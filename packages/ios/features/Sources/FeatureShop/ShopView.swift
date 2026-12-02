@@ -114,7 +114,8 @@
         .padding(.horizontal, Space.l)
         .sheet(isPresented: $showsPlus) {
           PlusSheet(
-            model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName)
+            model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
+            placement: .shop)
         }
       }
       FeaturedCard(state: state, offer: state.shop.offers.featured(on: now)) {

@@ -74,7 +74,8 @@ struct SettingsView: View {
                 }
                 .sheet(isPresented: $showsPlus) {
                     PlusSheet(
-                        model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName)
+                        model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
+                        placement: .settings)
                 }
             }
 

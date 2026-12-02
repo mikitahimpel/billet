@@ -7,6 +7,7 @@ import WidgetInterface
 import WidgetUI
 import ProfileInterface
 import Transport
+import StoreKit
 import SwiftUI
 import Design
 import UsInterface
@@ -22,6 +23,8 @@ struct OurioApp: App {
     @State private var home: HomeState
     /// Nil in a build without a server, which has no account to report to.
     @State private var events: EventQueue?
+    /// Nil in a build without a server.
+    @State private var installs: InstallReporter?
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessions = SessionMeter()
 
@@ -40,6 +43,7 @@ struct OurioApp: App {
         _onboarding = State(initialValue: parts.onboarding)
         _home = State(initialValue: parts.home)
         _events = State(initialValue: parts.events)
+        _installs = State(initialValue: parts.installs)
     }
 
     /// Everything a launch builds from what is on the phone; building it again after the account is deleted is a
@@ -50,6 +54,7 @@ struct OurioApp: App {
         let onboarding: OnboardingFlow
         let home: HomeState
         let events: EventQueue?
+        let installs: InstallReporter?
     }
 
     nonisolated private static let eventsFile = "analytics-events.json"
@@ -58,6 +63,20 @@ struct OurioApp: App {
         EventQueue(
             saved: SharedFile.read([ClientEvent].self, from: eventsFile) ?? [], send: api.reportEvents,
             save: { SharedFile.write($0, to: eventsFile) })
+    }
+
+    nonisolated private static let installKey = "installReport"
+
+    /// A launch before onboarding is done is the install's first, unless an older build already ran.
+    private static func installReporter(_ api: APIClient, firstLaunch: Bool) -> InstallReporter {
+        let defaults = UserDefaults.standard
+        let saved = defaults.data(forKey: installKey).flatMap {
+            try? JSONDecoder().decode(InstallReporter.Record.self, from: $0)
+        }
+        return InstallReporter(
+            saved: saved, firstLaunch: firstLaunch, send: api.reportInstall,
+            storefront: { await Storefront.current?.countryCode },
+            save: { defaults.set(try? JSONEncoder().encode($0), forKey: installKey) })
     }
 
     private static func assemble() -> Parts {
@@ -87,8 +106,11 @@ struct OurioApp: App {
             },
             coatChanged: { CatRoom.forgetMochi() })
         let events = session.map { eventQueue($0.api) }
+        let installs = session.map { installReporter($0.api, firstLaunch: !onboarding.isFinished) }
         let stores = LaunchSignposts.interval("stores") { HomeStores.live(events: events?.reporter ?? .none) }
-        return Parts(session: session, hints: hints, onboarding: onboarding, home: HomeState(stores: stores), events: events)
+        return Parts(
+            session: session, hints: hints, onboarding: onboarding, home: HomeState(stores: stores), events: events,
+            installs: installs)
     }
 
     private func startOver() {
@@ -99,6 +121,7 @@ struct OurioApp: App {
         onboarding = parts.onboarding
         home = parts.home
         events = parts.events
+        installs = parts.installs
     }
 
     var body: some Scene {
@@ -115,6 +138,7 @@ struct OurioApp: App {
                     .environment(\.usServer, usServer)
                     .environment(hints)
                     .environment(\.startOver, StartOver { startOver() })
+                    .environment(\.eventReporter, events?.reporter ?? .none)
                     .overlay {
                         if !onboarding.isFinished {
                             OnboardingView(
@@ -131,7 +155,11 @@ struct OurioApp: App {
                     }
                     .animation(Motion.fade(0.4), value: onboarding.isFinished)
                     .onOpenURL { url in
-                        if case .invite(let code) = DeepLink(url: url) { onboarding.join(code: code) }
+                        let inviteCode: String? = if case .invite(let code) = DeepLink(url: url) { code } else { nil }
+                        installs?.opened(url, invite: inviteCode != nil)
+                        guard let inviteCode else { return }
+                        events?.record(ClientEvent(.inviteLinkOpened, detail: "app"))
+                        onboarding.join(code: inviteCode)
                     }
                     // Silent: the account key in the iCloud Keychain is the account, so there is nothing to ask.
                     .task(id: session.map(ObjectIdentifier.init)) {
@@ -140,6 +168,7 @@ struct OurioApp: App {
                         await session?.refreshGuessCatalog()
                     }
                     .task(id: session?.isSignedIn) { await session?.checkDemoPartner() }
+                    .task(id: installs.map(ObjectIdentifier.init)) { await installs?.run() }
                     // The saved record may be older than the pair: the partner can join while this app is closed or
                     // on another screen.
                     .task(id: PairWatch(session: session, active: scenePhase == .active)) {
@@ -155,7 +184,13 @@ struct OurioApp: App {
                         guard let events else { return }
                         for event in sessions.moved(to: SessionMeter.Phase(phase), at: .now) { events.record(event) }
                         guard phase != .inactive else { return }
-                        Task { await events.flush() }
+                        Task {
+                            if phase == .active {
+                                await WidgetFamilyWatch.check(report: events.reporter)
+                                await PushReceipts.drain(report: events.reporter)
+                            }
+                            await events.flush()
+                        }
                     }
             }
         }
