@@ -19,6 +19,7 @@
     "./riddle": "./src/riddle.ts",
     "./coins": "./src/coins.ts",
     "./inks": "./src/inks.ts",
+    "./installs": "./src/installs.ts",
     "./invite": "./src/invite.ts",
     "./lists": "./src/lists.ts",
     "./titles": "./src/titles.ts",

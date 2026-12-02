@@ -132,7 +132,7 @@ describe("the events in the app", () => {
 
   it("lists every event the contract knows, recorded ones first", () => {
     expect(result.events.map(({ name }) => name).toSorted()).toEqual(
-      [...ClientEventName.literals, ...ServerEventName.literals].toSorted(),
+      [...ClientEventName.literals, ...ServerEventName.literals, "AppFirstLaunched"].toSorted(),
     );
     expect(result.events.slice(0, 2).map(({ name }) => name)).toEqual([
       "AppOpened",
@@ -156,5 +156,47 @@ describe("the events in the app", () => {
   it("says when an event last landed even outside the range", () => {
     expect(byName("OpeningSkipped")).toMatchObject({ total: 0, lastDay: addDays(today, -40) });
     expect(byName("NoteSent")).toMatchObject({ source: "server", firstDay: null, lastDay: null });
+  });
+});
+
+describe("installs, which have no account", () => {
+  const installs = [
+    { day: today, referrer: "invite-link", campaign: null, storefront: "FRA", count: 2 },
+    { day: today, referrer: "link", campaign: "spring", storefront: null, count: 1 },
+    { day: addDays(today, -8), referrer: "direct", campaign: null, storefront: "USA", count: 4 },
+  ];
+
+  it("list as AppFirstLaunched, in plain words, with where they came from and their country", () => {
+    const result = buildAppEvents([], today, 7, [], installs);
+    expect(result.events.find(({ name }) => name === "AppFirstLaunched")).toMatchObject({
+      label: "Installed: first launch",
+      source: "app",
+      total: 3,
+      previousTotal: 4,
+      pairs7d: 0,
+      firstDay: addDays(today, -8),
+      lastDay: today,
+    });
+    const top = (name: string) => result.top.find((list) => list.name === name)?.items;
+    expect(top("AppFirstLaunched")).toEqual([
+      { detail: "invite-link", count: 2 },
+      { detail: "spring", count: 1 },
+    ]);
+    expect(top("AppFirstLaunchedStorefront")).toEqual([
+      { detail: "FRA", count: 2 },
+      { detail: "unknown", count: 1 },
+    ]);
+  });
+
+  it("give every event a label", () => {
+    expect(buildAppEvents([], today).events.every(({ label }) => label.length > 0)).toBe(true);
+  });
+
+  it("count the funnel's first step since the first report, and say so", () => {
+    const overview = buildOverview([], [], 5, today, 7, installs);
+    expect(overview.funnel[0]).toMatchObject({ step: "install", count: 7 });
+    expect(overview.funnel[0]?.note).toContain(addDays(today, -8));
+    expect(overview.stats.installs).toMatchObject({ current: 3, previous: 4 });
+    expect(buildOverview([], [], 5, today, 7).funnel[0]).toMatchObject({ count: null });
   });
 });

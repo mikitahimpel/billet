@@ -466,6 +466,8 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
       Layer.succeed(Metrics, {
         record: (event) => Effect.sync(() => void recorded.push(event)),
         recordMany: (events) => Effect.sync(() => void recorded.push(...events)),
+        recordDetail: () => Effect.void,
+        recordInstall: () => Effect.void,
       }),
       SecureRandom.layerWebCrypto,
     ),

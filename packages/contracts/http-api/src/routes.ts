@@ -50,6 +50,8 @@ export const routes = {
   downloadImage: route("GET", "/v1/media/*"),
   /** The app reports a few named events about itself: see `ClientEventName`. */
   reportEvents: route("POST", "/v1/events"),
+  /** An install's first launch, anonymous and before any account: see `InstallReport`. */
+  reportInstall: route("POST", "/v1/installs"),
   getFlags: route("GET", "/v1/flags"),
   /** Maintenance, the minimum build and a notice. No session; answered without the database. */
   getStatus: route("GET", "/v1/status"),

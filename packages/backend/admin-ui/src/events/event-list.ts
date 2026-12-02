@@ -68,7 +68,7 @@ export const visibleEvents = (
     events.filter(
       (event) =>
         (view.source === "all" || event.source === view.source) &&
-        matchesQuery(`${event.name} ${event.source}`, view.query),
+        matchesQuery(`${event.name} ${event.label} ${event.source}`, view.query),
     ),
     cellOf(view.column),
     view.direction,

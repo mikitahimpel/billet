@@ -6,12 +6,14 @@ import { principalOf, respondFailures } from "@billet/backend-auth/auth-routes";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { clientInfoOf } from "@billet/contracts-http-api/client-info";
 import { clientEventOf, ReportEventsRequest } from "@billet/contracts-http-api/events";
+import { InstallReport } from "@billet/contracts-http-api/installs";
 import { routes } from "@billet/contracts-http-api/routes";
 import { EventSink, pairHashOf, PairVariants, variantsLabel } from "./analytics.ts";
 import { Metrics } from "./metrics.ts";
 
 /**
  * Counts each event in D1 (its detail apart from the person) and writes it to Analytics Engine.
+ * An install's first launch has no session and goes to D1 only.
  */
 export const MetricsRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
@@ -69,6 +71,17 @@ export const MetricsRoutes = HttpRouter.use((router) =>
             }),
           { discard: true },
         );
+        return HttpServerResponse.empty({ status: 204 });
+      }).pipe(respondFailures),
+    );
+
+    yield* router.add(
+      routes.reportInstall.method,
+      routes.reportInstall.path,
+      Effect.gen(function* () {
+        const report = yield* HttpServerRequest.schemaBodyJson(InstallReport);
+        const client = clientInfoOf((yield* HttpServerRequest.HttpServerRequest).headers);
+        yield* metrics.recordInstall(report, client);
         return HttpServerResponse.empty({ status: 204 });
       }).pipe(respondFailures),
     );

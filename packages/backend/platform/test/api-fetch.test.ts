@@ -1974,6 +1974,95 @@ describe("metrics", () => {
     ]);
   });
 
+  it("counts a pair's end for the one who left and for the partner left behind", async () => {
+    const { claimer, pairId } = await pairOf("subject-owner", "subject-claimer");
+    expect((await call("/v1/pair", { method: "DELETE", headers: bearer(claimer) })).status).toBe(
+      204,
+    );
+    const ending = (await events()).filter((row) =>
+      ["PairDissolved", "PartnerLeft"].includes(row.name),
+    );
+    expect(ending.map((row) => [row.name, row.pair_id])).toEqual([
+      ["PairDissolved", pairId],
+      ["PartnerLeft", pairId],
+    ]);
+    expect(new Set(ending.map((row) => row.user_id)).size).toBe(2);
+    const reasons = (
+      await env.DB.prepare(
+        "SELECT name, detail, count FROM event_details WHERE detail = 'unpaired' ORDER BY name",
+      ).all()
+    ).results;
+    expect(reasons).toEqual([
+      { name: "PairDissolved", detail: "unpaired", count: 1 },
+      { name: "PartnerLeft", detail: "unpaired", count: 1 },
+    ]);
+  });
+
+  describe("an install's first launch", () => {
+    const install = (body: unknown) =>
+      call("/v1/installs", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: {
+          "content-type": "application/json",
+          [clientHeaders.appVersion]: "1.1.0+70",
+          [clientHeaders.os]: "iOS 26.1",
+        },
+      });
+    const installs = async () => (await env.DB.prepare("SELECT * FROM app_installs").all()).results;
+    const installId = "0b7e2f4a-9c1d-4e8b-a3f6-5d2c8e1b7a90";
+
+    it("is kept once per install, with no session and nothing about the person", async () => {
+      const report = { installId, referrer: "invite-link", campaign: "spring", storefront: "FRA" };
+      expect((await install(report)).status).toBe(204);
+      expect((await install({ ...report, referrer: "direct" })).status).toBe(204);
+      expect(await installs()).toEqual([
+        {
+          install_id: installId,
+          day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          at: expect.any(Number),
+          referrer: "invite-link",
+          campaign: "spring",
+          storefront: "FRA",
+          app_version: "1.1.0+70",
+          os: "iOS 26.1",
+        },
+      ]);
+    });
+
+    it("refuses a report that is not one", async () => {
+      expect((await install({ installId: "device-123", referrer: "direct" })).status).toBe(400);
+      expect((await install({ installId, referrer: "facebook" })).status).toBe(400);
+      expect((await install({ installId, referrer: "direct", storefront: "fr" })).status).toBe(400);
+      expect(await installs()).toEqual([]);
+    });
+  });
+
+  describe("the invite link's web page", () => {
+    const open = (path: string, userAgent: string) =>
+      exports.default.fetch(
+        new Request(`https://billet.test${path}`, { headers: { "user-agent": userAgent } }),
+      );
+    const webOpens = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT count FROM event_details WHERE name = 'InviteLinkOpened' AND detail = 'web'",
+        ).all<{ count: number }>()
+      ).results.map(({ count }) => count);
+    const safari =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1";
+
+    it("counts a person opening a well-formed link, not a link preview or a broken link", async () => {
+      const code = await inviteFrom(await signedInAs("subject-owner"));
+      expect((await open(`/i/${code}`, safari)).status).toBe(200);
+      expect(
+        (await open(`/i/${code}`, "facebookexternalhit/1.1 Facebot Twitterbot/1.0")).status,
+      ).toBe(200);
+      expect((await open("/i/not-a-code", safari)).status).toBe(200);
+      await vi.waitFor(async () => expect(await webOpens()).toEqual([1]));
+    });
+  });
+
   it("refuses a name only the server may record, and keeps the table as it was", async () => {
     const owner = await signedInAs("subject-owner");
     const before = await events();
