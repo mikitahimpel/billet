@@ -585,8 +585,9 @@ after 5. No provider account, key or payment in any of them.
   dropped. The consent box keeps the answers at once, and unticking it deletes them.
 - The paywall asks "I am 18 or older" before the checkout; Not on sale shows its notice and the
   skip. The success page asks for the claim code, retrying while the webhook is on its way, and its
-  App Store button copies the code first.
-- Not yet: a claim link (`/c/<code>`, with PR 8), the full report on the site, a per-flow intro
+  App Store button copies the claim link (`<api>/c/<code>`) first, which the app looks for on its
+  first open; "Copy the code" copies the bare code for typing in.
+- Not yet: the full report on the site, a per-flow intro
   page with its own SEO copy, and owner sign-off on the privacy and terms sections.
 
 ### PR 8, the claim code, as built

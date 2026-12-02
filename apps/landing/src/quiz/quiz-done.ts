@@ -11,6 +11,12 @@ import { button, el, groupedCode, readQuizData, screen, show, storeButton } from
 
 const REFERENCE = /^[0-9a-f]{32}$/;
 
+/** `claimLinkPrefix` in `@billet/contracts-http-api/routes`; opened in a browser, the App Store. */
+const CLAIM_LINK_PREFIX = "/c/";
+
+export const claimLinkOf = (apiOrigin: string, code: string) =>
+  `${apiOrigin}${CLAIM_LINK_PREFIX}${code}`;
+
 /** About half a minute in all: a webhook later than that is a fault to look at, not to wait on. */
 const READY_TRIES = 8;
 const READY_WAIT_MS = 4000;
@@ -59,13 +65,17 @@ const failed = (failure: string) =>
 
 const showCode = (root: HTMLElement, data: QuizData, code: string) => {
   const copyCode = () => void navigator.clipboard.writeText(code).catch(() => undefined);
+  // The claim link, not the bare code: the app's first open looks for a link on the clipboard,
+  // which it can ask about without a paste prompt.
+  const copyLink = () =>
+    void navigator.clipboard.writeText(claimLinkOf(data.apiOrigin, code)).catch(() => undefined);
   const view = screen(
     el("h2", { tabindex: "-1" }, "You have Ourio Plus"),
     el(
       "p",
       { class: "lead" },
-      "Get the app, sign in, and enter this code in Settings › Have a code? It works once, " +
-        "for 30 days.",
+      "Get the app and sign in: it offers to add this code. Or enter it in Settings › Have a " +
+        "code? It works once, for 30 days.",
     ),
     el(
       "div",
@@ -76,8 +86,7 @@ const showCode = (root: HTMLElement, data: QuizData, code: string) => {
     el(
       "div",
       { class: "actions" },
-      // The App Store button copies the code on the way, so the app can offer it.
-      storeButton(data.appStoreUrl, "Download on the App Store", copyCode),
+      storeButton(data.appStoreUrl, "Download on the App Store", copyLink),
       button("Copy the code", copyCode, "secondary"),
     ),
     el(
