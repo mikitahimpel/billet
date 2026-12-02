@@ -305,6 +305,24 @@ const loader = await createViteServer({
 });
 const { makeAnalytics } = await loader.ssrLoadModule("/scripts/stand-in-analytics.ts");
 const analytics = makeAnalytics({ empty: options.empty });
+const { makeFlows } = await loader.ssrLoadModule("/scripts/stand-in-flows.ts");
+const flowsHandler = await makeFlows();
+
+/** The Web flows routes answer from the Worker's own handlers (stand-in-flows.ts). */
+const answerFlows = async (request, response, url) => {
+  if (!url.pathname.startsWith("/admin/api/flow")) return false;
+  const body = request.method === "GET" ? undefined : JSON.stringify(await readBody(request));
+  const answer = await flowsHandler(
+    new Request(url, {
+      method: request.method,
+      body,
+      headers: { "content-type": "application/json" },
+    }),
+  );
+  response.writeHead(answer.status, { ...securityHeaders, "content-type": "application/json" });
+  response.end(await answer.text());
+  return true;
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -326,6 +344,7 @@ const api = async (request, response, url) => {
   const stand = { json, readBody, options, flags: () => flags, setFlags, historyOf };
   if (await answerOperations(request, response, url, stand)) return;
   if (await answerShop(request, response, url, stand)) return;
+  if (await answerFlows(request, response, url)) return;
   if (await answerRecords(request, response, url, stand)) return;
   if (url.pathname === "/admin/api/me") {
     return json(response, 200, { email: "owner@example.com", environment: options.stage });

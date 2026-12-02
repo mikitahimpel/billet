@@ -5,21 +5,8 @@ import { LiveVariants } from "@billet/backend-flows/flow-store";
 import { FlowInvalid } from "@billet/backend-flows/flows-error";
 import { Flow, FlowSlug } from "@billet/contracts-flows/flow";
 import { FlowVersion } from "@billet/contracts-flows/web-api";
+import { flowsAdminApi } from "./admin-flows-paths.ts";
 import { CurrentAdmin } from "./admin-routes.ts";
-
-/** The Web flows page's paths (docs/web-flows.md#the-admin-editor). */
-export const flowsAdminApi = {
-  flows: "/admin/api/flows",
-  flow: "/admin/api/flows/:slug",
-  /** The definition the editor opens, for the preview frame. */
-  draft: "/admin/api/flows/:slug/draft",
-  publish: "/admin/api/flows/:slug/publish",
-  rollback: "/admin/api/flows/:slug/rollback",
-  live: "/admin/api/flows/:slug/live",
-  version: "/admin/api/flows/:slug/versions/:version",
-  counts: "/admin/api/flows/:slug/counts",
-  history: "/admin/api/flow-history",
-} as const;
 
 /** Long enough to say which field is wrong, short enough for the panel's error line. */
 const MESSAGE_MAX = 600;

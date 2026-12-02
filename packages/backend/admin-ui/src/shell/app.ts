@@ -14,6 +14,9 @@ import { MaintenancePage } from "../maintenance/maintenance-page.ts";
 import { PairsPage } from "../pairs/pairs-page.ts";
 import { ShopItemPage } from "../shop/shop-item-page.ts";
 import { ShopPage } from "../shop/shop-page.ts";
+import { NewWebFlowPage } from "../flows/new-flow-page.ts";
+import { WebFlowPage } from "../flows/flow-page.ts";
+import { WebFlowsPage } from "../flows/flows-page.ts";
 import { FlagsPage } from "../flags/flags-page.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { OnboardingPage } from "../onboarding/onboarding-page.ts";
@@ -67,6 +70,7 @@ const auditHref = AdminRoute.print(AdminRoute.Audit());
 const pairsHref = AdminRoute.print(AdminRoute.Pairs());
 const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
 const shopHref = AdminRoute.print(AdminRoute.Shop());
+const webFlowsHref = AdminRoute.print(AdminRoute.WebFlows());
 
 /** A path the panel doesn't draw, such as an old bookmark, opens the Overview instead. */
 const toOverview = Router.replace(AdminRoute, AdminRoute.Overview({})).pipe(Command.asNoop);
@@ -84,6 +88,7 @@ const HREFS = {
   pairs: pairsHref,
   maintenance: maintenanceHref,
   shop: shopHref,
+  "web-flows": webFlowsHref,
   purchases: AdminRoute.print(AdminRoute.Purchases()),
   reports: AdminRoute.print(AdminRoute.Reports()),
   review: AdminRoute.print(AdminRoute.Review()),
@@ -135,6 +140,10 @@ const pageOf = (route: AdminRoute): PageId | null => {
     case "ShopNew":
     case "ShopItem":
       return "shop";
+    case "WebFlows":
+    case "WebFlowNew":
+    case "WebFlow":
+      return "web-flows";
     case "Purchases":
       return "purchases";
     case "Reports":
@@ -173,6 +182,9 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Shop: () => [{ label: "Shop" }],
     ShopNew: () => [{ label: "Shop", href: shopHref }, { label: "New item" }],
     ShopItem: ({ params }) => [{ label: "Shop", href: shopHref }, { label: params.id }],
+    WebFlows: () => [{ label: "Web flows" }],
+    WebFlowNew: () => [{ label: "Web flows", href: webFlowsHref }, { label: "New flow" }],
+    WebFlow: ({ params }) => [{ label: "Web flows", href: webFlowsHref }, { label: params.slug }],
     Purchases: () => [{ label: "Purchases" }],
     Reports: () => [{ label: "Reports" }],
     Review: () => [{ label: "App Review" }],
@@ -226,6 +238,9 @@ export const App = AppDef.make({
         ExperimentPage(h, { key: params.key, props: { experimentKey: params.key, now } }),
       Audit: () => AuditPage(h, { props: { now } }),
       Maintenance: () => MaintenancePage(h, { props: { now } }),
+      WebFlows: () => WebFlowsPage(h, { props: { now } }),
+      WebFlowNew: () => NewWebFlowPage(h, { key: "new", props: { now } }),
+      WebFlow: (flow) => WebFlowPage(h, { key: flow.params.slug, props: { route: flow, now } }),
       Purchases: () => PurchasesPage(h, { props: { now } }),
       Reports: () => ReportsPage(h, { props: { now } }),
       Review: () => ReviewPage(h, { props: { now } }),
