@@ -115,6 +115,16 @@ public enum InviteChannel: String, CaseIterable, Hashable, Sendable {
   case messages
   case copy
   case other
+
+  /// From the share sheet's `UIActivity.ActivityType` raw value.
+  public init(activityType: String?) {
+    self =
+      switch activityType {
+      case "com.apple.UIKit.activity.Message": .messages
+      case "com.apple.UIKit.activity.CopyToPasteboard": .copy
+      default: .other
+      }
+  }
 }
 
 /// How long the app stayed in front, as the only four answers that leave the phone.

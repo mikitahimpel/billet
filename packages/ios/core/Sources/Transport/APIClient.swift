@@ -169,6 +169,8 @@ public struct APIClient: Sendable {
   /// Sets the pair's day together. `.api(.notFound)` while unpaired.
   public var setTogetherSince:
     @Sendable (SetTogetherSinceRequest) async throws(TransportError) -> Void
+  /// An install's first launch. Needs no session.
+  public var reportInstall: @Sendable (InstallReport) async throws(TransportError) -> Void
 
   public init(
     authChallenge: @escaping @Sendable () async throws(TransportError) -> AuthChallengeResponse,
@@ -394,7 +396,10 @@ public struct APIClient: Sendable {
     setTogetherSince:
       @escaping @Sendable (SetTogetherSinceRequest) async throws(TransportError) -> Void = {
         (_) async throws(TransportError) in throw .network("offline")
-      }
+      },
+    reportInstall: @escaping @Sendable (InstallReport) async throws(TransportError) -> Void = {
+      (_) async throws(TransportError) in throw .network("offline")
+    }
   ) {
     self.authChallenge = authChallenge
     self.signInAnonymously = signInAnonymously
@@ -467,6 +472,7 @@ public struct APIClient: Sendable {
     self.shopCatalog = shopCatalog
     self.setDisplayName = setDisplayName
     self.setTogetherSince = setTogetherSince
+    self.reportInstall = reportInstall
   }
 }
 

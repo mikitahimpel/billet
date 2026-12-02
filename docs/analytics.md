@@ -39,7 +39,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `ShopGiftSent` | the item's id | price in coins | What do people buy for each other? (Never the note.) |
 | `StreakOpened` | none | | Is the streak's flame looked at? |
 | `StreakMilestoneSeen` | the milestone's id | | How far do streaks get? |
-| `WidgetAdded` | the family: `system-small`, `system-medium`, `system-large`, `accessory-circular`, `accessory-rectangular` or `accessory-inline` | | Which widget sizes go on the Home and Lock Screen? Reported when a family first appears in WidgetKit's configurations. |
+| `WidgetAdded` | the family: `system-small`, `system-medium`, `system-large`, `accessory-circular`, `accessory-rectangular` or `accessory-inline` | | Which widget sizes go on the Home and Lock Screen? Each time the app comes to the front it compares WidgetKit's families with the ones it saw last; the first look counts every family already there. |
 | `WidgetRemoved` | the family | | Do widgets stay? Reported when the last widget of a family goes. |
 | `WidgetButtonTapped` | `pet` or `treat` | | Are the widget's buttons used? |
 | `PickTonightOpened` | none | | How many Pick tonight sessions a week? |
@@ -61,10 +61,10 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `CaseSolved` | the episode's id (`fish-plush`) | | How many pairs reach the end of an episode? |
 | `InviteShared` | `messages`, `copy` or `other` | | Which way do invite links go out? From the share sheet's answer. |
 | `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
-| `PushReceived` | the notification's kind | | Do notifications arrive? |
-| `PushOpened` | the notification's kind | | Which notifications bring people in? |
-| `PaywallShown` | where the Plus offer came up | | Is Plus seen, and from where? |
-| `PurchaseStarted`, `PurchaseCompleted` | the plan, from its App Store id | | How many who start buying Plus finish? |
+| `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
+| `PushOpened` | the same | | Which notifications bring people in? |
+| `PaywallShown` | where the Plus sheet came up: `home`, `settings` or `shop` | | Is Plus seen, and from where? |
+| `PurchaseStarted`, `PurchaseCompleted` | the plan: `monthly` or `yearly` | | How many who start buying Plus finish? Completed once the App Store took it, even before the server bound it. |
 | `PurchaseFailed` | `cancelled`, `pending` (Ask to Buy, a bank check), `unverified` or `failed` | | Why don't they? Never the error's text. |
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
@@ -80,7 +80,7 @@ is needed, a word outside a closed list, and a value anywhere but a price.
 ## The first launch (`AppFirstLaunched`)
 
 Before anything else, an install has no account, so its first launch is not an event above.
-The app reports it once to `POST /v1/installs` (`InstallReport` in
+A launch before onboarding is done, on a phone where no earlier build ran, reports it once to `POST /v1/installs` (`InstallReport` in
 `packages/contracts/http-api/src/installs.ts`), with no session:
 
 - a random install id, made on the phone for this report and never sent with anything else. The
@@ -92,7 +92,8 @@ The app reports it once to `POST /v1/installs` (`InstallReport` in
   no advertising identifier, no tracking permission and nothing to fingerprint the phone;
 - the App Store storefront's country (`FRA`), and the build and system the request carries.
 
-They are kept in `app_installs` (D1) and nowhere else. Since no install is linked to an account,
+The app waits three seconds so a link that opened it can be read, and tries again on the next launch when the
+report could not leave. They are kept in `app_installs` (D1) and nowhere else. Since no install is linked to an account,
 "installed → signed in → paired" on the Overview compares counts, not people: installs since the
 first report against all accounts and pairs. The analytics switch drops these reports too.
 

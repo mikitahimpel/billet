@@ -326,7 +326,9 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showsPlus) {
             if let plus {
-                PlusSheet(model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName)
+                PlusSheet(
+                    model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
+                    placement: .home)
             }
         }
         .environment(plus)
@@ -629,7 +631,9 @@ struct HomeView: View {
     private func loadPlus() {
         guard plus == nil, let session else { return }
         let shop = state.shop
-        plus = PlusModel(payments: session.payments, client: session.plus, labs: Self.isLabsBuild) {
+        plus = PlusModel(
+            payments: session.payments, client: session.plus, labs: Self.isLabsBuild, events: state.events
+        ) {
             shop.received($0)
         }
     }
