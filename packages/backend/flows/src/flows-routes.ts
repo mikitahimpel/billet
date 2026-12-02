@@ -35,7 +35,7 @@ import {
 } from "@billet/contracts-flows/web-api";
 import { ShortComparison } from "@billet/contracts-flows/report";
 import { type BadSignature, CheckoutEvent } from "./checkout-provider.ts";
-import { FlowsSwitch, requireOpen } from "./flows-config.ts";
+import { ClaimSwitch, FlowsSwitch, requireOpen } from "./flows-config.ts";
 import {
   FlowNotFound,
   type FlowInvalid,
@@ -200,7 +200,7 @@ const mockPage = (productId: string, message: string) => `<!doctype html>
 
 /**
  * The public flow routes (docs/web-flows.md). While the `web-flows` switch is off each answers
- * 404 before reading its body. The mock checkout's page exists only where `MockWebhook` does.
+ * 404 before reading its body; the claim routes also wait for the `web-claim` switch. The mock checkout's page exists only where `MockWebhook` does.
  */
 export const FlowsRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
@@ -208,6 +208,7 @@ export const FlowsRoutes = HttpRouter.use((router) =>
     const principal = principalOf(yield* AuthService);
     const mock = yield* Effect.serviceOption(MockWebhook);
     const open = requireOpen(yield* FlowsSwitch);
+    const claimOpen = requireOpen(yield* ClaimSwitch);
 
     yield* router.add(
       flowRoutes.startRun.method,
@@ -341,10 +342,22 @@ export const FlowsRoutes = HttpRouter.use((router) =>
     );
 
     yield* router.add(
+      flowRoutes.claimOpen.method,
+      flowRoutes.claimOpen.path,
+      Effect.gen(function* () {
+        yield* open;
+        yield* claimOpen;
+        yield* principal;
+        return accepted();
+      }).pipe(respondFlowFailures, respondFailures),
+    );
+
+    yield* router.add(
       flowRoutes.claim.method,
       flowRoutes.claim.path,
       Effect.gen(function* () {
         yield* open;
+        yield* claimOpen;
         const { userId } = yield* principal;
         const { code } = yield* body(ClaimRequest);
         return yield* respondJson(ClaimResponse)(yield* flows.claim(userId, code));

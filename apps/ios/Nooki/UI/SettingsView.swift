@@ -26,6 +26,8 @@ struct SettingsView: View {
     @State private var confirmingErase = false
     @State private var showsPlus = false
     @Environment(PlusModel.self) private var plus: PlusModel?
+    @Environment(ClaimModel.self) private var claim: ClaimModel?
+    @State private var showsClaim = false
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -76,6 +78,17 @@ struct SettingsView: View {
                     PlusSheet(
                         model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName)
                 }
+            }
+
+            if let claim, claim.state.isOffered {
+                GroupedSection {
+                    Button { showsClaim = true } label: {
+                        Row("Have a code?", symbol: "ticket.fill", tint: UsTint.honey.color) { RowChevron() }
+                    }
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityIdentifier("settings.claim")
+                }
+                .sheet(isPresented: $showsClaim) { ClaimSheet(model: claim) }
             }
 
             GroupedSection(header: "Reminders",

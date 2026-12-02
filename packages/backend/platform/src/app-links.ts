@@ -1,5 +1,5 @@
 import { inviteCodeAlphabet, inviteCodeLength } from "@billet/contracts-domain/ids";
-import { inviteLinkPrefix } from "@billet/contracts-http-api/routes";
+import { claimLinkPrefix, inviteLinkPrefix } from "@billet/contracts-http-api/routes";
 
 /** Team id and bundle id, as `project.yml` signs it, then the first App Store app's, whose
  * installed builds still open invite links until the owner retires it. */
@@ -96,6 +96,17 @@ const pageHeaders = {
     "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'",
 };
 
+/** Well formed or not; the Worker never reads the code, which only the app claims. */
+export const isClaimLinkPath = (pathname: string) =>
+  pathname.startsWith(claimLinkPrefix) && !pathname.slice(claimLinkPrefix.length).includes("/");
+
+const claimRedirectHeaders = {
+  location: appStoreUrl,
+  "cache-control": "no-store",
+  "x-robots-tag": "noindex",
+  "referrer-policy": "no-referrer",
+};
+
 /** The invite page never reads or claims the invite, and nothing here logs the path. */
 export const respondAppLink = (pathname: string): Response | undefined => {
   if (pathname === "/.well-known/apple-app-site-association") {
@@ -108,6 +119,9 @@ export const respondAppLink = (pathname: string): Response | undefined => {
   }
   if (isInviteLinkPath(pathname)) {
     return new Response(invitePage(codeOfInviteLink(pathname)), { headers: pageHeaders });
+  }
+  if (isClaimLinkPath(pathname)) {
+    return new Response(null, { status: 302, headers: claimRedirectHeaders });
   }
   return undefined;
 };

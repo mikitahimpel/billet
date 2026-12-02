@@ -74,7 +74,7 @@ import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
 import { FlowRunStoreLive } from "./flow-run-store-live.ts";
 import { FlowStoreLive } from "./flow-store-live.ts";
-import { FlowsSwitchLive } from "./flows-switch-live.ts";
+import { ClaimSwitchLive, FlowsSwitchLive } from "./flows-switch-live.ts";
 import { RunEventGateLive } from "./run-event-gate-live.ts";
 import { WebPlusLive } from "./web-plus-live.ts";
 import { PairVariantsLive } from "./pair-variants-live.ts";
@@ -212,6 +212,8 @@ const apiRoutes = (
         // through the mock checkout.
         FlowsService.layer.pipe(Layer.provide(WebPlusLive.pipe(Layer.provide(plusServices)))),
         FlowsSwitchLive.pipe(Layer.provide(FlagsService.layer)),
+        // The app offers a claim code only while `web-claim` is on for everyone too.
+        ClaimSwitchLive.pipe(Layer.provide(FlagsService.layer)),
         // The same layer as below, so the mock's page and its webhook share one signing key.
         checkout,
         // Plus is off until the `plus` flag says `on`, except on dev; never for a declared minor.

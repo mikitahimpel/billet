@@ -20,17 +20,20 @@ import { FlowStoreLive } from "../src/flow-store-live.ts";
 import { resetDirectory } from "./directory-migrations.ts";
 import { testNowOf } from "./test-now.ts";
 
-/** `web-flows` on for everyone, as the owner would switch it on. */
-const flowsOn = defineExperiments([
-  {
-    key: "web-flows",
-    kind: "flag",
-    variants: { off: 0, on: 1 },
-    default: "on",
-    exposure: 100,
-    killed: false,
-  },
-]);
+const onForEveryone = (key: string) => ({
+  key,
+  kind: "flag" as const,
+  variants: { off: 0, on: 1 },
+  default: "on",
+  exposure: 100,
+  killed: false,
+});
+
+/** `web-flows` and `web-claim` on for everyone, as the owner would switch them on. */
+const flowsOn = defineExperiments([onForEveryone("web-flows"), onForEveryone("web-claim")]);
+
+/** The quiz served, but the app not yet offered the claim. */
+const claimOff = defineExperiments([onForEveryone("web-flows")]);
 
 const origin = "https://api.test";
 
@@ -99,6 +102,7 @@ describe("web flows in the Worker", () => {
       "GET /v1/flows/mock-checkout/*",
     );
     expect(routeLabel("POST", "/v1/flows/claim")).toBe("POST /v1/flows/claim");
+    expect(routeLabel("GET", "/v1/flows/claim")).toBe("GET /v1/flows/claim");
   });
 
   it("says Not on sale where the stage has no provider", async () => {
@@ -196,6 +200,18 @@ describe("web flows in the Worker", () => {
       await send(post("/v1/auth/anonymous", { accountKey: "w".repeat(43) }), dev),
     );
     const bearer = { authorization: `Bearer ${session.sessionToken}` };
+    const probe = (experiments: typeof flowsOn) =>
+      send(new Request(`${origin}${flowRoutes.claimOpen.path}`, { headers: bearer }), {
+        ...dev,
+        experiments,
+      });
+    expect((await probe(claimOff)).status).toBe(404);
+    const refused = await send(post(flowRoutes.claim.path, { code }, bearer), {
+      ...dev,
+      experiments: claimOff,
+    });
+    expect(refused.status).toBe(404);
+    expect((await probe(flowsOn)).status).toBe(204);
     const claimed = await decode(
       ClaimResponse,
       await send(post(flowRoutes.claim.path, { code }, bearer), dev),

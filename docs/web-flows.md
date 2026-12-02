@@ -572,6 +572,22 @@ after 5. No provider account, key or payment in any of them.
 - Not yet: tying the partner invite to the run, moving answers into the room (PR 8), and the
   provider's cancel and portal links.
 
+### PR 8, the claim code, as built
+
+- A second flag, `web-claim` (draft), opens the app's side: `GET /v1/flows/claim` answers 204 to a
+  signed-in caller when both flags are on for everyone, else 404, and `POST /v1/flows/claim`
+  needs both too. Flags are per pair and a buyer may have no partner, so the app asks this route
+  rather than reading its flags.
+- `GET /c/<code>` on the API redirects to the App Store (302, no-store, noindex, no referrer) and
+  is not in the association file, so it never opens the app: it is clipboard text and a
+  receipt-email link, not a universal link.
+- The app (`ClaimMachine`, `ClaimSheet` in `FeatureShop`) asks the route each time it comes to the
+  front signed in. When open, Settings shows a "Have a code?" row (claim codes only, not invite
+  codes), and after onboarding the same sheet opens by itself once if a link is on the clipboard.
+  The field takes a code in any case or grouping, or a pasted claim link.
+- Not yet: the welcome screen's "Continue with your quiz", moving answers into the room, the Us
+  card and the report.
+
 ## Decisions
 
 Taken 2026-11-29. The owner decided how things are sold: **in the app everything is sold through

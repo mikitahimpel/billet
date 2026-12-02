@@ -55,6 +55,10 @@ struct HomeView: View {
     @State private var coinsShown: CoinsAsk?
     /// Nil without a server: then Plus has no row anywhere.
     @State private var plus: PlusModel?
+    @State private var claim: ClaimModel?
+    @State private var showsClaim = false
+    /// The claim sheet opens by itself once, on the first open that finds a link on the clipboard.
+    @AppStorage("webClaimOffered") private var claimOffered = false
     @State private var showsPlus = false
     /// The one card about Plus, on screen at most once on this phone.
     /// The Plus card on screen, once per moment.
@@ -312,6 +316,18 @@ struct HomeView: View {
             plus?.reload()
             await plus?.follow()
         }
+        .task(id: [session?.isSignedIn == true, scenePhase == .active]) { await offerClaim() }
+        .onChange(of: claim?.state.isOffered == true) { _, offered in
+            guard offered else { return }
+            Task { await openClaimOnce() }
+        }
+        .onChange(of: claim?.state.isClaimed == true) { _, claimed in
+            if claimed { plus?.reload() }
+        }
+        .sheet(isPresented: $showsClaim) {
+            if let claim { ClaimSheet(model: claim) }
+        }
+        .environment(claim)
         .task { plusWelcome = Self.plusWelcomeStore.load() }
         .onChange(of: plusInviteDue) { _, due in
             guard let due, var shown = plusWelcome else { return }
@@ -631,6 +647,33 @@ struct HomeView: View {
         let shop = state.shop
         plus = PlusModel(payments: session.payments, client: session.plus, labs: Self.isLabsBuild) {
             shop.received($0)
+        }
+    }
+
+    /// Asks the server, each time the app comes to the front signed in, whether a claim code is taken.
+    private func offerClaim() async {
+        guard session?.isSignedIn == true, scenePhase == .active, let session else { return }
+        if claim == nil {
+            claim = ClaimModel(client: session.webClaim)
+        }
+        claim?.send(.appeared)
+    }
+
+    /// Only after onboarding, and only when a link waits on the clipboard: the success page copies the claim
+    /// link before the App Store. Asking whether there is one shows no paste prompt.
+    private func openClaimOnce() async {
+        guard !claimOffered, onboarded, claim?.state.isOffered == true else { return }
+        guard await Self.clipboardHasLink() else { return }
+        claimOffered = true
+        showsClaim = true
+    }
+
+    /// Off the main actor: the pasteboard answers on a queue of its own, where a main-actor closure would trap.
+    nonisolated private static func clipboardHasLink() async -> Bool {
+        await withCheckedContinuation { done in
+            UIPasteboard.general.detectPatterns(for: [.probableWebURL]) { @Sendable result in
+                done.resume(returning: (try? result.get())?.contains(.probableWebURL) ?? false)
+            }
         }
     }
 

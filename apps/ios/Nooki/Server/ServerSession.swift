@@ -134,6 +134,7 @@ final class ServerSession {
     var api: APIClient { backend.api }
     var baseURL: URL { backend.baseURL }
     var plus: PlusClient { .live(backend.purchases) }
+    var webClaim: WebClaimClient { backend.webClaim }
     #if DEBUG || LABS_YES
     var purchases: PurchasesClient { backend.purchases }
     #endif
