@@ -177,6 +177,12 @@ export const routes = {
 /** Outside `/v1/`, as iOS opens it from a browser: a universal link, or a page with the code. */
 export const inviteLinkPrefix = "/i/";
 export const inviteLinkPath = (code: InviteCode): `/i/${string}` => `${inviteLinkPrefix}${code}`;
+/**
+ * The web checkout's claim link (docs/web-flows.md#how-a-web-buyer-gets-plus-in-the-app): the
+ * success page copies it before the App Store, so the app's first launch finds the code. Opened in
+ * a browser it only leads to the App Store; it is no Universal Link.
+ */
+export const claimLinkPrefix = "/c/";
 
 export const mediaPath = (key: string): string => routes.downloadImage.path.replace("*", key);
 
