@@ -7,9 +7,6 @@ export const FlowSchemaVersion = Schema.Literal(1);
 /** Every page of a flow carries it; `validateFlow` refuses a disclaimer without it. */
 export const requiredDisclaimer = "For fun, not science.";
 
-/** `{partner}` is the only placeholder copy may hold (`validateFlow` checks it). */
-export const partnerPlaceholder = "{partner}";
-
 const COPY_MAX = 400;
 
 export const Copy = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(COPY_MAX));
@@ -156,9 +153,6 @@ export type QuestionStep = Extract<
   { readonly _tag: "SingleChoice" | "MultiChoice" | "Scale" }
 >;
 
-export const isQuestion = (step: Step): step is QuestionStep =>
-  step._tag === "SingleChoice" || step._tag === "MultiChoice" || step._tag === "Scale";
-
 /**
  * How two answers to the same question count as a match. Single choices match on the same
  * option; multi choices when they share at least `multiChoiceShared` options; scales when they are
@@ -178,31 +172,9 @@ export const Flow = Schema.Struct({
   steps: Schema.Array(Step),
   first: StepId,
   scoring: Scoring,
-  /** What each age range may do, as `ageAccess` in `age.ts` says: payment only from 18, the
+  /** What each age range may do, as `ageAccess` in `age-rules.ts` says: payment only from 18, the
    * partner comparison from 16, a read-back of one's own answers from 13. */
   ageRule: Schema.Literal("from-16"),
   disclaimer: Copy,
 });
 export type Flow = typeof Flow.Type;
-
-/** The steps that may follow `step`, in the order they are written. */
-export const nextSteps = (step: Step): ReadonlyArray<StepId> => {
-  switch (step._tag) {
-    case "Paywall":
-      return [step.paid, step.skip.to];
-    case "GetTheApp":
-      return [];
-    case "Intro":
-    case "Info":
-    case "AgeCheck":
-    case "SingleChoice":
-    case "MultiChoice":
-    case "Scale":
-    case "InvitePartner":
-    case "Result":
-    case "Success":
-      return step.next._tag === "Go"
-        ? [step.next.to]
-        : [...step.next.rules.map((rule) => rule.to), step.next.otherwise];
-  }
-};

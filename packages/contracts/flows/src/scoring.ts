@@ -1,8 +1,7 @@
-import { type Answer, answerOf, type Answers } from "./answers.ts";
+import { type Answer, type Answers } from "./answers.ts";
 import {
   type Condition,
   type Flow,
-  isQuestion,
   type OptionId,
   type QuestionStep,
   type Scoring,
@@ -10,6 +9,7 @@ import {
   type StepId,
   type Topic,
 } from "./flow.ts";
+import { answerOf, isQuestion } from "./steps.ts";
 
 /** Whether an answer fits its question: a known option, the allowed count, a point on the scale. */
 export const answerFits = (step: QuestionStep, answer: Answer): boolean => {

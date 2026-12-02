@@ -1,13 +1,5 @@
-import {
-  type Condition,
-  type Flow,
-  isQuestion,
-  nextSteps,
-  partnerPlaceholder,
-  requiredDisclaimer,
-  type Step,
-  type StepId,
-} from "./flow.ts";
+import { type Condition, type Flow, requiredDisclaimer, type Step, type StepId } from "./flow.ts";
+import { isQuestion, nextSteps, partnerPlaceholder } from "./steps.ts";
 
 /** The rules a flow must keep beyond its Schema before it can be published. */
 export type FlowRule =

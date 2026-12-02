@@ -1,6 +1,8 @@
 ---
 import DocArticle from "../components/doc-article.astro";
+import QuizLegal from "../components/quiz-legal.astro";
 import Page from "../layouts/page.astro";
+import { quizPagesBuilt } from "../quiz/flows";
 import { supportEmail } from "../site";
 
 // Follows docs/legal/terms.md. Change both together.
@@ -12,6 +14,7 @@ const topics = [
   { id: "use", label: "Using the app" },
   { id: "ending", label: "Ending" },
   { id: "limits", label: "No promises" },
+  ...(quizPagesBuilt ? [{ id: "quiz", label: "Buying Ourio Plus on this website" }] : []),
   { id: "changes", label: "Changes and contact" },
 ];
 ---
@@ -86,6 +89,8 @@ const topics = [
       or lose data. To the extent the law allows, we aren't liable for indirect loss. Nothing here limits rights you have by
       law as a consumer.
     </p>
+
+    {quizPagesBuilt && <QuizLegal part="terms" />}
 
     <h2 id="changes">Changes and contact</h2>
     <p>

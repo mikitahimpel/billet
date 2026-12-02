@@ -1,0 +1,410 @@
+---
+import { getImage } from "astro:assets";
+import bricolage from "../assets/fonts/bricolage-grotesque-latin.woff2?url";
+import nunito from "../assets/fonts/nunito-latin.woff2?url";
+import mochiSrc from "../assets/mochi-portrait.webp";
+import type { QuizData } from "../quiz/flows";
+
+// A web flow's page (docs/web-flows.md): the intro is here for the first paint, and the script
+// gets the live steps from the API. Standalone like get.astro, kept out of search, the sitemap
+// and the Markdown twins, and linked from nowhere on the site until the quiz opens.
+interface Props {
+  data: QuizData;
+  title: string;
+  intro: { title: string; body: string };
+}
+
+const { data, title, intro } = Astro.props;
+const mochi = await getImage({ src: mochiSrc, width: 320, format: "webp" });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0a0605" />
+    <title>{title} · Ourio</title>
+    <link rel="icon" href="/favicon.png" />
+    <link rel="preconnect" href={data.apiOrigin} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={bricolage} crossorigin />
+    <style
+      is:inline
+      set:html={`
+      @font-face { font-family: Bricolage Grotesque; font-weight: 400 800; font-stretch: 75% 100%; font-display: swap; src: url(${bricolage}) format("woff2"); }
+      @font-face { font-family: Nunito; font-weight: 400 800; font-display: swap; src: url(${nunito}) format("woff2"); }
+    `}
+    />
+  </head>
+  <body>
+    <main id="quiz" class="quiz" aria-live="polite" data-mochi={mochi.src} data-mode={data.mode}>
+      <section class="screen">
+        <div class="top"></div>
+        <img class="mochi" src={mochi.src} alt="" width="140" height="140" />
+        {data.mode === "first" && <h1>{intro.title}</h1>}
+        {data.mode === "first" && intro.body !== "" && <p class="lead">{intro.body}</p>}
+        <noscript><p class="lead">The quiz needs JavaScript.</p></noscript>
+      </section>
+    </main>
+    <script type="application/json" id="quiz-data" set:html={JSON.stringify(data)} />
+    <svg width="0" height="0" class="defs" aria-hidden="true">
+      <symbol id="apple" viewBox="0 0 17 20">
+        <path
+          d="M14.1 10.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9C3.8 4.9 2.2 5.9 1.3 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.8-4.3ZM11.6 3.2c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5Z"
+        ></path>
+      </symbol>
+    </svg>
+    <script>
+      const mode = document.getElementById("quiz")?.dataset["mode"];
+      if (mode === "done") void import("../quiz/quiz-done").then(({ startDone }) => startDone());
+      else void import("../quiz/quiz-client").then(({ startQuiz }) => startQuiz());
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --night: #0a0605;
+    --card: #17100d;
+    --line: rgba(247, 231, 212, 0.14);
+    --ink: #f7e7d4;
+    --ink-soft: rgba(247, 231, 212, 0.72);
+    --ink-faint: rgba(247, 231, 212, 0.45);
+    --honey: #ffcf7a;
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--ink);
+    font: 17px/1.45 Nunito, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .defs {
+    position: absolute;
+  }
+  .quiz {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 560px;
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: 20px 22px calc(24px + env(safe-area-inset-bottom));
+  }
+  .screen {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 18px;
+    animation: enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes enter {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen {
+      animation: none;
+    }
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    color: var(--ink-faint);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .progress {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .progress i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--honey);
+    transition: width 0.3s ease;
+  }
+  h1,
+  h2 {
+    margin: 0;
+    font: 800 clamp(28px, 8vw, 38px) / 1.05 "Bricolage Grotesque", Nunito, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(24px, 6.5vw, 30px);
+  }
+  h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  p {
+    margin: 0;
+  }
+  .lead {
+    color: var(--ink-soft);
+  }
+  .small {
+    color: var(--ink-faint);
+    font-size: 14px;
+  }
+  .mochi {
+    align-self: center;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  }
+  .choices {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      transform 0.1s ease;
+  }
+  .choice:active {
+    transform: scale(0.985);
+  }
+  .choice:has(input:checked) {
+    border-color: var(--honey);
+    background: #241912;
+  }
+  .choice:has(input:disabled) {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .choice input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--honey);
+  }
+  .scale {
+    display: grid;
+    grid-template-columns: repeat(var(--points), 1fr);
+    gap: 8px;
+  }
+  .scale .choice {
+    justify-content: center;
+    padding: 0;
+    font-size: 20px;
+  }
+  .scale .choice input {
+    position: absolute;
+    opacity: 0;
+  }
+  .scale-ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ink-faint);
+    font-size: 14px;
+  }
+  .actions {
+    display: grid;
+    gap: 10px;
+    margin-top: auto;
+  }
+  button,
+  .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--honey);
+    color: var(--night);
+    font: 800 18px/1 Nunito, system-ui, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  button:active,
+  .button:active {
+    transform: scale(0.98);
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  button.secondary,
+  .button.secondary {
+    border: 1.5px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+  }
+  button.back {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+  .button.store {
+    background: var(--ink);
+  }
+  .button svg {
+    width: 17px;
+    height: 20px;
+    fill: currentColor;
+  }
+  :focus-visible {
+    outline: 3px solid var(--honey);
+    outline-offset: 2px;
+  }
+  .card {
+    padding: 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+  }
+  .readback {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .readback li {
+    display: grid;
+    gap: 2px;
+  }
+  .readback .q {
+    color: var(--ink-faint);
+    font-size: 14px;
+  }
+  .readback .a {
+    font-weight: 700;
+  }
+  .consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .consent input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 2px 0 0;
+    accent-color: var(--honey);
+  }
+  .benefits {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .benefits li {
+    display: flex;
+    gap: 10px;
+  }
+  .benefits li::before {
+    content: "✓";
+    color: var(--honey);
+    font-weight: 800;
+  }
+  .plan {
+    justify-content: space-between;
+  }
+  .plan .price {
+    margin-left: auto;
+    text-align: right;
+  }
+  .plan .price b {
+    display: block;
+    font: 800 22px/1.1 "Bricolage Grotesque", Nunito, system-ui, sans-serif;
+  }
+  .plan .price span {
+    color: var(--ink-faint);
+    font-size: 13px;
+  }
+  /* The renewal terms sit by the button at full contrast and body size: they are the deal. */
+  .terms {
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+    text-align: center;
+  }
+  .code {
+    font: 800 30px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: 0.12em;
+    text-align: center;
+  }
+  .count {
+    font: 800 64px/1 "Bricolage Grotesque", Nunito, system-ui, sans-serif;
+    text-align: center;
+    color: var(--honey);
+  }
+  .link-box {
+    overflow-wrap: anywhere;
+    font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+    color: var(--ink-soft);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  h1:focus,
+  h2:focus {
+    outline: none;
+  }
+  .notice {
+    padding: 12px 16px;
+    border: 1.5px solid var(--honey);
+    border-radius: 16px;
+    color: var(--ink);
+  }
+  .disclaimer {
+    color: var(--ink-faint);
+    font-size: 13px;
+    text-align: center;
+  }
+  @media (min-width: 720px) {
+    .quiz {
+      padding-top: 56px;
+    }
+  }
+</style>

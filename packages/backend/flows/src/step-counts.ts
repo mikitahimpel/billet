@@ -1,7 +1,7 @@
 import type { Flow, Step, StepId } from "@billet/contracts-flows/flow";
-import { isQuestion } from "@billet/contracts-flows/flow";
 import type { ClientStepEvent, StepEvent } from "@billet/contracts-flows/web-api";
 import type { CountIncrement, OptionCountRow, StepCountRow } from "./flow-run-store.ts";
+import { isQuestion } from "@billet/contracts-flows/steps";
 
 /** Below this a count, its share and the share after it are not shown (docs/analytics.md). */
 export const MIN_SHOWN = 5;
