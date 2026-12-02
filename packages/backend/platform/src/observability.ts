@@ -3,11 +3,13 @@ import { HttpMiddleware } from "effect/http";
 import type { LogSink, SinkLevel } from "@billet/backend-observability/json-logger";
 import { redactField } from "@billet/backend-observability/redact";
 import { observabilityLayer } from "@billet/backend-observability/observability-layer";
+import { flowRoutes } from "@billet/contracts-flows/web-api";
 import { routes } from "@billet/contracts-http-api/routes";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
 
 const templates: ReadonlyArray<{ readonly method: string; readonly path: string }> = [
   ...Object.values(routes),
+  ...Object.values(flowRoutes),
   { method: socketRoute.method, path: socketRoute.path },
 ];
 

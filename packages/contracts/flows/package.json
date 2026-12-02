@@ -12,7 +12,8 @@
     "./answers": "./src/answers.ts",
     "./scoring": "./src/scoring.ts",
     "./report": "./src/report.ts",
-    "./couples-quiz.json": "./flows/couples-quiz.json"
+    "./couples-quiz.json": "./flows/couples-quiz.json",
+    "./web-api": "./src/web-api.ts"
   },
   "scripts": {
     "lint": "oxlint .",

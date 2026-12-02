@@ -624,3 +624,158 @@ export const reviewChanges = sqliteTable("review_changes", {
   action: text("action").notNull(),
   lastFour: text("last_four"),
 });
+
+// Web flows (docs/web-flows.md). `live` is JSON (`LiveVariant[]`), null before the first publish;
+// `revision` goes up by one per change, so two editors cannot overwrite each other.
+export const flows = sqliteTable("flows", {
+  slug: text("slug").primaryKey(),
+  title: text("title").notNull(),
+  live: text("live"),
+  revision: integer("revision").notNull(),
+  createdAt: integer("created_at").notNull(),
+  createdBy: text("created_by").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
+
+// `definition` is a `Flow` as JSON. At most one `draft` per flow, one past the latest published
+// version; a published version is never written again.
+export const flowVersions = sqliteTable(
+  "flow_versions",
+  {
+    flow: text("flow").notNull(),
+    version: integer("version").notNull(),
+    status: text("status").notNull(),
+    definition: text("definition").notNull(),
+    savedAt: integer("saved_at").notNull(),
+    savedBy: text("saved_by").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.flow, table.version] })],
+);
+
+// `by` is the Cloudflare Access email. Written in the same batch as the change itself.
+export const flowChanges = sqliteTable(
+  "flow_changes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    flow: text("flow").notNull(),
+    at: integer("at").notNull(),
+    by: text("by").notNull(),
+    action: text("action").notNull(),
+    before: text("before"),
+    after: text("after"),
+  },
+  (table) => [index("flow_changes_flow_index").on(table.flow, table.id)],
+);
+
+// Counts only: no run token, address or user agent is stored with a count.
+export const flowStepDays = sqliteTable(
+  "flow_step_days",
+  {
+    flow: text("flow").notNull(),
+    version: integer("version").notNull(),
+    step: text("step").notNull(),
+    event: text("event").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.flow, table.version, table.step, table.event, table.day] }),
+  ],
+);
+
+// How often each option was chosen: the only trace of answers in analytics, never joined to a run.
+export const flowOptionDays = sqliteTable(
+  "flow_option_days",
+  {
+    flow: text("flow").notNull(),
+    version: integer("version").notNull(),
+    step: text("step").notNull(),
+    option: text("option").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.flow, table.version, table.step, table.option, table.day] }),
+  ],
+);
+
+// Answers kept with consent, under the SHA-256 of the run's token, as option ids (`Answers` JSON).
+// Deleted when they expire (30 days) or on request.
+export const flowRuns = sqliteTable(
+  "flow_runs",
+  {
+    runHash: text("run_hash").primaryKey(),
+    flow: text("flow").notNull(),
+    version: integer("version").notNull(),
+    role: text("role").notNull(),
+    firstRunHash: text("first_run_hash"),
+    ageBand: text("age_band").notNull(),
+    answers: text("answers").notNull(),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    index("flow_runs_first_run_index").on(table.firstRunHash),
+    index("flow_runs_expires_index").on(table.expiresAt),
+  ],
+);
+
+// Only the SHA-256 of a partner link's token.
+export const flowPartnerLinks = sqliteTable(
+  "flow_partner_links",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    runHash: text("run_hash").notNull(),
+    flow: text("flow").notNull(),
+    version: integer("version").notNull(),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    index("flow_partner_links_run_index").on(table.runHash),
+    index("flow_partner_links_expires_index").on(table.expiresAt),
+  ],
+);
+
+// A web checkout under the SHA-256 of our reference. `periods` is JSON (`WebPeriod[]`). It holds
+// the subscription until an app account claims it (`user_id`); kept for accounting.
+export const flowCheckouts = sqliteTable(
+  "flow_checkouts",
+  {
+    referenceHash: text("reference_hash").primaryKey(),
+    flow: text("flow").notNull(),
+    version: integer("version").notNull(),
+    step: text("step").notNull(),
+    runHash: text("run_hash").notNull(),
+    offer: text("offer").notNull(),
+    productId: text("product_id").notNull(),
+    adult: integer("adult", { mode: "boolean" }).notNull(),
+    provider: text("provider").notNull(),
+    status: text("status").notNull(),
+    subscriptionId: text("subscription_id"),
+    periods: text("periods").notNull(),
+    autoRenew: integer("auto_renew", { mode: "boolean" }).notNull(),
+    expiresAt: integer("expires_at"),
+    userId: text("user_id"),
+    claimedAt: integer("claimed_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [index("flow_checkouts_run_index").on(table.runHash)],
+);
+
+// Only the SHA-256 of a claim code; one per checkout, deleted when claimed or expired.
+export const flowClaimCodes = sqliteTable(
+  "flow_claim_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    referenceHash: text("reference_hash").notNull(),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [
+    index("flow_claim_codes_reference_index").on(table.referenceHash),
+    index("flow_claim_codes_expires_index").on(table.expiresAt),
+  ],
+);

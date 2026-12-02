@@ -23,7 +23,8 @@
     "./seed-data": "./src/seed-data.ts",
     "./test/access-tokens": "./test/access-tokens.ts",
     "./test/in-memory-app-status-store": "./test/in-memory-app-status-store.ts",
-    "./test/in-memory-funnel-store": "./test/in-memory-funnel-store.ts"
+    "./test/in-memory-funnel-store": "./test/in-memory-funnel-store.ts",
+    "./admin-flows": "./src/admin-flows.ts"
   },
   "scripts": {
     "lint": "oxlint .",
@@ -33,12 +34,14 @@
   },
   "dependencies": {
     "@billet/backend-flags": "workspace:*",
+    "@billet/backend-flows": "workspace:*",
     "@billet/backend-metrics": "workspace:*",
     "@billet/backend-onboarding": "workspace:*",
     "@billet/backend-pair-room": "workspace:*",
     "@billet/backend-review": "workspace:*",
     "@billet/backend-shop": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
+    "@billet/contracts-flows": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",
     "effect": "catalog:"
   },

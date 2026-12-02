@@ -36,8 +36,26 @@ import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 import * as directorySchema from "../src/directory-schema.ts";
 import { ShopChangeRow, ShopItemRow } from "../src/shop-store-live.ts";
+import { FlowChangeRow, FlowRow, FlowVersionRow } from "../src/flow-store-live.ts";
+import {
+  ClaimCodeRow,
+  FlowCheckoutRow,
+  FlowRunRow,
+  OptionDayRow,
+  PartnerLinkRow,
+  StepDayRow,
+} from "../src/flow-run-store-live.ts";
 import {
   accountKeys,
+  flowChanges,
+  flowCheckouts,
+  flowClaimCodes,
+  flowOptionDays,
+  flowPartnerLinks,
+  flowRuns,
+  flows,
+  flowStepDays,
+  flowVersions,
   adminFunnels,
   appStoreNotifications,
   authAccounts,
@@ -208,6 +226,15 @@ const checked = [
   ["plus_parcels", plusParcels, StoredParcel],
   ["shop_items", shopItems, ShopItemRow],
   ["shop_item_changes", shopItemChanges, ShopChangeRow],
+  ["flows", flows, FlowRow],
+  ["flow_versions", flowVersions, FlowVersionRow],
+  ["flow_changes", flowChanges, FlowChangeRow],
+  ["flow_step_days", flowStepDays, StepDayRow],
+  ["flow_option_days", flowOptionDays, OptionDayRow],
+  ["flow_runs", flowRuns, FlowRunRow],
+  ["flow_partner_links", flowPartnerLinks, PartnerLinkRow],
+  ["flow_checkouts", flowCheckouts, FlowCheckoutRow],
+  ["flow_claim_codes", flowClaimCodes, ClaimCodeRow],
   ["push_tokens", pushTokens, StoredPushToken],
   ["rate_limits", rateLimits, StoredRateLimit],
   ["review_changes", reviewChanges, StoredReviewChange],

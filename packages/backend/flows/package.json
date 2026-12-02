@@ -1,0 +1,48 @@
+{
+  "name": "@billet/backend-flows",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./checkout-provider": "./src/checkout-provider.ts",
+    "./flow-run-store": "./src/flow-run-store.ts",
+    "./flow-store": "./src/flow-store.ts",
+    "./flows-config": "./src/flows-config.ts",
+    "./flows-error": "./src/flows-error.ts",
+    "./flows-routes": "./src/flows-routes.ts",
+    "./flows-service": "./src/flows-service.ts",
+    "./flow-editor": "./src/flow-editor.ts",
+    "./mock-checkout": "./src/mock-checkout.ts",
+    "./run-event-gate": "./src/run-event-gate.ts",
+    "./step-counts": "./src/step-counts.ts",
+    "./web-plus": "./src/web-plus.ts",
+    "./test/flow-run-store-contract": "./test/flow-run-store-contract.ts",
+    "./test/flow-store-contract": "./test/flow-store-contract.ts",
+    "./test/in-memory-flow-run-store": "./test/in-memory-flow-run-store.ts",
+    "./test/in-memory-flow-store": "./test/in-memory-flow-store.ts",
+    "./test/in-memory-web-plus": "./test/in-memory-web-plus.ts",
+    "./test/quiz-fixture": "./test/quiz-fixture.ts"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@billet/backend-auth": "workspace:*",
+    "@billet/backend-observability": "workspace:*",
+    "@billet/contracts-domain": "workspace:*",
+    "@billet/contracts-flows": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@billet/config-typescript": "workspace:*",
+    "@cloudflare/workers-types": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
