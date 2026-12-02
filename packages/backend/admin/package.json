@@ -25,8 +25,7 @@
     "./seed-data": "./src/seed-data.ts",
     "./test/access-tokens": "./test/access-tokens.ts",
     "./test/in-memory-app-status-store": "./test/in-memory-app-status-store.ts",
-    "./test/in-memory-funnel-store": "./test/in-memory-funnel-store.ts",
-    "./admin-flows": "./src/admin-flows.ts"
+    "./test/in-memory-funnel-store": "./test/in-memory-funnel-store.ts"
   },
   "scripts": {
     "lint": "oxlint .",
