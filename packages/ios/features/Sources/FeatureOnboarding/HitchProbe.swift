@@ -80,10 +80,17 @@ final class HitchProbe {
     }
   }
 
-  func frame(_ now: Date) {
+  /// `playing`: the frame is inside the script. The first frame counts either way: under XCUITest's launch handling
+  /// a busy runner's next frame can come after the 1.35 s script, and then the restarted script's first frame would
+  /// be taken for the launch's.
+  func frame(_ now: Date, playing: Bool) {
     guard summary == nil else { return }
     let elapsed = CACurrentMediaTime() - created
     if firstFrameMs == nil { firstFrameMs = Int(elapsed * 1000) }
+    guard playing else {
+      last = nil
+      return
+    }
     if let last { frames.append(ProbeFrame(gap: now.timeIntervalSince(last), at: elapsed)) }
     last = now
   }
