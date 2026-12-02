@@ -1,28 +1,39 @@
 import { Effect, Layer } from "effect";
 import { FlagsService } from "@billet/backend-flags/flags-service";
-import { FlowsSwitch } from "@billet/backend-flows/flows-config";
+import { ClaimSwitch, FlowsSwitch } from "@billet/backend-flows/flows-config";
 
-/** The registry key of the `web-flows` flag (docs/web-flows.md). */
+/** The registry keys of the `web-flows` and `web-claim` flags (docs/web-flows.md). */
 const webFlowsKey = "web-flows";
+const webClaimKey = "web-claim";
 
 /**
- * A visitor has no pair to assign, so the flag counts only once it is on for everyone: running,
- * not killed, `on` as the default. On every stage, dev included. Flags unreadable: closed.
+ * A visitor, or a buyer who just installed, has no pair to assign, so these flags count only once
+ * they are on for everyone: running, not killed, `on` as the default. On every stage, dev
+ * included. Flags unreadable: closed.
  */
-export const FlowsSwitchLive: Layer.Layer<FlowsSwitch, never, FlagsService> = Layer.effect(
-  FlowsSwitch,
+const onForEveryone = (key: string) =>
   Effect.gen(function* () {
     const flags = yield* FlagsService;
-    return FlowsSwitch.of({
-      open: flags.current.pipe(
-        Effect.map((experiments) =>
-          experiments.some(
-            ({ key, killed, status, default: variant }) =>
-              key === webFlowsKey && !killed && status === "running" && variant === "on",
-          ),
+    return flags.current.pipe(
+      Effect.map((experiments) =>
+        experiments.some(
+          (experiment) =>
+            experiment.key === key &&
+            !experiment.killed &&
+            experiment.status === "running" &&
+            experiment.default === "on",
         ),
-        Effect.orElseSucceed(() => false),
       ),
-    });
-  }),
+      Effect.orElseSucceed(() => false),
+    );
+  });
+
+export const FlowsSwitchLive: Layer.Layer<FlowsSwitch, never, FlagsService> = Layer.effect(
+  FlowsSwitch,
+  Effect.map(onForEveryone(webFlowsKey), (open) => FlowsSwitch.of({ open })),
+);
+
+export const ClaimSwitchLive: Layer.Layer<ClaimSwitch, never, FlagsService> = Layer.effect(
+  ClaimSwitch,
+  Effect.map(onForEveryone(webClaimKey), (open) => ClaimSwitch.of({ open })),
 );

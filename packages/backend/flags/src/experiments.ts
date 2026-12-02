@@ -208,6 +208,18 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     status: "draft",
     killed: false,
   },
+  // Off: the app offers no claim code and the claim routes answer 404, whatever `web-flows` says
+  // (docs/web-flows.md). Counts only when on for everyone: a buyer who just installed has no pair.
+  {
+    key: "web-claim",
+    kind: "flag",
+    description: "Whether the app offers to take a claim code from the quiz's checkout.",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
   {
     key: "cat-school",
     kind: "flag",
