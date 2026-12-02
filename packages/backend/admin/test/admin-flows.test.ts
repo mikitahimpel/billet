@@ -7,7 +7,8 @@ import { FlowStore } from "@billet/backend-flows/flow-store";
 import { makeInMemoryFlowRunStore } from "@billet/backend-flows/test/in-memory-flow-run-store";
 import { makeInMemoryFlowStore } from "@billet/backend-flows/test/in-memory-flow-store";
 import { freshSlug, quizAs } from "@billet/backend-flows/test/quiz-fixture";
-import { flowsAdminApi, FlowsAdminRoutes } from "../src/admin-flows.ts";
+import { FlowsAdminRoutes } from "../src/admin-flows.ts";
+import { flowsAdminApi } from "../src/admin-flows-paths.ts";
 import { CurrentAdmin } from "../src/admin-routes.ts";
 
 const origin = "https://admin.test";
