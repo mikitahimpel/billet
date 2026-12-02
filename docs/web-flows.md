@@ -552,6 +552,26 @@ done: the Effect UI panel is the one at `/admin`, `/admin/next/…` redirects to
 PRs 1, 2 and 4 can start at once; 3a–3c in parallel after 2; 5 after 4; 6, 7 and 8 in parallel
 after 5. No provider account, key or payment in any of them.
 
+### PR 5 as built
+
+- Routes are `flowRoutes` in `@billet/contracts-flows/web-api`. Every token (run, partner link,
+  checkout reference, claim code) travels in a body, never in a path, and D1 keeps only its
+  SHA-256. The one path token is the mock checkout's reference, on dev only.
+- The `web-flows` flag gates every public route: 404 unless it is on for everyone (running, not
+  killed, default `on`). It ships `draft`, so nothing is reachable. The admin routes sit behind
+  Access and are not gated.
+- Repeated events are dropped through `RunEventGate`, on the colo's Cache API, not a Durable
+  Object: best effort, a run that changes colo can count one event twice.
+- A draft saves with problems listed; publish refuses it until `validateFlow` passes.
+- The checkout's success page reads the result and the claim code by the checkout reference,
+  since the run token does not survive the provider's redirect.
+- `MockCheckout` is served only where dev tools are (dev). It signs its webhook with a key made
+  per request, so nothing outside the Worker can forge a payment. Other stages answer Not on sale.
+- A claim writes `plus_subscriptions` with `source: "web"` and a `plus_periods` row per period;
+  the first account keeps it, and an account that declared itself under 16 is refused.
+- Not yet: tying the partner invite to the run, moving answers into the room (PR 8), and the
+  provider's cancel and portal links.
+
 ## Decisions
 
 Taken 2026-11-29. The owner decided how things are sold: **in the app everything is sold through

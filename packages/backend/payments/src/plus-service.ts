@@ -150,6 +150,9 @@ export class PlusService extends Context.Service<
       transaction: unknown,
       signedRenewalInfo: string | undefined,
     ) => Effect.Effect<PlusNotificationOutcome | undefined, InvalidPurchase | PaymentsUnavailable>;
+    /** A refunded period from another source (a web checkout): its opened parcels are owed in
+     * coins, as an App Store refund's are. The period itself is stored revoked by the caller. */
+    readonly refundParcels: (transactionId: string) => Effect.Effect<void, PaymentsUnavailable>;
   }
 >()("@billet/backend-payments/PlusService") {
   static readonly layer: Layer.Layer<
@@ -546,7 +549,14 @@ export class PlusService extends Context.Service<
         }
       });
 
-      return PlusService.of({ view, subscribe, mock, openParcel, notification });
+      return PlusService.of({
+        view,
+        subscribe,
+        mock,
+        openParcel,
+        notification,
+        refundParcels: (transactionId) => reverseParcels(transactionId, "refund"),
+      });
     }),
   );
 }

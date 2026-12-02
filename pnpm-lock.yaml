@@ -241,6 +241,9 @@ importers:
       '@billet/backend-flags':
         specifier: workspace:*
         version: link:../flags
+      '@billet/backend-flows':
+        specifier: workspace:*
+        version: link:../flows
       '@billet/backend-metrics':
         specifier: workspace:*
         version: link:../metrics
@@ -259,6 +262,9 @@ importers:
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
+      '@billet/contracts-flows':
+        specifier: workspace:*
+        version: link:../../contracts/flows
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
@@ -468,6 +474,43 @@ importers:
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.7
+    devDependencies:
+      '@billet/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@cloudflare/workers-types':
+        specifier: 'catalog:'
+        version: 5.20261101.1
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.75.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.90.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/backend/flows:
+    dependencies:
+      '@billet/backend-auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@billet/backend-observability':
+        specifier: workspace:*
+        version: link:../observability
+      '@billet/contracts-domain':
+        specifier: workspace:*
+        version: link:../../contracts/domain
+      '@billet/contracts-flows':
+        specifier: workspace:*
+        version: link:../../contracts/flows
       effect:
         specifier: 'catalog:'
         version: 4.1.7
@@ -804,6 +847,9 @@ importers:
       '@billet/backend-flags':
         specifier: workspace:*
         version: link:../flags
+      '@billet/backend-flows':
+        specifier: workspace:*
+        version: link:../flows
       '@billet/backend-guess':
         specifier: workspace:*
         version: link:../guess
@@ -840,6 +886,9 @@ importers:
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
+      '@billet/contracts-flows':
+        specifier: workspace:*
+        version: link:../../contracts/flows
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
@@ -4917,7 +4966,7 @@ snapshots:
 
   '@effect/sql-d1@4.1.1(effect@4.0.6)':
     dependencies:
-      '@cloudflare/workers-types': 5.20261101.1
+      '@cloudflare/workers-types': 5.20261129.1
       effect: 4.0.6
 
   '@effect/sql-d1@4.1.7(effect@4.0.6)':

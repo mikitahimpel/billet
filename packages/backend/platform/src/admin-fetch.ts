@@ -13,6 +13,7 @@ import {
   type AdminIdentity,
 } from "@billet/backend-admin/access";
 import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
+import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
 import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
 import {
   AdminRoutes,
@@ -23,6 +24,7 @@ import {
 } from "@billet/backend-admin/admin-routes";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsService } from "@billet/backend-flags/flags-service";
+import { FlowEditor } from "@billet/backend-flows/flow-editor";
 import { AdminDataLive } from "./admin-data-live.ts";
 import { FunnelStoreLive } from "./funnel-store-live.ts";
 import { ShopArtLive } from "./shop-art-live.ts";
@@ -33,6 +35,8 @@ import { Observability } from "./observability.ts";
 import { AppStatusStoreLive } from "./app-status-live.ts";
 import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
+import { FlowRunStoreLive } from "./flow-run-store-live.ts";
+import { FlowStoreLive } from "./flow-store-live.ts";
 import { PairingRepositoryLive } from "./pairing-repository-live.ts";
 import { ReviewServiceLive } from "./review-live.ts";
 import type { WorkerEnv } from "./worker-env.ts";
@@ -206,6 +210,16 @@ const adminLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, admi
     ReviewAdminRoutes.pipe(
       Layer.provide(
         Layer.mergeAll(ReviewServiceLive(env, experiments), Layer.succeed(CurrentAdmin, admin)),
+      ),
+    ),
+    FlowsAdminRoutes.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          FlowEditor.layer.pipe(
+            Layer.provide(Layer.mergeAll(FlowStoreLive(env.DB), FlowRunStoreLive(env.DB))),
+          ),
+          Layer.succeed(CurrentAdmin, admin),
+        ),
       ),
     ),
   );

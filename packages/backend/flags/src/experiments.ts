@@ -195,6 +195,19 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     status: "draft",
     killed: false,
   },
+  // Off: every `/v1/flows/*` route answers 404, so no web flow, run, checkout or claim is
+  // reachable (docs/web-flows.md). Counts only when on for everyone: a visitor has no pair.
+  {
+    key: "web-flows",
+    kind: "flag",
+    description:
+      "Whether the web flows (the quiz on the site, its paywall and the claim code) are served.",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
   {
     key: "cat-school",
     kind: "flag",

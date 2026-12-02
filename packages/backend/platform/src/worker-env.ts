@@ -46,6 +46,8 @@ export interface WorkerEnv {
   readonly TITLES?: KVNamespace;
   /** TMDB read token. Absent or empty: `prod` answers 503, other stages a few built-in titles. */
   readonly TMDB_TOKEN?: string;
+  /** The public site a web flow's checkout leads back to. Absent: `https://ourio.app`. */
+  readonly FLOWS_SITE_ORIGIN?: string;
   /** Temporary demo rooms. Bound on the dev stage only. */
   readonly DEMO_ROOM?: DurableObjectNamespace<DemoRoom>;
 }

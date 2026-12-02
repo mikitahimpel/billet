@@ -1,5 +1,5 @@
 import { type Context, Layer } from "effect";
-import { Digest, SecureRandom, Signature } from "effect/crypto";
+import { Digest, Mac, SecureRandom, Signature } from "effect/crypto";
 import { HttpRouter } from "effect/http";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
 import { AccountDeletion } from "@billet/backend-account/account-deletion";
@@ -13,6 +13,11 @@ import { GuessCatalogRoutes } from "@billet/backend-guess/guess-catalog-routes";
 import { Experiments, registry, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsRoutes } from "@billet/backend-flags/flags-routes";
 import { FlagsService } from "@billet/backend-flags/flags-service";
+import { NoCheckout } from "@billet/backend-flows/checkout-provider";
+import { FlowsConfig } from "@billet/backend-flows/flows-config";
+import { flowPreflight, FlowsRoutes } from "@billet/backend-flows/flows-routes";
+import { FlowsService } from "@billet/backend-flows/flows-service";
+import { MockCheckout } from "@billet/backend-flows/mock-checkout";
 import { ServiceStatus } from "@billet/backend-flags/service-status";
 import type { AppStatus } from "@billet/contracts-http-api/status";
 import { Metrics } from "@billet/backend-metrics/metrics";
@@ -67,6 +72,11 @@ import { gateRequest } from "./maintenance-gate.ts";
 import { EventSinkLive } from "./event-sink-live.ts";
 import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
+import { FlowRunStoreLive } from "./flow-run-store-live.ts";
+import { FlowStoreLive } from "./flow-store-live.ts";
+import { FlowsSwitchLive } from "./flows-switch-live.ts";
+import { RunEventGateLive } from "./run-event-gate-live.ts";
+import { WebPlusLive } from "./web-plus-live.ts";
 import { PairVariantsLive } from "./pair-variants-live.ts";
 import { OnboardingRepositoryLive } from "./onboarding-repository-live.ts";
 import { AccountNoticesLive, AccountRepositoryLive } from "./account-repository-live.ts";
@@ -101,10 +111,27 @@ import { tmdbFor } from "./tmdb-live.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 import { type Now, systemNow } from "./wall-clock.ts";
 
-const apiRoutes = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, status: AppStatus) => {
+/** Where checkouts lead back to when the stage names no other site. */
+const defaultSiteOrigin = "https://ourio.app";
+
+const apiRoutes = (
+  env: WorkerEnv,
+  experiments: ReadonlyArray<Experiment>,
+  status: AppStatus,
+  apiOrigin: string,
+) => {
   // The stage decides which App Store environments count, and whether the dev extras exist at all.
   const settings = settingsForStage(env.STAGE);
   const payments = PaymentsConfig.with(settings);
+  const plusServices = PaymentsService.layer.pipe(
+    Layer.provideMerge(PlusService.layer),
+    Layer.provide(PairWalletLive.pipe(Layer.provide(NotesService.layer))),
+  );
+  const checkout = settings.devTools
+    ? MockCheckout(apiOrigin).pipe(
+        Layer.provide(Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
+      )
+    : NoCheckout;
   const pairing = PairingService.layer.pipe(
     Layer.provide(PairingObserverLive.pipe(Layer.provide(FlagsService.layer))),
     Layer.provide(PairMoodsLive.pipe(Layer.provide(MoodService.layer))),
@@ -139,6 +166,7 @@ const apiRoutes = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, statu
     PaymentsRoutes,
     PlusRoutes,
     OnboardingRoutes,
+    FlowsRoutes,
   ).pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -179,10 +207,13 @@ const apiRoutes = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, statu
         FlagsService.layer,
         PairVariantsLive,
         ServiceStatus.with(status),
-        PaymentsService.layer.pipe(
-          Layer.provideMerge(PlusService.layer),
-          Layer.provide(PairWalletLive.pipe(Layer.provide(NotesService.layer))),
-        ),
+        plusServices,
+        // Web flows answer 404 until the `web-flows` flag is on for everyone; only dev sells,
+        // through the mock checkout.
+        FlowsService.layer.pipe(Layer.provide(WebPlusLive.pipe(Layer.provide(plusServices)))),
+        FlowsSwitchLive.pipe(Layer.provide(FlagsService.layer)),
+        // The same layer as below, so the mock's page and its webhook share one signing key.
+        checkout,
         // Plus is off until the `plus` flag says `on`, except on dev; never for a declared minor.
         PlusGateLive.pipe(Layer.provide(FlagsService.layer)),
         // Buying coins is off until the `payments` flag says `on` for the pair, except on dev.
@@ -214,6 +245,11 @@ const apiRoutes = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, statu
         MediaStoreLive(env.MEDIA),
         ShopStoreLive(env.DB),
         ShopArtLive(env.MEDIA),
+        FlowStoreLive(env.DB),
+        FlowRunStoreLive(env.DB),
+        RunEventGateLive(caches.default),
+        Layer.succeed(FlowsConfig, { siteOrigin: env.FLOWS_SITE_ORIGIN ?? defaultSiteOrigin }),
+        checkout,
         PairRoomsLive(env.PAIR_ROOM),
         AppleIdentityLive,
         Digest.layerWebCrypto,
@@ -234,6 +270,8 @@ export const respondApi = (
   now: Now = systemNow,
 ): Promise<Response> => {
   const { pathname } = new URL(request.url);
+  const preflight = flowPreflight(request);
+  if (preflight !== undefined) return Promise.resolve(preflight);
   if (pathname.startsWith("/v1/")) {
     return withRequestSpan(request, (context) =>
       routeApi(request, env, ctx, experiments, context, now),
@@ -280,9 +318,13 @@ const routeApi = async (
   const limited = await limitRequest(request, env.DB, now());
   if (limited !== undefined) return limited;
 
-  const { handler, dispose } = HttpRouter.toWebHandler(apiRoutes(env, experiments, status), {
-    disableLogger: true,
-  });
+  const apiOrigin = new URL(request.url).origin;
+  const { handler, dispose } = HttpRouter.toWebHandler(
+    apiRoutes(env, experiments, status, apiOrigin),
+    {
+      disableLogger: true,
+    },
+  );
   try {
     return await handler(request, context);
   } finally {
