@@ -4,12 +4,21 @@ import {
   ServerEventName,
   type MetricEventName,
 } from "@billet/contracts-domain/metrics";
-import { buildTopDetails, type DetailRow, type TopDetails } from "./admin-top-details.ts";
+import {
+  buildTopDetails,
+  type DetailRow,
+  installDetails,
+  type InstallRow,
+  type TopDetails,
+} from "./admin-top-details.ts";
+import { type AdminEventName, eventLabels, installEventName } from "./admin-event-labels.ts";
 import { buildHintRates, type HintRate } from "./admin-hint-rates.ts";
 import { rangeOf, type OverviewRange } from "./admin-overview.ts";
 
 export interface AppEvent {
-  readonly name: MetricEventName;
+  readonly name: AdminEventName;
+  /** The name in plain words. */
+  readonly label: string;
   /** Sent by the app, or recorded by the server from what it already does. */
   readonly source: "app" | "server";
   /** Events in the range, and in the range just before it. */
@@ -43,12 +52,41 @@ const sources: ReadonlyArray<readonly [MetricEventName, AppEvent["source"]]> = [
   ...ServerEventName.literals.map((name) => [name, "server"] as const),
 ];
 
+/** Installs have no person or pair: each is counted as one person, in no pair. */
+const installEvent = (
+  installs: ReadonlyArray<InstallRow>,
+  dayList: ReadonlyArray<string>,
+  previousFrom: string,
+): AppEvent => {
+  const from = dayList[0] ?? "";
+  const daily = dayList.map((day) =>
+    installs.filter((row) => row.day === day).reduce((sum, row) => sum + row.count, 0),
+  );
+  const total = daily.reduce((a, b) => a + b, 0);
+  const days = installs.map(({ day }) => day).toSorted();
+  return {
+    name: installEventName,
+    label: eventLabels[installEventName],
+    source: "app",
+    total,
+    previousTotal: installs
+      .filter(({ day }) => day >= previousFrom && day < from)
+      .reduce((sum, row) => sum + row.count, 0),
+    daily,
+    pairs7d: 0,
+    people: total,
+    firstDay: days[0] ?? null,
+    lastDay: days.at(-1) ?? null,
+  };
+};
+
 /** Counts and days only: no ids leave it. */
 export const buildAppEvents = (
   events: ReadonlyArray<EventRow>,
   today: string,
   days: number = 30,
   details: ReadonlyArray<DetailRow> = [],
+  installs: ReadonlyArray<InstallRow> = [],
 ): AppEvents => {
   const range = rangeOf(days);
   const dayList = Array.from({ length: range }, (_, index) => addDays(today, index - range + 1));
@@ -77,6 +115,7 @@ export const buildAppEvents = (
     }
     return {
       name,
+      label: eventLabels[name],
       source,
       total: daily.reduce((a, b) => a + b, 0),
       previousTotal,
@@ -92,13 +131,13 @@ export const buildAppEvents = (
     today,
     range: { days: range, from, to: today },
     days: dayList,
-    events: list.toSorted(
+    events: [...list, installEvent(installs, dayList, previousFrom)].toSorted(
       (a, b) =>
         Number(b.lastDay !== null) - Number(a.lastDay !== null) ||
         b.total - a.total ||
         a.name.localeCompare(b.name),
     ),
-    top: buildTopDetails(details, today, range),
+    top: buildTopDetails([...details, ...installDetails(installs)], today, range),
     hints: buildHintRates(details, today, range),
   };
 };

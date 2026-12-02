@@ -22,8 +22,14 @@ export const retryAfterSeconds = (status: AppStatus, now: number): number => {
   return Math.min(3_600, Math.max(30, Math.ceil((until - now) / 1_000)));
 };
 
+const isAnalyticsReport = (pathname: string, method: string) =>
+  [routes.reportEvents, routes.reportInstall].some(
+    (route) => route.path === pathname && route.method === method,
+  );
+
 /**
- * Maintenance 503s writes and the socket (it carries writes); analytics off drops events (204).
+ * Maintenance 503s writes and the socket (it carries writes); analytics off drops events and
+ * installs (204).
  */
 export const gateRequest = (
   request: Request,
@@ -35,11 +41,7 @@ export const gateRequest = (
     if (request.method !== routes.getStatus.method) return json({ error: "method" }, 405);
     return json({ status } satisfies StatusResponse, 200);
   }
-  if (
-    !analyticsEnabled(status) &&
-    pathname === routes.reportEvents.path &&
-    request.method === routes.reportEvents.method
-  ) {
+  if (!analyticsEnabled(status) && isAnalyticsReport(pathname, request.method)) {
     return new Response(null, { status: 204 });
   }
   if (!status.maintenance.active) return undefined;

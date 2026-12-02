@@ -78,7 +78,20 @@ const TOP_TITLES: Readonly<Record<string, string>> = {
   CatPlayed: "Toys played with",
   TrickDone: "Tricks done",
   TemperamentShown: "Temperaments shown",
-  WidgetAdded: "Widgets added",
+  WidgetAdded: "Widgets added, by family",
+  WidgetRemoved: "Widgets removed, by family",
+  AppFirstLaunched: "Installs, by where they came from",
+  AppFirstLaunchedStorefront: "Installs, by App Store country",
+  InviteShared: "Invites shared, by channel",
+  InviteLinkOpened: "Invite links opened: in the app, after installing, or on the web",
+  PushReceived: "Notifications received, by kind",
+  PushOpened: "Notifications opened, by kind",
+  PaywallShown: "Plus offer seen, by where",
+  PurchaseCompleted: "Plus bought, by plan",
+  PurchaseFailed: "Plus purchases that failed, by why",
+  NoteReacted: "Reactions to notes",
+  PairDissolved: "Pairs ended, by why",
+  PartnerLeft: "Partners left behind, by why",
 };
 
 const EventsModel = Schema.Struct({
@@ -119,6 +132,7 @@ const eventRow = EventsPageDef.fragment((h, event: AppEvent) =>
           .class("row-link", "mono")
           .attr("href", eventHref(event.name, h.props.route.search.days))
           .children(event.name),
+        h.div.class("muted").children(event.label),
       ),
       h.td
         .class("optional")

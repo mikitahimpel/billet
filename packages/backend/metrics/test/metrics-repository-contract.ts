@@ -192,4 +192,37 @@ export const describeMetricsRepositoryContract = (
         ]),
       );
     });
+
+    it("counts a detail with no person, and no pair_events row", async () => {
+      const repository = await make();
+      await Effect.runPromise(
+        Effect.all([
+          repository.recordDetail({ name: "InviteLinkOpened", detail: "web", at: day1 }),
+          repository.recordDetail({ name: "InviteLinkOpened", detail: "web", at: day1Later }),
+        ]),
+      );
+      expect(await Effect.runPromise(repository.all)).toEqual([]);
+      expect(await Effect.runPromise(repository.details)).toEqual([
+        { name: "InviteLinkOpened", detail: "web", day: "2026-11-02", count: 2, total: 0 },
+      ]);
+    });
+
+    it("keeps an install's first report and ignores a repeat of its id", async () => {
+      const repository = await make();
+      const install = {
+        installId: "0b7e2f4a-9c1d-4e8b-a3f6-5d2c8e1b7a90",
+        day: "2026-11-02",
+        at: day1,
+        referrer: "invite-link" as const,
+        campaign: "spring",
+        storefront: "FRA",
+        appVersion: "1.1.0",
+        os: "iOS 26.1",
+      };
+      await Effect.runPromise(repository.recordInstall(install));
+      await Effect.runPromise(
+        repository.recordInstall({ ...install, at: day2, day: "2026-11-03", referrer: "direct" }),
+      );
+      expect(await Effect.runPromise(repository.installs)).toEqual([install]);
+    });
   });

@@ -100,6 +100,15 @@ const handlerFor = (email: string) =>
               Layer.succeed(AdminData, {
                 events: Effect.sync(() => events),
                 details: Effect.sync(() => details),
+                installs: Effect.succeed([
+                  {
+                    day: today,
+                    referrer: "direct",
+                    campaign: null,
+                    storefront: "FRA",
+                    count: 2,
+                  },
+                ]),
                 assignments: Effect.sync(() => flagRows),
                 userCount: Effect.succeed(3),
                 purchases: (limit) =>
@@ -337,13 +346,17 @@ describe("the admin API", () => {
     expect(status).toBe(200);
     expect(body.totals).toEqual({ users: 3, pairs: 1, notes: 4 });
     expect(body.daily).toHaveLength(30);
-    expect(body.daily.at(-1)).toEqual({ day: today, dau: 2, wau: 2, pairsCreated: 1, notes: 4 });
+    expect(body.daily.at(-1)).toEqual({
+      day: today,
+      dau: 2,
+      wau: 2,
+      pairsCreated: 1,
+      notes: 4,
+      installs: 2,
+    });
+    expect(body.stats.installs).toMatchObject({ current: 2, previous: 0 });
     expect(body.funnel.map(({ count }: { count: number | null }) => count)).toEqual([
-      null,
-      3,
-      2,
-      1,
-      0,
+      2, 3, 2, 1, 0,
     ]);
     expect(body.pairCompletion).toMatchObject({ of: 0, share: null, interval: null });
   });

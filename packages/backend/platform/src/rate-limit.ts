@@ -49,7 +49,7 @@ export const groupOf = (pathname: string): LimitedGroup | undefined => {
   if (pathname === "/v1/pair") return "pair";
   if (pathname === "/v1/pair/report") return "reports";
   if (pathname === "/v1/me" || pathname === "/v1/pair/together-since") return "profile";
-  if (pathname === "/v1/events") return "events";
+  if (pathname === "/v1/events" || pathname === "/v1/installs") return "events";
   if (pathname === "/v1/onboarding/answers") return "onboarding";
   if (pathname === "/v1/purchases" || pathname === "/v1/purchases/mock") return "purchases";
   // A signed transaction to verify, or a parcel to open: as costly as a purchase.

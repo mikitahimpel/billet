@@ -316,10 +316,11 @@ const readHandlers = Effect.gen(function* () {
 
   const overview = Effect.gen(function* () {
     const { days } = yield* HttpServerRequest.schemaSearchParams(RangeQuery);
-    const [events, rows, users] = yield* Effect.all([
+    const [events, rows, users, installs] = yield* Effect.all([
       data.events,
       data.assignments,
       data.userCount,
+      data.installs,
     ]);
     return respondJson(
       buildOverview(
@@ -328,6 +329,7 @@ const readHandlers = Effect.gen(function* () {
         users,
         utcDay(yield* Clock.currentTimeMillis),
         Number(days ?? 30),
+        installs,
       ),
     );
   }).pipe(guarded);
@@ -340,6 +342,7 @@ const readHandlers = Effect.gen(function* () {
         utcDay(yield* Clock.currentTimeMillis),
         Number(days ?? 30),
         yield* data.details,
+        yield* data.installs,
       ),
     );
   }).pipe(guarded);

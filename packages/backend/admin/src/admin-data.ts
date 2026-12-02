@@ -3,7 +3,7 @@ import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { FlagRow } from "@billet/backend-metrics/funnel";
 import type { BuildEventRow } from "./admin-retention.ts";
 import type { OnboardingCountRow } from "@billet/backend-onboarding/onboarding-stats";
-import type { DetailRow } from "./admin-top-details.ts";
+import type { DetailRow, InstallRow } from "./admin-top-details.ts";
 import type { EconomyDayRow, EconomyPairDayRow } from "./admin-economy.ts";
 
 /** A read failed. The panel answers 503; `reason` is a fixed label. */
@@ -73,6 +73,8 @@ export class AdminData extends Context.Service<
     readonly events: Effect.Effect<ReadonlyArray<BuildEventRow>, AdminUnavailable>;
     /** Every `event_details` row: which cats, items and toys were chosen, apart from anyone. */
     readonly details: Effect.Effect<ReadonlyArray<DetailRow>, AdminUnavailable>;
+    /** `app_installs` counted by day, how it began, campaign and country: never an install id. */
+    readonly installs: Effect.Effect<ReadonlyArray<InstallRow>, AdminUnavailable>;
     readonly assignments: Effect.Effect<ReadonlyArray<FlagRow>, AdminUnavailable>;
     readonly userCount: Effect.Effect<number, AdminUnavailable>;
     /** The newest `limit` purchases, ledger entries and App Store notifications, newest first. */

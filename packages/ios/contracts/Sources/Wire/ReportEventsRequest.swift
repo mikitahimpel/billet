@@ -1,13 +1,15 @@
 /// Events the app may report about itself. No note, image, text or time: the server stamps the
-/// time and pair, and records `InviteCreated`, `PairClaimed`, `NoteSent` and `AccountDeleted`
-/// itself, so those are refused if sent.
+/// time and pair, and records `InviteCreated`, `PairClaimed`, `NoteSent`, `NoteReacted`,
+/// `PairDissolved`, `PartnerLeft` and `AccountDeleted` itself, so those are refused if sent.
 public enum ClientEventName: String, Codable, Hashable, Sendable, CaseIterable {
   /// At most one per launch.
   case appOpened = "AppOpened"
   /// The app left the front; the detail is a ``SessionLength``.
   case sessionEnded = "SessionEnded"
-  /// Once per widget kind.
+  /// A widget of a family appeared; the detail is the family in kebab case (`system-small`).
   case widgetAdded = "WidgetAdded"
+  /// The last widget of a family went away.
+  case widgetRemoved = "WidgetRemoved"
   case openingWatched = "OpeningWatched"
   case openingSkipped = "OpeningSkipped"
 
@@ -78,6 +80,41 @@ public enum ClientEventName: String, Codable, Hashable, Sendable, CaseIterable {
   case clueFound = "ClueFound"
   /// A story case was solved; the detail is the episode id.
   case caseSolved = "CaseSolved"
+
+  /// Where the share sheet sent the invite link: `messages`, `copy` or `other`.
+  case inviteShared = "InviteShared"
+  /// `app` when an invite link opened the installed app, `after-install` when the first launch
+  /// picked it up from the clipboard.
+  case inviteLinkOpened = "InviteLinkOpened"
+
+  /// The detail is the notification's kind.
+  case pushReceived = "PushReceived"
+  case pushOpened = "PushOpened"
+
+  /// The detail is where the Plus paywall came up.
+  case paywallShown = "PaywallShown"
+  /// The detail is the product, made from its App Store id.
+  case purchaseStarted = "PurchaseStarted"
+  case purchaseCompleted = "PurchaseCompleted"
+  /// The detail is a ``PurchaseFailure``, never the error's text.
+  case purchaseFailed = "PurchaseFailed"
+}
+
+/// Why a purchase did not complete, as the only words that leave the phone.
+public enum PurchaseFailure: String, CaseIterable, Hashable, Sendable {
+  case cancelled
+  /// Ask to Buy, or a bank's check.
+  case pending
+  /// StoreKit or the server could not verify the transaction.
+  case unverified
+  case failed
+}
+
+/// Where an invite link went out, as far as the share sheet tells.
+public enum InviteChannel: String, CaseIterable, Hashable, Sendable {
+  case messages
+  case copy
+  case other
 }
 
 /// How long the app stayed in front, as the only four answers that leave the phone.
@@ -128,8 +165,11 @@ extension ClientEventName {
       .pickTonightOpened, .pickTonightMatched, .pickTonightPlanned, .mouseHidden, .mouseFound,
       .routineSent:
       ClientEventRule(detail: .none)
-    case .widgetAdded, .catPlayed, .roomCustomised:
+    case .catPlayed, .roomCustomised:
       ClientEventRule(detail: .id)
+    case .widgetAdded, .widgetRemoved, .pushReceived, .pushOpened, .paywallShown,
+      .purchaseStarted, .purchaseCompleted:
+      ClientEventRule(detail: .id, required: true)
     case .trickDone, .trickTaught, .catChosen, .temperamentShown, .roomItemPlaced, .roomItemMoved,
       .roomItemPutAway, .shopItemViewed, .shopOfferViewed, .streakMilestoneSeen,
       .onboardingStepViewed, .onboardingStepAnswered, .onboardingStepSkipped, .tipShown,
@@ -150,6 +190,12 @@ extension ClientEventName {
       ClientEventRule(detail: .oneOf(SessionLength.allCases.map(\.rawValue)), required: true)
     case .signInPromptAnswered:
       ClientEventRule(detail: .oneOf(["accepted", "dismissed"]), required: true)
+    case .inviteShared:
+      ClientEventRule(detail: .oneOf(InviteChannel.allCases.map(\.rawValue)), required: true)
+    case .inviteLinkOpened:
+      ClientEventRule(detail: .oneOf(["app", "after-install"]), required: true)
+    case .purchaseFailed:
+      ClientEventRule(detail: .oneOf(PurchaseFailure.allCases.map(\.rawValue)), required: true)
     }
   }
 }

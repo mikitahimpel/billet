@@ -3,13 +3,14 @@ import { freeInk, InkId } from "@billet/contracts-domain/inks";
 import { PostageId } from "@billet/contracts-domain/postage";
 import { RoomItemId, starterItems } from "@billet/contracts-domain/shop";
 import { CoinEntryId } from "@billet/contracts-domain/coins";
+import type { PairEndReason } from "@billet/contracts-domain/metrics";
 import { Schema } from "effect";
 import type { RoomJoin } from "@billet/backend-pair-room/room-command";
 import type { UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import { DemoPartnerRepository } from "@billet/backend-demo-partner/demo-partner-repository";
 import { FlagsService } from "@billet/backend-flags/flags-service";
-import { Metrics } from "@billet/backend-metrics/metrics";
+import { type MetricEvent, Metrics } from "@billet/backend-metrics/metrics";
 import { MediaStore } from "@billet/backend-notes/media-store";
 import { PairRooms } from "@billet/backend-notes/pair-rooms";
 import { mergeKept, splitKept } from "@billet/backend-pairing/kept-purchases";
@@ -124,6 +125,28 @@ export const PairingObserverLive: Layer.Layer<
       yield* Effect.forEach(members, (userId) => pairing.clearKept(userId), { discard: true });
     });
 
+    /** `PairDissolved` for the one who ended it, `PartnerLeft` for the other; none for a bot. */
+    const recordEnding = (
+      pairId: PairId,
+      members: ReadonlyArray<UserId>,
+      by: UserId,
+      reason: PairEndReason,
+    ) =>
+      withBot(members).pipe(
+        Effect.flatMap((bot) =>
+          bot
+            ? Effect.void
+            : metrics.recordMany(
+                members.map((userId): MetricEvent => ({
+                  userId,
+                  pairId,
+                  name: userId === by ? "PairDissolved" : "PartnerLeft",
+                  detail: reason,
+                })),
+              ),
+        ),
+      );
+
     return PairingObserver.of(
       spanMethods("PairingObserver", {
         invited: (userId) =>
@@ -155,11 +178,12 @@ export const PairingObserverLive: Layer.Layer<
             ],
             { discard: true },
           ),
-        unpaired: (pairId, members) =>
+        unpaired: (pairId, members, { by, reason }) =>
           keepPurchases(pairId, members).pipe(
             Effect.andThen(Effect.all([rooms.destroy(pairId), media.removeAll(pairId)])),
             Effect.asVoid,
             Effect.orDie,
+            Effect.andThen(recordEnding(pairId, members, by, reason)),
           ),
       }),
     );
