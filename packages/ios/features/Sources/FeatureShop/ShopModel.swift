@@ -48,9 +48,11 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
     self.events = events
     store = .shop(
       ShopServices(
-        client: { [unowned self] in self.sync },
-        undoWindow: { [unowned self] in self.undoWindow },
-        retryDelay: { [unowned self] in self.retryDelay },
+        // The store's outputs outlive this model (Store never cancels them): once it is freed, a
+        // request still on its way sends nothing new and waits for nothing.
+        client: { [weak self] in self?.sync },
+        undoWindow: { [weak self] in self?.undoWindow ?? .zero },
+        retryDelay: { [weak self] in self?.retryDelay ?? .zero },
         attempts: Self.attempts,
         // Outputs finish in any order: an answer that lands after the pair ended stays out of the wallet.
         mirror: { [weak self] in

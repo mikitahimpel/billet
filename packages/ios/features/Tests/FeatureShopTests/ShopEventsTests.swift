@@ -24,9 +24,6 @@ private nonisolated func room(_ balance: Int, giftDay: String? = nil) -> ShopRes
   private let walletFile = "Tests/\(UUID().uuidString)-wallet.json"
   private let heard = Heard()
 
-  /// The model's order tasks outlive a test and read it unowned, so no model is freed before the run ends.
-  private static var kept: [ShopModel] = []
-
   @MainActor final class Heard {
     var events: [ClientEvent] = []
   }
@@ -40,7 +37,6 @@ private nonisolated func room(_ balance: Int, giftDay: String? = nil) -> ShopRes
       care: Care(), events: EventReporter { heard.events.append($0) }, catName: { "Mochi" })
     model.undoWindow = .seconds(60)
     model.retryDelay = .zero
-    Self.kept.append(model)
     return model
   }
 
