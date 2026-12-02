@@ -57,5 +57,25 @@ This section is about ourio.app only. The app sends nothing to these services.
 - Google Analytics is not loaded at all for browsers set to a time zone in the EEA, the UK or Switzerland, or that send Global Privacy Control. Those visits are counted by Umami alone and no cookie is set.
 - Opening any page with `?notrack=1` turns both off in that browser (`?notrack=0` turns them back on).
 
+## The couple quiz on this website
+
+Published only once the quiz opens (`WEB_FLOWS_API` set when the site is built); the page's text is
+`apps/landing/src/components/quiz-legal.astro`.
+
+- The quiz asks your age range. Under 13 it ends there and nothing is kept. From 13 to 15 your
+  answers stay in your browser and no counts are sent.
+- From 16, the page sends us counts of how far visitors get: which step was seen or answered, and
+  which options were picked. They are added to daily totals per step, with no name, email, IP
+  address or age range attached.
+- Your answers stay in your browser unless you tick "Keep my answers". Then we keep them, with your
+  age range, for 30 days so they can be compared with your partner's, and delete them when you
+  untick the box or when the 30 days are up.
+- A partner link is random and works for 30 days. Your partner sees how many of your answers
+  match; they see your answers only in the full report, and only if both of you kept them.
+- Ourio Plus is sold on this site from 18 only, through our payment provider, which handles your
+  card and email under its own privacy policy. We receive a reference for the checkout, the plan
+  and the subscription's dates, never your card details. The code that adds Plus to the app is
+  kept only as a fingerprint, for 30 days.
+
 ## Changes
 We will say here when this policy changes, and change the date above.

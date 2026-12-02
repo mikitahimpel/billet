@@ -1,0 +1,61 @@
+---
+// The couple quiz's part of the privacy policy and the terms, built only with the quiz pages
+// (quiz/flows.ts). Follows docs/legal/privacy-policy.md and docs/legal/terms.md, "The couple
+// quiz on this website". Change them together.
+interface Props {
+  part: "privacy" | "terms";
+}
+
+const { part } = Astro.props;
+---
+
+{
+  part === "privacy" ? (
+    <>
+      <h2 id="quiz">The couple quiz on this website</h2>
+      <ul>
+        <li>
+          The quiz asks your age range. Under 13 it ends there and nothing is kept. From 13 to 15 your answers stay in
+          your browser and no counts are sent.
+        </li>
+        <li>
+          From 16, the page sends us counts of how far visitors get: which step was seen or answered, and which options
+          were picked. They are added to daily totals per step, with no name, email, IP address or age range attached.
+        </li>
+        <li>
+          Your answers stay in your browser unless you tick "Keep my answers". Then we keep them, with your age range,
+          for 30 days so they can be compared with your partner's, and delete them when you untick the box or when the
+          30 days are up.
+        </li>
+        <li>
+          A partner link is random and works for 30 days. Your partner sees how many of your answers match; they see
+          your answers only in the full report, and only if both of you kept them.
+        </li>
+        <li>
+          Ourio Plus is sold on this site from 18 only, through our payment provider, which handles your card and email
+          under its own privacy policy. We receive a reference for the checkout, the plan and the subscription's dates,
+          never your card details. The code that adds Plus to the app is kept only as a fingerprint, for 30 days.
+        </li>
+      </ul>
+    </>
+  ) : (
+    <>
+      <h2 id="quiz">Buying Ourio Plus on this website</h2>
+      <ul>
+        <li>
+          You can buy Ourio Plus on the couple quiz's page if you are 18 or older. The payment provider is the seller
+          of record: it takes the payment, sends the receipt and handles refunds and cancelling.
+        </li>
+        <li>
+          The subscription renews at the price shown until you cancel. A free trial, where offered, turns into a paid
+          subscription at its end unless you cancel before.
+        </li>
+        <li>
+          After paying you get a code. The first Ourio account that enters it gets Plus, shared with that account's
+          partner as Plus always is. The code works for 30 days.
+        </li>
+        <li>The quiz is for fun, not science.</li>
+      </ul>
+    </>
+  )
+}

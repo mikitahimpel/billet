@@ -46,5 +46,19 @@ Billet is provided as is. We work to keep it available and your notes safe, but 
 will never be down or lose data. To the extent the law allows, we aren't liable for indirect loss.
 Nothing here limits rights you have by law as a consumer.
 
+## Buying Ourio Plus on this website
+
+Published only once the quiz opens (`WEB_FLOWS_API` set when the site is built); the page's text is
+`apps/landing/src/components/quiz-legal.astro`.
+
+- You can buy Ourio Plus on the couple quiz's page if you are 18 or older. The payment provider
+  is the seller of record: it takes the payment, sends the receipt and handles refunds and
+  cancelling.
+- The subscription renews at the price shown until you cancel. A free trial, where offered, turns
+  into a paid subscription at its end unless you cancel before.
+- After paying you get a code. The first Ourio account that enters it gets Plus, shared with that
+  account's partner as Plus always is. The code works for 30 days.
+- The quiz is for fun, not science.
+
 ## Changes and law
 We may change these terms and will change the date above. These terms are governed by the laws of Poland. Courts of Warsaw, Poland have jurisdiction, but if you are a consumer you may also bring a claim in the courts of where you live, and nothing here takes away the protection of the law of your country.

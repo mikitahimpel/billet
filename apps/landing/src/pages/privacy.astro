@@ -1,6 +1,8 @@
 ---
 import DocArticle from "../components/doc-article.astro";
+import QuizLegal from "../components/quiz-legal.astro";
 import Page from "../layouts/page.astro";
+import { quizPagesBuilt } from "../quiz/flows";
 import { supportEmail } from "../site";
 
 // Follows docs/legal/privacy-policy.md, the release policy written from what the code collects. Change both together.
@@ -13,6 +15,7 @@ const topics = [
   { id: "delete", label: "Unpairing and deleting your account" },
   { id: "children", label: "Children" },
   { id: "website", label: "This website: analytics and cookies" },
+  ...(quizPagesBuilt ? [{ id: "quiz", label: "The couple quiz on this website" }] : []),
   { id: "changes", label: "Changes" },
 ];
 ---
@@ -185,6 +188,8 @@ const topics = [
         the same either way.
       </li>
     </ul>
+
+    {quizPagesBuilt && <QuizLegal part="privacy" />}
 
     <h2 id="changes">Changes</h2>
     <p>We will say here when this policy changes, and change the date above.</p>

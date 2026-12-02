@@ -17,6 +17,18 @@ pnpm --filter @billet/landing dev     # http://pc:4321 with --host 0.0.0.0
 pnpm --filter @billet/landing build   # apps/landing/dist, with a Markdown twin beside every page
 ```
 
+## The couple quiz
+
+`/quiz/<slug>/` (the first person), `/quiz/<slug>/p/#<token>` (their partner) and
+`/quiz/<slug>/done/?ref=<reference>` (after checkout) are built only when `WEB_FLOWS_API` names the
+API at build time; the workflow leaves it unset, so none of it is published, nor the quiz's sections
+of the privacy policy and terms. The pages are `noindex`, without twins, and get the live steps from
+the API, so a publish in the admin needs no deploy ([web-flows.md](web-flows.md#pr-7-as-built)).
+
+```sh
+WEB_FLOWS_API=https://ourio-api-dev.gimpelllll.workers.dev pnpm --filter @billet/landing build
+```
+
 ## Markdown twins
 
 The build writes `index.md` beside every page. `functions/_middleware.js` serves it at the page's

@@ -6,12 +6,15 @@
   "sideEffects": false,
   "exports": {
     "./age": "./src/age.ts",
+    "./age-rules": "./src/age-rules.ts",
     "./flow": "./src/flow.ts",
+    "./steps": "./src/steps.ts",
     "./offers": "./src/offers.ts",
     "./validate-flow": "./src/validate-flow.ts",
     "./answers": "./src/answers.ts",
     "./scoring": "./src/scoring.ts",
     "./report": "./src/report.ts",
+    "./read-back": "./src/read-back.ts",
     "./couples-quiz.json": "./flows/couples-quiz.json",
     "./web-api": "./src/web-api.ts"
   },

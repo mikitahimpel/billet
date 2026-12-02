@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isQuestion, nextSteps, requiredDisclaimer } from "../src/flow.ts";
+import { requiredDisclaimer } from "../src/flow.ts";
 import { couplesQuiz } from "./couples-quiz.ts";
+import { isQuestion, nextSteps } from "../src/steps.ts";
 
 /** Wording the quiz must never use (docs/web-flows.md "What the quiz is, in words"). */
 const BANNED = [
