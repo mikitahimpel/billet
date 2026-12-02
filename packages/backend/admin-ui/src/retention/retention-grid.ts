@@ -11,12 +11,12 @@ export const RETENTION_MODES: ReadonlyArray<{
   {
     mode: "both",
     label: "Both active",
-    help: "Both partners opened the app or sent a note on day N.",
+    help: "Both partners opened the app or a room, or sent a note, on day N.",
   },
   {
     mode: "either",
     label: "Either active",
-    help: "At least one partner opened the app or sent a note on day N.",
+    help: "At least one partner opened the app or a room, or sent a note, on day N.",
   },
   {
     mode: "bothNote",

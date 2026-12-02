@@ -284,7 +284,7 @@ per experiment variant the north star below. Days are UTC days, counted from the
 **North star (proposed):** the share of pairs where **both** partners sent a note on day 7 (day 0 is
 the day they paired). It measures what the product is for: a couple that is still writing to each
 other a week later. Only pairs that have reached day 7 are counted, so a young pair is not a failure.
-"Active" has a looser version too (a note sent or the app opened), shown next to it.
+"Active" has a looser version too (a note sent, or the app or a room opened), shown next to it.
 
 **Reading it.** The command needs a Cloudflare API token that can only read D1, so a leak can read
 counts and change nothing, and the script sends `SELECT` statements and nothing else (a test checks

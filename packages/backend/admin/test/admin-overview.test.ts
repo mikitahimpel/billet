@@ -101,6 +101,25 @@ describe("the stat cards", () => {
   });
 });
 
+describe("a person on app 1.0, which sends RoomOpened and never AppOpened", () => {
+  const formed = addDays(today, -1);
+  const events = [
+    row("PairClaimed", "a", formed, "p"),
+    row("PairClaimed", "b", formed, "p"),
+    row("RoomOpened", "a", today, "p"),
+    row("RoomOpened", "b", today, "p"),
+  ];
+  const { stats, daily } = buildOverview(events, [], 2, today, 7);
+
+  it("is active that day", () => {
+    expect(daily.at(-1)).toMatchObject({ dau: 2, wau: 2 });
+  });
+
+  it("counts towards both partners active on day 1", () => {
+    expect(stats.d1.current).toMatchObject({ of: 1, count: 1 });
+  });
+});
+
 describe("the events in the app", () => {
   const events = [
     row("AppOpened", "u1", today, "p1", 3),
