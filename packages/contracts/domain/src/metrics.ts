@@ -7,8 +7,10 @@ export const ClientEventName = Schema.Literals([
   "AppOpened",
   /** The app left the front. detail: how long it had been there, one of four ranges. */
   "SessionEnded",
-  /** Reported once per widget kind. */
+  /** A widget of this family appeared on the Home or Lock Screen. detail: the family. */
   "WidgetAdded",
+  /** The last widget of this family went away. */
+  "WidgetRemoved",
   "OpeningWatched",
   "OpeningSkipped",
 
@@ -81,6 +83,24 @@ export const ClientEventName = Schema.Literals([
   "ClueFound",
   /** detail: the episode id (`fish-plush`). */
   "CaseSolved",
+
+  /** detail: where the share sheet sent the invite link: Messages, a copy, or anything else. */
+  "InviteShared",
+  /** An invite link opened the app: `app` when it was installed, `after-install` when the first
+   * launch picked the link up from the clipboard. The server counts the web page as `web`. */
+  "InviteLinkOpened",
+
+  /** detail: the notification's kind (`note`, `reaction`, `streak`…). */
+  "PushReceived",
+  "PushOpened",
+
+  /** detail: where the Plus paywall came up. */
+  "PaywallShown",
+  /** detail: the product, from its App Store id. */
+  "PurchaseStarted",
+  "PurchaseCompleted",
+  /** detail: why, from a closed list. Never the error's text. */
+  "PurchaseFailed",
 ]);
 export type ClientEventName = typeof ClientEventName.Type;
 
@@ -100,7 +120,9 @@ export const clientEventRules: { readonly [Name in ClientEventName]: ClientEvent
   AppOpened: { detail: "none" },
   /** Never the seconds. `from-1m` is one to three minutes, `from-3m` three to ten. */
   SessionEnded: { detail: ["under-1m", "from-1m", "from-3m", "from-10m"], required: true },
-  WidgetAdded: { detail: "id" },
+  /** WidgetKit's family in kebab case: `system-small`, `accessory-circular`… */
+  WidgetAdded: { detail: "id", required: true },
+  WidgetRemoved: { detail: "id", required: true },
   OpeningWatched: { detail: "none" },
   OpeningSkipped: { detail: "none" },
   CatPetted: { detail: "none" },
@@ -147,6 +169,15 @@ export const clientEventRules: { readonly [Name in ClientEventName]: ClientEvent
   TipAction: { detail: "id", required: true },
   ClueFound: { detail: "id", required: true },
   CaseSolved: { detail: "id", required: true },
+  InviteShared: { detail: ["messages", "copy", "other"], required: true },
+  InviteLinkOpened: { detail: ["app", "after-install"], required: true },
+  PushReceived: { detail: "id", required: true },
+  PushOpened: { detail: "id", required: true },
+  PaywallShown: { detail: "id", required: true },
+  PurchaseStarted: { detail: "id", required: true },
+  PurchaseCompleted: { detail: "id", required: true },
+  /** `pending` is Ask to Buy or a bank's check; `unverified` by StoreKit or the server. */
+  PurchaseFailed: { detail: ["cancelled", "pending", "unverified", "failed"], required: true },
 };
 
 /** Undefined when the event keeps its name's rule. */
@@ -184,8 +215,21 @@ export const ServerEventName = Schema.Literals([
   "DemoPairClaimed",
   "NoteSent",
   "AccountDeleted",
+  /** A pair ended. detail: a `PairEndReason`. Counted for the one who ended it, or for the
+   * partner when the one who ended it deleted their account (their counts go with it). */
+  "PairDissolved",
+  /** The same moment, for the partner who was left. detail: a `PairEndReason`. */
+  "PartnerLeft",
+  /** The partner reacted to a note. detail: the reaction (`heart`). Taking one back is not. */
+  "NoteReacted",
 ]);
 export type ServerEventName = typeof ServerEventName.Type;
+
+export const PairEndReason = Schema.Literals(["unpaired", "blocked", "account-deleted"]);
+export type PairEndReason = typeof PairEndReason.Type;
+
+/** The detail the server records for `InviteLinkOpened` when the link's web page is served. */
+export const inviteLinkWebDetail = "web";
 
 export const MetricEventName = Schema.Union([ClientEventName, ServerEventName]);
 export type MetricEventName = typeof MetricEventName.Type;

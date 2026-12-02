@@ -2,6 +2,7 @@ import { Clock, Context, Effect, Layer } from "effect";
 import type { UserId } from "@billet/contracts-domain/ids";
 import type { MetricEventName } from "@billet/contracts-domain/metrics";
 import type { PairId } from "@billet/contracts-domain/pair-id";
+import type { InstallReport } from "@billet/contracts-http-api/installs";
 import { MetricsRepository } from "./metrics-repository.ts";
 
 /** The UTC calendar day of a moment, `YYYY-MM-DD`. */
@@ -27,6 +28,13 @@ export class Metrics extends Context.Service<
     readonly record: (event: MetricEvent) => Effect.Effect<void>;
     /** `record` of each at one moment, in one storage round trip: all or none. */
     readonly recordMany: (events: ReadonlyArray<MetricEvent>) => Effect.Effect<void>;
+    /** Counts a detail with no person behind it, in `event_details` only. */
+    readonly recordDetail: (name: MetricEventName, detail: string) => Effect.Effect<void>;
+    /** An install's first launch (`AppFirstLaunched`), kept once per install id. */
+    readonly recordInstall: (
+      report: InstallReport,
+      client: { readonly appVersion: string; readonly os: string },
+    ) => Effect.Effect<void>;
   }
 >()("@billet/backend-metrics/Metrics") {
   static readonly layer: Layer.Layer<Metrics, never, MetricsRepository> = Layer.effect(
@@ -58,6 +66,27 @@ export class Metrics extends Context.Service<
             ),
             Effect.catchCause(() => Effect.logWarning("metrics not recorded")),
           ),
+        recordDetail: (name, detail) =>
+          Clock.currentTimeMillis.pipe(
+            Effect.flatMap((at) => repository.recordDetail({ name, detail, at })),
+            Effect.catchCause(() => Effect.logWarning("metric detail not recorded")),
+          ),
+        recordInstall: (report, client) =>
+          Clock.currentTimeMillis.pipe(
+            Effect.flatMap((at) =>
+              repository.recordInstall({
+                installId: report.installId,
+                day: utcDay(at),
+                at,
+                referrer: report.referrer,
+                campaign: report.campaign ?? null,
+                storefront: report.storefront ?? null,
+                appVersion: client.appVersion,
+                os: client.os,
+              }),
+            ),
+            Effect.catchCause(() => Effect.logWarning("install not recorded")),
+          ),
       });
     }),
   );
@@ -66,5 +95,7 @@ export class Metrics extends Context.Service<
   static readonly silent = Layer.succeed(Metrics, {
     record: () => Effect.void,
     recordMany: () => Effect.void,
+    recordDetail: () => Effect.void,
+    recordInstall: () => Effect.void,
   });
 }

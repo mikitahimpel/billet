@@ -178,7 +178,11 @@ export class PairingService extends Context.Service<
         const pair = yield* repository.findPair(userId);
         const members = Option.isSome(pair) ? yield* repository.findMembers(pair.value) : [];
         yield* repository.unpair(userId);
-        if (Option.isSome(pair)) yield* afterwards(observer.unpaired(pair.value, members));
+        if (Option.isSome(pair)) {
+          yield* afterwards(
+            observer.unpaired(pair.value, members, { by: userId, reason: "unpaired" }),
+          );
+        }
       });
 
       const partnerOf = Effect.fn("PairingService.partnerOf")(function* (
@@ -202,7 +206,9 @@ export class PairingService extends Context.Service<
           blocked: partner,
           at: yield* Clock.currentTimeMillis,
         });
-        yield* afterwards(observer.unpaired(pairId, [userId, partner]));
+        yield* afterwards(
+          observer.unpaired(pairId, [userId, partner], { by: userId, reason: "blocked" }),
+        );
       });
 
       const reportPartner = Effect.fn("PairingService.reportPartner")(function* (

@@ -5,6 +5,7 @@ import type { AppEvent } from "../src/events/events-api.ts";
 const event = (name: string, source: "app" | "server", total: number, previous: number) =>
   ({
     name,
+    label: `${name} in words`,
     source,
     total,
     previousTotal: previous,
@@ -31,6 +32,9 @@ describe("the event list", () => {
       "TipShown",
     ]);
     expect(visibleEvents(events, { ...view, source: "all", query: "server" })).toHaveLength(1);
+    expect(
+      visibleEvents(events, { ...view, query: "CatPetted in words" }).map((e) => e.name),
+    ).toEqual(["CatPetted"]);
   });
 
   it("sorts by change, with no earlier data last either way", () => {

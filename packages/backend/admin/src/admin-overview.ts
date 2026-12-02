@@ -7,6 +7,7 @@ import {
   share,
   type Share,
 } from "@billet/backend-metrics/funnel";
+import type { InstallRow } from "./admin-top-details.ts";
 
 export interface DailyPoint {
   readonly day: string;
@@ -17,6 +18,8 @@ export interface DailyPoint {
   /** Pairs whose first `PairClaimed` fell on that day. */
   readonly pairsCreated: number;
   readonly notes: number;
+  /** First launches that day (`app_installs`). */
+  readonly installs: number;
 }
 
 /** A count over the chosen range, the same over the range before it, and its daily values. */
@@ -56,6 +59,7 @@ export interface Overview {
    * Pair completion and D1/D7 are cohorts: inviters whose first invite, and pairs formed, in range.
    */
   readonly stats: {
+    readonly installs: Stat;
     readonly dau: Stat;
     readonly wau: Stat;
     readonly newPairs: Stat;
@@ -82,6 +86,25 @@ export interface Overview {
   }>;
 }
 
+/** Builds before the install report count no installs, so the step says since when it counts. */
+const installStep = (
+  installsByDay: ReadonlyMap<string, number>,
+  firstDay: string | undefined,
+): Overview["funnel"][number] =>
+  firstDay === undefined
+    ? {
+        step: "install",
+        label: "Installed",
+        count: null,
+        note: "No first launch reported yet; App Store Connect counts installs until then.",
+      }
+    : {
+        step: "install",
+        label: "Installed",
+        count: sum([...installsByDay.values()]),
+        note: `First launches since ${firstDay}: earlier accounts signed in with no install count.`,
+      };
+
 const mean = (values: ReadonlyArray<number>): number | null =>
   values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
 
@@ -96,6 +119,7 @@ export const buildOverview = (
   userCount: number,
   today: string,
   days: number = 30,
+  installs: ReadonlyArray<InstallRow> = [],
 ): Overview => {
   const range = rangeOf(days);
   const report = buildReport(events, flags, today);
@@ -120,6 +144,12 @@ export const buildOverview = (
       if (first === undefined || row.day < first) pairStart.set(row.pairId, row.day);
     }
   }
+  const installsByDay = new Map<string, number>();
+  for (const row of installs) {
+    installsByDay.set(row.day, (installsByDay.get(row.day) ?? 0) + row.count);
+  }
+  const firstInstallDay = [...installsByDay.keys()].toSorted()[0];
+
   const pairsByDay = new Map<string, number>();
   for (const day of pairStart.values()) pairsByDay.set(day, (pairsByDay.get(day) ?? 0) + 1);
 
@@ -146,6 +176,7 @@ export const buildOverview = (
       wau: week.size,
       pairsCreated: pairsByDay.get(day) ?? 0,
       notes: notesByDay.get(day) ?? 0,
+      installs: installsByDay.get(day) ?? 0,
     };
   });
   const previousDaily = both.slice(0, range);
@@ -188,6 +219,11 @@ export const buildOverview = (
     today,
     range: { days: range, from, to: today, previousFrom, previousTo },
     stats: {
+      installs: {
+        current: sum(daily.map(({ installs: count }) => count)),
+        previous: sum(previousDaily.map(({ installs: count }) => count)),
+        series: daily.map(({ installs: count }) => count),
+      },
       dau: {
         current: mean(daily.map(({ dau }) => dau)),
         previous: mean(previousDaily.map(({ dau }) => dau)),
@@ -222,12 +258,7 @@ export const buildOverview = (
     },
     daily,
     funnel: [
-      {
-        step: "install",
-        label: "Installed",
-        count: null,
-        note: "App Store Connect counts installs; the app reports nothing before sign-in.",
-      },
+      installStep(installsByDay, firstInstallDay),
       { step: "signedIn", label: "Signed in", count: userCount },
       { step: "paired", label: "Paired", count: usersWith("PairClaimed") },
       { step: "firstNote", label: "Sent a first note", count: usersWith("NoteSent") },

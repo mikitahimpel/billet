@@ -7,6 +7,7 @@ import {
   appStoreNotifications,
   economyDays,
   economyPairDays,
+  appInstalls,
   eventDetails,
   onboardingAnswers,
   pairEvents,
@@ -74,6 +75,24 @@ const makeAdminData = (db: DirectoryDatabase): AdminData["Service"] =>
           })
           .from(eventDetails)
           .orderBy(asc(eventDetails.day)),
+      ),
+      installs: guarded(
+        db
+          .select({
+            day: appInstalls.day,
+            referrer: appInstalls.referrer,
+            campaign: appInstalls.campaign,
+            storefront: appInstalls.storefront,
+            count: count(),
+          })
+          .from(appInstalls)
+          .groupBy(
+            appInstalls.day,
+            appInstalls.referrer,
+            appInstalls.campaign,
+            appInstalls.storefront,
+          )
+          .orderBy(asc(appInstalls.day)),
       ),
       assignments: guarded(
         db
