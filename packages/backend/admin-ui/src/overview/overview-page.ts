@@ -115,7 +115,7 @@ const activity = OverviewPageDef.fragment((h, overview: OverviewAnswer, hovered:
       title: "Active people",
       description:
         readoutOf(activeChart, hovered.active) ??
-        "Opened the app or sent a note, per UTC day; weekly is the 7 days ending that day.",
+        "Opened the app or a room, or sent a note, per UTC day; weekly is the 7 days ending that day.",
       legend: active.map(({ name, tone }) => ({ name, tone })),
       children: [
         LineChart(h, {

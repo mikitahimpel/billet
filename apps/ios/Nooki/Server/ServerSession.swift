@@ -133,6 +133,7 @@ final class ServerSession {
     var streakRemote: StreakRemote { backend.streak }
     var api: APIClient { backend.api }
     var baseURL: URL { backend.baseURL }
+    var plus: PlusClient { .live(backend.purchases) }
     #if DEBUG || LABS_YES
     var purchases: PurchasesClient { backend.purchases }
     #endif

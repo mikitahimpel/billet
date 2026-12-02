@@ -3,13 +3,14 @@ import {
   buildReport,
   type EventRow,
   type FlagRow,
+  isActiveEvent,
   share,
   type Share,
 } from "@billet/backend-metrics/funnel";
 
 export interface DailyPoint {
   readonly day: string;
-  /** People who opened the app or sent a note that day. */
+  /** People active that day (`isActiveEvent`). */
   readonly dau: number;
   /** The same over the 7 days ending that day. */
   readonly wau: number;
@@ -81,8 +82,6 @@ export interface Overview {
   }>;
 }
 
-const active = (row: EventRow) => row.name === "AppOpened" || row.name === "NoteSent";
-
 const mean = (values: ReadonlyArray<number>): number | null =>
   values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
 
@@ -106,7 +105,7 @@ export const buildOverview = (
   const notesByDay = new Map<string, number>();
   const pairStart = new Map<string, string>();
   for (const row of events) {
-    if (active(row)) {
+    if (isActiveEvent(row.name)) {
       const users = activeByDay.get(row.day) ?? new Set<string>();
       users.add(row.userId);
       activeByDay.set(row.day, users);

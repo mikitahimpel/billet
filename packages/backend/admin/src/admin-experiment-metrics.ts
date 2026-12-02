@@ -1,4 +1,4 @@
-import { addDays, type FlagRow, wilson } from "@billet/backend-metrics/funnel";
+import { activeEventNames, addDays, type FlagRow, wilson } from "@billet/backend-metrics/funnel";
 import { minimumGroup, type BuildEventRow } from "./admin-retention.ts";
 
 /**
@@ -97,10 +97,10 @@ export const experimentMetricDefinitions: ReadonlyArray<Definition> = [
   {
     id: "d7BothActive",
     label: "D7 both active",
-    description: "Both partners opened the app or sent a note on day 7",
+    description: "Both partners opened the app or a room, or sent a note, on day 7",
     role: "secondary",
     unit: "share",
-    measure: (pair) => both(pair, usersOn(pair, ["AppOpened", "NoteSent"], 7, 7)),
+    measure: (pair) => both(pair, usersOn(pair, [...activeEventNames], 7, 7)),
   },
   {
     id: "widgetAdded",
@@ -121,7 +121,8 @@ export const experimentMetricDefinitions: ReadonlyArray<Definition> = [
   {
     id: "opensPerDay",
     label: "App opens per pair per day",
-    description: "App opens by both partners over days 0 to 6, divided by 7",
+    description:
+      "App opens by both partners over days 0 to 6, divided by 7; app 1.0 never reports them",
     role: "guardrail",
     unit: "perDay",
     measure: (pair) => perDayOverWeek(pair, "AppOpened"),
