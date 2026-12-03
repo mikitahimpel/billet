@@ -71,3 +71,16 @@ import Testing
     #expect(HitchRule.janks(Array(repeating: frame, count: HitchRule.lateBudget + 1)))
   }
 }
+
+@MainActor @Suite struct HitchProbeTests {
+  @Test func theFirstFrameCountsEvenAfterTheScript() {
+    // CI: the launch's next frame came after the 1.35 s script, so the restart's frame was reported as
+    // the first one, 2.3-3.4 s in.
+    let probe = HitchProbe()
+    probe.frame(.now, playing: false)
+    probe.finish()
+    let summary = probe.summary ?? ""
+    #expect(summary.contains("firstFrameMs="))
+    #expect(!summary.contains("firstFrameMs=-1"))
+  }
+}

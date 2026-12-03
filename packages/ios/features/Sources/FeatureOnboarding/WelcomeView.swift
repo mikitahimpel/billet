@@ -47,9 +47,11 @@ import SwiftUI
       TimelineView(.animation(paused: reduceMotion)) { context in
         let time = reduceMotion ? script.duration : context.date.timeIntervalSince(start)
         zones(time: time, stage: stage)
-          // Only while the script plays: the frames after it are the UI test's, reading the probe.
-          .onChange(of: context.date) {
-            if time <= script.duration { probe?.frame(context.date) } else { probe?.finish() }
+          // Gaps count only while the script plays: the frames after it are the UI test's, reading the probe.
+          .onChange(of: context.date, initial: true) {
+            let playing = time <= script.duration
+            probe?.frame(context.date, playing: playing)
+            if !playing { probe?.finish() }
           }
       }
     }
