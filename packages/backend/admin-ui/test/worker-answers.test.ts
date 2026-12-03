@@ -217,6 +217,7 @@ const makeWorker = (seeded: boolean) => {
             Layer.succeed(AdminData, {
               events: Effect.succeed(seed?.events ?? []),
               details: Effect.succeed(seed?.details ?? []),
+              installs: Effect.succeed([]),
               assignments: Effect.succeed(seed?.flags ?? []),
               userCount: Effect.succeed(seed?.users.length ?? 0),
               purchases: () =>

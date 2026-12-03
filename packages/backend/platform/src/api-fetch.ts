@@ -67,6 +67,7 @@ import { TitleCatalog } from "@billet/backend-titles/title-catalog";
 import { TitlesRoutes } from "@billet/backend-titles/titles-routes";
 import { isAdminPath, respondAdmin } from "./admin-fetch.ts";
 import { respondAppLink } from "./app-links.ts";
+import { countInvitePage, opensInvitePage } from "./invite-page-count.ts";
 import { readServedStatus } from "./app-status-live.ts";
 import { gateRequest } from "./maintenance-gate.ts";
 import { EventSinkLive } from "./event-sink-live.ts";
@@ -74,7 +75,7 @@ import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
 import { FlowRunStoreLive } from "./flow-run-store-live.ts";
 import { FlowStoreLive } from "./flow-store-live.ts";
-import { FlowsSwitchLive } from "./flows-switch-live.ts";
+import { ClaimSwitchLive, FlowsSwitchLive } from "./flows-switch-live.ts";
 import { RunEventGateLive } from "./run-event-gate-live.ts";
 import { WebPlusLive } from "./web-plus-live.ts";
 import { PairVariantsLive } from "./pair-variants-live.ts";
@@ -212,6 +213,8 @@ const apiRoutes = (
         // through the mock checkout.
         FlowsService.layer.pipe(Layer.provide(WebPlusLive.pipe(Layer.provide(plusServices)))),
         FlowsSwitchLive.pipe(Layer.provide(FlagsService.layer)),
+        // The app offers a claim code only while `web-claim` is on for everyone too.
+        ClaimSwitchLive.pipe(Layer.provide(FlagsService.layer)),
         // The same layer as below, so the mock's page and its webhook share one signing key.
         checkout,
         // Plus is off until the `plus` flag says `on`, except on dev; never for a declared minor.
@@ -284,8 +287,9 @@ export const respondApi = (
   }
   const appLink = respondAppLink(pathname);
   if (appLink === undefined) return Promise.resolve(respondPlaceholder(env.STACK));
-  return limitRequest(request, env.DB, now()).then((limited) =>
-    limited === undefined
+  return limitRequest(request, env.DB, now()).then((limited) => {
+    if (limited === undefined && opensInvitePage(request)) ctx.waitUntil(countInvitePage(env));
+    return limited === undefined
       ? appLink
       : new Response("Too many tries. Open the link again in a minute.", {
           status: 429,
@@ -294,8 +298,8 @@ export const respondApi = (
             "cache-control": "no-store",
             "retry-after": limited.headers.get("retry-after") ?? "60",
           },
-        }),
-  );
+        });
+  });
 };
 
 const routeApi = async (

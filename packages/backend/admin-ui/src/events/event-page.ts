@@ -120,7 +120,7 @@ export const EventPage = EventPageDef.make({
       if (!AsyncResult.isSuccess(answer) || event === undefined) return "";
       const source = event.source === "app" ? "Sent by the app" : "Counted by the server";
       const { from, to } = answer.value.range;
-      return `${source} · ${dayLabel(from)} – ${dayLabel(to)}`;
+      return `${event.label} · ${source} · ${dayLabel(from)} – ${dayLabel(to)}`;
     };
 
     const body = () => {

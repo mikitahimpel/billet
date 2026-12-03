@@ -52,8 +52,22 @@ extension DrawingSync {
     }
 }
 
-/// Receives the APNs device token; the app's only reason for an app delegate.
-final class PushAppDelegate: NSObject, UIApplicationDelegate {
+/// Receives the APNs device token, and hears which notifications were opened. It answers no `willPresent`, so an
+/// alert that arrives while the app is open still does not show.
+final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
+        PushKinds.opened(thread: response.notification.request.content.threadIdentifier)
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushTokens.save(alert: deviceToken.map { String(format: "%02x", $0) }.joined())
         NotificationCenter.default.post(name: .pushTokenChanged, object: nil)

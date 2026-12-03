@@ -17,6 +17,7 @@ struct PairingSheet: View {
     var finished: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.eventReporter) private var eventReporter
     @State private var code = ""
     @FocusState private var typing: Bool
 
@@ -137,7 +138,11 @@ struct PairingSheet: View {
                     .foregroundStyle(Ink.text)
             }
             .padding(.top, Space.xs)
-            ShareLink(item: PairingCopy.invite(code: code, server: server)) {
+            Button {
+                InviteShareSheet.present(PairingCopy.invite(code: code, server: server)) { channel in
+                    eventReporter(.inviteShared, detail: channel.rawValue)
+                }
+            } label: {
                 Label("Send the link", systemImage: "square.and.arrow.up")
             }
             .buttonStyle(SecondaryButtonStyle())

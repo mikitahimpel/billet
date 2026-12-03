@@ -1,5 +1,5 @@
-import type { ClientEventName } from "@billet/contracts-domain/metrics";
 import { addDays } from "@billet/backend-metrics/funnel";
+import { type AdminEventName, installEventName } from "./admin-event-labels.ts";
 
 /** An `event_details` row, as the panel reads it. */
 export interface DetailRow {
@@ -17,13 +17,32 @@ export interface TopDetail {
   readonly total?: number;
 }
 
+/** Installs by App Store country, beside `AppFirstLaunched` by where they came from. */
+export const installStorefronts = "AppFirstLaunchedStorefront";
+
+/** One `app_installs` group, as the panel reads it: never the install id. */
+export interface InstallRow {
+  readonly day: string;
+  readonly referrer: string;
+  readonly campaign: string | null;
+  readonly storefront: string | null;
+  readonly count: number;
+}
+
+/** Installs as detail rows: where from (the link's campaign, else how it began), and country. */
+export const installDetails = (installs: ReadonlyArray<InstallRow>): ReadonlyArray<DetailRow> =>
+  installs.flatMap(({ day, referrer, campaign, storefront, count }) => [
+    { name: installEventName, detail: campaign ?? referrer, day, count, total: 0 },
+    { name: installStorefronts, detail: storefront ?? "unknown", day, count, total: 0 },
+  ]);
+
 export interface TopDetails {
-  readonly name: ClientEventName;
+  readonly name: AdminEventName | typeof installStorefronts;
   readonly items: ReadonlyArray<TopDetail>;
 }
 
 /** The names whose top details the panel shows, in this order. */
-export const topNames: ReadonlyArray<ClientEventName> = [
+export const topNames: ReadonlyArray<TopDetails["name"]> = [
   "CatChosen",
   "ShopItemBought",
   "ShopBundleBought",
@@ -35,6 +54,19 @@ export const topNames: ReadonlyArray<ClientEventName> = [
   "TrickDone",
   "TemperamentShown",
   "WidgetAdded",
+  "WidgetRemoved",
+  installEventName,
+  installStorefronts,
+  "InviteShared",
+  "InviteLinkOpened",
+  "PushReceived",
+  "PushOpened",
+  "PaywallShown",
+  "PurchaseCompleted",
+  "PurchaseFailed",
+  "NoteReacted",
+  "PairDissolved",
+  "PartnerLeft",
 ];
 
 const topCount = 5;

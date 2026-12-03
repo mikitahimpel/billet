@@ -18,6 +18,7 @@ final class NotificationService: UNNotificationServiceExtension {
     override func didReceive(_ request: UNNotificationRequest,
                              withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
         PushReceipt.stamp()
+        PushKinds.received(thread: request.content.threadIdentifier)
         if let drawing = LatestDrawing(push: request.content.userInfo), drawing.saveIfNewer() {
             LatestDrawing.widgetKinds.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
         }

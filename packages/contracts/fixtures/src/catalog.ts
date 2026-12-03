@@ -49,6 +49,7 @@ import { ShopCatalogItem } from "@billet/contracts-domain/shop-catalog";
 import { DateCatalogResponse } from "@billet/contracts-http-api/dates";
 import { RegisterPushTokenRequest } from "@billet/contracts-http-api/device";
 import { ReportEventsRequest } from "@billet/contracts-http-api/events";
+import { InstallReport } from "@billet/contracts-http-api/installs";
 import { FlagsResponse } from "@billet/contracts-http-api/flags";
 import {
   BuyRequest,
@@ -1268,6 +1269,15 @@ export const catalog: ReadonlyArray<Fixture> = [
     default: { wish: idempotencyKey, received: true },
   }),
   fixture("SaveLovesRequest", SaveLovesRequest, { default: { loves: aliceLoves } }),
+  fixture("InstallReport", InstallReport, {
+    default: { installId: "0b7e2f4a-9c1d-4e8b-a3f6-5d2c8e1b7a90", referrer: "direct" },
+    linked: {
+      installId: "0b7e2f4a-9c1d-4e8b-a3f6-5d2c8e1b7a90",
+      referrer: "invite-link",
+      campaign: "spring-letters",
+      storefront: "FRA",
+    },
+  }),
   fixture("ReportEventsRequest", ReportEventsRequest, {
     default: { events: ["AppOpened", "WidgetAdded"] },
     none: { events: [] },

@@ -103,13 +103,18 @@
     let petName: String
     /// The cat's coat avatar, as the Shop shows it.
     let avatar: String
+    let placement: PlusPlacement
     @State private var choosing = false
 
-    public init(model: PlusModel, shop: ShopModel, petName: String, avatar: String) {
+    public init(
+      model: PlusModel, shop: ShopModel, petName: String, avatar: String,
+      placement: PlusPlacement
+    ) {
       self.model = model
       self.shop = shop
       self.petName = petName
       self.avatar = avatar
+      self.placement = placement
     }
 
     public var body: some View {
@@ -152,6 +157,7 @@
         }
       }
       .accessibilityIdentifier("plusSheet")
+      .onAppear { model.shown(from: placement) }
       .sheet(
         isPresented: Binding(
           get: { choosing && model.parcel != .closed },

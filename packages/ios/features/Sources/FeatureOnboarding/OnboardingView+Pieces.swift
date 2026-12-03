@@ -125,15 +125,14 @@ import Wire
       if flow.page == .invite, case .waiting(let code, _, _)? = pairing?.onboardingState,
         !flow.invited
       {
-        ShareLink(item: inviteMessage(code)) {
+        Button {
+          flow.invited = true
+          tapTick += 1
+          shareInvite(code)
+        } label: {
           Text("Share invite").frame(maxWidth: .infinity)
         }
         .buttonStyle(PrimaryButtonStyle())
-        .simultaneousGesture(
-          TapGesture().onEnded {
-            flow.invited = true
-            tapTick += 1
-          })
       } else {
         Button(action: primaryTapped) {
           Text(primaryTitle).frame(maxWidth: .infinity)
@@ -141,6 +140,10 @@ import Wire
         .buttonStyle(PrimaryButtonStyle())
         .disabled(!canContinue)
       }
+    }
+
+    private func shareInvite(_ code: String) {
+      InviteShareSheet.present(inviteMessage(code)) { flow.inviteShared($0) }
     }
 
     @ViewBuilder private var secondaryAction: some View {
@@ -151,13 +154,18 @@ import Wire
             ? LocalizedStringKey("Join with the copied invite") : "I have an invite code"
         ) {
           tapTick += 1
+          if linkCopied { flow.copiedInviteUsed() }
           flow.join()
         }
         .buttonStyle(SecondaryButtonStyle())
       case .invite:
         if case .waiting(let code, _, _)? = pairing?.onboardingState, flow.invited {
-          ShareLink(item: inviteMessage(code)) { Text("Share again").frame(maxWidth: .infinity) }
-            .buttonStyle(QuietButtonStyle())
+          Button {
+            shareInvite(code)
+          } label: {
+            Text("Share again").frame(maxWidth: .infinity)
+          }
+          .buttonStyle(QuietButtonStyle())
         } else if !flow.invited {
           Button("I'll invite them later") {
             tapTick += 1

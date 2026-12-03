@@ -28,6 +28,8 @@ export const flowRoutes = {
   /** A new claim code for a paid checkout; every earlier one stops working. */
   claimCode: { method: "POST", path: "/v1/flows/checkout/code" },
   webhook: { method: "POST", path: "/v1/flows/webhook" },
+  /** The app, signed in: 204 while the app may offer a claim code, 404 otherwise. */
+  claimOpen: { method: "GET", path: "/v1/flows/claim" },
   /** The app, signed in: binds a web subscription to the caller's account. */
   claim: { method: "POST", path: "/v1/flows/claim" },
   /** Dev stage only: the mock provider's hosted page and its buttons. */

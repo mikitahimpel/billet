@@ -33,6 +33,7 @@ let roundTrips: [String: RoundTrip] = [
   "StatusResponse": codec(StatusResponse.self),
   "MaintenanceResponse": codec(MaintenanceResponse.self),
   "ReportEventsRequest": codec(ReportEventsRequest.self),
+  "InstallReport": codec(InstallReport.self),
   "AuthChallengeResponse": codec(AuthChallengeResponse.self),
   "SignInWithAppleRequest": codec(SignInWithAppleRequest.self),
   "SignInAnonymouslyRequest": codec(SignInAnonymouslyRequest.self),

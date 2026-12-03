@@ -12,6 +12,7 @@ export type EventSource = typeof EventSource.Type;
 
 export const AppEvent = Schema.Struct({
   name: Schema.String,
+  label: Schema.String,
   source: EventSource,
   total: Schema.Number,
   previousTotal: Schema.Number,

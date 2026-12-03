@@ -20,6 +20,13 @@ Every type below is **linked to the user** (it is stored per account) and **not 
 | Usage Data > Product Interaction | Analytics | The usage counts and events in `docs/analytics.md`. |
 | Other Data Types | App Functionality | Onboarding answers (age range, goals), push token, app and iOS version. |
 
+**Not linked to the user** (`AppFirstLaunched`, `docs/analytics.md`): the first launch's report,
+sent before any account and never joined to one. Declare **Usage Data > Product Interaction**
+(Analytics, not linked, no tracking) and **Identifiers > Device ID** (Analytics, not linked, no
+tracking) for its random install id, which Apple's definition of a device-level identifier
+covers. With it go the App Store country, the link's campaign and the app and iOS version, all
+under the same answers. The invite page's daily count of openings keeps nothing about anyone.
+
 **Not collected:** email address (Sign in with Apple is asked for no scopes, so Apple sends no name or email; the server keeps a placeholder address, never the user's), phone number, location, contacts, browsing or search history,
 purchases (coins are earned in the app; buying them is off in the first release, so revisit
 **Purchases** when `payments` is turned on), financial info, health, sensitive info, crash data

@@ -73,6 +73,7 @@ export const resetDirectory = async () => {
       "economy_days",
       "economy_pair_days",
       "event_details",
+      "app_installs",
       "pair_flags",
       "flag_configs",
       "flag_changes",

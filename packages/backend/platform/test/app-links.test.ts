@@ -81,6 +81,18 @@ describe("Universal Links", () => {
     expect(respondAppLink("/i/K7QM4R2XHP/more")).toBeUndefined();
     expect(respondAppLink("/")).toBeUndefined();
   });
+
+  it("sends a claim link to the App Store and keeps it out of the association file", async () => {
+    const response = respondAppLink("/c/K7QM4R2XHP");
+    expect(response?.status).toBe(302);
+    expect(response?.headers.get("location")).toBe(appStoreUrl);
+    expect(response?.headers.get("cache-control")).toBe("no-store");
+    expect(response?.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(await response?.text()).toBe("");
+    expect(respondAppLink("/c/K7QM4R2XHP/more")).toBeUndefined();
+    const association = await respondAppLink("/.well-known/apple-app-site-association")?.text();
+    expect(association).not.toContain("/c/");
+  });
 });
 
 describe("an invite link through the Worker", () => {
@@ -136,7 +148,11 @@ describe("an invite link through the Worker", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("K7QM4 R2XHP");
     expect(statements.length).toBeGreaterThan(0);
-    expect(statements.every((sql) => sql.includes("rate_limits"))).toBe(true);
+    // The rate limit, and the page's one count in `event_details`, apart from anyone.
+    expect(
+      statements.every((sql) => sql.includes("rate_limits") || sql.includes("event_details")),
+    ).toBe(true);
+    expect(statements.filter((sql) => sql.includes("event_details"))).toHaveLength(1);
     expect(lines.filter((line) => line.includes(code))).toEqual([]);
   });
 

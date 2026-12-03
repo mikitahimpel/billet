@@ -18,7 +18,7 @@ import {
 import { NoCheckout } from "../src/checkout-provider.ts";
 import { FlowRunStore } from "../src/flow-run-store.ts";
 import { FlowStore } from "../src/flow-store.ts";
-import { FlowsConfig, FlowsSwitch } from "../src/flows-config.ts";
+import { ClaimSwitch, FlowsConfig, FlowsSwitch } from "../src/flows-config.ts";
 import { flowPreflight, FlowsRoutes } from "../src/flows-routes.ts";
 import { FlowsService } from "../src/flows-service.ts";
 import { MockCheckout, mockSignatureHeader } from "../src/mock-checkout.ts";
@@ -70,7 +70,9 @@ const cryptoLayer = Layer.mergeAll(
   Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
 );
 
-const setup = (options: { readonly open?: boolean; readonly sells?: boolean } = {}) => {
+const setup = (
+  options: { readonly open?: boolean; readonly claimOpen?: boolean; readonly sells?: boolean } = {},
+) => {
   const flows = makeInMemoryFlowStore();
   const runs = makeInMemoryFlowRunStore();
   const plus = makeInMemoryWebPlus();
@@ -98,6 +100,7 @@ const setup = (options: { readonly open?: boolean; readonly sells?: boolean } = 
           gate,
           plus.layer,
           FlowsSwitch.fixed(options.open ?? true),
+          ClaimSwitch.fixed(options.claimOpen ?? true),
           Layer.succeed(FlowsConfig, { siteOrigin: site }),
           Layer.succeed(FlowStore, flows),
           Layer.succeed(FlowRunStore, runs),
@@ -462,6 +465,23 @@ describe("checkout and claim", () => {
       "checkout-started",
       "paid",
     ]);
+  });
+
+  it("tells the signed-in app whether it may take a claim code, under both switches", async () => {
+    const probe = (app: App, headers: Record<string, string>) =>
+      app.handler(new Request(`${api}${flowRoutes.claimOpen.path}`, { headers }));
+    const signedIn = { authorization: "Bearer buyer" };
+    expect((await probe(setup(), signedIn)).status).toBe(204);
+    expect((await probe(setup(), {})).status).toBe(401);
+    expect((await probe(setup({ claimOpen: false }), signedIn)).status).toBe(404);
+    expect((await probe(setup({ open: false }), signedIn)).status).toBe(404);
+    const closed = await post(
+      setup({ claimOpen: false }),
+      flowRoutes.claim.path,
+      { code: "ABCDE23456" },
+      signedIn,
+    );
+    expect(closed.status).toBe(404);
   });
 
   it("shows the full report on the success page once the partner has answered", async () => {

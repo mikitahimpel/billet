@@ -39,7 +39,8 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `ShopGiftSent` | the item's id | price in coins | What do people buy for each other? (Never the note.) |
 | `StreakOpened` | none | | Is the streak's flame looked at? |
 | `StreakMilestoneSeen` | the milestone's id | | How far do streaks get? |
-| `WidgetAdded` | the widget kind, when known | | Which widgets are added? Once per kind. |
+| `WidgetAdded` | the family: `system-small`, `system-medium`, `system-large`, `accessory-circular`, `accessory-rectangular` or `accessory-inline` | | Which widget sizes go on the Home and Lock Screen? Each time the app comes to the front it compares WidgetKit's families with the ones it saw last; the first look counts every family already there. |
+| `WidgetRemoved` | the family | | Do widgets stay? Reported when the last widget of a family goes. |
 | `WidgetButtonTapped` | `pet` or `treat` | | Are the widget's buttons used? |
 | `PickTonightOpened` | none | | How many Pick tonight sessions a week? |
 | `PickTonightMatched` | none | | How many matches per session? |
@@ -58,6 +59,16 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `TipAction` | the tip's id | | Which hints lead to the thing they point at? Only within 24 hours of the show. |
 | `ClueFound` | the beat's id (`empty-basket`) | | How far do pairs get in a story episode? Reported once per clue found, in the `story` experiment. |
 | `CaseSolved` | the episode's id (`fish-plush`) | | How many pairs reach the end of an episode? |
+| `InviteShared` | `messages`, `copy` or `other` | | Which way do invite links go out? From the share sheet's answer. |
+| `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
+| `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
+| `PushOpened` | the same | | Which notifications bring people in? |
+| `PaywallShown` | where the Plus sheet came up: `home`, `settings` or `shop` | | Is Plus seen, and from where? |
+| `PurchaseStarted`, `PurchaseCompleted` | the plan: `monthly` or `yearly` | | How many who start buying Plus finish? Completed once the App Store took it, even before the server bound it. |
+| `PurchaseFailed` | `cancelled`, `pending` (Ask to Buy, a bank check), `unverified` or `failed` | | Why don't they? Never the error's text. |
+| `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
+| `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
+| `PartnerLeft` (server) | the same | | The same moment, for the partner left behind: what do they do next? |
 | `AccountDeleted` (server) | none | | How many leave? Written to Analytics Engine only: the account's own counts are deleted with it. |
 
 The opening's cinematic is covered by `OpeningWatched` and `OpeningSkipped`.
@@ -65,6 +76,40 @@ The opening's cinematic is covered by `OpeningWatched` and `OpeningSkipped`.
 An id is a name the app ships (letters, digits and hyphens, at most 40), never something a person
 typed. The server refuses with 400 a detail on a name that takes none, a missing detail where one
 is needed, a word outside a closed list, and a value anywhere but a price.
+
+## The first launch (`AppFirstLaunched`)
+
+Before anything else, an install has no account, so its first launch is not an event above.
+A launch before onboarding is done, on a phone where no earlier build ran, reports it once to `POST /v1/installs` (`InstallReport` in
+`packages/contracts/http-api/src/installs.ts`), with no session:
+
+- a random install id, made on the phone for this report and never sent with anything else. The
+  server keeps the first report per id, so a retry counts once. It is not the device id and is
+  never joined to an account;
+- how the first launch began: `invite-link`, another `link` to the app, or `direct`;
+- the `ct` or `utm_campaign` of that link, when it had one. The App Store's own campaign token and
+  referrer never reach the app (Apple shows them only in App Store Connect), and the app asks for
+  no advertising identifier, no tracking permission and nothing to fingerprint the phone;
+- the App Store storefront's country (`FRA`), and the build and system the request carries.
+
+The app waits three seconds so a link that opened it can be read, and tries again on the next launch when the
+report could not leave. They are kept in `app_installs` (D1) and nowhere else. Since no install is linked to an account,
+"installed → signed in → paired" on the Overview compares counts, not people: installs since the
+first report against all accounts and pairs. The analytics switch drops these reports too.
+
+## Declared, not sent
+
+These names are in the contract and counted when they come, but no build sends them today:
+`OpeningWatched`, `OpeningSkipped`, `CatCalled`, `CatChosen`, `TemperamentShown`,
+`RoomCustomised`, `StreakOpened`, `StreakMilestoneSeen`, `SignInPromptShown`,
+`SignInPromptAnswered`, and `NoteOpened` with `widget` (only `app` is sent). Their senders were in
+an `AppEvent` enum (`packages/ios/pet/Sources/Pet/AppEvents.swift`) that nothing calls.
+
+## Crashes
+
+Not reported. Whether the app gets crash reports from MetricKit or from Sentry is the owner's
+decision still to make; until then there is no crash SDK and no `AppCrashed` event, and only
+Apple's own TestFlight and App Store crash reports exist.
 
 ## Where it is kept
 

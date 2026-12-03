@@ -283,6 +283,10 @@ it("pins the routes that clients call", () => {
         "method": "POST",
         "path": "/v1/events",
       },
+      "reportInstall": {
+        "method": "POST",
+        "path": "/v1/installs",
+      },
       "reportPartner": {
         "method": "POST",
         "path": "/v1/pair/report",

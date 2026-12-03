@@ -40,6 +40,7 @@ export type OverviewFunnelStep = typeof OverviewFunnelStep.Type;
 export const OverviewAnswer = Schema.Struct({
   range: Schema.Struct({ days: Schema.Number, from: Schema.String, to: Schema.String }),
   stats: Schema.Struct({
+    installs: Stat,
     dau: Stat,
     wau: Stat,
     newPairs: Stat,

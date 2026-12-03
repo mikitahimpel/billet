@@ -103,6 +103,13 @@ describe("AccountDeletion", () => {
     expect(world.objects.has(anaUnsent)).toBe(false);
     expect((await history(ben)).map(({ note }) => note.author)).toEqual([ben]);
     expect(erased).toEqual([{ userId: ana, partner: Option.some(ben), at: expect.any(Number) }]);
+    // Ana's counts go with her account, so the ending is counted for Ben.
+    expect(world.recorded).toEqual(
+      expect.arrayContaining([
+        { userId: ben, pairId: now, name: "PairDissolved", detail: "account-deleted" },
+        { userId: ben, pairId: now, name: "PartnerLeft", detail: "account-deleted" },
+      ]),
+    );
   });
 
   it("clears the rooms of pairs the user has left as well", async () => {
