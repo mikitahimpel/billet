@@ -86,16 +86,17 @@ loop, cheap on the move log). Then Three things moved, Two lanterns, Tandem pen,
 
 ### Two keys (`two-keys`)
 
-- **Board.** Four dials, six symbols each (moon, leaf, star, key, drop, shell) in the pair's two
-  colours. Made on the phone from a seed and a level, like Sudoku: a code, then eight clues chosen so
-  all eight allow exactly one code and either partner's four allow at least six.
-- **Clues** say where things are, never how many are right: "Slot 2 is not a leaf", "The moon is left
-  of the star", "Exactly one shell", "Slots 1 and 4 match".
+- **Board.** Three to five dials, five or six symbols (moon, leaf, star, key, drop, heart). Made on
+  the phone from a seed and a level, like Sudoku: a code, then true clues dealt to the two halves so
+  both together allow exactly one code and either half alone allows at least six, at most five
+  clues a half.
+- **Clues** say where things are and how many, never how many dials are right: "Dial 2 is not a
+  leaf.", "Dial 1 is a moon or a star.", "There is exactly one drop.", "Dials 1 and 4 match.".
 - **Who moves.** Either turns any dial. Each sees ticks on their own clues only; the partner sees a
   count ("Sam: 3 of 4 happy"). The lock opens when both counts are full.
 - **Wire.** `game: "keys"` on `/v1/pair-games`; `start` with round id `k-<g|s|t>-<seed hex>`, `set
-  [dial, symbol]`. The server knows no rules, as for Sudoku. A build that does not know `keys`
-  ignores the round.
+  [dial, symbol]`, `clear [dial]`. The server knows no rules, as for Sudoku. A build that does not
+  know `keys` ignores the round.
 - **Levels.** Gentle: 3 dials, 5 symbols. Steady: 4 and 6. Tricky: 5 and 6.
 
 ### Meet in the middle (`meet-middle`)
@@ -127,8 +128,8 @@ Two keys
 | First open, once | You each hold different clues. Tell each other what yours say. The lock opens when every clue is true. |
 | Own clues header | Your clues |
 | Partner line | {Name}: {n} of {m} clues happy |
-| A clue that is broken | (the clue in the warning colour, no text added) |
-| Opened | Open! You two did it in {moves} turns of a dial. · New lock |
+| A clue not yet true | (an empty circle before it, no text added) |
+| Opened | Open! You two did it in {n} turns of a dial. · New lock |
 | Alone, no partner | Playing alone: you hold both halves. |
 
 Meet in the middle
@@ -157,12 +158,12 @@ Dots and boxes
 
 Each PR alone, behind its flag, off on stage and prod.
 
-1. **Labs reach (tonight).** Every built game reachable in a Labs build without a switch: the
-   modes default to On in Labs, Games in the room on in Labs. No server change.
-2. **Two keys, model.** `FeaturePuzzles/Keys`: generator, solver that counts to two, clue split,
-   machine with its transition table; Foundation only; pc tests. `keys` added to `PairGameKind`.
-3. **Two keys, screen and flag.** `two-keys` experiment (`off`), `KeysScreen`, poster, play place
-   entry; on in Labs.
+1. **Labs reach** (#1079). Every built game reachable in a Labs build without a switch: the
+   modes start on in Labs, Games in the room on in Labs. No server change.
+2. **Two keys** (#1081). Model, tests, `keys` on `PairGameKind`, the `two-keys` flag (`off`),
+   `KeysScreen`, poster, play place line; on in Labs.
+3. **Two keys, after two people play it.** A push for a partner's turn only if pairs ask; an
+   event `LockOpened`; tune the six-code floor.
 4. **Dots and boxes.** Model and screen on the move log, `dots` kind, flag, the push.
 5. **Meet in the middle, server.** `/v1/meet` in the pair room, contract, tests; ignored by 1.0.
 6. **Meet in the middle, app.** Model, screen, push copy, flag.
