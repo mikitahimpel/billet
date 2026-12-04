@@ -23,7 +23,7 @@ public final class QuizModel {
       case .save(let request):
         do throws(TransportError) {
           let pack = try await client.save(request)
-          events(.quizFinished, detail: request.pack)
+          await events(.quizFinished, detail: request.pack)
           return .saved(pack)
         } catch {
           return .saveFailed(Self.failure(error))
