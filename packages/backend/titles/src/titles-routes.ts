@@ -4,6 +4,7 @@ import { AuthService } from "@billet/backend-auth/auth-service";
 import { principalOf, respondFailures, type RouteFailure } from "@billet/backend-auth/auth-routes";
 import { MediaKind, TmdbId } from "@billet/contracts-domain/list";
 import { ApiError } from "@billet/contracts-http-api/api-error";
+import { clientInfoOf } from "@billet/contracts-http-api/client-info";
 import { routes } from "@billet/contracts-http-api/routes";
 import {
   TitleDetails,
@@ -13,7 +14,9 @@ import {
   TitleSearchResponse,
 } from "@billet/contracts-http-api/titles";
 import { defaultCountry, defaultLanguage, TitleCatalog } from "./title-catalog.ts";
+import { TitleSourceChoice } from "./title-source.ts";
 import type { TitleNotFound, TitlesBusy, TitlesUnavailable } from "./titles-error.ts";
+import { WikidataCatalog } from "./wikidata-catalog.ts";
 
 const respondError = HttpServerResponse.schemaJson(ApiError);
 const respondSearch = HttpServerResponse.schemaJson(TitleSearchResponse);
@@ -61,14 +64,24 @@ const respondTitleFailures = <R>(
 
 export const TitlesRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const catalog = yield* TitleCatalog;
+    const tmdb = yield* TitleCatalog;
+    const wikidata = yield* WikidataCatalog;
+    const choice = yield* TitleSourceChoice;
     const principal = principalOf(yield* AuthService);
+
+    /** The signed-in caller's source, as the `titles-free` flag decides for its pair. */
+    const catalogOfCaller = Effect.gen(function* () {
+      const { userId } = yield* principal;
+      const { appVersion } = clientInfoOf((yield* HttpServerRequest.HttpServerRequest).headers);
+      const name = yield* choice.forCaller(userId, appVersion);
+      return name === "wikidata" ? wikidata : tmdb;
+    });
 
     yield* router.add(
       routes.searchTitles.method,
       routes.searchTitles.path,
       Effect.gen(function* () {
-        yield* principal;
+        const catalog = yield* catalogOfCaller;
         const { q, lang } = yield* HttpServerRequest.schemaSearchParams(TitleSearchQuery);
         if (q.trim() === "")
           return yield* respondSearch({ results: [] }, { headers: searchHeaders });
@@ -80,7 +93,7 @@ export const TitlesRoutes = HttpRouter.use((router) =>
       routes.titleRecommendations.method,
       routes.titleRecommendations.path,
       Effect.gen(function* () {
-        yield* principal;
+        const catalog = yield* catalogOfCaller;
         const { ids, lang } =
           yield* HttpServerRequest.schemaSearchParams(TitleRecommendationsQuery);
         const found = yield* catalog.recommendations(seedsOf(ids), lang ?? defaultLanguage);
@@ -91,7 +104,7 @@ export const TitlesRoutes = HttpRouter.use((router) =>
       routes.getTitle.method,
       routes.getTitle.path,
       Effect.gen(function* () {
-        yield* principal;
+        const catalog = yield* catalogOfCaller;
         const { kind, tmdb } = yield* HttpRouter.schemaPathParams(TitleParams);
         const { country, lang } = yield* HttpServerRequest.schemaSearchParams(TitleDetailsQuery);
         const details = yield* catalog.details(

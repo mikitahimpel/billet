@@ -7,8 +7,11 @@
   "exports": {
     "./tmdb": "./src/tmdb.ts",
     "./tmdb-stub": "./src/tmdb-stub.ts",
+    "./wikidata": "./src/wikidata.ts",
+    "./wikidata-catalog": "./src/wikidata-catalog.ts",
     "./title-cache": "./src/title-cache.ts",
     "./title-catalog": "./src/title-catalog.ts",
+    "./title-source": "./src/title-source.ts",
     "./titles-error": "./src/titles-error.ts",
     "./titles-routes": "./src/titles-routes.ts"
   },
