@@ -33,5 +33,10 @@ enum RoomPieces {
     /// The models' Glow_ parts and the light each gives off.
     static let glows: [String: (tone: UInt32, intensity: Float)] = [
         "Glow_window": (0xFFE0A0, 1.2), "Glow_lamp": (0xFFE2AE, 1.1), "Glow_jar": (0xFFE7B8, 0.6),
+        "Glow_draw": (0xFFE2AE, 1.1), "Glow_cards": (0xFFE2AE, 1.1), "Glow_grid": (0xFFE2AE, 1.1),
+        "Glow_climb": (0xFFE2AE, 1.1),
     ]
+    /// The games cabinet's cubby backs (Tools/make_cabinet.py): each lights up only while its game waits on the
+    /// player, so they start hidden.
+    static let cubbyGlows: Set<String> = ["Glow_draw", "Glow_cards", "Glow_grid", "Glow_climb"]
 }

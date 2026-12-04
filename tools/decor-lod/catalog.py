@@ -56,7 +56,7 @@ CAT = {"armchair": "sofa", "armchair-round": "sofa", "beanbag": "sofa", "beanbag
 # furniture (apps/ios/Tools/make_room.py) rounded to the 5 cm grid, so a new room reads as it always did.
 BASE = [
     ("base-windowseat", "Window seat", False, 0.19, 0.42, 0.26, False, (-8, 0)),
-    ("base-nightstand", "Nightstand", False, 0.21, 0.23, 0.18, False, (-8, 7)),
+    ("base-nightstand", "Games cabinet", False, 0.21, 0.23, 0.203, False, (-8, 7)),
     ("base-plant", "Corner plant", False, 0.12, 0.12, 0.3, False, (-8, -8)),
     ("base-lamp", "Stool and lamp", False, 0.124, 0.124, 0.35, False, (-2, -8)),
     ("base-cattree", "Cat tree", False, 0.2, 0.2, 0.4, False, (7, -7)),

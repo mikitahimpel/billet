@@ -384,9 +384,31 @@ def wires():
         rtube(points, 0.0014, m)
 
 
+def hanging_fern():
+    """The nightstand's fern, hung in a pot from the left wall's top beam over the paw picture, well above where the
+    cat sits or jumps."""
+    x, z = -0.445, 0.435
+    pot_bottom = 0.6
+    rope = mat(ROPE, rough=1)
+    hook = (-0.47, 0.785, z)
+    for a in range(3):
+        angle = a / 3 * math.tau + 0.4
+        rim = (x + 0.028 * math.cos(angle), pot_bottom + 0.045, z + 0.028 * math.sin(angle))
+        rtube([rim, ((rim[0] + hook[0]) / 2, (rim[1] + hook[1]) / 2, (rim[2] + hook[2]) / 2), hook], 0.0013, rope)
+    rring(0.006, 0.0018, (hook[0], hook[1] + 0.004, z), mat(WOOD_DARK, rough=0.6), axis="x", detail=(16, 6))
+    pot((x, pot_bottom, z), 0.022, 0.03, 0.045, mat(POT, rough=0.7))
+    random.seed(5)
+    for k in range(11):
+        a = k / 11 * math.tau + random.uniform(-0.2, 0.2)
+        # Fronds arch out of the pot and the outer ones trail over its rim.
+        rise = random.uniform(-0.5, 1.2)
+        leaf((x, pot_bottom + 0.043, z), (math.cos(a), rise, math.sin(a)), random.uniform(0.04, 0.05), 0.011,
+             mat(LEAF if k % 2 else LEAF_DARK, rough=0.6), thickness=0.25)
+
+
 def furniture():
-    """What never moves: the round window, the shelf, the picture, the fairy lights' wire."""
-    for build in (window, shelf, picture, wires):
+    """What never moves: the round window, the shelf, the picture, the fairy lights' wire, the hanging fern."""
+    for build in (window, shelf, picture, wires, hanging_fern):
         build()
 
 

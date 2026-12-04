@@ -119,6 +119,28 @@ public enum CatHop {
     return (at.x + x * scale, at.y + pitchedY * scale, at.z + z * scale)
   }
 
+  /// Points round her standing body through a jump from `from` to `to`, in metres: one list per step of the
+  /// flight, the takeoff first and the landing last. For checks against what the room really draws.
+  public static func sweep(from: Point, to: Point, scale: Double) -> [[Point]] {
+    poses(from: from, to: to).map { pose in
+      body.map { place($0, at: pose.at, yaw: pose.yaw, pitch: pose.pitch, scale: scale) }
+    }
+  }
+
+  /// How deep any point of her standing body at `at`, facing `yaw`, is inside a solid or a wall, in metres;
+  /// 0 when that is within a brush.
+  public static func depth(
+    standingAt at: Point, yaw: Double, among solids: [Solid], scale: Double
+  ) -> Double {
+    let deepest =
+      body.map { point in
+        let placed = place(point, at: at, yaw: yaw, pitch: 0, scale: scale)
+        let wall = max(0, max(abs(placed.x), abs(placed.z)) - walls)
+        return solids.reduce(wall) { max($0, $1.depth(of: placed)) }
+      }.max() ?? 0
+    return deepest > brush ? deepest : 0
+  }
+
   /// How much deeper any point of her goes into a solid or a wall through the jump than it is at
   /// the takeoff or at the landing, in metres; 0 when that is within a brush.
   public static func depth(
@@ -154,9 +176,12 @@ public enum CatHop {
 extension DecorLayout {
   /// What she may not pass through in `room`: each piece on its floor, as a box up to its height
   /// above the floor's top at `floorTop`, or as its parts.
-  public func solids(floorTop: Double, in room: DecorRoom = .home) -> [CatHop.Solid] {
+  public func solids(
+    floorTop: Double, in room: DecorRoom = .home, leaving left: String? = nil
+  ) -> [CatHop.Solid] {
     allPlacements(in: room).flatMap { placement -> [CatHop.Solid] in
-      guard placement.surface == .floor, let item = DecorItem.item(shopID: placement.item),
+      guard placement.surface == .floor, placement.item != left,
+        let item = DecorItem.item(shopID: placement.item),
         !item.isFlat, let span = Self.span(of: placement, item: item)
       else { return [] }
       if let parts = CatHop.parts[item.id] {

@@ -44,6 +44,7 @@ final class DioramaScene: CatRoom {
     private var ballVisit: CatWalker.Destination?
     private var basketVisit: CatWalker.Destination?
     private var sillVisit: CatWalker.Destination?
+    private var cabinetVisit: CatWalker.Destination?
     /// Toys bouncing under her paws: each one's resting position, when the bounce started and whether it rolls.
     private var bounces: [(toy: Entity, at: SIMD3<Float>, start: Float, spins: Bool)] = []
 
@@ -159,6 +160,7 @@ final class DioramaScene: CatRoom {
         var spots: [NookiSpot: CatWalker.Destination] = [:]
         spots[.tree] = treeVisit
         if isOpen(.sill) { spots[.sill] = sillVisit }
+        if isOpen(.cabinet) { spots[.cabinet] = cabinetVisit }
         if isOpen(.ball) { spots[.ball] = ballVisit }
         if isOpen(.basket) { spots[.basket] = basketVisit }
         spots.merge(placedSpots) { current, _ in current }
@@ -169,7 +171,7 @@ final class DioramaScene: CatRoom {
 
     override func catBuilt() {
         arrange(layout)
-        // `-uitestSend tree|sill|ball|basket|home` sends her there a few seconds after she is built, for UI tests
+        // `-uitestSend tree|sill|ball|basket|cabinet|home` sends her there a few seconds after she is built, for UI tests
         // that cannot tap the room.
         guard let target = UserDefaults.standard.string(forKey: "uitestSend") else { return }
         Task { [weak self] in
@@ -178,6 +180,7 @@ final class DioramaScene: CatRoom {
             switch target {
             case "tree": if let treeVisit { send(to: treeVisit) }
             case "sill": if let sillVisit { send(to: sillVisit) }
+            case "cabinet": if let cabinetVisit { send(to: cabinetVisit) }
             case "ball": if let ballVisit { send(to: ballVisit) }
             case "basket": if let basketVisit { send(to: basketVisit) }
             default: send(to: nil)
@@ -401,11 +404,11 @@ final class DioramaScene: CatRoom {
         ], scale: catScale, wandering: false)
     }
 
-    /// The nightstand candle's flickering flame and its own little light; the candle itself is in the furniture.
+    /// The window seat's candle jar's flickering flame and its own little light; the candle itself is the seat's.
     private func buildCandle() {
-        flame = pivot.sphere(Self.flameRadius, Clay.glow(Tone.flame, intensity: 8), at: [-0.41, 0.287, 0.38],
+        flame = pivot.sphere(Self.flameRadius, Clay.glow(Tone.flame, intensity: 8), at: Self.flameHome,
                              scale: [0.85, 1.45, 0.85])
-        candleLight = pivot.group(at: [-0.37, 0.33, 0.38])
+        candleLight = pivot.group(at: Self.candleLightHome)
         var light = PointLightComponent(color: UIColor(hex: 0xFFAA55), intensity: 450, attenuationRadius: 0.6)
         light.attenuationFalloffExponent = 2
         candleLight.components.set(light)
@@ -450,8 +453,10 @@ final class DioramaScene: CatRoom {
     private static let sillHome: SIMD3<Float> = [-0.41, 0.262, 0]
     private static let ballHome: SIMD3<Float> = [-0.19, 0.047, 0.325]
     private static let basketHome: SIMD3<Float> = [0.37, 0.014, 0.36]
-    private static let flameHome: SIMD3<Float> = [-0.41, 0.287, 0.38]
-    private static let candleLightHome: SIMD3<Float> = [-0.37, 0.33, 0.38]
+    /// Over the wick of the window seat's candle jar (Tools/make_room.py, window_seat()); the light a little above
+    /// it and towards the room.
+    private static let flameHome: SIMD3<Float> = [-0.44, 0.326, 0.17]
+    private static let candleLightHome: SIMD3<Float> = [-0.4, 0.369, 0.17]
     private static let lampLightHome: SIMD3<Float> = [-0.15, 0.314, -0.34]
     private static let restYaw: Float = 0.75 + .pi
 
@@ -472,8 +477,8 @@ final class DioramaScene: CatRoom {
         place(sill, "base-windowseat", Self.sillHome)
         place(ball, "base-rug", Self.ballHome)
         place(basket, "base-basket", Self.basketHome)
-        place(flame, "base-nightstand", Self.flameHome)
-        place(candleLight, "base-nightstand", Self.candleLightHome)
+        place(flame, "base-windowseat", Self.flameHome)
+        place(candleLight, "base-windowseat", Self.candleLightHome)
         place(lampLight, "base-lamp", Self.lampLightHome)
         flame.orientation = .identity
 
@@ -513,6 +518,19 @@ final class DioramaScene: CatRoom {
                 rest: Self.restYaw + seat.yaw)
         } else {
             missing.insert(.sill)
+        }
+        // The games cabinet's bare lid: up from the floor before its cubbies, only where her whole body clears the
+        // jump both ways and has room on the lid (DecorLayout.cabinetLid).
+        if let lid = next.cabinetLid(floor: Double(floor), floorTop: 0.014, scale: Double(catScale)) {
+            let takeoff: SIMD3<Float> = [Float(lid.takeoff.x), floor, Float(lid.takeoff.z)]
+            let top: SIMD3<Float> = [Float(lid.top.x), Float(lid.top.y), Float(lid.top.z)]
+            cabinetVisit = .init(
+                id: "cabinet",
+                path: [.init(at: from, move: .jump), .init(at: takeoff), .init(at: top, move: .jump)],
+                rest: Float(lid.yaw))
+        } else {
+            cabinetVisit = nil
+            missing.insert(.cabinet)
         }
         noStop = missing
 
