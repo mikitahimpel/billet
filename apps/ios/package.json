@@ -2,6 +2,7 @@
   "name": "@billet/ios-app",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "ios:generate": "xcodegen generate",
     "ios:format:check": "node ../../packages/ios/scripts/check-design.mjs && node --test ../../packages/ios/scripts/design-rules.test.mjs"

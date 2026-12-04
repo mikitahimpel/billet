@@ -5,7 +5,7 @@ import PackageDescription
 #if os(Linux)
   // Linux has none of Apple's UI, graphics or Keychain frameworks. A file that imports one is left
   // out there, and so are the targets in `appleOnly`, so the rest builds and tests on a Linux box
-  // (docs/testflight-ci.md#tests-on-the-pc).
+  // (AGENTS.md, "Run on the pc").
   func leaveOutAppleOnly(_ package: Package, targets appleOnly: Set<String>) {
     let frameworks: Set<String> = [
       "SwiftUI", "UIKit", "CoreGraphics", "QuartzCore", "ImageIO", "CoreText",

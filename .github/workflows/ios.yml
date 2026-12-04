@@ -133,13 +133,11 @@ jobs:
       # resizable-scene iPhone whose window is wider than the app's layout, so taps and frames miss.
       - name: Pick the test Simulator
         run: |
-          udid=$(xcrun simctl list -j devices available | python3 -c '
-          import json, re, sys
-          devices = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in devices if re.search(r"\.iOS-[0-9]+(-[0-9]+)*$", k) and devices[k]),
-                       key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")[:2] if x.isdigit()])
-          phones = [d for d in devices[ios[-1]] if d["name"].startswith("iPhone")] if ios else []
-          print(phones[0]["udid"] if phones else "")')
+          udid=$(xcrun simctl list -j devices available | jq -r '.devices | to_entries
+            | map(select((.key | test("\\.iOS-[0-9]+(-[0-9]+)*$")) and (.value | length > 0)))
+            | sort_by(.key | capture("\\.iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber) | .[:2])
+            | last // empty
+            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid // empty')
           if [ -z "$udid" ]; then
             echo "::error::no available iPhone Simulator on this runner"
             xcrun simctl list devices available
@@ -312,16 +310,13 @@ jobs:
           TEST_RUNNER_GITHUB_ACTIONS: "true"
         run: |
           # The newest runtime that supports the first device type whose name contains DEVICE.
-          read -r runtime devtype <<<"$(xcrun simctl list -j runtimes | python3 -c '
-          import json, os, sys
-          want = os.environ["DEVICE"]
-          runtimes = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
-          runtimes.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
-          for r in reversed(runtimes):
-              types = [t for t in r["supportedDeviceTypes"] if want in t["name"] and t["name"].startswith("iPhone")]
-              if types:
-                  print(r["identifier"], types[-1]["identifier"])
-                  break')"
+          read -r runtime devtype <<<"$(xcrun simctl list -j runtimes | jq -r --arg want "$DEVICE" '
+            [.runtimes[] | select(.isAvailable and .platform == "iOS")]
+            | sort_by(.version | split(".") | map(tonumber)) | reverse
+            | map({id: .identifier, types: [.supportedDeviceTypes[]
+                | select((.name | contains($want)) and (.name | startswith("iPhone")))]})
+            | map(select(.types | length > 0)) | first // empty
+            | "\(.id) \(.types | last | .identifier)"')"
           if [ -z "$devtype" ]; then
             echo "::error::no runtime supports $DEVICE"
             exit 1

@@ -62,24 +62,22 @@ macOS runners are few and shared by every agent.
 
 ## Run on the pc
 
-The backend suites and the Swift packages that build on Linux run on the owner's PC, not the Mac, and
-need no build lock:
+The backend suites and the Swift packages that build on Linux run on the owner's PC, not the shared
+Mac. `scripts/pc-test.sh` rsyncs the worktree (uncommitted changes too) and queues behind other runs:
 
 ```sh
 scripts/pc-test.sh [<worktree>|<git-ref>] [--backend|--swift|--all]
 ```
 
-The same checks without the PC, in a checkout with Nix: `nix run .#test-backend` (Mac or Linux),
-`nix run .#test-swift` (Linux).
+It runs `nix run .#test-backend` and `.#test-swift` (`scripts/checks.sh`) with the tools from the
+commit's `flake.nix`; any checkout with Nix runs them too (`test-swift` on Linux only). Backend
+timeouts there under load are not your change: rerun the suite alone.
 
-It rsyncs the worktree to `ssh pc`, takes its tools from `flake.nix`, streams the output and exits non-zero on a failure. `--backend`
-is install, lint, typecheck, test and `format:check` (about 2 minutes; the platform suite does not
-time out there). `--swift` is the design rules, swift-format and `swift test` of `contracts`, `core`,
-`pet`, `payments` and `features` without the files that import SwiftUI, CoreGraphics or another
-Apple framework (the pet's 404 tests in under a minute). Anything in the app, `design`, a View or
-RealityKit still needs the Mac or CI. Write new brain, model and store code so it imports only
-Foundation, and keep it out of files that import SwiftUI
-([docs/testflight-ci.md](docs/testflight-ci.md#tests-on-the-pc)).
+What builds on Linux is decided in the `Package.swift` of `contracts`, `core`, `pet`, `payments` and
+`features`: a file with an unguarded import of an Apple framework (SwiftUI, CoreGraphics, …) is left
+out. So write brain, model and store code that imports only Foundation, use `#if canImport(...)` for
+the odd Apple call, and move a type a Linux-built file needs out of a SwiftUI file. Anything in the
+app, `design`, a View or RealityKit needs the Mac or CI.
 
 ## Boundaries
 

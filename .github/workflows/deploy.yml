@@ -5,7 +5,7 @@ name: Deploy
 # environment for the owner's approval (required reviewer, deployment branch `main` only).
 #
 # The secrets are the `prod` environment's secrets, copied from Proton Pass by
-# scripts/sync-prod-secrets.sh; Proton Pass stays the source of truth. The `dev` stage is not
+# scripts/sync-secrets.sh prod; Proton Pass stays the source of truth. The `dev` stage is not
 # deployed here: it has no GitHub environment and is deployed locally through `pp run`
 # (docs/alchemy.md#deploying). See docs/alchemy.md#deploy-workflow.
 on:

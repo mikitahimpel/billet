@@ -15,6 +15,7 @@ xcuserdata
 .env.*
 !.env.pass
 !.env.pass.release
+!.env.pass.testflight
 !.env.pass.agents
 !.env.pass.agent-access
 !.env.pass.analytics-read

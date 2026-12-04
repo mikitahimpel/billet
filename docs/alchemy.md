@@ -67,9 +67,8 @@ resources: the Worker `billet-api-dev-<hash>`, its D1, R2, KV and Durable Object
 `billet_dev_events` and the state D1 `billet-alchemy-state` stay in the account, unmanaged, until
 someone deletes them in the dashboard (or runs `ALCHEMY_STACK=billet pnpm exec alchemy destroy
 --stage dev`, which the state D1 still describes). Their data does not move. TestFlight builds
-already installed keep talking to the old `billet-api-dev` host until the `testflight`
-environment's `API_HOST` variable names the new Worker and a new build ships
-([testflight-ci.md](testflight-ci.md)); the agents' `~/.config/billet/admin.env` and the Access
+already installed keep talking to the old `billet-api-dev` host until `testflight.yml`'s
+`server` hosts name the new Worker and a new build ships ([testflight-ci.md](testflight-ci.md)); the agents' `~/.config/billet/admin.env` and the Access
 applications in front of `/admin` ([admin.md](admin.md)) name the host too.
 
 ### Worker name
@@ -91,8 +90,8 @@ script, Alchemy finds the former host by the Worker's logical id (the old script
 tags), ships Cloudflare's `transferred_classes` migration, and the rooms move with their data. On a
 stage with nothing to move (a fresh stage, or once the transfer has happened) the declaration is
 inert and stays in place. So the first `dev` deploy after this change turns `ourio-api-dev-<hash>`
-into `ourio-api-dev`, keeping the rooms: afterwards the `testflight` environment's `API_HOST`
-variable, the agents' `~/.config/billet/admin.env` and the Access applications in front of `/admin`
+into `ourio-api-dev`, keeping the rooms: afterwards the hosts in `testflight.yml`, the
+agents' `~/.config/billet/admin.env` and the Access applications in front of `/admin`
 must name the new host, like after the `billet` to `ourio` switch above. Prod has not been deployed
 with the generated name, so its first deploy creates `ourio-api` outright.
 
@@ -277,7 +276,7 @@ the agents' session and cannot read the prod vault, so the main path is by hand.
    prod serves no titles, and without `API_DOMAIN` the Worker answers on `workers.dev` only
    ([Custom domain](#custom-domain)). The workflow warns by name. Add them later and run Deploy
    again.
-3. **Script (optional).** `scripts/sync-prod-secrets.sh` does the same copy without printing a
+3. **Script (optional).** `scripts/sync-secrets.sh prod` does the same copy without printing a
    value: `--dry-run` lists names; it skips an optional variable whose Proton item does not exist
    yet and lists what it skipped. It needs a `pp` session that can read the prod vault, that is the
    owner's own login (`PROTON_PASS_SESSION_DIR` pointing at a directory logged in as the owner),
