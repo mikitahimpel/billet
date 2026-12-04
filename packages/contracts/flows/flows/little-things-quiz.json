@@ -1,0 +1,392 @@
+{
+  "schema": 1,
+  "slug": "little-things",
+  "locale": "en",
+  "theme": "warm",
+  "steps": [
+    {
+      "_tag": "Intro",
+      "id": "intro",
+      "title": "Which little things matter to you two?",
+      "body": "Ten questions about small habits and small kindnesses. Answer on your own, then send the same questions to {partner}. It shows where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality.",
+      "next": {
+        "_tag": "Go",
+        "to": "small-kindness"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "small-kindness",
+      "topic": "little-things",
+      "question": "Which small thing means the most to you?",
+      "options": [
+        {
+          "id": "note",
+          "label": "A note left for me"
+        },
+        {
+          "id": "coffee",
+          "label": "A coffee made for me"
+        },
+        {
+          "id": "message",
+          "label": "A message in the middle of the day"
+        },
+        {
+          "id": "job",
+          "label": "A job done without asking"
+        },
+        {
+          "id": "time",
+          "label": "Time to myself"
+        }
+      ],
+      "prompt": "Do the other one's small thing once this week, without saying.",
+      "talk": "When did a small thing from me make your day?",
+      "next": {
+        "_tag": "Go",
+        "to": "messages"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "messages",
+      "topic": "little-things",
+      "question": "How often do you like to hear from each other during the day?",
+      "low": "Once is plenty",
+      "high": "Many times",
+      "points": 5,
+      "prompt": "Try the other one's rhythm of messages for a day.",
+      "talk": "What kind of message do you most like getting?",
+      "next": {
+        "_tag": "Go",
+        "to": "surprises"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "surprises",
+      "topic": "little-things",
+      "question": "How do you feel about surprises?",
+      "low": "I'd rather know",
+      "high": "I love them",
+      "points": 5,
+      "prompt": "Plan a small surprise, or a small plan told ahead, as the other one prefers.",
+      "talk": "What's the best surprise you've had?",
+      "next": {
+        "_tag": "Go",
+        "to": "treat"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "treat",
+      "topic": "evenings",
+      "question": "A treat for a night in?",
+      "options": [
+        {
+          "id": "sweet",
+          "label": "Something sweet"
+        },
+        {
+          "id": "salty",
+          "label": "Something salty"
+        },
+        {
+          "id": "fruit",
+          "label": "Fruit"
+        },
+        {
+          "id": "cheese",
+          "label": "Cheese and bread"
+        },
+        {
+          "id": "nothing",
+          "label": "Nothing, thanks"
+        }
+      ],
+      "prompt": "Bring home the other one's treat for your next night in.",
+      "talk": "Which treat reminds you of being a child?",
+      "next": {
+        "_tag": "Go",
+        "to": "film-choice"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "film-choice",
+      "topic": "evenings",
+      "question": "Choosing a film together. How should it go?",
+      "options": [
+        {
+          "id": "turns",
+          "label": "We take turns choosing"
+        },
+        {
+          "id": "list",
+          "label": "We keep a list"
+        },
+        {
+          "id": "random",
+          "label": "We pick at random"
+        },
+        {
+          "id": "one",
+          "label": "One of us chooses"
+        },
+        {
+          "id": "other",
+          "label": "We'd rather do something else"
+        }
+      ],
+      "prompt": "Choose the next film the way the other one prefers.",
+      "talk": "Which film would you happily watch together again?",
+      "next": {
+        "_tag": "Go",
+        "to": "bedtime-talk"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "bedtime-talk",
+      "topic": "evenings",
+      "question": "How much do you like to talk before sleep?",
+      "low": "I'd rather just sleep",
+      "high": "The best talk of the day",
+      "points": 5,
+      "prompt": "Try five minutes of talk before sleep, or a quiet night, as the other one prefers.",
+      "talk": "What do you like to talk about at the end of the day?",
+      "next": {
+        "_tag": "Go",
+        "to": "slow-sunday"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "slow-sunday",
+      "topic": "weekends",
+      "question": "A slow Sunday. Pick up to three things.",
+      "options": [
+        {
+          "id": "breakfast",
+          "label": "A big breakfast"
+        },
+        {
+          "id": "read",
+          "label": "Reading"
+        },
+        {
+          "id": "walk",
+          "label": "A walk"
+        },
+        {
+          "id": "nap",
+          "label": "A nap"
+        },
+        {
+          "id": "family",
+          "label": "Calling family"
+        },
+        {
+          "id": "cook",
+          "label": "Cooking for the week"
+        },
+        {
+          "id": "nothing",
+          "label": "Nothing at all"
+        }
+      ],
+      "min": 1,
+      "max": 3,
+      "prompt": "Make next Sunday from both your lists.",
+      "talk": "What makes a Sunday feel good to you?",
+      "next": {
+        "_tag": "Go",
+        "to": "dates-matter"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "dates-matter",
+      "topic": "little-things",
+      "question": "How much do dates like anniversaries matter to you?",
+      "low": "Not much",
+      "high": "A lot",
+      "points": 5,
+      "prompt": "Put one date that matters to the other one in your calendar.",
+      "talk": "Which date of ours would you never want to forget?",
+      "next": {
+        "_tag": "Go",
+        "to": "friday"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "friday",
+      "topic": "weekends",
+      "question": "Friday evening. How does the weekend start?",
+      "options": [
+        {
+          "id": "out",
+          "label": "Going out"
+        },
+        {
+          "id": "takeaway",
+          "label": "A takeaway on the sofa"
+        },
+        {
+          "id": "early",
+          "label": "An early night"
+        },
+        {
+          "id": "friends",
+          "label": "With friends"
+        },
+        {
+          "id": "plan",
+          "label": "Planning the weekend"
+        }
+      ],
+      "prompt": "Start next weekend the way the other one picked.",
+      "talk": "What's the best way a weekend ever started for us?",
+      "next": {
+        "_tag": "Go",
+        "to": "feel-cared"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "feel-cared",
+      "topic": "little-things",
+      "question": "What makes you feel most cared for?",
+      "options": [
+        {
+          "id": "words",
+          "label": "Hearing it said"
+        },
+        {
+          "id": "time",
+          "label": "Time together"
+        },
+        {
+          "id": "help",
+          "label": "Help with something"
+        },
+        {
+          "id": "hug",
+          "label": "A hug"
+        },
+        {
+          "id": "gift",
+          "label": "A small gift"
+        }
+      ],
+      "prompt": "Show it the other one's way this week.",
+      "talk": "When did you last feel really looked after by me?",
+      "next": {
+        "_tag": "Go",
+        "to": "age"
+      }
+    },
+    {
+      "_tag": "AgeCheck",
+      "id": "age",
+      "title": "Last one: how old are you?",
+      "next": {
+        "_tag": "Go",
+        "to": "result"
+      }
+    },
+    {
+      "_tag": "Result",
+      "id": "result",
+      "title": "Your answers",
+      "sections": [
+        {
+          "_tag": "Answers",
+          "title": "What you said",
+          "topics": ["little-things", "evenings", "weekends"]
+        },
+        {
+          "_tag": "Text",
+          "title": "What comes next",
+          "body": "Once {partner} answers the same questions, you'll both see how many answers match, theme by theme."
+        }
+      ],
+      "next": {
+        "_tag": "Go",
+        "to": "paywall"
+      }
+    },
+    {
+      "_tag": "Paywall",
+      "id": "paywall",
+      "offer": "plus-with-report",
+      "title": "The full report, with Ourio Plus",
+      "benefits": [
+        "Every question with both your answers side by side",
+        "How many answers match in each theme",
+        "Something to talk about and try where your answers differ",
+        "Ourio Plus in the app, for both of you"
+      ],
+      "paid": "success",
+      "skip": {
+        "label": "Not now: get the free app",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "Success",
+      "id": "success",
+      "title": "You have Ourio Plus",
+      "body": "Keep your claim code. Open Ourio on your iPhone and Plus and your report are there.",
+      "next": {
+        "_tag": "Go",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "InvitePartner",
+      "id": "invite",
+      "title": "Send it to {partner}",
+      "body": "{partner} answers the same questions with this link. Then you both see where you match.",
+      "next": {
+        "_tag": "Go",
+        "to": "get-the-app"
+      }
+    },
+    {
+      "_tag": "GetTheApp",
+      "id": "get-the-app",
+      "title": "Get Ourio",
+      "body": "Ourio is a little home for the two of you, with a cat who lives there. Your quiz waits in the Us tab."
+    }
+  ],
+  "first": "intro",
+  "scoring": {
+    "multiChoiceShared": 1,
+    "scaleWithin": 1
+  },
+  "ageRule": "from-16",
+  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality.",
+  "readings": [
+    {
+      "topic": "little-things",
+      "all": "The same small things matter to you both.",
+      "some": "Some of the same small things matter to you.",
+      "none": "Different small things matter to you. Worth a look."
+    },
+    {
+      "topic": "evenings",
+      "all": "You like the same kind of evening in.",
+      "some": "Your evenings in overlap in part.",
+      "none": "You like different evenings in. Worth a look."
+    },
+    {
+      "topic": "weekends",
+      "all": "You start and spend weekends the same way.",
+      "some": "Your weekends overlap in part.",
+      "none": "You spend weekends differently. Worth a look."
+    }
+  ]
+}
