@@ -116,7 +116,9 @@ app reads only the answers, the short comparison and the report, which have thei
 | `answers` | `Answer` (`Single`, `Multi`, `Scale`) and a run's `Answers` |
 | `scoring` | whether an answer fits its question, `answersMatch`, `compareAnswers`, `nextStep` |
 | `report` | `readBack` for the free result, `ShortComparison` ("7 of 10"), `PairReport` |
-| `couples-quiz.json` | the first flow |
+| `quiz-pack` | `QuizPack`, `PairQuiz`, `SideBySide`, `Reading`: the quiz as the app asks and reads it ([plus-pair.md](plus-pair.md#packs)) |
+| `quiz-catalog` | `quizPacks`, the app's packs in order; the first is the couples quiz |
+| `couples-quiz.json` | the first flow, with a `talk` line per question and its `readings` |
 
 - **Steps:** `Intro`, `Info`, the questions `SingleChoice`, `MultiChoice` and `Scale`,
   `AgeCheck`, `InvitePartner`, `Result`, `Paywall`, `Success` and `GetTheApp`, the end of every path. Each

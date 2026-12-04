@@ -90,13 +90,17 @@ export const ResultSection = Schema.Union([
 ]);
 export type ResultSection = typeof ResultSection.Type;
 
-/** A question for a couple: `prompt` is the conversation starter the report offers where the
- * two answers differ. */
+/**
+ * A question for a couple. Where the two answers differ the report offers `talk`, a question to ask
+ * each other, and `prompt`, an idea to try. `validateFlow` requires `talk` once a flow has
+ * `readings`.
+ */
 const question = {
   id: StepId,
   topic: Topic,
   question: Copy,
   prompt: Copy,
+  talk: Schema.optionalKey(Copy),
   next: Next,
 };
 
@@ -153,6 +157,11 @@ export type QuestionStep = Extract<
   { readonly _tag: "SingleChoice" | "MultiChoice" | "Scale" }
 >;
 
+type WithoutWayOn<T> = T extends unknown ? Omit<T, "next"> : never;
+
+/** A question with no way on, as a quiz pack holds it; every `QuestionStep` is one. */
+export type PlainQuestion = WithoutWayOn<QuestionStep>;
+
 /**
  * How two answers to the same question count as a match. Single choices match on the same
  * option; multi choices when they share at least `multiChoiceShared` options; scales when they are
@@ -163,6 +172,10 @@ export const Scoring = Schema.Struct({
   scaleWithin: Schema.Literals([0, 1]),
 });
 export type Scoring = typeof Scoring.Type;
+
+/** The reading's line for a topic, by how many of its questions matched: every one, some, none. */
+export const TopicReading = Schema.Struct({ topic: Topic, all: Copy, some: Copy, none: Copy });
+export type TopicReading = typeof TopicReading.Type;
 
 export const Flow = Schema.Struct({
   schema: FlowSchemaVersion,
@@ -176,5 +189,7 @@ export const Flow = Schema.Struct({
    * partner comparison from 16, a read-back of one's own answers from 13. */
   ageRule: Schema.Literal("from-16"),
   disclaimer: Copy,
+  /** One per topic its questions use; the pair reading picks a line by the answers. */
+  readings: Schema.optionalKey(Schema.Array(TopicReading)),
 });
 export type Flow = typeof Flow.Type;

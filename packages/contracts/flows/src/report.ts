@@ -37,8 +37,12 @@ export const PairReport = Schema.Struct({
       first: Schema.Array(Copy),
       second: Schema.Array(Copy),
       matched: Schema.Boolean,
-      /** Only where the answers differ: something to talk about. */
+      /** Only where the answers differ: something to try, as the web shows it. */
       prompt: Schema.NullOr(Copy),
+      /** Only where the answers differ and the flow has one: a question to ask each other. */
+      talk: Schema.optionalKey(Schema.NullOr(Copy)),
+      /** The same as `prompt`, under the name the app's reading uses. */
+      idea: Schema.optionalKey(Schema.NullOr(Copy)),
     }),
   ),
 });
@@ -64,6 +68,8 @@ export const pairReport = (flow: Flow, first: Answers, second: Answers): PairRep
       second: labelsOf(compared.step, compared.second),
       matched: compared.matched,
       prompt: compared.matched ? null : compared.step.prompt,
+      talk: compared.matched ? null : (compared.step.talk ?? null),
+      idea: compared.matched ? null : compared.step.prompt,
     })),
   };
 };
