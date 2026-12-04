@@ -1,3 +1,4 @@
+import { tiersContract } from "@billet/contracts-tiers/tiers-contract";
 import type { ClientEventRule } from "./metrics.ts";
 
 /**
@@ -28,7 +29,7 @@ export interface FeatureContract {
   readonly events: Readonly<Record<string, FeatureEvent>>;
 }
 
-export const featureContracts = [] as const satisfies ReadonlyArray<FeatureContract>;
+export const featureContracts = [tiersContract] as const satisfies ReadonlyArray<FeatureContract>;
 
 /** The same list, read as plain contracts. */
 export const registeredContracts: ReadonlyArray<FeatureContract> = featureContracts;

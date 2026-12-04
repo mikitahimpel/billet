@@ -45,6 +45,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@billet/contracts-tiers": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

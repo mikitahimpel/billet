@@ -1,4 +1,5 @@
-import { Effect, Layer } from "effect";
+import type { SQLiteTable } from "drizzle-orm/sqlite-core";
+import { Effect, Layer, type Schema } from "effect";
 import type { HttpRouter } from "effect/http";
 import type { AuthService } from "@billet/backend-auth/auth-service";
 import {
@@ -18,6 +19,7 @@ import type { PlusGate } from "@billet/backend-payments/plus-gate";
 import type { PlusService } from "@billet/backend-payments/plus-service";
 import type { UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
+import { tiersModule } from "./modules/tiers.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 
 /**
@@ -41,12 +43,23 @@ export interface ModuleHooks {
   readonly accountDeleted: (userId: UserId, pairs: ReadonlyArray<PairId>) => Effect.Effect<void>;
 }
 
+/**
+ * One of a module's own D1 tables, declared in `src/modules/<module>-schema.ts`, with the row
+ * schema its repository reads; the schema drift test checks each.
+ */
+export interface ModuleTable {
+  readonly name: string;
+  readonly table: SQLiteTable;
+  readonly row: { readonly fields: Readonly<Record<string, Schema.Top>> };
+}
+
 /** A feature module as the Worker sees it (docs/modules.md). */
 export interface PlatformModule {
   /** Kebab-case; the same as its contracts' key. */
   readonly key: string;
   /** Its flags, added to the registry. Kept after the module ends, so a key is never reused. */
   readonly flags: ReadonlyArray<ExperimentSpec>;
+  readonly tables: ReadonlyArray<ModuleTable>;
   readonly routes: (
     env: WorkerEnv,
   ) => Layer.Layer<never, never, ModuleShared | HttpRouter.HttpRouter>;
@@ -54,7 +67,7 @@ export interface PlatformModule {
 }
 
 /** The platform's registration point: one line per module. */
-export const featureModules: ReadonlyArray<PlatformModule> = [];
+export const featureModules: ReadonlyArray<PlatformModule> = [tiersModule];
 
 /** The core registry and every module's flags; a key used twice fails at start-up. */
 export const experimentsWith = (

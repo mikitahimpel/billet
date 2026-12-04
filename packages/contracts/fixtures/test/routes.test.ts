@@ -402,5 +402,28 @@ it("pins the routes that clients call", () => {
 
 // A feature module's routes live in its own contracts (docs/modules.md); pinned here the same way.
 it("pins the feature modules' routes", () => {
-  expect(moduleRoutesOf(featureContracts)).toMatchInlineSnapshot(`{}`);
+  expect(moduleRoutesOf(featureContracts)).toMatchInlineSnapshot(`
+    {
+      "dropTierGame": {
+        "method": "POST",
+        "path": "/v1/tiers/drop",
+      },
+      "getTierGame": {
+        "method": "GET",
+        "path": "/v1/tiers/games/*",
+      },
+      "getTiers": {
+        "method": "GET",
+        "path": "/v1/tiers",
+      },
+      "saveTierList": {
+        "method": "POST",
+        "path": "/v1/tiers/lists",
+      },
+      "startTierGame": {
+        "method": "POST",
+        "path": "/v1/tiers/games",
+      },
+    }
+  `);
 });

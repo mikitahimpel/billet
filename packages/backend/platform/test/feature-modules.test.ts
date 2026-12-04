@@ -35,6 +35,7 @@ const fakeModule = (
       killed: false,
     },
   ],
+  tables: [],
   routes: () => Layer.empty,
   hooks: () => ({
     pairEnded: (pairId, members) =>

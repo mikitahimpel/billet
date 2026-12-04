@@ -5,6 +5,7 @@ import { StoredUser } from "@billet/backend-auth/auth-repository";
 import { openDirectoryDatabase } from "../src/directory-database.ts";
 import * as directorySchema from "../src/directory-schema.ts";
 import { users } from "../src/directory-schema.ts";
+import { featureModules } from "../src/feature-modules.ts";
 import { applyDirectoryMigrations, directoryMigrationCount } from "./directory-migrations.ts";
 import {
   appliedColumns,
@@ -44,7 +45,11 @@ describe("directory migrations", () => {
 
   it("leave the tables and columns the Drizzle schema declares, and no others", async () => {
     await applyDirectoryMigrations();
-    const tables = tablesOf(directorySchema);
+    // Feature modules' own tables live in the same database (docs/modules.md).
+    const moduleTables = featureModules.flatMap((module) =>
+      module.tables.map(({ table }) => table),
+    );
+    const tables = [...tablesOf(directorySchema), ...moduleTables];
     const names = (
       await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all<{
         name: string;
