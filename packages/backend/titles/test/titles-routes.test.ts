@@ -8,9 +8,14 @@ import { titlePath } from "@billet/contracts-http-api/routes";
 import { TitleDetails, TitleSearchResponse } from "@billet/contracts-http-api/titles";
 import { TitleCache } from "../src/title-cache.ts";
 import { TitleCatalog } from "../src/title-catalog.ts";
+import { TitleSourceChoice } from "../src/title-source.ts";
 import { TitleNotFound, TitlesBusy, TitlesUnavailable } from "../src/titles-error.ts";
 import { TitlesRoutes } from "../src/titles-routes.ts";
 import { Tmdb } from "../src/tmdb.ts";
+import { Wikidata } from "../src/wikidata.ts";
+import { WikidataCatalog } from "../src/wikidata-catalog.ts";
+
+const NoWikidata = Layer.succeed(Wikidata, Wikidata.of({ get: () => Effect.die("unused") }));
 
 const FakeAuth = Layer.succeed(
   AuthService,
@@ -149,8 +154,15 @@ beforeEach(() => {
   busyFor = undefined;
   const web = HttpRouter.toWebHandler(
     TitlesRoutes.pipe(
-      Layer.provide(Layer.mergeAll(FakeAuth, TitleCatalog.layer)),
-      Layer.provide(Layer.mergeAll(FakeTmdb, TitleCache.memory())),
+      Layer.provide(
+        Layer.mergeAll(
+          FakeAuth,
+          TitleCatalog.layer,
+          WikidataCatalog.layer,
+          TitleSourceChoice.always("tmdb"),
+        ),
+      ),
+      Layer.provide(Layer.mergeAll(FakeTmdb, NoWikidata, TitleCache.memory())),
     ),
     { disableLogger: true },
   );

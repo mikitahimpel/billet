@@ -25,7 +25,7 @@ Effect v4), so older posts do not apply. Check the `.d.ts` files in `node_module
 | `DirectorySchema` | `Drizzle.Schema`, the D1 tables and their migrations | |
 | `Database` | `Cloudflare.D1.Database`, the cross-couple directory | `DB` |
 | `Media` | `Cloudflare.R2.Bucket`, private: no public access, no custom domain | `MEDIA` |
-| `Titles` | `Cloudflare.KV.Namespace`, TMDB's answers for the To watch list, keyed by hash | `TITLES` |
+| `Titles` | `Cloudflare.KV.Namespace`, TMDB's answers (`tmdb:`) and what we read from Wikidata (`wd:`) for the To watch list ([titles-source.md](titles-source.md)) | `TITLES` |
 | `PairRoom` | `Cloudflare.DurableObject`, SQLite-backed, one object per couple | `PAIR_ROOM` |
 | `Events` | `Cloudflare.AnalyticsEngine.Dataset`, dataset `<stack>_<stage>_events` | `EVENTS` |
 | `Api` | `Cloudflare.Worker`, `main: ./apps/api/src/worker.ts`, static assets from `./apps/api/public`, custom domain `API_DOMAIN` when set | `ASSETS` |
