@@ -67,10 +67,22 @@ else
 fi
 echo "synced in $(($(date +%s) - started))s"
 
-# Runs on the PC. Locks keep one backend and one Swift run at a time (11 GB, 12 cores, and the
-# GPU queue in ~/billet-gpu is not ours to starve).
+# The PC's tools come from flake.nix (Node, pnpm, Swift). Only the two flake files are copied, so
+# Nix doesn't copy the whole worktree into its store. The out link keeps the build from the PC's
+# weekly garbage collection, which would otherwise mean a fresh Swift download.
+flake="billet-ci/.flake-$name"
+env_link="billet-ci/.pc-env-$name"
+echo "== tools from flake.nix"
+ssh "$host" "mkdir -p '$flake' && cp '$remote/flake.nix' '$remote/flake.lock' '$flake/' \
+  && nix build --quiet 'path:./$flake#pc-env' --out-link '$env_link'" || {
+  echo "pc-test: cannot build the tools from flake.nix on $host" >&2
+  exit 2
+}
+
+# Runs on the PC, inside pc-env. Locks keep one backend and one Swift run at a time (11 GB,
+# 12 cores, and the GPU queue in ~/billet-gpu is not ours to starve).
 run_remote() {
-  ssh "$host" bash -s -- "$remote" "$name" "$suite" <<'REMOTE'
+  ssh "$host" "./$env_link/bin/pc-env" -s -- "$remote" "$name" "$suite" <<'REMOTE'
 set -uo pipefail
 cd "$HOME/$1"
 name=$2
@@ -104,7 +116,6 @@ backend() {
 
 swift_suite() {
   queue swift
-  source "$HOME/swift-toolchains/env.sh"
   step "design rules" node packages/ios/scripts/check-design.mjs
   step "design rule fixtures" node --test packages/ios/scripts/design-rules.test.mjs
   for package in contracts core design features payments pet; do
