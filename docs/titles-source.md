@@ -60,7 +60,7 @@ Terms read at their source on 2026-12-04. "Unverified" means it was not read at 
 | Runtime, seasons | P2047 (duration, minutes/hours/seconds), P2437 (number of seasons) | missing on many items |
 | Overview | the item's description in the language | one line ("2016 film directed by Denis Villeneuve"), not a plot |
 | Search | `list=search` (CirrusSearch) with `haswbstatement:P4947\|P4983`, so only items with a TMDB number | matches labels and aliases in every language; tried live: "прибытие" finds Arrival |
-| Popularity order | CirrusSearch `srsort=incoming_links_desc` | links into the item, a rough stand-in for popularity |
+| Popularity order | search: Wikidata's top 20 text matches reordered by sitelink count (how many Wikipedias have an article); suggestions: CirrusSearch `srsort=incoming_links_desc` | rough stand-ins for popularity. Text relevance alone put Dune (2021) tenth for "dune" (tried live) |
 | Suggestions ("titles like these") | the seed's first two genres, same kind, by incoming links | genre neighbours, not "people who liked this liked that" |
 | TV shows | yes, the same way (P4983, P2437) | |
 | Where to watch | no | |
@@ -137,7 +137,8 @@ providers and no link. Whether 1.0 must be retired first is the owner's call
   Switch it to `ourio.app` when that domain moves to the owner.
 - **Cache (KV `TITLES`, keys under `wd:`):**
   - TMDB number to Wikidata item: 30 days, since ids don't change.
-  - Each item, after we read it (title, year, kind, length, genre ids, description): 7 days.
+  - Each item, after we read it (title, year, kind, length, genre ids, description, sitelink
+    count), or the fact that it has no TMDB number: 7 days.
   - Genre labels: 30 days.
   - Searches: 1 day.
   - Suggestion lists: 7 days.
