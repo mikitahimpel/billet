@@ -45,8 +45,8 @@ final class ServerSession {
     private(set) var whoKnows: WhoKnowsModel
     /// `unpaired` until this account has a partner.
     private(set) var drawGuess: DrawGuessModel
-    /// The couple quiz; the server keeps it closed until it is offered to this account.
-    let quiz: QuizModel
+    /// The couple quiz, made on first use; the server keeps it closed until it is offered to this account.
+    @ObservationIgnored private var quizModel: QuizModel?
     @ObservationIgnored private var inboxLink: InboxLink?
     /// What the room last said of the partner on this socket.
     private var partnerPresence: PartnerPresence = .away
@@ -104,7 +104,6 @@ final class ServerSession {
         payments = AppPayments.make(backend.purchases)
         whoKnows = Self.whoKnowsModel(backend, paired: saved?.record.isPaired ?? false)
         drawGuess = Self.drawGuessModel(backend, paired: saved?.record.isPaired ?? false)
-        quiz = QuizModel(client: backend.quiz)
         if isPaired { reactions = Self.reactionsModel(backend) }
     }
 
@@ -139,6 +138,14 @@ final class ServerSession {
     var baseURL: URL { backend.baseURL }
     var plus: PlusClient { .live(backend.purchases) }
     var webClaim: WebClaimClient { backend.webClaim }
+
+    /// One quiz for the session, so the Us card and its sheet share what was answered.
+    func quiz(events: EventReporter) -> QuizModel {
+        if let quizModel { return quizModel }
+        let model = QuizModel(client: backend.quiz, events: events)
+        quizModel = model
+        return model
+    }
     #if DEBUG || LABS_YES
     var purchases: PurchasesClient { backend.purchases }
     #endif

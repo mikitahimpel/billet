@@ -50,7 +50,17 @@ export const featureAreas: ReadonlyArray<{
   {
     area: "plus",
     label: "Plus",
-    events: ["PaywallShown", "PurchaseStarted", "PurchaseCompleted", "PurchaseFailed"],
+    events: [
+      "PaywallShown",
+      "PaywallSkipped",
+      "WhatYouGetShown",
+      "PurchaseStarted",
+      "PurchaseCompleted",
+      "PurchaseFailed",
+      "QuizStarted",
+      "QuizFinished",
+      "ReportOpened",
+    ],
   },
 ];
 

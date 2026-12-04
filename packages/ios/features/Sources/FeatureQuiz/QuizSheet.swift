@@ -59,7 +59,8 @@
       case .compared:
         QuizResults(
           pack: loaded.pack, partner: partner, failure: loaded.failure,
-          openPlus: { showsPlus = true }, answerAgain: { model.send(.answerAgainTapped) })
+          openPlus: { showsPlus = true }, answerAgain: { model.send(.answerAgainTapped) },
+          opened: model.opened)
       }
     }
 
