@@ -217,13 +217,19 @@ and `.build` stay between runs. One backend run and one Swift run go at a time o
 caller of the same suite waits for the lock. Backend tests keep their temporary files in `/dev/shm`:
 on the PC's disk the platform suite took twice as long and one test timed out.
 
+**Tools.** The PC needs only Nix. Before the suites, the script builds `pc-env` from the worktree's
+`flake.nix` (Node 24, pnpm, Python, Swift and the libraries Swift links) and runs every step
+inside it, so a run uses the versions of the commit it tests. The build is kept as
+`~/billet-ci/.pc-env-<name>` so the PC's weekly garbage collection leaves it alone. The same tools
+are `nix develop` in a checkout, on Linux and on the Mac (there without Swift: Xcode's comes first).
+
 **Backend.** `pnpm install --frozen-lockfile`, `turbo run lint typecheck test`, `format:check`.
 Nothing fails on Linux that passes on the Mac; the workerd pool and SQLite behave the same.
 
-**Swift.** Swift 6.4.2, the release of Xcode 27.2's Swift (`.xcode-version`), is unpacked in
-`~/swift-toolchains/6.4.2`; `env.sh` there puts it on the `PATH`. It was installed without root:
-the tarball from download.swift.org plus `libncurses.so.6` copied into `usr/lib/swift/linux`. The
-script runs `check-design.mjs` and its fixture tests, `swift format lint --strict` on every package,
+**Swift.** Swift 6.4.2, the release of Xcode 27.2's Swift (`.xcode-version`), is swift.org's
+Ubuntu 24.04 build, pinned by its hash in `flake.nix`. It runs unchanged in a bubblewrap sandbox
+laid out like Ubuntu (`buildFHSEnv`), because its clang and linker look for glibc and GCC's files
+in `/usr`. A new Xcode means a new `swiftVersion` and hash there. The script runs `check-design.mjs` and its fixture tests, `swift format lint --strict` on every package,
 and `swift test --explicit-target-dependency-import-check error -Xswiftc -warnings-as-errors` as
 `ios:test` does, in `contracts`, `core`, `pet`, `payments` and `features`.
 
