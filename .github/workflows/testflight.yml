@@ -19,6 +19,11 @@ on:
         description: Compile Settings > Labs in, for the owner's test builds; never submit such a build for review
         type: boolean
         default: false
+      server:
+        description: The API the build talks to; prod only for the App Store candidate
+        type: choice
+        options: [dev, prod]
+        default: dev
       payments:
         description: The store for coin packs. none sells nothing; storekit sells through StoreKit once the server's payments flag is on
         type: choice
@@ -41,13 +46,10 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     steps:
-      # API_HOST is the server the build talks to, a bare host like ourio-api-dev.gimpelllll.workers.dev:
-      # the app ignores a value with a scheme or a path and would ship without a server. It is a variable
-      # of the environment, so the run summary can name it; a secret of that name works too, masked.
-      - name: Check the secrets are set
+      - name: Check the secrets and pick the server
         env:
           ASC_P8: ${{ secrets.ASC_P8 }}
-          API_HOST: ${{ vars.API_HOST || secrets.API_HOST }}
+          SERVER: ${{ inputs.server || 'dev' }}
         run: |
           missing=""
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_P8; do
@@ -57,16 +59,13 @@ jobs:
             echo "::error::Missing secrets in the testflight environment:$missing. See docs/testflight-ci.md."
             exit 1
           fi
-          if [ -z "$API_HOST" ]; then
-            echo "::error::API_HOST is not set in the testflight environment, so the build would have no server. Set it to the host the build must talk to: ourio-api-dev.gimpelllll.workers.dev for test builds, ourio-api.gimpelllll.workers.dev for the App Store candidate (docs/testflight-ci.md, Secrets)."
-            exit 1
-          fi
-          case $API_HOST in
-            *://* | */* | *[[:space:]]*)
-              echo "::error::API_HOST must be a bare host such as ourio-api-dev.gimpelllll.workers.dev, with no scheme, path or spaces (docs/testflight-ci.md, Secrets)."
-              exit 1
-              ;;
+          # A bare host: the app ignores a scheme or a path and would ship without a server.
+          case $SERVER in
+            dev) host=ourio-api-dev.gimpelllll.workers.dev ;;
+            prod) host=ourio-api.gimpelllll.workers.dev ;;
+            *) echo "::error::Unknown server '$SERVER'"; exit 1 ;;
           esac
+          echo "API_HOST=$host" >> "$GITHUB_ENV"
           echo "ARCHIVE=$RUNNER_TEMP/Billet.xcarchive" >> "$GITHUB_ENV"
           echo "TESTFLIGHT_SCRIPTS=$GITHUB_WORKSPACE/apps/ios/scripts/testflight" >> "$GITHUB_ENV"
 
@@ -76,8 +75,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
       # A hotfix can be built from an earlier commit on main, never from anything off it. The scripts
-      # (check-archive.sh, asc.py) stay the dispatched ref's: the commit's own may expect other variables.
+      # (check-archive.sh, asc.ts) stay the dispatched ref's: the commit's own may expect other variables.
       - name: Check out the commit asked for
         if: inputs.commit != ''
         env:
@@ -92,6 +95,7 @@ jobs:
             exit 1
           fi
           cp -R apps/ios/scripts/testflight "$RUNNER_TEMP/testflight-scripts"
+          cp apps/ios/package.json "$RUNNER_TEMP/testflight-scripts/package.json"
           echo "TESTFLIGHT_SCRIPTS=$RUNNER_TEMP/testflight-scripts" >> "$GITHUB_ENV"
           git checkout -q --detach "$COMMIT"
           git log --oneline -1
@@ -172,7 +176,7 @@ jobs:
             fi
             floor="$ASKED"
           fi
-          number="$(python3 -I "$TESTFLIGHT_SCRIPTS/asc.py" next-build --floor "$floor")"
+          number="$(node "$TESTFLIGHT_SCRIPTS/asc.ts" next-build --floor "$floor")"
           if [ -n "$ASKED" ] && [ "$number" != "$ASKED" ]; then
             echo "::error::Build $ASKED is not above every build App Store Connect has; the next free one is $number"
             exit 1
@@ -187,7 +191,7 @@ jobs:
       - name: Archive
         env:
           BUILD_NUMBER: ${{ steps.build.outputs.number }}
-          BILLET_API_HOST: ${{ vars.API_HOST || secrets.API_HOST }}
+          BILLET_API_HOST: ${{ env.API_HOST }}
           BILLET_PAYMENTS: ${{ inputs.payments || 'none' }}
           BILLET_LABS: ${{ inputs.labs && 'YES' || '' }}
         run: |
@@ -207,11 +211,9 @@ jobs:
             "$RUNNER_TEMP/archive.log" | sort -u | cut -c1-300 | head -40
           exit $status
 
-      # The summary names the host once the check has confirmed it is the one in the app (as *** when
-      # API_HOST is a secret: summaries mask secrets).
+      # The summary names the host once the check has confirmed it is the one in the app.
       - name: Check the archive
         env:
-          API_HOST: ${{ vars.API_HOST || secrets.API_HOST }}
           EXPECT_LABS: ${{ inputs.labs && 'YES' || 'NO' }}
           EXPECT_PAYMENTS: ${{ inputs.payments || 'none' }}
         run: |
@@ -236,7 +238,7 @@ jobs:
 
       - name: Processing state
         run: |
-          line="$(python3 -I "$TESTFLIGHT_SCRIPTS/asc.py" state \
+          line="$(node "$TESTFLIGHT_SCRIPTS/asc.ts" state \
             --build "${{ steps.build.outputs.number }}" --wait 900)"
           echo "$line"
           echo "$line" >> "$GITHUB_STEP_SUMMARY"
@@ -244,7 +246,7 @@ jobs:
       - name: Mark the Labs build in TestFlight
         if: inputs.labs
         run: |
-          python3 -I "$TESTFLIGHT_SCRIPTS/asc.py" what-to-test \
+          node "$TESTFLIGHT_SCRIPTS/asc.ts" what-to-test \
             --build "${{ steps.build.outputs.number }}" --text "Labs build: do not submit for review"
 
       # Xcode makes a new Apple Development certificate through the key on every run, in this run's
@@ -252,7 +254,7 @@ jobs:
       # earlier step failed; Distribution certificates are never touched.
       - name: Revoke this run's development certificate
         if: always() && env.KEYCHAIN != '' && env.ASC_KEY_PATH != ''
-        run: python3 -I "$TESTFLIGHT_SCRIPTS/asc.py" revoke-run-certificates --keychain "$KEYCHAIN"
+        run: node "$TESTFLIGHT_SCRIPTS/asc.ts" revoke-run-certificates --keychain "$KEYCHAIN"
 
       - name: Remove the key and the keychain
         if: always()

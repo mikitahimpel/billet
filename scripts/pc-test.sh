@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the backend and the pure Swift package tests on the owner's PC (`ssh pc`, Linux) instead of
-# the shared Mac, with no Mac build lock. Docs: docs/testflight-ci.md#tests-on-the-pc.
+# the shared Mac, with no Mac build lock. Docs: AGENTS.md, "Run on the pc".
 #
 #   scripts/pc-test.sh [<worktree-dir>|<git-ref>] [--backend|--swift|--all]
 #

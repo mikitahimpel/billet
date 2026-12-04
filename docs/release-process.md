@@ -70,11 +70,9 @@ old shape in a later backend release.
    `apps/ios/scripts/testflight/check-archive.sh` change together; the build number is picked by the
    workflow (`docs/testflight-ci.md`). A UI-only fix does not change `MARKETING_VERSION` for TestFlight
    builds, only for a new App Store version.
-2. The GitHub variable `API_HOST` (environment `testflight`) is the host baked into the build. For a
-   release candidate it **must be the prod host** (`gh variable set API_HOST --env testflight --body
-   api.ourio.mikitahimpel.com`); dev builds keep the dev host. The run summary prints
-   `API host: <host>`: read it.
-3. Build: `gh workflow run testflight.yml --ref main` (no `-f labs=true`: a release candidate has no
+2. The server is baked into the build. A release candidate is built with `-f server=prod`; test
+   builds keep the default `dev`. The run summary prints `API host: <host>`: read it.
+3. Build: `gh workflow run testflight.yml --ref main -f server=prod` (no `-f labs=true`: it has no
    Labs) and approve the run. Install the TestFlight build and walk the checklist in
    [qa/](qa/) on a real phone.
 4. App Store Connect: choose that build for the version, fill what is new, answer the review
