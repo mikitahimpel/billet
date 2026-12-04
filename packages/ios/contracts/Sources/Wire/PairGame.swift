@@ -1,6 +1,6 @@
 /// Which puzzle. `PairGamesResponse` leaves out rounds of a kind this build does not know.
 public enum PairGameKind: String, Codable, Hashable, Sendable, CaseIterable {
-  case sudoku, shelf
+  case sudoku, shelf, keys
 }
 
 /// Lowercase letters, digits and hyphens, a letter or digit first, at most 40 characters.
