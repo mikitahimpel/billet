@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { EpochMillis, UserId } from "./ids.ts";
 
 /** Which puzzle. A phone ignores rounds of a kind it does not know. */
-export const PairGameKind = Schema.Literals(["sudoku", "shelf"]);
+export const PairGameKind = Schema.Literals(["sudoku", "shelf", "keys"]);
 export type PairGameKind = typeof PairGameKind.Type;
 
 /**
