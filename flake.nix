@@ -2,7 +2,9 @@
 # packageManager, .xcode-version). Xcode, XcodeGen and the Simulators stay outside Nix.
 #
 #   nix develop                    Node, pnpm, Python, jq, cwebp; on Linux also Swift
-#   nix run .#pc-env -- -c <cmd>   Linux: the same tools for one command (scripts/pc-test.sh)
+#   nix run .#test-backend         the backend checks (scripts/checks.sh), Mac and Linux
+#   nix run .#test-swift           the Swift package checks that build on Linux
+#   nix run .#pc-env -- -c <cmd>   Linux: the tools for one command
 {
   description = "billet's development tools";
 
@@ -84,8 +86,33 @@
           '';
           runScript = "bash";
         };
+
+      # Runs one suite of scripts/checks.sh from the current directory, so it checks the working
+      # tree, not the copy of the repo in the Nix store.
+      linuxCheck = suite: {
+        type = "app";
+        program = "${linuxPkgs.writeShellScript "test-${suite}" ''
+          exec ${pcEnvFor linuxPkgs}/bin/pc-env scripts/checks.sh ${suite}
+        ''}";
+      };
+      darwinCheck = suite: {
+        type = "app";
+        program = "${darwinPkgs.writeShellScript "test-${suite}" ''
+          export PATH="${darwinPkgs.lib.makeBinPath (commonTools darwinPkgs)}:$PATH"
+          exec scripts/checks.sh ${suite}
+        ''}";
+      };
     in
     {
+      apps = {
+        x86_64-linux = {
+          test-backend = linuxCheck "backend";
+          test-swift = linuxCheck "swift";
+        };
+        # The Swift packages are checked on the Mac with Xcode: pnpm ios:test.
+        aarch64-darwin.test-backend = darwinCheck "backend";
+      };
+
       devShells = {
         # NoCC: Xcode's clang and swift must stay first on the Mac.
         aarch64-darwin.default = darwinPkgs.mkShellNoCC { packages = commonTools darwinPkgs; };

@@ -6,9 +6,8 @@
 #
 # With no target it runs the current worktree. A directory is rsynced as it stands, uncommitted
 # changes included; a git ref is exported with `git archive`. Default suite: --all.
-#   --backend  pnpm install --frozen-lockfile, turbo lint typecheck test, format:check
-#   --swift    design rules, import rules, swift-format, `swift test` of the packages that build on
-#              Linux (contracts, core, pet, payments, features; the rest import SwiftUI)
+#   --backend  `nix run .#test-backend` (scripts/checks.sh backend)
+#   --swift    `nix run .#test-swift` (scripts/checks.sh swift)
 #
 # Streams the output; exit 0 when every check passed, 1 when one failed, 2 on bad use or no PC.
 # One backend run and one Swift run at a time on the PC: a second caller of the same suite queues.
@@ -67,9 +66,10 @@ else
 fi
 echo "synced in $(($(date +%s) - started))s"
 
-# The PC's tools come from flake.nix (Node, pnpm, Swift). Only the two flake files are copied, so
-# Nix doesn't copy the whole worktree into its store. The out link keeps the build from the PC's
-# weekly garbage collection, which would otherwise mean a fresh Swift download.
+# The PC's tools and checks come from flake.nix (`nix run .#test-backend`, `.#test-swift`, which
+# run scripts/checks.sh). Only the two flake files are copied, so Nix doesn't copy the whole
+# worktree into its store. The out link keeps the tools from the PC's weekly garbage collection,
+# which would otherwise mean a fresh Swift download.
 flake="billet-ci/.flake-$name"
 env_link="billet-ci/.pc-env-$name"
 echo "== tools from flake.nix"
@@ -79,26 +79,17 @@ ssh "$host" "mkdir -p '$flake' && cp '$remote/flake.nix' '$remote/flake.lock' '$
   exit 2
 }
 
-# Runs on the PC, inside pc-env. Locks keep one backend and one Swift run at a time (11 GB,
-# 12 cores, and the GPU queue in ~/billet-gpu is not ours to starve).
+# Runs on the PC. Locks keep one backend and one Swift run at a time (11 GB, 12 cores, and the
+# GPU queue in ~/billet-gpu is not ours to starve).
 run_remote() {
-  ssh "$host" "./$env_link/bin/pc-env" -s -- "$remote" "$name" "$suite" <<'REMOTE'
+  ssh "$host" bash -s -- "$remote" "$name" "$suite" "$flake" <<'REMOTE'
 set -uo pipefail
 cd "$HOME/$1"
 name=$2
 suite=$3
+flake="path:$HOME/$4"
 status=0
-step() {
-  local label=$1 began=$SECONDS
-  shift
-  echo "== $label"
-  if "$@"; then
-    echo "-- $label: ok ($((SECONDS - began))s)"
-  else
-    echo "-- $label: FAILED ($((SECONDS - began))s)"
-    status=1
-  fi
-}
+
 queue() { # lock-name
   exec 9>"$HOME/billet-ci/.lock-$1"
   flock -n 9 || { echo "== waiting for another $1 run on the PC"; flock 9; }
@@ -106,29 +97,18 @@ queue() { # lock-name
 
 backend() {
   queue backend
-  export CI=1 TMPDIR="/dev/shm/billet-ci-$name"
-  mkdir -p "$TMPDIR"
-  trap 'rm -rf "$TMPDIR"' RETURN
-  step "pnpm install" nice pnpm install --frozen-lockfile --store-dir "$HOME/billet-ci/.pnpm-store"
-  step "turbo lint typecheck test" nice pnpm turbo run lint typecheck test
-  step "format:check" pnpm format:check
+  # Temporary files in memory: on the PC's disk the platform suite took twice as long and one test
+  # timed out. Set for this command only; the Swift suite after it must not see the removed folder.
+  local tmp="/dev/shm/billet-ci-$name"
+  mkdir -p "$tmp"
+  CI=1 TMPDIR="$tmp" npm_config_store_dir="$HOME/billet-ci/.pnpm-store" \
+    nix run "$flake#test-backend" || status=1
+  rm -rf "$tmp"
 }
 
 swift_suite() {
   queue swift
-  step "design rules" node packages/ios/scripts/check-design.mjs
-  step "design rule fixtures" node --test packages/ios/scripts/design-rules.test.mjs
-  for package in contracts core design features payments pet; do
-    step "swift-format $package" bash -c "cd packages/ios/$package && swift format lint --strict \
-      --recursive --configuration ../../../.swift-format Package.swift Sources \
-      \$([[ -d Tests ]] && echo Tests)"
-  done
-  for package in contracts core pet payments features; do
-    step "swift test $package" bash -c "set -o pipefail; cd packages/ios/$package \
-      && node ../scripts/check-imports.mjs \
-      && nice swift test --explicit-target-dependency-import-check error \
-        -Xswiftc -warnings-as-errors 2>&1 | awk '!/^(✔|◇|↳|\\[|Test Suite|\\t Executed|Build )/ {print substr(\$0, 1, 300)}'"
-  done
+  nix run "$flake#test-swift" || status=1
 }
 
 [[ $suite == --backend || $suite == --all ]] && backend
