@@ -1,0 +1,244 @@
+import { Effect, Exit, Layer, Ref, Schema } from "effect";
+import { describe, expect, it } from "vitest";
+import { PartnerPush, type PartnerAlert } from "@billet/backend-modules/partner-push";
+import { UserId } from "@billet/contracts-domain/ids";
+import { PairId } from "@billet/contracts-domain/pair-id";
+import type { Ranking } from "@billet/contracts-tiers/tier-card";
+import { themeOf } from "@billet/contracts-tiers/tier-themes";
+import type { TiersPlus } from "@billet/contracts-tiers/tiers-api";
+import { TiersAccess, type TiersPair } from "../src/tiers-access.ts";
+import { TierGameIds } from "../src/tiers-ids.ts";
+import { TiersService } from "../src/tiers-service.ts";
+import { inMemoryTiersRepository, type TiersTables } from "./in-memory-tiers-repository.ts";
+
+const user = Schema.decodeSync(UserId);
+const leo = user("leo");
+const mia = user("mia");
+const solo = user("solo");
+const pairId = Schema.decodeSync(PairId)("pair-1");
+
+const paired: ReadonlyMap<UserId, TiersPair> = new Map([
+  [leo, { pairId, partnerId: mia }],
+  [mia, { pairId, partnerId: leo }],
+]);
+
+const dinners = themeOf("dinners")!;
+const cardIds = dinners.cards.map(({ id }) => id);
+const allIn = (row: "s" | "a" | "b" | "c" | "d"): Ranking =>
+  Object.fromEntries(cardIds.map((card) => [card, row]));
+const leoList: Ranking = { ...allIn("b"), pizza: "s", salad: "d" };
+const miaList: Ranking = { ...allIn("b"), pizza: "s", salad: "a" };
+
+interface World {
+  readonly tables: Ref.Ref<TiersTables>;
+  readonly sent: Ref.Ref<ReadonlyArray<{ to: UserId; alert: PartnerAlert }>>;
+}
+
+const makeWorld = (): Promise<World> =>
+  Effect.runPromise(
+    Effect.all({
+      tables: Ref.make<TiersTables>({ games: [], lists: [] }),
+      sent: Ref.make<ReadonlyArray<{ to: UserId; alert: PartnerAlert }>>([]),
+    }),
+  );
+
+/** Runs `use` as `who`, with Plus as given, against the world's tables. */
+const as = <A, E>(
+  world: World,
+  who: UserId,
+  use: (
+    service: TiersService["Service"],
+    caller: Effect.Success<ReturnType<TiersService["Service"]["caller"]>>,
+  ) => Effect.Effect<A, E>,
+  options: { readonly plus?: TiersPlus; readonly open?: boolean } = {},
+) =>
+  Effect.runPromiseExit(
+    TiersService.use((service) =>
+      Effect.flatMap(service.caller(who, "2.0.0"), (caller) => use(service, caller)),
+    ).pipe(
+      Effect.provide(
+        TiersService.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              inMemoryTiersRepository(world.tables),
+              TiersAccess.fixed({
+                pairs: paired,
+                open: options.open ?? true,
+                plus: options.plus ?? "offered",
+              }),
+              TierGameIds.counting,
+              PartnerPush.recording(world.sent),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+const value = <A, E>(exit: Exit.Exit<A, E>): A => {
+  if (Exit.isSuccess(exit)) return exit.value;
+  throw new Error(`expected success, got ${JSON.stringify(exit.cause)}`);
+};
+
+const failureTag = <A, E>(exit: Exit.Exit<A, E>): string | undefined =>
+  Exit.isFailure(exit)
+    ? (Exit.findErrorOption(exit).pipe((found) =>
+        found._tag === "Some" ? (found.value as { _tag: string })._tag : undefined,
+      ) as string | undefined)
+    : undefined;
+
+describe("tier lists", () => {
+  it("is closed while the flag is off for the caller", async () => {
+    const world = await makeWorld();
+    const exit = await as(world, leo, (tiers, who) => tiers.home(who), { open: false });
+    expect(failureTag(exit)).toBe("TiersNotFound");
+  });
+
+  it("offers an unpaired caller nothing to start", async () => {
+    const world = await makeWorld();
+    const home = value(await as(world, solo, (tiers, who) => tiers.home(who)));
+    expect(home).toMatchObject({ paired: false, newGame: "unpaired", current: null });
+    const start = await as(world, solo, (tiers, who) => tiers.start(who, { theme: "dinners" }));
+    expect(failureTag(start)).toBe("TiersConflict");
+  });
+
+  it("plays one free game: rank, guess, open side by side, and tell the partner each turn", async () => {
+    const world = await makeWorld();
+    const before = value(await as(world, leo, (tiers, who) => tiers.home(who)));
+    expect(before.newGame).toBe("free");
+
+    const started = value(
+      await as(world, leo, (tiers, who) => tiers.start(who, { theme: "dinners" })),
+    );
+    expect(started).toMatchObject({ startedBy: "me", state: "ranking", free: true, mine: null });
+    expect(started.guessCards).toHaveLength(3);
+
+    const [guessCard] = started.guessCards;
+    const leoGuess = [{ card: guessCard!, row: miaList[guessCard!]! }];
+    const leoDone = value(
+      await as(world, leo, (tiers, who) =>
+        tiers.saveList(who, { game: started.id, ranking: leoList, guesses: leoGuess }),
+      ),
+    );
+    expect(leoDone).toMatchObject({ partner: "none", result: null });
+
+    const miaSees = value(await as(world, mia, (tiers, who) => tiers.home(who)));
+    expect(miaSees.current).toMatchObject({ startedBy: "partner", partner: "ranked", mine: null });
+
+    const opened = value(
+      await as(world, mia, (tiers, who) =>
+        tiers.saveList(who, { game: started.id, ranking: miaList, guesses: [] }),
+      ),
+    );
+    expect(opened.state).toBe("open");
+    expect(opened.result?.partner).toEqual(leoList);
+    expect(opened.result?.sameRow).toHaveLength(11);
+    expect(opened.result?.furthest).toEqual(["salad"]);
+    expect(opened.result?.myGuesses).toEqual([]);
+    expect(opened.result?.partnerGuesses).toEqual([
+      { card: guessCard, guessed: miaList[guessCard!], actual: miaList[guessCard!], right: true },
+    ]);
+
+    const sent = await Effect.runPromise(Ref.get(world.sent));
+    expect(sent.map(({ to, alert }) => [to, alert.body])).toEqual([
+      [mia, "Your partner started a tier list: Dinners. Your turn, whenever you like."],
+      [leo, "Both lists are in: Dinners. See them side by side."],
+    ]);
+    expect(sent.every(({ alert }) => alert.thread === "tier-lists")).toBe(true);
+
+    const after = value(await as(world, leo, (tiers, who) => tiers.home(who)));
+    expect(after).toMatchObject({ newGame: "locked", current: null });
+    const second = await as(world, mia, (tiers, who) => tiers.start(who, { theme: "chores" }));
+    expect(failureTag(second)).toBe("TiersNeedsPlus");
+    expect(after.past).toEqual([
+      expect.objectContaining({ id: started.id, title: "Dinners", sameRow: 11, cards: 12 }),
+    ]);
+    // The free game's result, the partner's list included, stays without Plus.
+    const kept = value(await as(world, leo, (tiers, who) => tiers.game(who, started.id)));
+    expect(kept.result?.partner).toEqual(miaList);
+  });
+
+  it("needs Plus for a second game, and for a Plus theme even as the free game", async () => {
+    const world = await makeWorld();
+    const plusTheme = await as(world, leo, (tiers, who) =>
+      tiers.start(who, { theme: "evening-kinds" }),
+    );
+    expect(failureTag(plusTheme)).toBe("TiersNeedsPlus");
+
+    const first = value(
+      await as(world, leo, (tiers, who) => tiers.start(who, { theme: "chores" })),
+    );
+    await as(world, leo, (tiers, who) =>
+      tiers.saveList(who, { game: first.id, ranking: leoList, guesses: [] }),
+    );
+    // A different theme's cards don't fit the game.
+    const wrong = await as(world, mia, (tiers, who) =>
+      tiers.saveList(who, { game: first.id, ranking: leoList, guesses: [] }),
+    );
+    expect(failureTag(wrong)).toBe("TiersInvalid");
+  });
+
+  it("lets either partner's Plus start any theme, and the game is played by both", async () => {
+    const world = await makeWorld();
+    const plus = { plus: "active" as const };
+    const game = value(
+      await as(world, mia, (tiers, who) => tiers.start(who, { theme: "evening-kinds" }), plus),
+    );
+    expect(game.free).toBe(false);
+    const busy = await as(world, leo, (tiers, who) => tiers.start(who, { theme: "gifts" }), plus);
+    expect(failureTag(busy)).toBe("TiersConflict");
+    const home = value(await as(world, leo, (tiers, who) => tiers.home(who), plus));
+    expect(home.newGame).toBe("busy");
+    // After Plus, the free game is still there to play.
+    const free = value(await as(world, leo, (tiers, who) => tiers.home(who)));
+    expect(free.current?.id).toBe(game.id);
+  });
+
+  it("locks both lists once open, and lets only the starter drop a game not yet open", async () => {
+    const world = await makeWorld();
+    const game = value(
+      await as(world, leo, (tiers, who) => tiers.start(who, { theme: "dinners" })),
+    );
+    const notYours = await as(world, mia, (tiers, who) => tiers.drop(who, game.id));
+    expect(failureTag(notYours)).toBe("TiersConflict");
+    const dropped = value(await as(world, leo, (tiers, who) => tiers.drop(who, game.id)));
+    expect(dropped).toMatchObject({ current: null, newGame: "free" });
+
+    const again = value(
+      await as(world, leo, (tiers, who) => tiers.start(who, { theme: "dinners" })),
+    );
+    await as(world, leo, (tiers, who) =>
+      tiers.saveList(who, { game: again.id, ranking: leoList, guesses: [] }),
+    );
+    await as(world, mia, (tiers, who) =>
+      tiers.saveList(who, { game: again.id, ranking: miaList, guesses: [] }),
+    );
+    const late = await as(world, leo, (tiers, who) =>
+      tiers.saveList(who, { game: again.id, ranking: miaList, guesses: [] }),
+    );
+    expect(failureTag(late)).toBe("TiersConflict");
+    expect(failureTag(await as(world, leo, (tiers, who) => tiers.drop(who, again.id)))).toBe(
+      "TiersConflict",
+    );
+  });
+
+  it("refuses guesses off the game's guess cards", async () => {
+    const world = await makeWorld();
+    const game = value(
+      await as(world, leo, (tiers, who) => tiers.start(who, { theme: "dinners" })),
+    );
+    const off = cardIds.find((card) => !game.guessCards.includes(card))!;
+    const exit = await as(world, leo, (tiers, who) =>
+      tiers.saveList(who, { game: game.id, ranking: leoList, guesses: [{ card: off, row: "s" }] }),
+    );
+    expect(failureTag(exit)).toBe("TiersInvalid");
+  });
+
+  it("forgets every game of a pair that ended", async () => {
+    const world = await makeWorld();
+    await as(world, leo, (tiers, who) => tiers.start(who, { theme: "dinners" }));
+    await as(world, leo, (tiers) => tiers.forgetPairs([pairId]));
+    const tables = await Effect.runPromise(Ref.get(world.tables));
+    expect(tables).toEqual({ games: [], lists: [] });
+  });
+});

@@ -69,6 +69,11 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `PurchaseFailed` | `cancelled`, `pending` (Ask to Buy, a bank check), `unverified` or `failed` | | Why don't they? Never the error's text. |
 | `WhatYouGetShown` | | | Is the onboarding page of what is free and what is Plus seen? Not sent yet: the page comes with the onboarding quiz. |
 | `QuizStarted`, `QuizFinished` | the quiz pack's slug | | How many start the couple quiz, and finish it? Finished once the server kept the answers. |
+| `TiersOpened` | none | | Is the tier lists card found? Once each time its sheet opens. |
+| `TiersGameStarted` | the theme's slug | | Which themes start games? |
+| `TiersRanked` | the theme's slug | | How many finish their list? Sent once the server kept it. |
+| `TiersGuessed` | none | | Do people guess the partner's list, or skip? |
+| `TiersSideBySideOpened` | none | | How many games are seen side by side? Never a card's row or a guess. |
 | `ReportOpened` | `side-by-side` or `reading` | | Do pairs look at their results, and with Plus at the reading? Once each time the results come on screen. |
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |

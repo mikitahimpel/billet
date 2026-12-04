@@ -31,7 +31,8 @@ const planTimeout = 30_000;
 
 describe("committed migrations", () => {
   it.each([
-    ["./src/directory-schema.ts", "./migrations/directory"],
+    // A feature module keeps its tables in `src/modules/<module>-schema.ts` (docs/modules.md).
+    ["./src/{directory-schema.ts,modules/*-schema.ts}", "./migrations/directory"],
     ["./src/room-schema.ts", "./migrations/room"],
   ])(
     "match %s",

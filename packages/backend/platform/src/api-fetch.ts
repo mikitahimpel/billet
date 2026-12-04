@@ -10,7 +10,7 @@ import { DemoPartnerRoutes } from "@billet/backend-demo-partner/demo-partner-rou
 import { DemoPartnerService } from "@billet/backend-demo-partner/demo-partner-service";
 import { DatesRoutes } from "@billet/backend-dates/dates-routes";
 import { GuessCatalogRoutes } from "@billet/backend-guess/guess-catalog-routes";
-import { Experiments, registry, type Experiment } from "@billet/backend-flags/experiments";
+import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsRoutes } from "@billet/backend-flags/flags-routes";
 import { FlagsService } from "@billet/backend-flags/flags-service";
 import { NoCheckout } from "@billet/backend-flows/checkout-provider";
@@ -105,6 +105,8 @@ import { PaymentsRepositoryLive } from "./payments-repository-live.ts";
 import { PaymentsSwitchLive } from "./payments-switch-live.ts";
 import { PlusGateLive } from "./plus-gate-live.ts";
 import { QuizAccessLive } from "./quiz-access-live.ts";
+import { allExperiments, FeatureHooksLive, moduleRoutes } from "./feature-modules.ts";
+import { PartnerPushLive } from "./partner-push-live.ts";
 import { QuizRepositoryLive } from "./quiz-repository-live.ts";
 import { PlusRepositoryLive } from "./plus-repository-live.ts";
 import { PairWalletLive } from "./pair-wallet-live.ts";
@@ -177,6 +179,7 @@ const apiRoutes = (
     OnboardingRoutes,
     FlowsRoutes,
     QuizRoutes,
+    moduleRoutes(env),
   ).pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -260,6 +263,8 @@ const apiRoutes = (
         PaymentsRepositoryLive(env.DB),
         PlusRepositoryLive(env.DB),
         QuizRepositoryLive(env.DB),
+        FeatureHooksLive(env),
+        PartnerPushLive(env),
         payments,
         FlagsRepositoryLive(env.DB),
         FlagConfigRepositoryLive(env.DB, caches.default),
@@ -292,7 +297,7 @@ export const respondApi = (
   request: Request,
   env: WorkerEnv,
   ctx: ExecutionContext,
-  experiments: ReadonlyArray<Experiment> = registry,
+  experiments: ReadonlyArray<Experiment> = allExperiments,
   now: Now = systemNow,
 ): Promise<Response> => {
   const { pathname } = new URL(request.url);
