@@ -17,6 +17,7 @@
     "./coins": "./src/coins.ts",
     "./inks": "./src/inks.ts",
     "./metrics": "./src/metrics.ts",
+    "./feature-modules": "./src/feature-modules.ts",
     "./note": "./src/note.ts",
     "./postage": "./src/postage.ts",
     "./pick-tonight": "./src/pick-tonight.ts",

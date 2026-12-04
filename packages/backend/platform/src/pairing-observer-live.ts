@@ -11,6 +11,7 @@ import type { PairId } from "@billet/contracts-domain/pair-id";
 import { DemoPartnerRepository } from "@billet/backend-demo-partner/demo-partner-repository";
 import { FlagsService } from "@billet/backend-flags/flags-service";
 import { type MetricEvent, Metrics } from "@billet/backend-metrics/metrics";
+import { FeatureHooks } from "@billet/backend-modules/feature-hooks";
 import { MediaStore } from "@billet/backend-notes/media-store";
 import { PairRooms } from "@billet/backend-notes/pair-rooms";
 import { mergeKept, splitKept } from "@billet/backend-pairing/kept-purchases";
@@ -37,6 +38,7 @@ export const PairingObserverLive: Layer.Layer<
   | PairingRepository
   | DemoPartnerRepository
   | ReviewRepository
+  | FeatureHooks
 > = Layer.effect(
   PairingObserver,
   Effect.gen(function* () {
@@ -47,6 +49,7 @@ export const PairingObserverLive: Layer.Layer<
     const demos = yield* DemoPartnerRepository;
     const review = yield* ReviewRepository;
     const pairing = yield* PairingRepository;
+    const hooks = yield* FeatureHooks;
     // A demo or App Review partner is a fixture: its invite isn't counted and its pair stays out of
     // the funnel. If the lookup fails, it counts as a person.
     const withBot = (users: ReadonlyArray<UserId>) =>
@@ -183,6 +186,7 @@ export const PairingObserverLive: Layer.Layer<
             Effect.andThen(Effect.all([rooms.destroy(pairId), media.removeAll(pairId)])),
             Effect.asVoid,
             Effect.orDie,
+            Effect.andThen(hooks.pairEnded(pairId, members)),
             Effect.andThen(recordEnding(pairId, members, by, reason)),
           ),
       }),

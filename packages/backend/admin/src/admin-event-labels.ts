@@ -1,3 +1,7 @@
+import {
+  type ModuleEventName,
+  registeredContracts,
+} from "@billet/contracts-domain/feature-modules";
 import type { MetricEventName } from "@billet/contracts-domain/metrics";
 
 /** Counted apart from `pair_events`, in `app_installs`: it comes before any account. */
@@ -6,7 +10,7 @@ export const installEventName = "AppFirstLaunched";
 export type AdminEventName = MetricEventName | typeof installEventName;
 
 /** Each name in plain words for the panel. A new name fails the build until it has one. */
-export const eventLabels: { readonly [Name in AdminEventName]: string } = {
+const coreEventLabels: { readonly [Name in Exclude<AdminEventName, ModuleEventName>]: string } = {
   AppFirstLaunched: "Installed: first launch",
   AppOpened: "Opened the app",
   SessionEnded: "Left the app",
@@ -80,3 +84,13 @@ export const eventLabels: { readonly [Name in AdminEventName]: string } = {
   PartnerLeft: "Was left by the partner",
   NoteReacted: "Reacted to a note",
 };
+
+/** A module's labels come with its events (feature-modules.ts). */
+export const eventLabels = {
+  ...coreEventLabels,
+  ...Object.fromEntries(
+    registeredContracts.flatMap(({ events }) =>
+      Object.entries(events).map(([name, { label }]) => [name, label]),
+    ),
+  ),
+} as { readonly [Name in AdminEventName]: string };
