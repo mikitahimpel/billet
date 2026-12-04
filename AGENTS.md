@@ -69,6 +69,9 @@ need no build lock:
 scripts/pc-test.sh [<worktree>|<git-ref>] [--backend|--swift|--all]
 ```
 
+The same checks without the PC, in a checkout with Nix: `nix run .#test-backend` (Mac or Linux),
+`nix run .#test-swift` (Linux).
+
 It rsyncs the worktree to `ssh pc`, takes its tools from `flake.nix`, streams the output and exits non-zero on a failure. `--backend`
 is install, lint, typecheck, test and `format:check` (about 2 minutes; the platform suite does not
 time out there). `--swift` is the design rules, swift-format and `swift test` of `contracts`, `core`,

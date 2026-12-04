@@ -217,13 +217,16 @@ and `.build` stay between runs. One backend run and one Swift run go at a time o
 caller of the same suite waits for the lock. Backend tests keep their temporary files in `/dev/shm`:
 on the PC's disk the platform suite took twice as long and one test timed out.
 
-**Tools.** The PC needs only Nix. Before the suites, the script builds `pc-env` from the worktree's
-`flake.nix` (Node 24, pnpm, Python, Swift and the libraries Swift links) and runs every step
-inside it, so a run uses the versions of the commit it tests. The build is kept as
-`~/billet-ci/.pc-env-<name>` so the PC's weekly garbage collection leaves it alone. The same tools
-are `nix develop` in a checkout, on Linux and on the Mac (there without Swift: Xcode's comes first).
+**Tools and steps.** The PC needs only Nix. The steps are `scripts/checks.sh`, run through the
+worktree's `flake.nix` as `nix run .#test-backend` and `nix run .#test-swift`, with Node 24, pnpm,
+Python, Swift and the libraries Swift links; so a run uses the versions of the commit it tests.
+`pc-test.sh` adds only what is the PC's: the sync, the locks, `/dev/shm` and the shared pnpm store.
+The tools are kept as `~/billet-ci/.pc-env-<name>` so the PC's weekly garbage collection leaves
+them alone. Any Linux machine with Nix runs the same checks in a checkout; on the Mac,
+`nix run .#test-backend` works and the Swift packages are `pnpm ios:test`.
 
-**Backend.** `pnpm install --frozen-lockfile`, `turbo run lint typecheck test`, `format:check`.
+**Backend.** `pnpm install --frozen-lockfile`, `turbo run lint typecheck test`, `format:check`
+(`scripts/checks.sh backend`).
 Nothing fails on Linux that passes on the Mac; the workerd pool and SQLite behave the same.
 
 **Swift.** Swift 6.4.2, the release of Xcode 27.2's Swift (`.xcode-version`), is swift.org's
