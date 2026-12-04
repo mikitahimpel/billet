@@ -17,6 +17,18 @@ enum TitleCaption {
     return parts.joined(separator: " · ")
   }
 
+  /// "2016 · Drama film" for a drawn title card: the year and the first genre, or the kind when no genre is known.
+  static func card(year: Int?, genre: String?, kind: ListMediaKind?) -> String {
+    var parts: [String] = []
+    if let year { parts.append(String(year)) }
+    if let genre, let first = genre.first {
+      parts.append(first.uppercased() + genre.dropFirst())
+    } else if let kind {
+      parts.append(Self.kind(kind))
+    }
+    return parts.joined(separator: " · ")
+  }
+
   static func kind(_ kind: ListMediaKind) -> String {
     switch kind {
     case .movie: "Movie"
