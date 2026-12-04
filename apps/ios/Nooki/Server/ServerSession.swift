@@ -4,6 +4,7 @@ import FeatureShop
 import Foundation
 import FeatureMoments
 import FeaturePuzzles
+import FeatureQuiz
 import FeatureOnboarding
 import FeatureUs
 import FeaturePairing
@@ -44,6 +45,8 @@ final class ServerSession {
     private(set) var whoKnows: WhoKnowsModel
     /// `unpaired` until this account has a partner.
     private(set) var drawGuess: DrawGuessModel
+    /// The couple quiz; the server keeps it closed until it is offered to this account.
+    let quiz: QuizModel
     @ObservationIgnored private var inboxLink: InboxLink?
     /// What the room last said of the partner on this socket.
     private var partnerPresence: PartnerPresence = .away
@@ -101,6 +104,7 @@ final class ServerSession {
         payments = AppPayments.make(backend.purchases)
         whoKnows = Self.whoKnowsModel(backend, paired: saved?.record.isPaired ?? false)
         drawGuess = Self.drawGuessModel(backend, paired: saved?.record.isPaired ?? false)
+        quiz = QuizModel(client: backend.quiz)
         if isPaired { reactions = Self.reactionsModel(backend) }
     }
 

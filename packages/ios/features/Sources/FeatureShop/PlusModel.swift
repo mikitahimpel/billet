@@ -28,6 +28,8 @@ public enum PlusPlacement: String, Sendable {
   case home
   case settings
   case shop
+  /// The couple quiz's "See Ourio Plus", under the answers side by side.
+  case report
 }
 
 /// What the Shop and Settings rows show.

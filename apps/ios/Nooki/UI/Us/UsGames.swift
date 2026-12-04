@@ -1,11 +1,13 @@
 import Design
 import FeaturePuzzles
+import FeatureQuiz
 import ProfileInterface
 import FeatureUs
 import SwiftUI
 import UsInterface
 
-/// The Us tab's Games shelf: a poster for each game, which opens the game's sheet.
+/// The Us tab's Games shelf: a poster for each game, which opens the game's sheet, under the couple quiz's card. The
+/// quiz's sheet hangs here, on a view that is always drawn, so it stays open while the quiz reloads.
 struct UsGamesSection: View {
     let state: HomeState
 
@@ -14,14 +16,18 @@ struct UsGamesSection: View {
     @State private var unpaired = WhoKnowsModel(sync: nil, viewer: nil, catalog: [])
     @State private var unpairedRiddles = DrawGuessModel(sync: nil, viewer: nil, words: .bundled)
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsQuiz = false
 
     private var whoKnows: WhoKnowsModel { session?.whoKnows ?? unpaired }
     private var drawGuess: DrawGuessModel { session?.drawGuess ?? unpairedRiddles }
 
     var body: some View {
+        let partner = state.profile.name(of: state.otherPartner)
         VStack(alignment: .leading, spacing: Space.m) {
+            if let quiz = session?.quiz {
+                QuizCard(model: quiz, partner: partner) { showsQuiz = true }
+            }
             SectionHeader("Games")
-            let partner = state.profile.name(of: state.otherPartner)
             let posters = Group {
                 let whoKnowsStatus = WhoKnowsModel.status(whoKnows.phase, remaining: whoKnows.remaining,
                                                           partner: partner)
@@ -63,7 +69,13 @@ struct UsGamesSection: View {
                 .scrollClipDisabled()
             }
         }
+        .sheet(isPresented: $showsQuiz, onDismiss: { session?.quiz.send(.cancelTapped) }) {
+            if let quiz = session?.quiz {
+                UsQuizSheet(state: state, model: quiz, partner: partner)
+            }
+        }
         .task(id: session?.isPaired) {
+            session?.quiz.send(.appeared)
             await whoKnows.load()
             await drawGuess.load()
         }

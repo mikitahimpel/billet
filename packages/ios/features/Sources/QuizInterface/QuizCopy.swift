@@ -1,0 +1,58 @@
+import Foundation
+import Wire
+
+/// The quiz's words (docs/plus-pair.md#screens-and-copy). `partner` is the partner's name on this
+/// phone, or "your partner".
+public enum QuizCopy {
+  public static let disclaimer = "For fun, not science."
+  public static let title = "Couple quiz"
+  public static let fallbackPartner = "your partner"
+
+  /// A sentence that starts with the partner reads "Your partner…" without a name.
+  public static func sentence(startingWith partner: String) -> String {
+    guard let first = partner.first else { return partner }
+    return first.uppercased() + partner.dropFirst()
+  }
+
+  public static func cardLine(_ phase: QuizPhase, pack: QuizPackResponse, partner: String) -> String
+  {
+    switch phase {
+    case .notStarted:
+      "Ten questions about evenings, weekends, home and plans. See where your answers match."
+    case .waiting:
+      pack.paired
+        ? "Waiting for \(partner)'s answers." : "Invite your partner to compare your answers."
+    case .partnerDone: "\(sentence(startingWith: partner)) answered. Your turn."
+    case .compared: pack.sideBySide.map(sameLine) ?? "You both answered."
+    }
+  }
+
+  public static func cardButton(_ phase: QuizPhase) -> String {
+    switch phase {
+    case .notStarted: "Start"
+    case .waiting: "See my answers"
+    case .partnerDone: "Answer"
+    case .compared: "Open"
+    }
+  }
+
+  public static func sameLine(_ sides: SideBySide) -> String {
+    "Same on \(sides.matched) of \(sides.total)."
+  }
+
+  public static func progress(_ index: Int, of total: Int) -> String {
+    "\(index + 1) of \(total)"
+  }
+
+  /// A scale point as a row reads it: the ends carry their words.
+  public static func point(_ value: Int, points: Int, low: String, high: String) -> String {
+    if value == 1 { return "1 · \(low)" }
+    if value == points { return "\(points) · \(high)" }
+    return String(value)
+  }
+
+  /// One side of a compared question; a skipped one says so.
+  public static func answer(_ labels: [String]) -> String {
+    labels.isEmpty ? "Skipped" : labels.joined(separator: ", ")
+  }
+}
