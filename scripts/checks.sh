@@ -1,14 +1,5 @@
 #!/bin/bash
-# The checks CI runs that need no Mac, one suite at a time. Run from the repo root, with the
-# flake's tools:
-#
-#   nix run .#test-backend   pnpm install --frozen-lockfile, turbo lint typecheck test,
-#                            format:check (Mac and Linux)
-#   nix run .#test-swift     design rules, import rules, swift-format, `swift test` of the
-#                            packages that build on Linux (Linux; on the Mac use pnpm ios:test)
-#
-# scripts/pc-test.sh runs the same commands on the PC. Exit 0 when every step passed, 1 when one
-# failed, 2 on bad use.
+# CI's checks that need no Mac. Run through the flake: nix run .#test-backend, .#test-swift.
 set -uo pipefail
 
 status=0
@@ -42,8 +33,7 @@ swift_format() { # package
     swift format lint --strict --recursive --configuration ../../../.swift-format "${paths[@]}")
 }
 
-# Passing tests print one line each; only failures, warnings and the summary are kept, cut to 300
-# characters.
+# Drops the line each passing test prints.
 QUIET_TEST_LINES='!/^(✔|◇|↳|\[|Test Suite|\t Executed|Build )/ {print substr($0, 1, 300)}'
 
 swift_test() { # package
@@ -60,7 +50,6 @@ swift_suite() {
   for package in contracts core design features payments pet; do
     step "swift-format $package" swift_format "$package"
   done
-  # design imports SwiftUI throughout, so it has no Linux tests.
   for package in contracts core pet payments features; do
     step "swift test $package" swift_test "$package"
   done

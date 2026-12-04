@@ -217,24 +217,16 @@ and `.build` stay between runs. One backend run and one Swift run go at a time o
 caller of the same suite waits for the lock. Backend tests keep their temporary files in `/dev/shm`:
 on the PC's disk the platform suite took twice as long and one test timed out.
 
-**Tools and steps.** The PC needs only Nix. The steps are `scripts/checks.sh`, run through the
-worktree's `flake.nix` as `nix run .#test-backend` and `nix run .#test-swift`, with Node 24, pnpm,
-Python, Swift and the libraries Swift links; so a run uses the versions of the commit it tests.
-`pc-test.sh` adds only what is the PC's: the sync, the locks, `/dev/shm` and the shared pnpm store.
-The tools are kept as `~/billet-ci/.pc-env-<name>` so the PC's weekly garbage collection leaves
-them alone. Any Linux machine with Nix runs the same checks in a checkout; on the Mac,
-`nix run .#test-backend` works and the Swift packages are `pnpm ios:test`.
+**Tools.** The PC needs only Nix: the steps are `scripts/checks.sh`, run as `nix run .#test-backend`
+and `.#test-swift` with the tools from the commit's `flake.nix`.
 
-**Backend.** `pnpm install --frozen-lockfile`, `turbo run lint typecheck test`, `format:check`
-(`scripts/checks.sh backend`).
+**Backend.** `pnpm install --frozen-lockfile`, `turbo run lint typecheck test`, `format:check`.
 Nothing fails on Linux that passes on the Mac; the workerd pool and SQLite behave the same.
 
-**Swift.** Swift 6.4.2, the release of Xcode 27.2's Swift (`.xcode-version`), is swift.org's
-Ubuntu 24.04 build, pinned by its hash in `flake.nix`. It runs unchanged in a bubblewrap sandbox
-laid out like Ubuntu (`buildFHSEnv`), because its clang and linker look for glibc and GCC's files
-in `/usr`. A new Xcode means a new `swiftVersion` and hash there. The script runs `check-design.mjs` and its fixture tests, `swift format lint --strict` on every package,
-and `swift test --explicit-target-dependency-import-check error -Xswiftc -warnings-as-errors` as
-`ios:test` does, in `contracts`, `core`, `pet`, `payments` and `features`.
+**Swift.** Swift 6.4.2 (Xcode 27.2's), pinned in `flake.nix`. The script runs `check-design.mjs` and
+its fixture tests, `swift format lint --strict` on every package, and `swift test
+--explicit-target-dependency-import-check error -Xswiftc -warnings-as-errors` as `ios:test` does, in
+`contracts`, `core`, `pet`, `payments` and `features`.
 
 What builds on Linux is decided in each of those `Package.swift` files, under `#if os(Linux)`: a
 Swift file that has an `import` of SwiftUI, UIKit, CoreGraphics, QuartzCore, ImageIO, CoreText,
