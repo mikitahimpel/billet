@@ -5,6 +5,7 @@ import PuzzlesInterface
 
 public typealias SudokuStore = Store<SudokuMachine>
 public typealias ShelfStore = Store<ShelfMachine>
+public typealias KeysStore = Store<KeysMachine>
 
 /// The last thing a game asked the phone to make felt, numbered so the same feel twice in a row
 /// still triggers a view's `.haptic`.
@@ -71,6 +72,30 @@ extension Store where M == ShelfMachine {
         return .kept(kept)
       case .cursor(let round, let cursor):
         await client.cursor(.shelf, round, cursor)
+        return nil
+      case .felt(let felt):
+        await feel.felt(felt)
+        return nil
+      }
+    }
+  }
+}
+
+extension Store where M == KeysMachine {
+  @MainActor
+  public static func keys(_ client: PuzzleClient, feel: PuzzleFeel<KeysMachine.Feel>) -> KeysStore {
+    KeysStore(initial: .closed) { output in
+      switch output {
+      case .fetch:
+        switch await client.fetch(.keys) {
+        case .success(let round): return .fetched(round)
+        case .failure: return .fetchFailed
+        }
+      case .send(let round, let move):
+        guard let kept = await client.send(.keys, round, move) else { return .sendFailed }
+        return .kept(kept)
+      case .cursor(let round, let cursor):
+        await client.cursor(.keys, round, cursor)
         return nil
       case .felt(let felt):
         await feel.felt(felt)

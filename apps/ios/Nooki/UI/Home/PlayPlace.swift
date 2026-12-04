@@ -58,7 +58,7 @@ enum PlayPlace {
 
 /// A game the place offers.
 enum PlayGame: Hashable, Identifiable {
-    case sudoku, shelf, hideAndSeek, drawGuess, mystery
+    case sudoku, shelf, keys, hideAndSeek, drawGuess, mystery
 
     var id: Self { self }
 
@@ -66,6 +66,7 @@ enum PlayGame: Hashable, Identifiable {
         switch self {
         case .sudoku: "Sudoku for two"
         case .shelf: "A way up"
+        case .keys: "Two keys"
         case .hideAndSeek: "Hide & seek"
         case .drawGuess: "Draw & guess"
         case .mystery: "The mystery"
@@ -76,6 +77,7 @@ enum PlayGame: Hashable, Identifiable {
         switch self {
         case .sudoku: "square.grid.3x3.fill"
         case .shelf: "books.vertical.fill"
+        case .keys: "lock.fill"
         case .hideAndSeek: "sparkle.magnifyingglass"
         case .drawGuess: "scribble.variable"
         case .mystery: "magnifyingglass.circle.fill"
@@ -86,6 +88,7 @@ enum PlayGame: Hashable, Identifiable {
         switch self {
         case .sudoku: UsTint.honey.color
         case .shelf: UsTint.sage.color
+        case .keys: UsTint.sun.color
         case .hideAndSeek: UsTint.lilac.color
         case .drawGuess: UsTint.coral.color
         case .mystery: UsTint.sky.color
@@ -118,6 +121,9 @@ struct PlayBoard {
         if PuzzlesGate.isOn(remote: state.rooms.remote) {
             lines.append(puzzle(.sudoku, detail: "One board, both of you on it"))
             lines.append(puzzle(.shelf, detail: "Pack the shelf, leave \(state.petName) a way up"))
+        }
+        if KeysGate.isOn(remote: state.rooms.remote) {
+            lines.append(puzzle(.keys, detail: "One lock, two halves of the clues"))
         }
         if state.mischiefOn { lines.append(hideAndSeek) }
         lines.append(drawGuess)
@@ -299,6 +305,7 @@ struct PlayPresenting: ViewModifier {
         switch game {
         case .sudoku: screen = PlayScreen(game: .sudoku)
         case .shelf: screen = PlayScreen(game: .shelf)
+        case .keys: screen = PlayScreen(game: .keys)
         case .drawGuess: screen = PlayScreen(game: .drawGuess)
         case .hideAndSeek: hideAndSeek = true
         case .mystery: state.story.send(.opened)

@@ -45,6 +45,13 @@ struct UsGamesSection: View {
                     }
                     .accessibilityIdentifier("usShelf")
                 }
+                if KeysGate.isOn(remote: state.rooms.remote) {
+                    PosterCard("Two keys", status: puzzleStatus("One lock, two halves of the clues"),
+                               action: { state.usRoute = .keys }) {
+                        GamePoster(game: .keys, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    .accessibilityIdentifier("usKeys")
+                }
             }
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Space.m) { posters }
@@ -102,6 +109,9 @@ struct UsGameScreen: View {
         case .shelf:
             ShelfScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
                         together: session?.isPaired != true, relay: session?.puzzles)
+        case .keys:
+            KeysScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
+                       together: session?.isPaired != true, relay: session?.puzzles)
         }
     }
 }

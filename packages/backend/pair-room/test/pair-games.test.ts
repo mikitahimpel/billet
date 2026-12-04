@@ -170,6 +170,17 @@ describe("pair games views", () => {
       ["shelf", second],
     ]);
   });
+
+  it("keeps a Two keys round beside the puzzles' without touching them", () => {
+    const lock = roundId("k-g-00000000000000ab");
+    let rows = apply([], alice, request("start", "s-1"));
+    rows = apply(rows, bob, request("start", "k-1", lock, [], "keys"));
+    rows = apply(rows, alice, request("set", "k-2", lock, [0, 3], "keys"));
+    expect(pairGamesView(rows).rounds.map((round) => [round.game, round.moves.length])).toEqual([
+      ["sudoku", 1],
+      ["keys", 2],
+    ]);
+  });
 });
 
 describe("PairGamesRoom", () => {

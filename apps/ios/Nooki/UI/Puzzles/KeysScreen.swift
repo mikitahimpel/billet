@@ -1,0 +1,239 @@
+import Design
+import FeaturePuzzles
+import ProfileInterface
+import PuzzlesInterface
+import SwiftUI
+
+/// Two keys, as a sheet over the Us tab: one lock, each partner holding half of its clues. Either turns any
+/// dial; the lock opens when every clue of both is true.
+struct KeysScreen: View {
+    let state: HomeState
+    let me: String
+    /// Both halves on this phone: there is no partner to hold the other.
+    let together: Bool
+    let relay: PuzzleRelay?
+
+    @State private var store: KeysStore
+    @State private var feel: PuzzleFeel<KeysMachine.Feel>
+    @State private var level = KeysLevel.gentle
+
+    init(state: HomeState, client: PuzzleClient, me: String, together: Bool, relay: PuzzleRelay?) {
+        self.state = state
+        self.me = me
+        self.together = together
+        self.relay = relay
+        let feel = PuzzleFeel<KeysMachine.Feel>()
+        _feel = State(initialValue: feel)
+        _store = State(initialValue: .keys(client, feel: feel))
+    }
+
+    private var partner: String { state.profile.name(of: state.otherPartner) }
+
+    var body: some View {
+        BilletSheet("Two keys", subtitle: subtitle) {
+            VStack(alignment: .leading, spacing: Space.l) {
+                content
+            }
+        }
+        .sensoryFeedback(trigger: feel.count) { _, _ in feel.last.map(Self.feedback) }
+        .task { open() }
+        .onDisappear {
+            store.send(.left)
+            relay?.clear()
+        }
+    }
+
+    private static func feedback(_ felt: KeysMachine.Feel) -> SensoryFeedback {
+        switch felt {
+        case .turned: .selection
+        case .opened: .success
+        }
+    }
+
+    private func open() {
+        relay?.moved = { [store] game, round, move in
+            if game == .keys { store.send(.relayed(round: round, move)) }
+        }
+        relay?.cursor = { [store] game, round, cursor in
+            if game == .keys { store.send(.cursor(round: round, cursor)) }
+        }
+        relay?.partnerAway = { [store] in store.send(.partnerLeft) }
+        relay?.online = { [store] in store.send(.online) }
+        store.send(.opened(KeysMachine.Seat(me: me, salt: puzzleSalt(), together: together)))
+    }
+
+    private var subtitle: String? {
+        switch store.state {
+        case .playing(let play), .open(let play): play.partnerIsHere ? "\(partner) is here" : nil
+        case .closed, .loading, .intro: nil
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch store.state {
+        case .closed, .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, minHeight: Size.row * 4)
+        case .intro(let intro):
+            introduce(intro)
+        case .playing(let play):
+            playing(play)
+        case .open(let play):
+            opened(play)
+        }
+    }
+
+    // MARK: Intro
+
+    private func introduce(_ intro: KeysMachine.Intro) -> some View {
+        VStack(alignment: .leading, spacing: Space.l) {
+            Card {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text(together ? "Pass the phone" : "Half the clues are yours")
+                        .font(.ourioHeadline)
+                        .foregroundStyle(Ink.text)
+                    Text(together
+                        ? "Playing alone: you hold both halves."
+                        : "You each hold different clues. Tell each other what yours say. The lock opens when "
+                            + "every clue is true.")
+                        .font(.ourioBody)
+                        .foregroundStyle(Ink.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Text("Pick a lock")
+                .font(.ourioHeadline)
+                .foregroundStyle(Ink.text)
+            FlowRow {
+                ForEach(KeysLevel.allCases, id: \.self) { choice in
+                    FilterChip(choice.title, symbol: "lock.fill", isSelected: level == choice) { level = choice }
+                        .accessibilityIdentifier("keysLevel-\(choice.rawValue)")
+                }
+            }
+            if intro.offline {
+                Text("The room is out of reach. A lock started now stays here until it's back.")
+                    .font(.ourioCaption)
+                    .foregroundStyle(Ink.textSecondary)
+            }
+            PrimaryButton(intro.last == nil ? "Start" : "New lock", symbol: "lock.fill") {
+                store.send(.began(seed: UInt64.random(in: .min ... .max), level: level))
+            }
+            .accessibilityIdentifier("keysBegin")
+        }
+    }
+
+    // MARK: Playing
+
+    private func playing(_ play: KeysMachine.Play) -> some View {
+        VStack(alignment: .leading, spacing: Space.l) {
+            dials(play.board, enabled: true)
+            clues(play)
+            if let theirs = play.theirs {
+                Text("\(partner): \(play.board.happy(theirs)) of \(play.lock.clues(theirs).count) clues happy")
+                    .font(.ourioCallout)
+                    .foregroundStyle(Ink.textSecondary)
+                    .accessibilityIdentifier("keysPartnerCount")
+            }
+            if play.sync.unsent {
+                Text("Saved on this phone. It goes over to \(partner) once you're online.")
+                    .font(.ourioCaption)
+                    .foregroundStyle(Ink.textSecondary)
+            }
+        }
+    }
+
+    private func dials(_ board: KeysBoard, enabled: Bool) -> some View {
+        HStack(spacing: Space.m) {
+            ForEach(board.dials.indices, id: \.self) { dial in
+                VStack(spacing: Space.xs) {
+                    RoundButton(symbol: board.dials[dial].map(Self.picture) ?? "circle.dotted",
+                                label: Self.dialLabel(dial, board.dials[dial]),
+                                style: board.dials[dial] == nil ? .quiet : .honey) {
+                        store.send(.turned(dial))
+                    }
+                    .disabled(!enabled)
+                    .contextMenu {
+                        if enabled, board.dials[dial] != nil {
+                            Button("Blank", systemImage: "circle.dotted") { store.send(.cleared(dial)) }
+                        }
+                    }
+                    .accessibilityIdentifier("keysDial\(dial)")
+                    Text("\(dial + 1)")
+                        .font(.ourioMicro)
+                        .foregroundStyle(Ink.textTertiary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        // Five round dials share one row; past xxLarge they would not fit an SE.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func clues(_ play: KeysMachine.Play) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(play.half == nil ? "The clues" : "Your clues")
+                .font(.ourioHeadline)
+                .foregroundStyle(Ink.text)
+            ForEach(Array(play.clues.enumerated()), id: \.offset) { _, clue in
+                let holds = play.board.holds(clue)
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Image(systemName: holds ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(holds ? Ink.accentText : Ink.textTertiary)
+                        .accessibilityHidden(true)
+                    Text(clue.sentence)
+                        .foregroundStyle(Ink.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.ourioBody)
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(holds ? "True" : "Not yet")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Open
+
+    private func opened(_ play: KeysMachine.Play) -> some View {
+        let turns = play.sync.log.moves.filter { $0.kind == .set }.count
+        return VStack(alignment: .leading, spacing: Space.l) {
+            dials(play.board, enabled: false)
+            Text("Open! You two did it in \(turns) turns of a dial.")
+                .font(.ourioTitle)
+                .foregroundStyle(Ink.text)
+                .fixedSize(horizontal: false, vertical: true)
+            PrimaryButton("New lock", symbol: "lock.fill") { store.send(.again) }
+                .accessibilityIdentifier("keysAgain")
+        }
+    }
+
+    // MARK: Words and pictures
+
+    private static func picture(_ symbol: Int) -> String {
+        switch KeySymbol(rawValue: symbol) {
+        case .moon: "moon.fill"
+        case .leaf: "leaf.fill"
+        case .star: "star.fill"
+        case .key: "key.fill"
+        case .drop: "drop.fill"
+        case .heart: "heart.fill"
+        case nil: "circle.dotted"
+        }
+    }
+
+    private static func dialLabel(_ dial: Int, _ symbol: Int?) -> String {
+        let shows = symbol.flatMap(KeySymbol.init(rawValue:))?.name ?? "blank"
+        return "Dial \(dial + 1): \(shows)"
+    }
+}
+
+private extension KeysLevel {
+    var title: String {
+        switch self {
+        case .gentle: "Gentle"
+        case .steady: "Steady"
+        case .tricky: "Tricky"
+        }
+    }
+}

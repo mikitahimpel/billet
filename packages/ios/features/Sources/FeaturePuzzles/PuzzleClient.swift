@@ -110,6 +110,7 @@ extension PuzzleGame {
     switch self {
     case .sudoku: .sudoku
     case .shelf: .shelf
+    case .keys: .keys
     }
   }
 }
@@ -119,6 +120,7 @@ extension PairGameKind {
     switch self {
     case .sudoku: .sudoku
     case .shelf: .shelf
+    case .keys: .keys
     }
   }
 }
