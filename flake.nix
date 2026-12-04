@@ -13,7 +13,6 @@
       commonTools = pkgs: with pkgs; [
         nodejs_24
         pnpm_10
-        python3
         jq
         libwebp
       ];
