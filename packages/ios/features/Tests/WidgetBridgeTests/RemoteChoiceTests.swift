@@ -73,7 +73,7 @@ import Testing
       keys == [
         "room-lighting", "window-view", "home-layout", "rooms", "room-shell", "hints", "story",
         "pair-puzzles", "mischief",
-        "cat-school",
+        "cat-school", "two-keys",
       ])
   }
 

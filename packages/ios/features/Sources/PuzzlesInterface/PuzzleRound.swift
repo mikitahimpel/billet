@@ -4,6 +4,7 @@ import Foundation
 public enum PuzzleGame: String, CaseIterable, Codable, Sendable {
   case sudoku
   case shelf
+  case keys
 }
 
 /// One small change to a round. The room numbers the moves it keeps (`n`, from 1); a move made on

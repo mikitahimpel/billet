@@ -325,6 +325,17 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     killed: false,
   },
   {
+    key: "two-keys",
+    kind: "flag",
+    description:
+      "Whether a pair gets Two keys on the Us tab's Games shelf: off, or on (one lock, each partner holding half of its clues; docs/games-next.md).",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
+  {
     key: "home-layout",
     kind: "flag",
     description: "How Home is laid out around the room (Labs > Home).",
