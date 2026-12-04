@@ -10,6 +10,7 @@ import { DemoBotsLive } from "./demo-bots-live.ts";
 import { DemoPartnerRepositoryLive } from "./demo-partner-repository-live.ts";
 import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
+import { FeatureHooksLive } from "./feature-modules.ts";
 import { MediaStoreLive } from "./media-store-live.ts";
 import { MetricsRepositoryLive } from "./metrics-repository-live.ts";
 import { PairMoodsLive } from "./pair-moods-live.ts";
@@ -37,6 +38,7 @@ export const ReviewServiceLive = (
     Experiments.with(experiments),
     PairRoomsLive(env.PAIR_ROOM),
     MediaStoreLive(env.MEDIA),
+    FeatureHooksLive(env),
     Digest.layerWebCrypto,
     SecureRandom.layerWebCrypto,
   );

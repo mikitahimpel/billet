@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { IdempotencyKey, MediaKey, type UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import { SendNoteRequest } from "@billet/contracts-http-api/note";
+import { FeatureHooks } from "@billet/backend-modules/feature-hooks";
 import { NotesUnavailable } from "@billet/backend-notes/notes-error";
 import { NotesService } from "@billet/backend-notes/notes-service";
 import { PairRooms } from "@billet/backend-notes/pair-rooms";
@@ -35,6 +36,12 @@ const setup = (options: { readonly pairs?: ReadonlyArray<PairId> } = {}) => {
     pairsOf: () => Effect.succeed(options.pairs ?? [now]),
     erase: (erasure) => Effect.sync(() => void erased.push(erasure)),
   });
+  const hooked: Array<{ userId: UserId; pairs: ReadonlyArray<PairId>; erasedBefore: number }> = [];
+  const hooks = Layer.succeed(FeatureHooks, {
+    pairEnded: () => Effect.void,
+    accountDeleted: (userId, pairs) =>
+      Effect.sync(() => void hooked.push({ userId, pairs, erasedBefore: erased.length })),
+  });
   const revoker = Layer.succeed(AppleTokenRevoker, {
     revoke: (code) => Effect.sync(() => (revoked.push(Redacted.value(code)), "revoked" as const)),
   });
@@ -46,6 +53,7 @@ const setup = (options: { readonly pairs?: ReadonlyArray<PairId> } = {}) => {
           Layer.succeed(PairRooms, { ...world.pairRooms, ...rooms }),
           repository,
           revoker,
+          hooks,
         ),
       ),
     );
@@ -86,7 +94,7 @@ const setup = (options: { readonly pairs?: ReadonlyArray<PairId> } = {}) => {
       .pipe(Effect.provide(deletion(rooms)), Effect.runPromiseExit)
       .then(plainExit);
 
-  return { world, erased, revoked, send, upload, history, run };
+  return { world, erased, revoked, hooked, send, upload, history, run };
 };
 
 describe("AccountDeletion", () => {
@@ -140,6 +148,12 @@ describe("AccountDeletion", () => {
     expect(erased).toHaveLength(1);
   });
 
+  it("tells the feature modules before the account's rows go, with every pair it was in", async () => {
+    const { hooked, run } = setup({ pairs: [now, before] });
+    expect(await run(Option.none())).toEqual(Exit.void);
+    expect(hooked).toEqual([{ userId: ana, pairs: [now, before], erasedBefore: 0 }]);
+  });
+
   it("revokes the Apple token when the app sends a code, before deleting", async () => {
     const { revoked, erased, run } = setup();
     expect(await run(Option.some("apple-code"))).toEqual(Exit.void);
@@ -178,6 +192,7 @@ describe("AccountDeletion", () => {
                 erase: (erasure) => Effect.sync(() => void erased.push(erasure)),
               }),
               AppleTokenRevoker.unconfigured,
+              FeatureHooks.none,
             ),
           ),
         ),

@@ -56,6 +56,7 @@
     "@billet/backend-flows": "workspace:*",
     "@billet/backend-guess": "workspace:*",
     "@billet/backend-metrics": "workspace:*",
+    "@billet/backend-modules": "workspace:*",
     "@billet/backend-notes": "workspace:*",
     "@billet/backend-observability": "workspace:*",
     "@billet/backend-onboarding": "workspace:*",

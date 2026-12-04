@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { featureContracts, moduleRoutesOf } from "@billet/contracts-domain/feature-modules";
 import { routes } from "@billet/contracts-http-api/routes";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
 
@@ -397,4 +398,9 @@ it("pins the routes that clients call", () => {
       },
     }
   `);
+});
+
+// A feature module's routes live in its own contracts (docs/modules.md); pinned here the same way.
+it("pins the feature modules' routes", () => {
+  expect(moduleRoutesOf(featureContracts)).toMatchInlineSnapshot(`{}`);
 });
