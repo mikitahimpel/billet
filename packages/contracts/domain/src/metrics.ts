@@ -101,6 +101,15 @@ export const ClientEventName = Schema.Literals([
   "PurchaseCompleted",
   /** detail: why, from a closed list. Never the error's text. */
   "PurchaseFailed",
+  /** detail: where the paywall was; it closed, or Skip was tapped, with no purchase started. */
+  "PaywallSkipped",
+  /** The onboarding page that lists what is free and what is Plus. */
+  "WhatYouGetShown",
+  /** detail: the quiz pack's slug. */
+  "QuizStarted",
+  "QuizFinished",
+  /** detail: which part of the couple quiz's results was opened. */
+  "ReportOpened",
 ]);
 export type ClientEventName = typeof ClientEventName.Type;
 
@@ -178,6 +187,11 @@ export const clientEventRules: { readonly [Name in ClientEventName]: ClientEvent
   PurchaseCompleted: { detail: "id", required: true },
   /** `pending` is Ask to Buy or a bank's check; `unverified` by StoreKit or the server. */
   PurchaseFailed: { detail: ["cancelled", "pending", "unverified", "failed"], required: true },
+  PaywallSkipped: { detail: "id", required: true },
+  WhatYouGetShown: { detail: "none" },
+  QuizStarted: { detail: "id", required: true },
+  QuizFinished: { detail: "id", required: true },
+  ReportOpened: { detail: ["side-by-side", "reading"], required: true },
 };
 
 /** Undefined when the event keeps its name's rule. */

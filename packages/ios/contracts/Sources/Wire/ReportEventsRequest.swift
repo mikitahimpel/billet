@@ -98,6 +98,14 @@ public enum ClientEventName: String, Codable, Hashable, Sendable, CaseIterable {
   case purchaseCompleted = "PurchaseCompleted"
   /// The detail is a ``PurchaseFailure``, never the error's text.
   case purchaseFailed = "PurchaseFailed"
+  /// The detail is where the paywall was; it closed with no purchase started.
+  case paywallSkipped = "PaywallSkipped"
+  case whatYouGetShown = "WhatYouGetShown"
+  /// The detail is the quiz pack's slug.
+  case quizStarted = "QuizStarted"
+  case quizFinished = "QuizFinished"
+  /// The detail is `side-by-side` or `reading`.
+  case reportOpened = "ReportOpened"
 }
 
 /// Why a purchase did not complete, as the only words that leave the phone.
@@ -206,6 +214,10 @@ extension ClientEventName {
       ClientEventRule(detail: .oneOf(["app", "after-install"]), required: true)
     case .purchaseFailed:
       ClientEventRule(detail: .oneOf(PurchaseFailure.allCases.map(\.rawValue)), required: true)
+    case .paywallSkipped, .quizStarted, .quizFinished: ClientEventRule(detail: .id, required: true)
+    case .whatYouGetShown: ClientEventRule(detail: .none)
+    case .reportOpened:
+      ClientEventRule(detail: .oneOf(["side-by-side", "reading"]), required: true)
     }
   }
 }

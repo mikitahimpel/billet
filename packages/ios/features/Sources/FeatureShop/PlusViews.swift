@@ -104,17 +104,20 @@
     /// The cat's coat avatar, as the Shop shows it.
     let avatar: String
     let placement: PlusPlacement
+    /// The couple quiz is open to this pair, so its reading is listed among what Plus gives.
+    let listsReading: Bool
     @State private var choosing = false
 
     public init(
       model: PlusModel, shop: ShopModel, petName: String, avatar: String,
-      placement: PlusPlacement
+      placement: PlusPlacement, listsReading: Bool = false
     ) {
       self.model = model
       self.shop = shop
       self.petName = petName
       self.avatar = avatar
       self.placement = placement
+      self.listsReading = listsReading
     }
 
     public var body: some View {
@@ -137,7 +140,7 @@
               avatar: avatar, title: "A parcel every month, for the two of you.",
               text: "Choose one thing to keep each month, from the Shop or the Plus collection.")
             parcels(shelf.plus)
-            PlusPerks(petName: petName)
+            PlusPerks(petName: petName, listsReading: listsReading)
             CollectionShelf(petName: petName, owned: shop.owned)
             OfferView(model: model, shelf: shelf)
           case .mine(let plus):
@@ -145,19 +148,20 @@
             parcels(plus)
             HasPlus(plus: plus, mine: true)
             CollectionShelf(petName: petName, owned: shop.owned)
-            PlusPerks(petName: petName)
+            PlusPerks(petName: petName, listsReading: listsReading)
             ManageLinks(trial: plus.state.isTrial)
           case .partners(let plus):
             PlusHero(avatar: avatar, title: HasPlus.headline(plus, mine: false, petName: petName))
             parcels(plus)
             HasPlus(plus: plus, mine: false)
             CollectionShelf(petName: petName, owned: shop.owned)
-            PlusPerks(petName: petName)
+            PlusPerks(petName: petName, listsReading: listsReading)
           }
         }
       }
       .accessibilityIdentifier("plusSheet")
       .onAppear { model.shown(from: placement) }
+      .onDisappear { model.closed(from: placement) }
       .sheet(
         isPresented: Binding(
           get: { choosing && model.parcel != .closed },
@@ -250,9 +254,17 @@
   /// What Plus gives, in the order a pair would care.
   private struct PlusPerks: View {
     let petName: String
+    let listsReading: Bool
 
     var body: some View {
       GroupedSection(header: "What Plus gives") {
+        if listsReading {
+          Row(
+            "The reading of your couple quiz",
+            detail:
+              "Themes, where your answers differ, something to talk about and an idea to try.",
+            symbol: "text.bubble.fill", tint: .sage)
+        }
         Row(
           "A parcel every month",
           detail: "Any one Shop piece up to the Armchair, an ink, a stamp, or a collection piece.",

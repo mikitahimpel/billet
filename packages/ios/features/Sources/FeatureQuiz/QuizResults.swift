@@ -13,6 +13,7 @@
     let failure: QuizFailure?
     let openPlus: () -> Void
     let answerAgain: () -> Void
+    let opened: (QuizReportPart) -> Void
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.l) {
@@ -41,6 +42,7 @@
         }
         SecondaryButton("Answer again", action: answerAgain)
       }
+      .onAppear { opened(pack.reading == nil ? .sideBySide : .reading) }
     }
 
     private func compared(_ row: SideBySideRow) -> some View {
