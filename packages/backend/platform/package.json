@@ -42,7 +42,7 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate --dialect sqlite --schema ./src/directory-schema.ts --out ./migrations/directory && drizzle-kit generate --dialect sqlite --driver durable-sqlite --schema ./src/room-schema.ts --out ./migrations/room"
+    "db:generate": "drizzle-kit generate --dialect sqlite --schema './src/{directory-schema.ts,modules/*-schema.ts}' --out ./migrations/directory && drizzle-kit generate --dialect sqlite --driver durable-sqlite --schema ./src/room-schema.ts --out ./migrations/room"
   },
   "dependencies": {
     "@better-auth/kysely-adapter": "catalog:",
@@ -66,12 +66,14 @@
     "@billet/backend-quiz": "workspace:*",
     "@billet/backend-review": "workspace:*",
     "@billet/backend-shop": "workspace:*",
+    "@billet/backend-tiers": "workspace:*",
     "@billet/backend-titles": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-flows": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",
     "@billet/contracts-push": "workspace:*",
     "@billet/contracts-realtime": "workspace:*",
+    "@billet/contracts-tiers": "workspace:*",
     "@effect/sql-d1": "catalog:",
     "@effect/sql-sqlite-do": "catalog:",
     "better-auth": "catalog:",

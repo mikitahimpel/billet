@@ -39,6 +39,7 @@ import { EconomyDayRow, EconomyPairDayRow } from "@billet/backend-admin/admin-ec
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 import * as directorySchema from "../src/directory-schema.ts";
+import { featureModules } from "../src/feature-modules.ts";
 import { ShopChangeRow, ShopItemRow } from "../src/shop-store-live.ts";
 import { FlowChangeRow, FlowRow, FlowVersionRow } from "../src/flow-store-live.ts";
 import {
@@ -289,15 +290,27 @@ const checked = [
   ["stowed_piece", stowedPiece, StoredStowedPiece],
 ] as const;
 
+// A feature module lists its own tables with their rows (docs/modules.md).
+const moduleTables = featureModules.flatMap(({ tables }) => tables);
+
 describe("tables match their Effect Schema", () => {
   it.each(checked)("%s", (_, table, domain) => {
     expect(tableShape(table)).toEqual(domainShape(domain));
+  });
+
+  it.each(moduleTables.map((entry) => [entry.name, entry] as const))("%s", (_, entry) => {
+    expect(tableShape(entry.table)).toEqual(domainShape(entry.row));
   });
 
   it("covers every table the schema modules export", () => {
     const exported = [...tablesOf(directorySchema), ...tablesOf(roomSchema)].map(getTableName);
     expect(exported.length).toBeGreaterThan(0);
     expect(checked.map(([name]) => name).toSorted()).toEqual(exported.toSorted());
+  });
+
+  it("covers every table a feature module declares", () => {
+    const declared = moduleTables.map(({ table }) => getTableName(table));
+    expect(moduleTables.map(({ name }) => name)).toEqual(declared);
   });
 
   it.each([
