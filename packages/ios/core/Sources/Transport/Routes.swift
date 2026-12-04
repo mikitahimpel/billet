@@ -134,6 +134,17 @@ public enum Routes {
   public static let openParcel = Route(.post, "/v1/plus/parcels/open")
   /// Called by Apple, never by the app. Mirrored so the contract test covers every route.
   public static let appStoreNotifications = Route(.post, "/v1/appstore/notifications")
+  /// The quiz in the Us tab; every route answers 404 while the server keeps it closed.
+  public static let getQuiz = Route(.get, "/v1/quiz")
+  public static let saveQuizAnswers = Route(.post, "/v1/quiz/answers")
+  public static let restartQuiz = Route(.post, "/v1/quiz/restart")
+  public static let deleteQuizAnswers = Route(.post, "/v1/quiz/answers/delete")
+  /// `GET /v1/quiz/packs/*`: the pack's slug is the rest of the path.
+  public static let quizPackPrefix = "/v1/quiz/packs/"
+
+  public static func getQuizPack(slug: String) -> Route {
+    Route(.get, quizPackPrefix + slug)
+  }
 
   /// `GET /v1/media/*`: the media key is the rest of the path.
   public static let downloadImagePrefix = "/v1/media/"
