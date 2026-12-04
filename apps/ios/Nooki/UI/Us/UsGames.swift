@@ -24,7 +24,7 @@ struct UsGamesSection: View {
     var body: some View {
         let partner = state.profile.name(of: state.otherPartner)
         VStack(alignment: .leading, spacing: Space.m) {
-            if let quiz = session?.quiz {
+            if let quiz = session?.quiz(events: state.events) {
                 QuizCard(model: quiz, partner: partner) { showsQuiz = true }
             }
             SectionHeader("Games")
@@ -76,13 +76,13 @@ struct UsGamesSection: View {
                 .scrollClipDisabled()
             }
         }
-        .sheet(isPresented: $showsQuiz, onDismiss: { session?.quiz.send(.cancelTapped) }) {
-            if let quiz = session?.quiz {
+        .sheet(isPresented: $showsQuiz, onDismiss: { session?.quiz(events: state.events).send(.cancelTapped) }) {
+            if let quiz = session?.quiz(events: state.events) {
                 UsQuizSheet(state: state, model: quiz, partner: partner)
             }
         }
         .task(id: session?.isPaired) {
-            session?.quiz.send(.appeared)
+            session?.quiz(events: state.events).send(.appeared)
             await whoKnows.load()
             await drawGuess.load()
         }

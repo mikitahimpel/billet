@@ -18,6 +18,6 @@ struct UsQuizSheet: View {
         guard let plus else { return AnyView(EmptyView()) }
         return AnyView(PlusSheet(
             model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
-            placement: .report))
+            placement: .report, listsReading: true))
     }
 }

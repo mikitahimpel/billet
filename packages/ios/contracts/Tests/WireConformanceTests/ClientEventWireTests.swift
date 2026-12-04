@@ -112,21 +112,22 @@ import Testing
 
   // MARK: the contract
 
+  // The app's enum mirrors the core events; a feature module's events are its own
+  // (packages/contracts/domain/src/feature-modules.ts).
   static func contract() throws -> (names: [String], rules: [String: ClientEventRule]) {
     let file = fixturesDirectory.deletingLastPathComponent().deletingLastPathComponent()
       .appending(path: "domain/src/metrics.ts")
     let source = try String(contentsOf: file, encoding: .utf8)
 
-    let namesStart = try #require(source.firstRange(of: "export const ClientEventName")).upperBound
-    let namesEnd = try #require(source[namesStart...].firstRange(of: "]);")).lowerBound
+    let namesStart = try #require(source.firstRange(of: "const coreClientEventNames")).upperBound
+    let namesEnd = try #require(source[namesStart...].firstRange(of: "] as const;")).lowerBound
     let names = source[namesStart..<namesEnd]
       .split(separator: "\n")
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .filter { !$0.hasPrefix("/") && !$0.hasPrefix("*") }
       .compactMap { $0.firstMatch(of: #/^"([A-Za-z]+)",?$/#).map { String($0.1) } }
 
-    let rulesStart = try #require(source.firstRange(of: "export const clientEventRules"))
-      .upperBound
+    let rulesStart = try #require(source.firstRange(of: "const coreClientEventRules")).upperBound
     let rulesBody = try #require(source[rulesStart...].firstRange(of: "\n};")).lowerBound
     var rules: [String: ClientEventRule] = [:]
     let entry = #/^\s*([A-Za-z]+):\s*\{(.*)\},?\s*$/#

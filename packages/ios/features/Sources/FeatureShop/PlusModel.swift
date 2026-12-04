@@ -53,6 +53,8 @@ public final class PlusModel {
   private let parcelStore: Store<ParcelMachine>
 
   @ObservationIgnored private let events: EventReporter
+  /// Buy was tapped since the sheet last came up, so closing it is no skip.
+  @ObservationIgnored private var buyTappedSinceShown = false
 
   public var state: PlusMachine.State { plusStore.state }
   public var parcel: ParcelMachine.State { parcelStore.state }
@@ -156,11 +158,23 @@ public final class PlusModel {
     }
   }
 
-  public func send(_ event: PlusMachine.Event) { plusStore.send(event) }
+  public func send(_ event: PlusMachine.Event) {
+    if event == .buyTapped {
+      buyTappedSinceShown = true
+    }
+    plusStore.send(event)
+  }
 
   /// The sheet came up from `placement`.
   public func shown(from placement: PlusPlacement) {
+    buyTappedSinceShown = false
     events(.paywallShown, detail: placement.rawValue)
+  }
+
+  /// The sheet closed. Counts as skipped only when it offered Plus and no purchase was started.
+  public func closed(from placement: PlusPlacement) {
+    guard case .offered = state, !buyTappedSinceShown else { return }
+    events(.paywallSkipped, detail: placement.rawValue)
   }
 
   /// A purchase the App Store took counts as done even while the server has not seen it yet.

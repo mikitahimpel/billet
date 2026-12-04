@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { featureContracts, moduleRoutesOf } from "@billet/contracts-domain/feature-modules";
 import { routes } from "@billet/contracts-http-api/routes";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
 
@@ -394,6 +395,34 @@ it("pins the routes that clients call", () => {
       "uploadImage": {
         "method": "POST",
         "path": "/v1/media",
+      },
+    }
+  `);
+});
+
+// A feature module's routes live in its own contracts (docs/modules.md); pinned here the same way.
+it("pins the feature modules' routes", () => {
+  expect(moduleRoutesOf(featureContracts)).toMatchInlineSnapshot(`
+    {
+      "dropTierGame": {
+        "method": "POST",
+        "path": "/v1/tiers/drop",
+      },
+      "getTierGame": {
+        "method": "GET",
+        "path": "/v1/tiers/games/*",
+      },
+      "getTiers": {
+        "method": "GET",
+        "path": "/v1/tiers",
+      },
+      "saveTierList": {
+        "method": "POST",
+        "path": "/v1/tiers/lists",
+      },
+      "startTierGame": {
+        "method": "POST",
+        "path": "/v1/tiers/games",
       },
     }
   `);

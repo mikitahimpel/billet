@@ -6,11 +6,14 @@ import { AuthService, type Principal } from "@billet/backend-auth/auth-service";
 import { TitleCatalog } from "@billet/backend-titles/title-catalog";
 import { TitlesRoutes } from "@billet/backend-titles/titles-routes";
 import { Tmdb } from "@billet/backend-titles/tmdb";
+import { TitleSourceChoice } from "@billet/backend-titles/title-source";
+import { WikidataCatalog } from "@billet/backend-titles/wikidata-catalog";
 import { DeviceId, UserId } from "@billet/contracts-domain/ids";
 import { titlePath } from "@billet/contracts-http-api/routes";
 import { TitleSearchResponse } from "@billet/contracts-http-api/titles";
 import { TitleCacheLive } from "../src/title-cache-live.ts";
 import { TmdbLive, tmdbFor } from "../src/tmdb-live.ts";
+import { WikidataLive } from "../src/wikidata-live.ts";
 
 const token = "eyJ-secret-tmdb-read-token";
 
@@ -67,8 +70,17 @@ const searchBody = (url: URL) =>
 const serve = (fetcher: typeof fetch) => {
   const { handler, dispose } = HttpRouter.toWebHandler(
     TitlesRoutes.pipe(
-      Layer.provide(Layer.mergeAll(FakeAuth, TitleCatalog.layer)),
-      Layer.provide(Layer.mergeAll(TmdbLive(token, fetcher), TitleCacheLive(env.TITLES))),
+      Layer.provide(
+        Layer.mergeAll(
+          FakeAuth,
+          TitleCatalog.layer,
+          WikidataCatalog.layer,
+          TitleSourceChoice.always("tmdb"),
+        ),
+      ),
+      Layer.provide(
+        Layer.mergeAll(TmdbLive(token, fetcher), WikidataLive(fetcher), TitleCacheLive(env.TITLES)),
+      ),
     ),
     { disableLogger: true },
   );

@@ -63,9 +63,18 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
 | `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
 | `PushOpened` | the same | | Which notifications bring people in? |
-| `PaywallShown` | where the Plus sheet came up: `home`, `settings` or `shop` | | Is Plus seen, and from where? |
+| `PaywallShown` | where the Plus sheet came up: `home`, `settings`, `shop` or `report` (the couple quiz) | | Is Plus seen, and from where? |
+| `PaywallSkipped` | the same place | | How often is the offer closed with no purchase started? Sent when the sheet closes while it offers Plus and Buy was not tapped. |
 | `PurchaseStarted`, `PurchaseCompleted` | the plan: `monthly` or `yearly` | | How many who start buying Plus finish? Completed once the App Store took it, even before the server bound it. |
 | `PurchaseFailed` | `cancelled`, `pending` (Ask to Buy, a bank check), `unverified` or `failed` | | Why don't they? Never the error's text. |
+| `WhatYouGetShown` | | | Is the onboarding page of what is free and what is Plus seen? Not sent yet: the page comes with the onboarding quiz. |
+| `QuizStarted`, `QuizFinished` | the quiz pack's slug | | How many start the couple quiz, and finish it? Finished once the server kept the answers. |
+| `TiersOpened` | none | | Is the tier lists card found? Once each time its sheet opens. |
+| `TiersGameStarted` | the theme's slug | | Which themes start games? |
+| `TiersRanked` | the theme's slug | | How many finish their list? Sent once the server kept it. |
+| `TiersGuessed` | none | | Do people guess the partner's list, or skip? |
+| `TiersSideBySideOpened` | none | | How many games are seen side by side? Never a card's row or a guess. |
+| `ReportOpened` | `side-by-side` or `reading` | | Do pairs look at their results, and with Plus at the reading? Once each time the results come on screen. |
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
 | `PartnerLeft` (server) | the same | | The same moment, for the partner left behind: what do they do next? |

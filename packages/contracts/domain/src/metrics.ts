@@ -1,8 +1,9 @@
 import { Schema } from "effect";
+import { featureContracts, moduleEventsOf, type ModuleEventName } from "./feature-modules.ts";
 
 /** Never a note, image, text or time (the server stamps it). Adding a name is a privacy
  * decision, listed in docs/privacy.md. */
-export const ClientEventName = Schema.Literals([
+const coreClientEventNames = [
   /** At most one per launch. */
   "AppOpened",
   /** The app left the front. detail: how long it had been there, one of four ranges. */
@@ -101,7 +102,23 @@ export const ClientEventName = Schema.Literals([
   "PurchaseCompleted",
   /** detail: why, from a closed list. Never the error's text. */
   "PurchaseFailed",
-]);
+  /** detail: where the paywall was; it closed, or Skip was tapped, with no purchase started. */
+  "PaywallSkipped",
+  /** The onboarding page that lists what is free and what is Plus. */
+  "WhatYouGetShown",
+  /** detail: the quiz pack's slug. */
+  "QuizStarted",
+  "QuizFinished",
+  /** detail: which part of the couple quiz's results was opened. */
+  "ReportOpened",
+] as const;
+type CoreClientEventName = (typeof coreClientEventNames)[number];
+
+/** Each feature module's events (feature-modules.ts), after the core names. */
+const moduleEvents = moduleEventsOf(featureContracts, coreClientEventNames);
+const moduleEventNames = moduleEvents.map(([name]) => name as ModuleEventName);
+
+export const ClientEventName = Schema.Literals([...coreClientEventNames, ...moduleEventNames]);
 export type ClientEventName = typeof ClientEventName.Type;
 
 /** A catalogue id the app ships (cat, toy, item…), never a person. */
@@ -116,7 +133,7 @@ export interface ClientEventRule {
   readonly value?: boolean;
 }
 
-export const clientEventRules: { readonly [Name in ClientEventName]: ClientEventRule } = {
+const coreClientEventRules: { readonly [Name in CoreClientEventName]: ClientEventRule } = {
   AppOpened: { detail: "none" },
   /** Never the seconds. `from-1m` is one to three minutes, `from-3m` three to ten. */
   SessionEnded: { detail: ["under-1m", "from-1m", "from-3m", "from-10m"], required: true },
@@ -178,7 +195,17 @@ export const clientEventRules: { readonly [Name in ClientEventName]: ClientEvent
   PurchaseCompleted: { detail: "id", required: true },
   /** `pending` is Ask to Buy or a bank's check; `unverified` by StoreKit or the server. */
   PurchaseFailed: { detail: ["cancelled", "pending", "unverified", "failed"], required: true },
+  PaywallSkipped: { detail: "id", required: true },
+  WhatYouGetShown: { detail: "none" },
+  QuizStarted: { detail: "id", required: true },
+  QuizFinished: { detail: "id", required: true },
+  ReportOpened: { detail: ["side-by-side", "reading"], required: true },
 };
+
+export const clientEventRules = {
+  ...coreClientEventRules,
+  ...Object.fromEntries(moduleEvents.map(([name, event]) => [name, event.rule])),
+} as { readonly [Name in ClientEventName]: ClientEventRule };
 
 /** Undefined when the event keeps its name's rule. */
 export const clientEventProblem = (event: {

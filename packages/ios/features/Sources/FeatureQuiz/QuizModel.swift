@@ -11,16 +11,20 @@ import Wire
 @Observable
 public final class QuizModel {
   private let store: Store<QuizMachine>
+  @ObservationIgnored private let events: EventReporter
 
   public var state: QuizMachine.State { store.state }
 
-  public init(client: QuizClient) {
+  public init(client: QuizClient, events: EventReporter = .none) {
+    self.events = events
     store = Store<QuizMachine>(initial: .initial) { output in
       switch output {
       case .load: return await Self.load(client)
       case .save(let request):
         do throws(TransportError) {
-          return .saved(try await client.save(request))
+          let pack = try await client.save(request)
+          await events(.quizFinished, detail: request.pack)
+          return .saved(pack)
         } catch {
           return .saveFailed(Self.failure(error))
         }
@@ -35,7 +39,15 @@ public final class QuizModel {
   }
 
   public func send(_ event: QuizMachine.Event) {
+    if event == .startTapped, case .loaded(let loaded) = state, !loaded.pack.locked {
+      events(.quizStarted, detail: loaded.pack.quiz.slug)
+    }
     store.send(event)
+  }
+
+  /// A part of the results came on screen.
+  public func opened(_ part: QuizReportPart) {
+    events(.reportOpened, detail: part.rawValue)
   }
 
   public func settled() async {
@@ -62,4 +74,10 @@ public final class QuizModel {
     default: .unavailable
     }
   }
+}
+
+/// The part of the couple quiz's results that `ReportOpened` names.
+public enum QuizReportPart: String, Sendable {
+  case sideBySide = "side-by-side"
+  case reading
 }

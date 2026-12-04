@@ -1,16 +1,25 @@
+import {
+  type featureContracts,
+  registeredContracts,
+} from "@billet/contracts-domain/feature-modules";
 import type { ClientEventName } from "@billet/contracts-domain/metrics";
 import { addDays, type EventRow, type FlagRow, wilson } from "@billet/backend-metrics/funnel";
 import { minimumGroup } from "./admin-retention.ts";
 
 /** "Of pairs" means pairs active in that window, so one that left long ago doesn't count. */
 
-export type FeatureArea = "cat" | "room" | "shop" | "streak" | "widget" | "notifications" | "plus";
+type CoreArea = "cat" | "room" | "shop" | "streak" | "widget" | "notifications" | "plus";
 
-export const featureAreas: ReadonlyArray<{
+/** A core area, or a feature module's key. */
+export type FeatureArea = CoreArea | (typeof featureContracts)[number]["key"];
+
+interface AreaEvents {
   readonly area: FeatureArea;
   readonly label: string;
   readonly events: ReadonlyArray<ClientEventName>;
-}> = [
+}
+
+const coreAreas: ReadonlyArray<AreaEvents> = [
   {
     area: "cat",
     label: "Cat",
@@ -50,8 +59,28 @@ export const featureAreas: ReadonlyArray<{
   {
     area: "plus",
     label: "Plus",
-    events: ["PaywallShown", "PurchaseStarted", "PurchaseCompleted", "PurchaseFailed"],
+    events: [
+      "PaywallShown",
+      "PaywallSkipped",
+      "WhatYouGetShown",
+      "PurchaseStarted",
+      "PurchaseCompleted",
+      "PurchaseFailed",
+      "QuizStarted",
+      "QuizFinished",
+      "ReportOpened",
+    ],
   },
+];
+
+/** Each feature module is an area of its own, with every event it registers. */
+export const featureAreas: ReadonlyArray<AreaEvents> = [
+  ...coreAreas,
+  ...registeredContracts.map(({ key, label, events }): AreaEvents => ({
+    area: key as FeatureArea,
+    label,
+    events: Object.keys(events) as ReadonlyArray<ClientEventName>,
+  })),
 ];
 
 export const featureWindows = [7, 30] as const;

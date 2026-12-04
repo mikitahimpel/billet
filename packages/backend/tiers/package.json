@@ -1,0 +1,40 @@
+{
+  "name": "@billet/backend-tiers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./tiers-access": "./src/tiers-access.ts",
+    "./tiers-error": "./src/tiers-error.ts",
+    "./tiers-flag": "./src/tiers-flag.ts",
+    "./tiers-ids": "./src/tiers-ids.ts",
+    "./tiers-repository": "./src/tiers-repository.ts",
+    "./tiers-routes": "./src/tiers-routes.ts",
+    "./tiers-service": "./src/tiers-service.ts",
+    "./test/in-memory-tiers-repository": "./test/in-memory-tiers-repository.ts"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@billet/backend-auth": "workspace:*",
+    "@billet/backend-flags": "workspace:*",
+    "@billet/backend-modules": "workspace:*",
+    "@billet/contracts-domain": "workspace:*",
+    "@billet/contracts-http-api": "workspace:*",
+    "@billet/contracts-tiers": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@billet/config-typescript": "workspace:*",
+    "@cloudflare/workers-types": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
