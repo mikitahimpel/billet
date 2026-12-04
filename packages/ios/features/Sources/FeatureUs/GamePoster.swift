@@ -10,6 +10,7 @@
       case drawGuess
       case sudoku
       case shelf
+      case keys
     }
 
     let game: Game
@@ -41,6 +42,8 @@
       case .shelf:
         PosterScene(
           tone: .rose, framing: .closeUp, hero: hero, prop: .note(symbol: "books.vertical.fill"))
+      case .keys:
+        PosterScene(tone: .honey, framing: .closeUp, hero: hero, prop: .note(symbol: "lock.fill"))
       }
     }
   }

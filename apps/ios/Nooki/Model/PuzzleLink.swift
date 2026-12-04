@@ -25,6 +25,19 @@ enum PuzzlesGate {
     }
 }
 
+/// Whether the Us tab shows Two keys: the `two-keys` flag, or in a Labs build the Puzzles switch, which
+/// starts on there. A Release build follows the server alone.
+enum KeysGate {
+    static func isOn(remote: RemoteFlags, defaults: UserDefaults = .standard) -> Bool {
+        if remote.variant(of: Experiments.twoKeys) == "on" { return true }
+        #if DEBUG || LABS_YES
+        return defaults.object(forKey: AppSettings.puzzlesLabsKey) as? Bool ?? true
+        #else
+        return false
+        #endif
+    }
+}
+
 /// The room socket's puzzle frames, handed to the one game screen open. A frame with no screen open
 /// is dropped: a screen fetches the round when it opens.
 @MainActor
