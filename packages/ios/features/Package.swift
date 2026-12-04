@@ -94,6 +94,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("FeatureStoryTests", ["FeatureStory", "StoryInterface", "BilletKit", "Transport", "Wire"]),
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
   ("QuizInterfaceTests", ["QuizInterface", "BilletKit", "Wire"]),
+  ("TiersInterfaceTests", ["TiersInterface", "BilletKit", "Wire"]),
 ]
 
 let usTests: Target = .testTarget(
@@ -262,6 +263,15 @@ let quiz: Target = .target(
   name: "FeatureQuiz",
   dependencies: dependencies(["QuizInterface", "BilletKit", "Design", "Transport", "Wire"]))
 
+// Tier lists for two, the first feature module (docs/modules.md, docs/tier-lists.md): the wire
+// types, the routes, the board and the machine in the interface, so they test on Linux; the
+// client, the model and the views in the feature.
+let tiersInterface: Target = .target(
+  name: "TiersInterface", dependencies: dependencies(["BilletKit", "Wire"]))
+let tiers: Target = .target(
+  name: "FeatureTiers",
+  dependencies: dependencies(["TiersInterface", "BilletKit", "Design", "Transport", "Wire"]))
+
 let products =
   features + [
     "StoryInterface", "FeatureStory", "SchoolInterface", "FeatureSchool",
@@ -272,7 +282,7 @@ let products =
     "DecorInterface", "FeatureDecor", "FeatureUs", "ServerSync", "MischiefInterface",
     "FeatureMischief", "RaidInterface", "FeatureRaid", "FoldInterface", "FeatureFold",
     "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles", "QuizInterface",
-    "FeatureQuiz",
+    "FeatureQuiz", "TiersInterface", "FeatureTiers",
   ]
 
 let package = Package(
@@ -294,7 +304,7 @@ let package = Package(
       decorInterface, decor, us, onboarding, serverSync, storyInterface, story, schoolInterface,
       school, mischiefInterface,
       mischief, raidInterface, raid, foldInterface, fold, packInterface, pack,
-      puzzlesInterface, puzzles, quizInterface, quiz,
+      puzzlesInterface, puzzles, quizInterface, quiz, tiersInterface, tiers,
     ]
     + tests.map { .testTarget(name: $0.name, dependencies: dependencies($0.dependencies)) }
     + [usTests, shopTests, onboardingTests, serverSyncTests],
@@ -308,6 +318,6 @@ let package = Package(
       "FeatureCanvas", "FeatureCanvasTests", "FeatureInbox", "FeatureInboxTests",
       "FeatureOnboardingTests", "FeatureOnboarding",
       "WidgetBridge", "WidgetBridgeTests", "WidgetUI", "FeatureUs", "FeatureUsTests", "FeatureShop",
-      "FeatureShopTests", "FeatureQuiz",
+      "FeatureShopTests", "FeatureQuiz", "FeatureTiers",
     ])
 #endif

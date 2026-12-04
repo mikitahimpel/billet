@@ -17,8 +17,8 @@ deletes its folders, those lines and nothing else, plus one migration that drops
 | Contracts (TS) | `packages/contracts/<module>`: schemas, routes, events with their rules and admin labels, pure rules. Depends on `effect` only, so the shared packages can list it without a cycle | `packages/contracts/domain/src/feature-modules.ts` |
 | Backend | `packages/backend/<module>`: service, routes, repository and access interfaces, its flag spec, tests | — |
 | Platform | `packages/backend/platform/src/modules/<module>.ts`: the live repository, the access answered from flags, pairing and Plus, the route layer, the deletion hooks; its tables in `src/modules/<module>-schema.ts` and its migrations | `packages/backend/platform/src/feature-modules.ts` |
-| Swift contracts | `<Module>Interface` target: the wire types, the client over `Transport`, the machine and pure rules, the copy. Foundation only, tested on the pc | `packages/ios/features/Package.swift`: the `modules` list |
-| iOS feature | `Feature<Module>` target: the views, the model, the Us card and its sheet | the same list |
+| Swift contracts | `<Module>Interface` target: the wire types, the routes as data, the events (`EventName`), the machine and pure rules, the copy. Value types only (no `Transport`), tested on the pc | `packages/ios/features/Package.swift`: the `modules` list |
+| iOS feature | `Feature<Module>` target: the client over `Transport`, the model, the views, the Us card and its sheet | the same list |
 | App | `apps/ios/Nooki/Modules/<Module>Module.swift`: an `AppModuleEntry` that makes the model from `ModuleHTTP`, gives its card, its play place line and its sheet | `apps/ios/Nooki/Modules/AppModules.swift` and the module's two targets in `project.yml` |
 | Docs | `docs/<module>.md`; its rows in [analytics.md](analytics.md) and [privacy.md](privacy.md) | — |
 
