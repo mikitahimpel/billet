@@ -222,9 +222,30 @@ extension ClientEventName {
   }
 }
 
-/// A decoded event that breaks its name's ``ClientEventName/rule`` is refused.
+/// An event's name as it goes on the wire, with its rule: one of the core's ``ClientEventName``s,
+/// or one a feature module declares in its interface target (docs/modules.md), mirroring the
+/// `events` of the module's `FeatureContract`.
+public struct EventName: Hashable, Sendable {
+  public let rawValue: String
+  public let rule: ClientEventRule
+
+  public init(_ rawValue: String, rule: ClientEventRule) {
+    self.rawValue = rawValue
+    self.rule = rule
+  }
+
+  /// A decoder's `userInfo` lists here, as `[EventName]`, the feature modules' events it accepts.
+  /// Any other name outside ``ClientEventName`` is refused, as the server refuses it.
+  public static let moduleEventsKey = CodingUserInfoKey(rawValue: "billet.moduleEvents")!
+}
+
+extension ClientEventName {
+  public var eventName: EventName { EventName(rawValue, rule: rule) }
+}
+
+/// A decoded event that breaks its name's rule is refused.
 public struct ClientEvent: Codable, Hashable, Sendable {
-  public let name: ClientEventName
+  public let name: EventName
   public let detail: String?
   public let value: Int?
 
@@ -232,6 +253,10 @@ public struct ClientEvent: Codable, Hashable, Sendable {
   public static let maxDetailLength = 40
 
   public init(_ name: ClientEventName, detail: String? = nil, value: Int? = nil) {
+    self.init(name.eventName, detail: detail, value: value)
+  }
+
+  public init(_ name: EventName, detail: String? = nil, value: Int? = nil) {
     self.name = name
     self.detail = detail
     self.value = value
@@ -286,7 +311,16 @@ public struct ClientEvent: Codable, Hashable, Sendable {
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
-    name = try container.decode(ClientEventName.self, forKey: .name)
+    let raw = try container.decode(String.self, forKey: .name)
+    let modules = decoder.userInfo[EventName.moduleEventsKey] as? [EventName] ?? []
+    guard
+      let known = ClientEventName(rawValue: raw)?.eventName
+        ?? modules.first(where: { $0.rawValue == raw })
+    else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .name, in: container, debugDescription: "\(raw) is not a known event")
+    }
+    name = known
     detail = try container.decodeIfPresent(String.self, forKey: .detail)
     value = try container.decodeIfPresent(Int.self, forKey: .value)
     if let problem {
@@ -297,7 +331,7 @@ public struct ClientEvent: Codable, Hashable, Sendable {
 
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(name, forKey: .name)
+    try container.encode(name.rawValue, forKey: .name)
     try container.encodeIfPresent(detail, forKey: .detail)
     try container.encodeIfPresent(value, forKey: .value)
   }

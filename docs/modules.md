@@ -19,7 +19,7 @@ deletes its folders, those lines and nothing else, plus one migration that drops
 | Platform | `packages/backend/platform/src/modules/<module>.ts`: the live repository, the access answered from flags, pairing and Plus, the route layer, the deletion hooks; its tables in `src/modules/<module>-schema.ts` and its migrations | `packages/backend/platform/src/feature-modules.ts` |
 | Swift contracts | `<Module>Interface` target: the wire types, the client over `Transport`, the machine and pure rules, the copy. Foundation only, tested on the pc | `packages/ios/features/Package.swift`: the `modules` list |
 | iOS feature | `Feature<Module>` target: the views, the model, the Us card and its sheet | the same list |
-| App | `apps/ios/Nooki/Modules/<Module>Module.swift`: makes the model from `Backend`, gives its card, its play place line and its sheet | `apps/ios/Nooki/Modules/AppModules.swift` and the module's two targets in `project.yml` |
+| App | `apps/ios/Nooki/Modules/<Module>Module.swift`: an `AppModuleEntry` that makes the model from `ModuleHTTP`, gives its card, its play place line and its sheet | `apps/ios/Nooki/Modules/AppModules.swift` and the module's two targets in `project.yml` |
 | Docs | `docs/<module>.md`; its rows in [analytics.md](analytics.md) and [privacy.md](privacy.md) | — |
 
 ### What a registration gives
@@ -53,17 +53,22 @@ Shared platform services built for modules, not for one feature:
   wrote it.
 - **Plus**: `plusFor(user, pair, appVersion)` gives `active` / `offered` / `closed`, as the quiz.
 
-**App** (`AppModule`):
+**App** (`AppModuleEntry` in `AppModules.all`, making an `AppModule`):
 
 | Member | Becomes |
 | --- | --- |
-| `make(backend)` | the module's model, kept by `ServerSession` in its `modules` store, keyed by the module |
-| `usCard(context)` | a card in the Us tab's Games section, above the posters, or none |
-| `playLine(context)` | a line in the play place, or none |
-| `sheet(context)` | the full-screen sheet the card and the line open |
+| `key` | the same as the contracts' key; the play place line's UI test identifier (`play-<key>`) |
+| `events` | the module's `EventName`s, mirroring its contract's `events`; the saved event queue decodes them after a relaunch, and no other name outside the core's `ClientEventName` |
+| `make(http, events)` | the module's model, made once per server session by `ServerSession.modules(events:)` from `ModuleHTTP` (the signed-in `HTTPService` and token); a build without a server has none |
+| `usCard(context, open)` | a card in the Us tab, under the couple quiz's card and above the games' posters, or none |
+| `playLine(context)` | a line on the play place's sheet, or none; its `news` makes the place glow until seen |
+| `sheet(context)` | the sheet the card and the line open |
+| `appeared()`, `closed()` | the Us tab came on screen or the pair changed; the module's sheet went down |
 
-`context` carries the `HomeState` facts a module may read (partner name, paired, the Plus sheet
-maker, the invite action), never `HomeState` itself, so a module never reaches into the app.
+`context` (`ModuleContext`) carries the facts of Home a module may read: the partner's name, whether
+the phone is paired, the event reporter and the Plus sheet (placement `games`). Never `HomeState`
+itself, so a module never reaches into the app. A module reports its events with
+`events(TiersEvents.opened)`: an `EventName` with its rule, declared in its interface target.
 
 ### Rules
 
@@ -112,7 +117,7 @@ Tier lists as the example. Delete the folders, then these lines, then add one mi
 | `packages/ios/features/Sources/TiersInterface/`, `FeatureTiers/`, `Tests/TiersInterfaceTests/` | the folders |
 | `packages/ios/features/Package.swift` | `.module("Tiers"),` in `modules` |
 | `apps/ios/Nooki/Modules/TiersModule.swift` | the file |
-| `apps/ios/Nooki/Modules/AppModules.swift` | `TiersModule(),` |
+| `apps/ios/Nooki/Modules/AppModules.swift` | `TiersModule.entry,` |
 | `apps/ios/project.yml` | `FeatureTiers,` and `TiersInterface,` |
 | `packages/backend/platform/migrations/directory/<now>_drop_tiers/` | new: `DROP TABLE tier_lists; DROP TABLE tier_games; DROP TABLE tier_themes;` |
 | `docs/tier-lists.md`, its rows in analytics.md and privacy.md | the doc and the rows |

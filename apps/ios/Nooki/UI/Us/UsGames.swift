@@ -1,13 +1,15 @@
 import Design
 import FeaturePuzzles
 import FeatureQuiz
+import FeatureShop
 import ProfileInterface
 import FeatureUs
 import SwiftUI
 import UsInterface
 
-/// The Us tab's Games shelf: a poster for each game, which opens the game's sheet, under the couple quiz's card. The
-/// quiz's sheet hangs here, on a view that is always drawn, so it stays open while the quiz reloads.
+/// The Us tab's Games shelf: a poster for each game, which opens the game's sheet, under the couple quiz's card and
+/// the feature modules' cards. Their sheets hang here, on a view that is always drawn, so they stay open while a
+/// card reloads.
 struct UsGamesSection: View {
     let state: HomeState
 
@@ -16,7 +18,14 @@ struct UsGamesSection: View {
     @State private var unpaired = WhoKnowsModel(sync: nil, viewer: nil, catalog: [])
     @State private var unpairedRiddles = DrawGuessModel(sync: nil, viewer: nil, words: .bundled)
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var showsQuiz = false
+    @State private var openModule: OpenModule?
+    /// The module whose sheet is up, kept past the sheet item so it hears that its sheet went down.
+    @State private var shownModule: String?
+
+    private var modules: [any AppModule] { session?.modules(events: state.events) ?? [] }
+    private var moduleContext: ModuleContext { .home(state, session: session, plus: plus) }
 
     private var whoKnows: WhoKnowsModel { session?.whoKnows ?? unpaired }
     private var drawGuess: DrawGuessModel { session?.drawGuess ?? unpairedRiddles }
@@ -26,6 +35,12 @@ struct UsGamesSection: View {
         VStack(alignment: .leading, spacing: Space.m) {
             if let quiz = session?.quiz(events: state.events) {
                 QuizCard(model: quiz, partner: partner) { showsQuiz = true }
+            }
+            ForEach(modules, id: \.key) { module in
+                module.usCard(moduleContext) {
+                    shownModule = module.key
+                    openModule = OpenModule(key: module.key)
+                }
             }
             SectionHeader("Games")
             let posters = Group {
@@ -81,11 +96,22 @@ struct UsGamesSection: View {
                 UsQuizSheet(state: state, model: quiz, partner: partner)
             }
         }
+        .sheet(item: $openModule, onDismiss: moduleClosed) { open in
+            if let module = modules.first(where: { $0.key == open.key }) {
+                module.sheet(moduleContext)
+            }
+        }
         .task(id: session?.isPaired) {
             session?.quiz(events: state.events).send(.appeared)
+            for module in modules { module.appeared() }
             await whoKnows.load()
             await drawGuess.load()
         }
+    }
+
+    private func moduleClosed() {
+        modules.first { $0.key == shownModule }?.closed()
+        shownModule = nil
     }
 
     /// Live presence on the shelf: a partner with the app open can join at once.

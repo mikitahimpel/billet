@@ -61,7 +61,8 @@ struct OurioApp: App {
 
     private static func eventQueue(_ api: APIClient) -> EventQueue {
         EventQueue(
-            saved: SharedFile.read([ClientEvent].self, from: eventsFile) ?? [], send: api.reportEvents,
+            saved: SharedFile.read([ClientEvent].self, from: eventsFile, decoder: AppModules.eventDecoder()) ?? [],
+            send: api.reportEvents,
             save: { SharedFile.write($0, to: eventsFile) })
     }
 
