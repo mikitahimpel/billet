@@ -30,6 +30,8 @@ public enum PlusPlacement: String, Sendable {
   case shop
   /// The couple quiz's "See Ourio Plus", under the answers side by side.
   case report
+  /// A feature module's sheet, from the Us tab or the play place (docs/modules.md).
+  case games
 }
 
 /// What the Shop and Settings rows show.

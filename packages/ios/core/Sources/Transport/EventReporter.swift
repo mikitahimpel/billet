@@ -19,6 +19,12 @@ public struct EventReporter: Sendable {
     record(ClientEvent(name, detail: detail, value: value))
   }
 
+  /// A feature module's event.
+  @MainActor
+  public func callAsFunction(_ name: EventName, detail: String? = nil, value: Int? = nil) {
+    record(ClientEvent(name, detail: detail, value: value))
+  }
+
   /// For builds without an account to report to, previews and tests that don't count.
   public static let none = EventReporter { _ in }
 }

@@ -47,6 +47,8 @@ final class ServerSession {
     private(set) var drawGuess: DrawGuessModel
     /// The couple quiz, made on first use; the server keeps it closed until it is offered to this account.
     @ObservationIgnored private var quizModel: QuizModel?
+    /// The feature modules' models, made on first use in `AppModules` order.
+    @ObservationIgnored private var moduleModels: [any AppModule]?
     @ObservationIgnored private var inboxLink: InboxLink?
     /// What the room last said of the partner on this socket.
     private var partnerPresence: PartnerPresence = .away
@@ -145,6 +147,14 @@ final class ServerSession {
         let model = QuizModel(client: backend.quiz, events: events)
         quizModel = model
         return model
+    }
+
+    /// One model per feature module for the session, so its card, its play line and its sheet share one state.
+    func modules(events: EventReporter) -> [any AppModule] {
+        if let moduleModels { return moduleModels }
+        let made = backend.modules.map { http in AppModules.all.map { $0.make(http, events) } } ?? []
+        moduleModels = made
+        return made
     }
     #if DEBUG || LABS_YES
     var purchases: PurchasesClient { backend.purchases }
