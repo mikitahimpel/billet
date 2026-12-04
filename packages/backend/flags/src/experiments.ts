@@ -317,7 +317,7 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     kind: "flag",
     description:
       "Whether a pair gets Two keys on the Us tab's Games shelf: off, or on (one lock, each partner holding half of its clues; docs/games-next.md).",
-    variants: { off: 1, on: 1 },
+    variants: { off: 1, on: 0 },
     default: "off",
     exposure: 100,
     status: "draft",
