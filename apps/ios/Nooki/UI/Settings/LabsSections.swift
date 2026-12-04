@@ -30,7 +30,7 @@ struct LabsSections: View {
     @AppStorage(WindowChoice.weatherKey) private var windowWeather = ViewWeather.clear
     @AppStorage(StoryClock.labsAheadKey) private var storyAhead = false
     @AppStorage(AppSettings.puzzlesLabsKey) private var puzzles = true
-    @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoom = false
+    @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoom = PlayPlace.startsOn
     @Environment(PerfLab.self) private var perfLab: PerfLab?
     @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var demoBusy = false
@@ -92,13 +92,14 @@ struct LabsSections: View {
         }
 
         GroupedSection(header: "Labs · Modes",
-                       footer: "Turns a game mode on or off on this phone, whatever the server gave your pair. Hide & seek "
+                       footer: "Turns a game mode on or off on this phone, whatever the server gave your pair; in a Labs "
+                           + "TestFlight build every mode starts on. Hide & seek "
                            + "and Tricks are in the care sheet (tap the cat on Home), the mystery is a card on the Board. "
                            + "With a demo partner, the partner plays along. Next clue at once opens each clue of the "
                            + "mystery without waiting for the next day.") {
             ForEach(GameMode.allCases, id: \.self) { mode in
                 PickerRow(mode.labsTitle, symbol: mode.labsSymbol, tint: mode.labsTint, selection: modeOverride(mode)) {
-                    Text("Follow the server").tag(Bool?.none)
+                    Text(RoomsChoice.modesStartOn ? "Start on" : "Follow the server").tag(Bool?.none)
                     Text("On").tag(Optional(true))
                     Text("Off").tag(Optional(false))
                 }
@@ -112,7 +113,8 @@ struct LabsSections: View {
                            + "defences on your own living room, the other steers the cat at it. Fold and draw: one "
                            + "draws the top of a creature, the other the bottom, seeing only the fold. Pack for two: "
                            + "one suitcase, three things each, and only the names of the other's. Puzzles shows Sudoku "
-                           + "for two and A way up on the Us tab whatever the test says. Games in the room makes the Living "
+                           + "for two and A way up on the Us tab whatever the test says. Games in the room (on from the start "
+                           + "in a Labs TestFlight build) makes the Living "
                            + "room's dresser the place your games live: a tap opens them, and it glows softly when "
                            + "your partner has made a move you have not seen.") {
             ToggleRow("Puzzles", symbol: "square.grid.3x3.fill", tint: UsTint.honey.color, isOn: $puzzles)

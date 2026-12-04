@@ -10,7 +10,8 @@ import SwiftUI
 import UsInterface
 
 extension AppSettings {
-    /// Labs: the pair's games live at a piece in the Living room. Off unless switched on, and off in Release.
+    /// Labs: the pair's games live at a piece in the Living room. Off in Release; starts on in a Labs TestFlight
+    /// build (`PlayPlace.startsOn`), off in Debug.
     nonisolated static let gamesInRoomKey = "labs.gamesInRoom"
     /// What the place has shown: the partner's moves already seen and whether its sheet has explained itself.
     nonisolated static let playMemoryKey = "play.memory"
@@ -19,6 +20,15 @@ extension AppSettings {
 /// The Labs switch and the store of the piece in the Living room the pair's games live at
 /// (`PlayPlaceMachine`).
 enum PlayPlace {
+    /// The Labs switch's value before anyone touches it.
+    nonisolated static let startsOn: Bool = {
+        #if LABS_YES
+        true
+        #else
+        false
+        #endif
+    }()
+
     static func isOn(_ switched: Bool) -> Bool {
         #if DEBUG || LABS_YES
         switched

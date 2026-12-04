@@ -89,7 +89,7 @@ struct HomeView: View {
     @AppStorage(AppSettings.quietRoomKey) private var quietChrome = QuietChrome.dim
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var quiet = QuietRoom.store()
-    @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoomSwitch = false
+    @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoomSwitch = PlayPlace.startsOn
     @State private var playPlace = PlayPlace.store()
     @State private var playOpening: PlayOpening?
     var hasRoomChoice: Bool { state.rooms.variant.hasRoomChoice }
