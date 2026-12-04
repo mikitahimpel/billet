@@ -77,6 +77,7 @@ import {
   economyPairDays,
   eventDetails,
   onboardingAnswers,
+  quizAnswers,
   pairEvents,
   pairFlagOverrides,
   pairFlags,
@@ -109,6 +110,7 @@ import {
 import { StoredPartnerNotice } from "../src/account-repository-live.ts";
 import { StoredRateLimit } from "../src/rate-limit.ts";
 import { OnboardingAnswerRow } from "../src/onboarding-repository-live.ts";
+import { QuizAnswerRow } from "../src/quiz-repository-live.ts";
 import { FunnelRow } from "../src/funnel-store-live.ts";
 import {
   FlagChangeRow,
@@ -218,6 +220,7 @@ const checked = [
   ["event_details", eventDetails, StoredDetail],
   ["app_installs", appInstalls, StoredInstall],
   ["onboarding_answers", onboardingAnswers, OnboardingAnswerRow],
+  ["quiz_answers", quizAnswers, QuizAnswerRow],
   ["pair_events", pairEvents, StoredMetric],
   ["pair_flags", pairFlags, StoredAssignment],
   ["pair_members", pairMembers, StoredPairMember],

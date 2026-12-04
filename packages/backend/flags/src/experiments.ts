@@ -220,6 +220,18 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     status: "draft",
     killed: false,
   },
+  // Off: every `/v1/quiz*` route answers 404 and the app shows no quiz (docs/plus-pair.md). The
+  // dev stage ignores it. For a caller with no pair it counts only when on for everyone.
+  {
+    key: "pair-report",
+    kind: "flag",
+    description: "Whether the couple quiz, side by side and the Plus reading are in the Us tab.",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
   {
     key: "cat-school",
     kind: "flag",

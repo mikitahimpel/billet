@@ -172,6 +172,14 @@ export const routes = {
   openParcel: route("POST", "/v1/plus/parcels/open"),
   /** App Store Server Notifications V2 (refunds and the like). Apple calls it; no session. */
   appStoreNotifications: route("POST", "/v1/appstore/notifications"),
+  /** The quiz's packs with both partners' progress (`QuizCatalogResponse`). 404 while closed. */
+  getQuiz: route("GET", "/v1/quiz"),
+  /** `/v1/quiz/packs/<slug>`: a pack, my answers, side by side and the reading. */
+  getQuizPack: route("GET", "/v1/quiz/packs/*"),
+  saveQuizAnswers: route("POST", "/v1/quiz/answers"),
+  /** "Answer again": clears both partners' answers to a pack. */
+  restartQuiz: route("POST", "/v1/quiz/restart"),
+  deleteQuizAnswers: route("POST", "/v1/quiz/answers/delete"),
 } as const satisfies Record<string, Route>;
 
 /** Outside `/v1/`, as iOS opens it from a browser: a universal link, or a page with the code. */

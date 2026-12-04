@@ -1,0 +1,36 @@
+{
+  "name": "@billet/backend-quiz",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./quiz-access": "./src/quiz-access.ts",
+    "./quiz-error": "./src/quiz-error.ts",
+    "./quiz-repository": "./src/quiz-repository.ts",
+    "./quiz-routes": "./src/quiz-routes.ts",
+    "./quiz-service": "./src/quiz-service.ts",
+    "./test/in-memory-quiz-repository": "./test/in-memory-quiz-repository.ts"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@billet/backend-auth": "workspace:*",
+    "@billet/contracts-domain": "workspace:*",
+    "@billet/contracts-flows": "workspace:*",
+    "@billet/contracts-http-api": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@billet/config-typescript": "workspace:*",
+    "@cloudflare/workers-types": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

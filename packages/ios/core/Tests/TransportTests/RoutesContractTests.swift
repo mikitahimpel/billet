@@ -120,6 +120,11 @@ import Testing
       "mockPlus": Routes.mockPlus,
       "openParcel": Routes.openParcel,
       "appStoreNotifications": Routes.appStoreNotifications,
+      "getQuiz": Routes.getQuiz,
+      "getQuizPack": Route(.get, Routes.quizPackPrefix + "*"),
+      "saveQuizAnswers": Routes.saveQuizAnswers,
+      "restartQuiz": Routes.restartQuiz,
+      "deleteQuizAnswers": Routes.deleteQuizAnswers,
     ]
     #expect(contract == mirrored)
   }
