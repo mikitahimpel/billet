@@ -67,6 +67,7 @@ import { ReviewService } from "@billet/backend-review/review-service";
 import { TitleCache } from "@billet/backend-titles/title-cache";
 import { TitleCatalog } from "@billet/backend-titles/title-catalog";
 import { TitlesRoutes } from "@billet/backend-titles/titles-routes";
+import { WikidataCatalog } from "@billet/backend-titles/wikidata-catalog";
 import { isAdminPath, respondAdmin } from "./admin-fetch.ts";
 import { respondAppLink } from "./app-links.ts";
 import { countInvitePage, opensInvitePage } from "./invite-page-count.ts";
@@ -112,7 +113,9 @@ import { withRequestSpan } from "./observability.ts";
 import { limitRequest } from "./rate-limit.ts";
 import { respondSocket } from "./socket-fetch.ts";
 import { TitleCacheLive } from "./title-cache-live.ts";
+import { TitleSourceChoiceLive } from "./title-source-choice-live.ts";
 import { tmdbFor } from "./tmdb-live.ts";
+import { WikidataLive } from "./wikidata-live.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 import { type Now, systemNow } from "./wall-clock.ts";
 
@@ -137,6 +140,7 @@ const apiRoutes = (
         Layer.provide(Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
       )
     : NoCheckout;
+  const titleCache = env.TITLES === undefined ? TitleCache.memory() : TitleCacheLive(env.TITLES);
   const pairing = PairingService.layer.pipe(
     Layer.provide(PairingObserverLive.pipe(Layer.provide(FlagsService.layer))),
     Layer.provide(PairMoodsLive.pipe(Layer.provide(MoodService.layer))),
@@ -203,13 +207,11 @@ const apiRoutes = (
         GuessService.layer,
         RiddleService.layer,
         TitleCatalog.layer.pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              tmdbFor(env.TMDB_TOKEN, env.STAGE),
-              env.TITLES === undefined ? TitleCache.memory() : TitleCacheLive(env.TITLES),
-            ),
-          ),
+          Layer.provide(Layer.mergeAll(tmdbFor(env.TMDB_TOKEN, env.STAGE), titleCache)),
         ),
+        WikidataCatalog.layer.pipe(Layer.provide(Layer.mergeAll(WikidataLive(), titleCache))),
+        // TMDB or Wikidata per pair, by `titles-free`; dev always gets Wikidata.
+        TitleSourceChoiceLive.pipe(Layer.provide(FlagsService.layer)),
         FlagsService.layer,
         PairVariantsLive,
         ServiceStatus.with(status),

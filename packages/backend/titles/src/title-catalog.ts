@@ -5,13 +5,9 @@ import {
   ReleaseYear,
   TmdbImagePath,
 } from "@billet/contracts-domain/list";
-import {
-  TitleDetails,
-  TitleSummary,
-  type TitleSearchResponse,
-  type WatchProvider,
-} from "@billet/contracts-http-api/titles";
+import { TitleDetails, TitleSummary, type WatchProvider } from "@billet/contracts-http-api/titles";
 import { TitleCache } from "./title-cache.ts";
+import { interleave, type TitleSource } from "./title-source.ts";
 import { TitleNotFound, TitlesBusy, TitlesUnavailable } from "./titles-error.ts";
 import { Tmdb } from "./tmdb.ts";
 
@@ -24,8 +20,6 @@ export const searchTtlSeconds = day;
 export const detailsTtlSeconds = 7 * day;
 export const recommendationsTtlSeconds = 7 * day;
 
-const maxRecommendations = 20;
-
 /** Holds the epoch-millisecond instant before which TMDB is not asked anything. */
 export const pauseKey = "tmdb:pause";
 
@@ -36,27 +30,11 @@ const detailedResults = 8;
 export const defaultCountry = "US";
 export const defaultLanguage = "en";
 
-/** After a TMDB 429 nothing is asked until `Retry-After`; cached answers are still served. */
-export class TitleCatalog extends Context.Service<
-  TitleCatalog,
-  {
-    readonly search: (
-      query: string,
-      language: string,
-    ) => Effect.Effect<TitleSearchResponse, TitlesBusy | TitlesUnavailable>;
-    readonly details: (
-      kind: MediaKind,
-      tmdb: number,
-      country: CountryCode,
-      language: string,
-    ) => Effect.Effect<TitleDetails, Failure>;
-    /** Round-robin over each seed's list, without repeats or the seeds themselves. */
-    readonly recommendations: (
-      seeds: ReadonlyArray<{ readonly kind: MediaKind; readonly tmdb: number }>,
-      language: string,
-    ) => Effect.Effect<TitleSearchResponse, TitlesBusy | TitlesUnavailable>;
-  }
->()("@billet/backend-titles/TitleCatalog") {
+/** TMDB's titles. After a TMDB 429 nothing is asked until `Retry-After`; cached answers are
+ * still served. */
+export class TitleCatalog extends Context.Service<TitleCatalog, TitleSource>()(
+  "@billet/backend-titles/TitleCatalog",
+) {
   static readonly layer: Layer.Layer<TitleCatalog, never, Tmdb | TitleCache> = Layer.effect(
     TitleCatalog,
     Effect.gen(function* () {
@@ -187,18 +165,7 @@ export class TitleCatalog extends Context.Service<
                 ),
               { concurrency: seeds.length },
             );
-            const seen = new Set(seeds.map((seed) => `${seed.kind}:${seed.tmdb}`));
-            const results: Array<TitleSummary> = [];
-            const longest = Math.max(0, ...lists.map((found) => found.length));
-            for (let at = 0; at < longest && results.length < maxRecommendations; at += 1) {
-              for (const found of lists) {
-                const title = found[at];
-                if (title === undefined || seen.has(`${title.kind}:${title.tmdb}`)) continue;
-                seen.add(`${title.kind}:${title.tmdb}`);
-                results.push(title);
-              }
-            }
-            return { results: results.slice(0, maxRecommendations) };
+            return { results: interleave(seeds, lists) };
           }),
       });
     }),
