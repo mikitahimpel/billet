@@ -264,6 +264,19 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     status: "draft",
     killed: false,
   },
+  // On: the pair's titles come from Wikidata, not TMDB, in the same shapes (docs/titles-source.md).
+  // The dev stage ignores it. For a caller with no pair it counts only when on for everyone.
+  {
+    key: "titles-free",
+    kind: "flag",
+    description:
+      "Whether To watch and Pick tonight get their titles from Wikidata (free, no posters or where to watch) instead of TMDB.",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
   // Rollback for everyone: `live` as the only weighted variant, or kill it (docs/baked-shell.md).
   {
     key: "room-shell",
