@@ -329,7 +329,12 @@ The report is computed on each read and never stored.
 | `POST /v1/age` | the Apple Declared Age Range result: band and `declaration` only |
 | `POST /v1/app-transaction` | the app's signed `AppTransaction`, verified like transactions, stored as a hash of its id |
 
-Pushes: a new thread `quiz`, sent only to devices whose app version has the quiz.
+Pushes: a new thread `quiz`, sent only to devices whose app version has the quiz. Not built yet:
+release 1 shows the partner's progress when the Us tab loads the catalog.
+
+The routes live in `packages/backend/quiz`; `QuizAccessLive` in `platform` answers the flag, the
+pair and Plus. A 403 (Plus pack without Plus) and a 409 (locked, or an older version) carry
+`InvalidRequest`, so `ApiError`, which app 1.0 decodes, gains no case.
 `RESCIND_CONSENT` arrives on the existing notification route ([Age](#age-work)).
 
 ## Flags

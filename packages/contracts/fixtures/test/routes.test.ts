@@ -79,6 +79,10 @@ it("pins the routes that clients call", () => {
         "method": "DELETE",
         "path": "/v1/gifts/wishes",
       },
+      "deleteQuizAnswers": {
+        "method": "POST",
+        "path": "/v1/quiz/answers/delete",
+      },
       "downloadImage": {
         "method": "GET",
         "path": "/v1/media/*",
@@ -150,6 +154,14 @@ it("pins the routes that clients call", () => {
       "getPurchases": {
         "method": "GET",
         "path": "/v1/purchases",
+      },
+      "getQuiz": {
+        "method": "GET",
+        "path": "/v1/quiz",
+      },
+      "getQuizPack": {
+        "method": "GET",
+        "path": "/v1/quiz/packs/*",
       },
       "getRiddles": {
         "method": "GET",
@@ -291,6 +303,10 @@ it("pins the routes that clients call", () => {
         "method": "POST",
         "path": "/v1/pair/report",
       },
+      "restartQuiz": {
+        "method": "POST",
+        "path": "/v1/quiz/restart",
+      },
       "restoreStreak": {
         "method": "POST",
         "path": "/v1/streak/restore",
@@ -310,6 +326,10 @@ it("pins the routes that clients call", () => {
       "saveOnboardingAnswer": {
         "method": "POST",
         "path": "/v1/onboarding/answers",
+      },
+      "saveQuizAnswers": {
+        "method": "POST",
+        "path": "/v1/quiz/answers",
       },
       "searchTitles": {
         "method": "GET",

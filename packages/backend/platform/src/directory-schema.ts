@@ -562,6 +562,24 @@ export const onboardingAnswers = sqliteTable(
   ],
 );
 
+// One person's answers to one quiz pack, as option ids (`Answers` JSON). `pair_id` is the pair
+// they were in when they answered, null before one; answers from another pair never count. Deleted
+// on "Answer again", on request and with the account (docs/plus-pair.md#data-and-routes).
+export const quizAnswers = sqliteTable(
+  "quiz_answers",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    pack: text("pack").notNull(),
+    version: integer("version").notNull(),
+    pairId: text("pair_id"),
+    answers: text("answers").notNull(),
+    answeredAt: integer("answered_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.pack] })],
+);
+
 // Items are never deleted: an id stays once sold. `asset` is JSON (`ShopAsset`). `version` goes up
 // by one per save, so two editors cannot overwrite each other.
 export const shopItems = sqliteTable(

@@ -17,6 +17,7 @@
     "./read-back": "./src/read-back.ts",
     "./quiz-pack": "./src/quiz-pack.ts",
     "./quiz-catalog": "./src/quiz-catalog.ts",
+    "./quiz-api": "./src/quiz-api.ts",
     "./couples-quiz.json": "./flows/couples-quiz.json",
     "./web-api": "./src/web-api.ts"
   },

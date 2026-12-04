@@ -58,6 +58,8 @@ import { PairingService } from "@billet/backend-pairing/pairing-service";
 import { PaymentsConfig, settingsForStage } from "@billet/backend-payments/payments-config";
 import { PaymentsRoutes } from "@billet/backend-payments/payments-routes";
 import { PlusRoutes } from "@billet/backend-payments/plus-routes";
+import { QuizRoutes } from "@billet/backend-quiz/quiz-routes";
+import { QuizService } from "@billet/backend-quiz/quiz-service";
 import { PlusService } from "@billet/backend-payments/plus-service";
 import { PaymentsService } from "@billet/backend-payments/payments-service";
 import { ReviewRoutes } from "@billet/backend-review/review-routes";
@@ -101,6 +103,8 @@ import { ReviewRepositoryLive } from "./review-repository-live.ts";
 import { PaymentsRepositoryLive } from "./payments-repository-live.ts";
 import { PaymentsSwitchLive } from "./payments-switch-live.ts";
 import { PlusGateLive } from "./plus-gate-live.ts";
+import { QuizAccessLive } from "./quiz-access-live.ts";
+import { QuizRepositoryLive } from "./quiz-repository-live.ts";
 import { PlusRepositoryLive } from "./plus-repository-live.ts";
 import { PairWalletLive } from "./pair-wallet-live.ts";
 import { respondPlaceholder } from "./placeholder-fetch.ts";
@@ -168,6 +172,7 @@ const apiRoutes = (
     PlusRoutes,
     OnboardingRoutes,
     FlowsRoutes,
+    QuizRoutes,
   ).pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -223,6 +228,21 @@ const apiRoutes = (
         PaymentsSwitchLive.pipe(Layer.provide(FlagsService.layer)),
         payments,
         OnboardingService.layer,
+        // The quiz answers 404 until `pair-report` is on for the pair, except on dev; its
+        // reading needs the pair's Plus.
+        QuizService.layer.pipe(
+          Layer.provide(
+            QuizAccessLive.pipe(
+              Layer.provide(
+                Layer.mergeAll(
+                  FlagsService.layer,
+                  PlusGateLive.pipe(Layer.provide(FlagsService.layer)),
+                  plusServices,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     ),
     Layer.provide(
@@ -237,6 +257,7 @@ const apiRoutes = (
         PairingRepositoryLive(env.DB),
         PaymentsRepositoryLive(env.DB),
         PlusRepositoryLive(env.DB),
+        QuizRepositoryLive(env.DB),
         payments,
         FlagsRepositoryLive(env.DB),
         FlagConfigRepositoryLive(env.DB, caches.default),
