@@ -202,7 +202,7 @@ import Wire
         try await Task.sleep(for: .milliseconds(200))
         let sent = await events.all
         #expect(sent.map(\.detail) == ["shop-hold", "shop-hold"])
-        #expect(sent.map(\.name) == [.tipShown, .tipAction])
+        #expect(sent.map(\.coreName) == [.tipShown, .tipAction])
     }
 
     @Test func anActionCountsOnlyWithin24HoursOfTheShow() async throws {
@@ -215,7 +215,7 @@ import Wire
         clock.date.addTimeInterval(Hints.actionWindow + 1)
         hints.done(ShopHint())
         try await Task.sleep(for: .milliseconds(200))
-        #expect(await events.all.map(\.name) == [.tipShown])
+        #expect(await events.all.map(\.coreName) == [.tipShown])
     }
 }
 

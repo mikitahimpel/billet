@@ -262,6 +262,9 @@ public struct ClientEvent: Codable, Hashable, Sendable {
     self.value = value
   }
 
+  /// The core's name of this event; nil for a feature module's.
+  public var coreName: ClientEventName? { ClientEventName(rawValue: name.rawValue) }
+
   public var problem: String? {
     let rule = name.rule
     if let detail {

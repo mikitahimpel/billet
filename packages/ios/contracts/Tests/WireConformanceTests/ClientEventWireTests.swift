@@ -111,6 +111,8 @@ import Testing
     decoder.userInfo[EventName.moduleEventsKey] = [started]
     let event = try decoder.decode(ClientEvent.self, from: json)
     #expect(event == ClientEvent(started, detail: "dinners"))
+    #expect(event.coreName == nil)
+    #expect(ClientEvent(.catPetted).coreName == .catPetted)
     #expect(ClientEvent(started).problem == "ExampleStarted needs a detail")
 
     let encoder = JSONEncoder()
