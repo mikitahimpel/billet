@@ -38,19 +38,18 @@ deletes its folders, those lines and nothing else, plus one migration that drops
 | --- | --- |
 | `key` | the module's name, used in logs and the admin |
 | `flags` | `ExperimentSpec`s, added to the flags registry (the app still lists a flag in `RemoteFlags.swift` only when it reads it) |
-| `routes(env, shared)` | a route layer, merged into the API with the module's own services provided; `shared` holds the platform's services a module may use: `FlagsService`, `PairingRepository`, `PlusGate`, `PlusService`, `MediaStore`, `PartnerPush`, `Metrics` |
-| `pairEnded(env, pairId, members)` | run by `PairingObserverLive.unpaired`, after the room is gone |
-| `accountTables` | `DELETE FROM <table> WHERE user_id = ?` statements, run by account deletion in its batch |
-| `pushKinds` | the thread ids it sends, so the notification extension's allow list and the tests see them |
+| `routes(env)` | a route layer with the module's own services already provided, merged into the API; it may need only `ModuleShared`: `AuthService`, `FlagsService`, `PairingRepository`, `PlusGate`, `PlusService`, `PaymentsConfig`, `MediaStore`, `Metrics`, `PartnerPush` |
+| `hooks(env).pairEnded(pairId, members)` | run by `PairingObserverLive.unpaired`, after the room is gone |
+| `hooks(env).accountDeleted(userId, pairs)` | run by `AccountDeletion` before the account's rows are erased, with every pair it was in. A module's user-keyed tables also cascade from `users` |
 
 Shared platform services built for modules, not for one feature:
 
-- **`PartnerPush`**: sends one alert to a member's devices (thread, title, body, collapse id), one
+- **`PartnerPush`** (`backend-modules`): sends one alert to a member's devices (thread, title, body, collapse id), one
   try, dead tokens dropped. For a turn ("your turn"), never for selling.
 - **Module access**: a module answers 404 for every route while its flag is off for the caller's
   pair; the dev stage ignores the flag; a caller with no pair counts only when the flag is on for
-  everyone. `moduleOpen(key)` in the platform gives this rule once, as the quiz's `QuizAccessLive`
-  wrote it.
+  everyone. Each module's access layer in the platform keeps this rule, as the quiz's
+  `QuizAccessLive` wrote it; a shared helper follows once two modules repeat it.
 - **Plus**: `plusFor(user, pair, appVersion)` gives `active` / `offered` / `closed`, as the quiz.
 
 **App** (`AppModule`):
@@ -120,9 +119,9 @@ Tier lists as the example. Delete the folders, then these lines, then add one mi
 | `pnpm-lock.yaml`, `packages/contracts/fixtures` route pin | regenerated |
 
 Its routes, events, admin labels, flag, push kind and deletion hooks go with the two registry
-lines. A test in each layer proves it: `feature-modules.test.ts` builds the API, the events and the
-flags from the registry with the module left out and checks no route, event, flag or table of it
-remains; `AppModulesTests` builds the Us cards with an empty list.
+lines. Tests prove it: `feature-modules.test.ts` in `contracts-domain` and in `platform` build the events,
+routes, flags and hooks with a module and without it and check nothing of it remains; the route
+pin test pins every module's routes; the schema drift test lists every module's tables.
 
 ## How far today's features are
 
@@ -151,7 +150,7 @@ Small PRs, each behind no new flag, each leaving every feature working.
 
 | # | PR | Size | Machine |
 | --- | --- | --- | --- |
-| 1 | **Registry.** `feature-modules.ts` in contracts and platform, `PlatformModule`, `FeatureContract`, `PartnerPush`, `moduleOpen`; routes, events, labels, flags, account and pair deletion built from the lists; the removal tests. No feature moves yet | M | host |
+| 1 | **Registry.** `feature-modules.ts` in contracts and platform, `PlatformModule`, `FeatureContract`, `FeatureHooks`, `PartnerPush`; routes, events, labels, flags, account and pair deletion built from the lists; the removal tests. No feature moves yet (#1089) | M | host |
 | 2 | **App registry.** `AppModule`, `AppModules.swift`, the Us section and the play place drawing registered cards and lines; `ModuleContext` | M | Mac |
 | 3 | Tier lists, release 1, built as a module from the start ([tier-lists.md](tier-lists.md)) | L | host + Mac |
 | 4 | The couple quiz onto the registry: its contract, platform module and app module; `quiz_answers` stays | S–M | host + Mac |
