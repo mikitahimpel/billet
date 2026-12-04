@@ -93,6 +93,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("StoryInterfaceTests", ["StoryInterface"]),
   ("FeatureStoryTests", ["FeatureStory", "StoryInterface", "BilletKit", "Transport", "Wire"]),
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
+  ("QuizInterfaceTests", ["QuizInterface", "BilletKit", "Wire"]),
 ]
 
 let usTests: Target = .testTarget(
@@ -253,6 +254,14 @@ let story: Target = .target(
   name: "FeatureStory",
   dependencies: dependencies(["StoryInterface", "BilletKit", "Transport", "Wire"]))
 
+// The couple quiz in the Us tab (docs/plus-pair.md): the machine and its words in the interface,
+// so they test on Linux; the model and the views in the feature.
+let quizInterface: Target = .target(
+  name: "QuizInterface", dependencies: dependencies(["BilletKit", "Wire"]))
+let quiz: Target = .target(
+  name: "FeatureQuiz",
+  dependencies: dependencies(["QuizInterface", "BilletKit", "Design", "Transport", "Wire"]))
+
 let products =
   features + [
     "StoryInterface", "FeatureStory", "SchoolInterface", "FeatureSchool",
@@ -262,7 +271,8 @@ let products =
     "ProfileInterface", "UsInterface", "MomentsInterface", "WidgetInterface", "WidgetUI",
     "DecorInterface", "FeatureDecor", "FeatureUs", "ServerSync", "MischiefInterface",
     "FeatureMischief", "RaidInterface", "FeatureRaid", "FoldInterface", "FeatureFold",
-    "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles",
+    "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles", "QuizInterface",
+    "FeatureQuiz",
   ]
 
 let package = Package(
@@ -284,7 +294,7 @@ let package = Package(
       decorInterface, decor, us, onboarding, serverSync, storyInterface, story, schoolInterface,
       school, mischiefInterface,
       mischief, raidInterface, raid, foldInterface, fold, packInterface, pack,
-      puzzlesInterface, puzzles,
+      puzzlesInterface, puzzles, quizInterface, quiz,
     ]
     + tests.map { .testTarget(name: $0.name, dependencies: dependencies($0.dependencies)) }
     + [usTests, shopTests, onboardingTests, serverSyncTests],
@@ -298,6 +308,6 @@ let package = Package(
       "FeatureCanvas", "FeatureCanvasTests", "FeatureInbox", "FeatureInboxTests",
       "FeatureOnboardingTests", "FeatureOnboarding",
       "WidgetBridge", "WidgetBridgeTests", "WidgetUI", "FeatureUs", "FeatureUsTests", "FeatureShop",
-      "FeatureShopTests",
+      "FeatureShopTests", "FeatureQuiz",
     ])
 #endif

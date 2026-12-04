@@ -26,6 +26,8 @@ struct Backend {
         stamps: { () async throws(TransportError) in throw .network("offline") })
     /// The web checkout's claim code; a build without a server never offers it.
     var webClaim: WebClaimClient = .closed
+    /// The couple quiz; closed, it never shows.
+    var quiz: QuizClient = .closed
 
     static let infoKey = "BilletAPIHost"
     /// The Keychain service of the session token and the account key; the same as billet's first app, so a phone
@@ -56,6 +58,6 @@ struct Backend {
             baseURL: baseURL, api: api, accounts: accounts, keys: keys,
             onboarding: .live(http: http, token: token), catEvents: .live(http: http, token: token),
             streak: .live(http: http, token: token, you: { (try? accounts.load())?.record.userID }), purchases: .live(http: http, caller: .session(token)),
-            webClaim: .live(http: http, token: token))
+            webClaim: .live(http: http, token: token), quiz: .live(http: http, token: token))
     }
 }
