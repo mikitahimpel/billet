@@ -20,12 +20,22 @@ final class RoomsChoice {
         didSet { defaults.set(labs?.remoteVariant, forKey: Self.labsKey) }
     }
 
-    /// Game modes switched on or off from Labs on this phone; a mode left out follows the server. A Release build
-    /// without Labs ignores them (`flags`).
+    /// Game modes switched on or off from Labs on this phone; a mode left out follows `modesStartOn`. A Release
+    /// build without Labs ignores them (`flags`).
     var labsModes: [GameMode: Bool] {
         didSet { defaults.set(Dictionary(uniqueKeysWithValues: labsModes.map { ($0.key.rawValue, $0.value) }),
                               forKey: Self.labsModesKey) }
     }
+
+    /// A TestFlight build made with Labs is the owner's test build: every game mode starts on there, so each can be
+    /// played without a switch. Debug builds, and with them the tests, follow the server.
+    nonisolated static let modesStartOn: Bool = {
+        #if LABS_YES
+        true
+        #else
+        false
+        #endif
+    }()
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -43,13 +53,18 @@ final class RoomsChoice {
     /// The pair's flags as this phone plays them: the server's, with the Labs switches on top in a Labs build.
     var flags: RemoteFlags {
         #if DEBUG || LABS_YES
-        remote.overriding(labsModes)
+        remote.overriding(Self.startingModes.merging(labsModes) { _, chosen in chosen })
         #else
         remote
         #endif
     }
 
     func isOn(_ mode: GameMode) -> Bool { mode.isOn(in: flags) }
+
+    private static var startingModes: [GameMode: Bool] {
+        guard modesStartOn else { return [:] }
+        return Dictionary(uniqueKeysWithValues: GameMode.allCases.map { ($0, true) })
+    }
 
     var variant: RoomsVariant { RoomsVariant.resolved(labs: labs, remote: remote) }
 

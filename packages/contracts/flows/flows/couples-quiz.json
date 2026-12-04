@@ -42,6 +42,7 @@
         }
       ],
       "prompt": "Plan one evening this week the way the other one picked.",
+      "talk": "What did your favourite evening together look like?",
       "next": {
         "_tag": "Go",
         "to": "quiet-night"
@@ -56,6 +57,7 @@
       "high": "Very much",
       "points": 5,
       "prompt": "Swap one quiet night for one out, or the other way round, and see how it feels.",
+      "talk": "What makes a night in feel good to you, and what makes it drag?",
       "next": {
         "_tag": "Go",
         "to": "saturday"
@@ -99,6 +101,7 @@
       "min": 1,
       "max": 3,
       "prompt": "Make next Saturday half from each of your picks.",
+      "talk": "Which Saturday from the past would you happily repeat?",
       "next": {
         "_tag": "Go",
         "to": "weekend-pace"
@@ -113,6 +116,7 @@
       "high": "Full of plans",
       "points": 5,
       "prompt": "Agree on one fixed plan and one empty half-day for the next weekend.",
+      "talk": "After which kind of weekend do you feel most rested?",
       "next": {
         "_tag": "Go",
         "to": "dinner"
@@ -146,6 +150,7 @@
         }
       ],
       "prompt": "Try the other one's way of doing dinner for a week.",
+      "talk": "What did dinner look like at home when you were growing up?",
       "next": {
         "_tag": "Go",
         "to": "tidy"
@@ -160,6 +165,7 @@
       "high": "Everything in its place",
       "points": 5,
       "prompt": "Pick one corner of home that stays the way the tidier one likes it.",
+      "talk": "Which mess bothers you, and which do you not notice?",
       "next": {
         "_tag": "Go",
         "to": "trip-kind"
@@ -193,6 +199,7 @@
         }
       ],
       "prompt": "Each write down one place you'd go, then pick one together.",
+      "talk": "Which trip, together or before you met, do you still think about?",
       "next": {
         "_tag": "Go",
         "to": "plan-ahead"
@@ -207,6 +214,7 @@
       "high": "Months ahead",
       "points": 5,
       "prompt": "Plan one thing far ahead and leave one to the day itself.",
+      "talk": "What's a plan you're glad you made early, and one you're glad you left open?",
       "next": {
         "_tag": "Go",
         "to": "small-things"
@@ -242,6 +250,7 @@
       "min": 1,
       "max": 2,
       "prompt": "This week, give the other one the small thing they picked.",
+      "talk": "What small thing someone did for you do you still remember?",
       "next": {
         "_tag": "Go",
         "to": "awake"
@@ -267,6 +276,7 @@
         }
       ],
       "prompt": "Find one hour of the day that suits you both and keep it for the two of you.",
+      "talk": "If you had one free hour together every day, when would it be?",
       "next": {
         "_tag": "Go",
         "to": "age"
@@ -352,5 +362,37 @@
     "scaleWithin": 1
   },
   "ageRule": "from-16",
-  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality."
+  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality.",
+  "readings": [
+    {
+      "topic": "evenings",
+      "all": "You picture the same kind of evening.",
+      "some": "Your evenings overlap in part.",
+      "none": "You picture different evenings. Worth a look."
+    },
+    {
+      "topic": "weekends",
+      "all": "Your weekends look alike.",
+      "some": "Your weekends overlap in part.",
+      "none": "You'd spend a weekend in different ways. Worth a look."
+    },
+    {
+      "topic": "home",
+      "all": "You run home the same way.",
+      "some": "You run home alike in some ways.",
+      "none": "You run home in different ways. Worth a look."
+    },
+    {
+      "topic": "plans",
+      "all": "You'd plan a trip the same way.",
+      "some": "You plan alike in some ways.",
+      "none": "You plan in different ways. Worth a look."
+    },
+    {
+      "topic": "little-things",
+      "all": "The small things land the same for you both.",
+      "some": "Some of the small things land the same.",
+      "none": "Different small things land for each of you. Worth a look."
+    }
+  ]
 }

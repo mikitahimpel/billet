@@ -1,10 +1,10 @@
 import type { Answer, Answers } from "./answers.ts";
-import type { Flow, QuestionStep } from "./flow.ts";
+import type { Flow, PlainQuestion } from "./flow.ts";
 import type { ReadBackAnswer } from "./report.ts";
 import { answerOf, isQuestion } from "./steps.ts";
 
 /** The labels an answer stands for; a scale reads as its point and its two ends. */
-export const labelsOf = (step: QuestionStep, answer: Answer): ReadonlyArray<string> => {
+export const labelsOf = (step: PlainQuestion, answer: Answer): ReadonlyArray<string> => {
   switch (answer._tag) {
     case "Single":
     case "Multi": {

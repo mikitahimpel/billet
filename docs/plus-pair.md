@@ -1,6 +1,7 @@
 # Ourio Plus for two
 
-**Status:** design for the owner's review, 2026-12-04. Nothing here is built yet. It follows the
+**Status:** approved by the owner 2026-12-04, with the recommended answer to every open question
+([Decisions](#decisions)); being built in the order of the [build plan](#build-plan). It follows the
 template the owner chose: do what established couple apps do. The daily core stays free; Plus adds
 more of the things a pair already likes, one subscription for both. It extends
 [subscription.md](subscription.md) (Plus v2, the parcel, what is built) and
@@ -294,12 +295,15 @@ so onboarding questions never reach 1.0.
 **Contracts** (`packages/contracts/flows`, additive):
 
 - question steps gain `talk` (a question to ask each other); the existing `prompt` is the idea to
-  try. `validateFlow` requires `talk` on new versions only.
+  try. `validateFlow` requires `talk` on every question of a flow that has `readings`, so older
+  versions keep their rules.
 - a flow gains `readings`: per topic, the three lines (all / some / none).
 - `PairReport.questions[]` gains `talk` and `idea`; `prompt` stays for the web.
-- new `PairQuiz`: `{ slug, version, questions }`, `SideBySide` (the free part: counts and every
-  question with both answers) and `Reading` (themes with their line, the differences with `talk` and
-  `idea`).
+- `quiz-pack`: `QuizPack` (a pack: questions with `talk` and `prompt`, readings, scoring),
+  `PackSummary` with its `access`, `PairQuiz` (the questions as the app shows them, with no `talk`
+  or `prompt`), `SideBySide` (the free part: counts and every question with both answers, from the
+  caller's side) and `Reading` (themes with their line, the differences with `talk` and `idea`).
+- `quiz-catalog`: `quizPacks`, the packs in order ([Packs](#packs)).
 
 **Storage**
 
@@ -317,10 +321,11 @@ The report is computed on each read and never stored.
 
 | Route | Does |
 | --- | --- |
-| `GET /v1/quiz` | the live pack's questions, my answers, the partner's progress (`none`, `waiting`, `answered`, `needs-update`), `sideBySide` when both answered, `reading` only when the pair has Plus (the server checks `PlusService.view`; the phone cannot unlock it), and `inOnboarding` |
-| `POST /v1/quiz/answers` | `{ version, answers }`; 409 once locked |
-| `POST /v1/quiz/restart` | clears both answers of the pair |
-| `POST /v1/quiz/answers/delete` | deletes my answers |
+| `GET /v1/quiz` | the catalog: every pack's summary with its `access` and both partners' progress, whether the pair has Plus, and `inOnboarding` |
+| `GET /v1/quiz/packs/<slug>` | the pack's questions, my answers, the partner's progress (`none`, `answered`), `sideBySide` when both answered, `reading` only when the pair has Plus (the server checks Plus; the phone cannot unlock it) |
+| `POST /v1/quiz/answers` | `{ pack, version, answers }`; 409 once locked, 403 for a Plus pack without Plus |
+| `POST /v1/quiz/restart` | `{ pack }`: clears both answers of the pair, "Answer again" |
+| `POST /v1/quiz/answers/delete` | `{ pack }`: deletes my answers |
 | `POST /v1/age` | the Apple Declared Age Range result: band and `declaration` only |
 | `POST /v1/app-transaction` | the app's signed `AppTransaction`, verified like transactions, stored as a hash of its id |
 
@@ -331,7 +336,7 @@ Pushes: a new thread `quiz`, sent only to devices whose app version has the quiz
 
 | Key | Kind | Default | Gates |
 | --- | --- | --- | --- |
-| `pair-report` | flag | off | the quiz routes, the Us card, the report. For an unpaired caller it counts only when on for everyone (as `web-claim`) |
+| `pair-report` | flag | off | the quiz routes, the Us card, the report. For an unpaired caller it counts only when on for everyone (as `web-claim`). The dev stage ignores it, as it ignores `plus`, so dev and the Labs TestFlight build have the quiz; the app shows the card only while `GET /v1/quiz` answers 200 |
 | `onboarding-quiz` | flag | off | the quiz inside onboarding; same rule for unpaired callers, sent as `inOnboarding` |
 | `onboarding-paywall` | experiment | `none` | variants `none`, `paywall`; targeting `pairedSince` and the new build's `minAppVersion`; primary metric: purchase started per pair within 7 days; guard metrics: paired-by-day-2 and day-7 `RoomOpened` |
 | `plus-teens` | flag | off | whether a 13-17 account may see Plus at all; off → every `/v1/plus*` and the reading card answer as today (404). A kill reaches every app within 30 s, no build needed |
@@ -397,7 +402,40 @@ Small PRs; sizes are lines changed, roughly. Host = the pc, Mac = Xcode.
 and 8. App Review notes for the build list every flag-gated surface (2.3.1), the shared
 subscription and invite-only pairing.
 
+## Decisions
+
+The owner's answers, 2026-12-04. They replace the questions below wherever the two differ.
+
+| # | Question | Decided |
+| --- | --- | --- |
+| 1 | Onboarding paywall | only on a phone that is paired when it reaches the end of onboarding |
+| 2 | Quiz length in onboarding | 5 questions there, the other 5 later in the Us tab |
+| 3 | Answer again | yes: a pair can clear both answers and answer the same pack again |
+| 4 | Release 1 | Plus is switched on with release 1: the reading, the parcel and room space |
+| 5 | A pack a month | agents draft question packs, the owner approves them; the monthly pack starts only once there are subscribers |
+| 6 | Hidden coats | fix the art of the three hidden coats rather than draw new ones |
+| 7 | The web quiz | sells the reading; side by side is free. The web keeps "from 16" and no sale under 18 |
+| 8 | Teen on iOS below 26.4 | no Plus |
+| 9 | Adult with a 13-17 partner | may buy; the teen sees the reading only while `plus-teens` is on |
+| 10 | Free limits | only new question packs; nothing free today is limited |
+
+`plus-teens` stays off until every row of [Age work](#age-work) is built and tested in the
+sandbox.
+
+### Packs
+
+The quiz is a catalog of packs from the start (`quizPacks` in
+`packages/contracts/flows/src/quiz-catalog.ts`). The first pack, the couples quiz, is free to
+answer; every later pack needs Plus to answer, and the reading of every pack needs Plus
+(`packAccess`). A pack has a slug, a version, a title, a card line, its questions with `talk` and
+`prompt`, and a reading line per theme. Its version goes up when a question or an option changes,
+and answers kept under an older version are not compared. Packs ship with the code: an agent drafts
+one in a PR, the owner reads and approves the text there. Every pack keeps the topic bans of
+[web-flows.md](web-flows.md#what-the-quiz-is-in-words).
+
 ## Open questions for the owner
+
+Answered: see [Decisions](#decisions).
 
 1. **Onboarding paywall only on a paired phone** (always the joiner, sometimes the inviter), as
    above? The alternative is a new per-account experiment unit, an extra backend PR (M) and
