@@ -66,10 +66,8 @@ else
 fi
 echo "synced in $(($(date +%s) - started))s"
 
-# The PC's tools and checks come from flake.nix (`nix run .#test-backend`, `.#test-swift`, which
-# run scripts/checks.sh). Only the two flake files are copied, so Nix doesn't copy the whole
-# worktree into its store. The out link keeps the tools from the PC's weekly garbage collection,
-# which would otherwise mean a fresh Swift download.
+# Only the flake files, so Nix doesn't copy the worktree into its store. The out link keeps the
+# tools from garbage collection.
 flake="billet-ci/.flake-$name"
 env_link="billet-ci/.pc-env-$name"
 echo "== tools from flake.nix"
@@ -97,8 +95,7 @@ queue() { # lock-name
 
 backend() {
   queue backend
-  # Temporary files in memory: on the PC's disk the platform suite took twice as long and one test
-  # timed out. Set for this command only; the Swift suite after it must not see the removed folder.
+  # On disk the platform suite is twice as slow.
   local tmp="/dev/shm/billet-ci-$name"
   mkdir -p "$tmp"
   CI=1 TMPDIR="$tmp" npm_config_store_dir="$HOME/billet-ci/.pnpm-store" \
