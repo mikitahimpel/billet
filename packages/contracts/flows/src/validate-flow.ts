@@ -17,7 +17,8 @@ export type FlowRule =
   | "invite-order"
   | "age-check"
   | "placeholder"
-  | "disclaimer";
+  | "disclaimer"
+  | "readings";
 
 export interface FlowProblem {
   readonly rule: FlowRule;
@@ -266,6 +267,33 @@ const copyProblems = (flow: Flow): ReadonlyArray<FlowProblem> => {
 };
 
 /**
+ * A flow with `readings` gives every question a `talk` line and every topic its questions use
+ * exactly one reading. A flow without them is an older version and keeps its old rules.
+ */
+const readingProblems = (flow: Flow): ReadonlyArray<FlowProblem> => {
+  if (flow.readings === undefined) return [];
+  const questions = flow.steps.filter(isQuestion);
+  const missingTalk = questions
+    .filter((question) => question.talk === undefined)
+    .map((question) => ({
+      rule: "readings" as const,
+      step: question.id,
+      message: "A question needs a talk line once the flow has readings.",
+    }));
+  const used = new Set(questions.map((question) => question.topic));
+  const given = flow.readings.map((reading) => reading.topic);
+  const missing = [...used].filter((topic) => !given.includes(topic));
+  const extra = given.filter((topic) => !used.has(topic));
+  const twice = given.filter((topic, index) => given.indexOf(topic) !== index);
+  const topicProblems = [
+    ...missing.map((topic) => `No reading for ${topic}.`),
+    ...extra.map((topic) => `No question is about ${topic}.`),
+    ...twice.map((topic) => `Two readings for ${topic}.`),
+  ].map((message) => ({ rule: "readings" as const, step: null, message }));
+  return [...missingTalk, ...topicProblems];
+};
+
+/**
  * Everything wrong with a decoded flow, in the order a person would fix it; empty means it can be
  * published. With no cycle and every way on known, every path ends at the one step that has no
  * way on, GetTheApp.
@@ -279,5 +307,6 @@ export const validateFlow = (flow: Flow): ReadonlyArray<FlowProblem> => {
     ...flow.steps.flatMap((step) => orderProblems(flow, step, graph)),
     ...ageProblems(flow, graph),
     ...copyProblems(flow),
+    ...readingProblems(flow),
   ];
 };
