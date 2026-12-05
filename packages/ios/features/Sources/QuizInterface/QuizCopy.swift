@@ -18,7 +18,7 @@ public enum QuizCopy {
   {
     switch phase {
     case .notStarted:
-      "Ten questions about evenings, weekends, home and plans. See where your answers match."
+      "Ten questions each. See where your answers match."
     case .waiting:
       pack.paired
         ? "Waiting for \(partner)'s answers." : "Invite your partner to compare your answers."
