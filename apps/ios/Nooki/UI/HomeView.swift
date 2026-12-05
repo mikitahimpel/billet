@@ -264,6 +264,8 @@ struct HomeView: View {
         content
         #if DEBUG
         .modifier(TiersDemoSheet())
+        .modifier(QuizDemoSheet())
+        .modifier(WidgetsDemoSheet())
         #endif
         .sheet(isPresented: caseOpen) {
             CaseSheet(
