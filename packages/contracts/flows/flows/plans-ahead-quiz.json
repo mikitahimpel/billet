@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "slug": "plans-ahead",
+  "locale": "en",
+  "theme": "warm",
+  "steps": [
+    {
+      "_tag": "Intro",
+      "id": "intro",
+      "title": "What do you two picture ahead?",
+      "body": "Ten questions about the years to come: places, habits and things to try. Answer on your own, then send the same questions to {partner}. It shows where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality.",
+      "next": {
+        "_tag": "Go",
+        "to": "live-where"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "live-where",
+      "topic": "future",
+      "question": "In a few years, where do you picture living?",
+      "options": [
+        {
+          "id": "here",
+          "label": "Where we are now"
+        },
+        {
+          "id": "city",
+          "label": "A bigger city"
+        },
+        {
+          "id": "town",
+          "label": "A smaller town"
+        },
+        {
+          "id": "country",
+          "label": "The countryside"
+        },
+        {
+          "id": "abroad",
+          "label": "Another country"
+        }
+      ],
+      "prompt": "Spend a day somewhere like the place the other one pictured.",
+      "talk": "What would a place need for you to call it home for good?",
+      "next": {
+        "_tag": "Go",
+        "to": "learn"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "learn",
+      "topic": "future",
+      "question": "Something to learn together. Pick up to three.",
+      "options": [
+        {
+          "id": "language",
+          "label": "A language"
+        },
+        {
+          "id": "cuisine",
+          "label": "Cooking a new cuisine"
+        },
+        {
+          "id": "dance",
+          "label": "Dancing"
+        },
+        {
+          "id": "instrument",
+          "label": "An instrument"
+        },
+        {
+          "id": "sport",
+          "label": "A sport"
+        },
+        {
+          "id": "craft",
+          "label": "A craft"
+        },
+        {
+          "id": "garden",
+          "label": "Gardening"
+        }
+      ],
+      "min": 1,
+      "max": 3,
+      "prompt": "Try one lesson of something from both your lists.",
+      "talk": "What have you always wanted to learn but never started?",
+      "next": {
+        "_tag": "Go",
+        "to": "big-trip"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "big-trip",
+      "topic": "future",
+      "question": "One big trip, some day. Which?",
+      "options": [
+        {
+          "id": "road",
+          "label": "A long road trip"
+        },
+        {
+          "id": "islands",
+          "label": "Islands and beaches"
+        },
+        {
+          "id": "mountains",
+          "label": "Mountains"
+        },
+        {
+          "id": "cities",
+          "label": "A string of cities"
+        },
+        {
+          "id": "far",
+          "label": "Somewhere far and very different"
+        }
+      ],
+      "prompt": "Start a list of places for the trip the other one picked.",
+      "talk": "Which place have you wanted to see since you were young?",
+      "next": {
+        "_tag": "Go",
+        "to": "plan-years"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "plan-years",
+      "topic": "plans",
+      "question": "How far ahead do you like to plan your life?",
+      "low": "Month by month",
+      "high": "Years ahead",
+      "points": 5,
+      "prompt": "Write down one plan for next month and one for next year.",
+      "talk": "Do plans make you feel calm, or tied down?",
+      "next": {
+        "_tag": "Go",
+        "to": "routines"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "routines",
+      "topic": "plans",
+      "question": "How much do you like routines?",
+      "low": "Every day different",
+      "high": "A steady rhythm",
+      "points": 5,
+      "prompt": "Start one small routine together, and keep one day free of plans.",
+      "talk": "Which of our routines do you like most?",
+      "next": {
+        "_tag": "Go",
+        "to": "new-things"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "new-things",
+      "topic": "future",
+      "question": "How often do you want to try something new together?",
+      "low": "Now and then",
+      "high": "All the time",
+      "points": 5,
+      "prompt": "Try one new thing together this month.",
+      "talk": "What's the newest thing we tried together, and would you do it again?",
+      "next": {
+        "_tag": "Go",
+        "to": "dream-home"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "dream-home",
+      "topic": "home",
+      "question": "Your home some day. Pick up to three things it has.",
+      "options": [
+        {
+          "id": "garden",
+          "label": "A garden"
+        },
+        {
+          "id": "view",
+          "label": "A view"
+        },
+        {
+          "id": "kitchen",
+          "label": "A big kitchen"
+        },
+        {
+          "id": "study",
+          "label": "A room to work in"
+        },
+        {
+          "id": "balcony",
+          "label": "A balcony"
+        },
+        {
+          "id": "friends",
+          "label": "Friends nearby"
+        },
+        {
+          "id": "quiet",
+          "label": "A quiet street"
+        }
+      ],
+      "min": 1,
+      "max": 3,
+      "prompt": "Find one thing from both your lists you could have now, even a small one.",
+      "talk": "What did the home you grew up in have that you'd want again?",
+      "next": {
+        "_tag": "Go",
+        "to": "pet"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "pet",
+      "topic": "home",
+      "question": "Some day, a pet?",
+      "options": [
+        {
+          "id": "cat",
+          "label": "A cat"
+        },
+        {
+          "id": "dog",
+          "label": "A dog"
+        },
+        {
+          "id": "both",
+          "label": "Both"
+        },
+        {
+          "id": "small",
+          "label": "Something small"
+        },
+        {
+          "id": "none",
+          "label": "No pets"
+        }
+      ],
+      "prompt": "Spend an afternoon with the animal the other one picked.",
+      "talk": "What pet did you have, or wish you had, growing up?",
+      "next": {
+        "_tag": "Go",
+        "to": "celebrate"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "celebrate",
+      "topic": "plans",
+      "question": "How do you like to mark a special date?",
+      "options": [
+        {
+          "id": "trip",
+          "label": "A trip"
+        },
+        {
+          "id": "dinner",
+          "label": "A dinner out"
+        },
+        {
+          "id": "home",
+          "label": "Something at home"
+        },
+        {
+          "id": "friends",
+          "label": "With friends"
+        },
+        {
+          "id": "quiet",
+          "label": "Quietly, just us"
+        }
+      ],
+      "prompt": "Plan your next special date the way the other one picked.",
+      "talk": "Which celebration of ours do you remember best?",
+      "next": {
+        "_tag": "Go",
+        "to": "ten-years"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "ten-years",
+      "topic": "future",
+      "question": "In ten years, what would you most like to say you did together?",
+      "options": [
+        {
+          "id": "travelled",
+          "label": "Travelled a lot"
+        },
+        {
+          "id": "home",
+          "label": "Made a home we love"
+        },
+        {
+          "id": "learned",
+          "label": "Learned something new"
+        },
+        {
+          "id": "friends",
+          "label": "Stayed close to friends"
+        },
+        {
+          "id": "simple",
+          "label": "Kept life simple"
+        }
+      ],
+      "prompt": "Do one small thing this month toward the other one's answer.",
+      "talk": "What would you want to tell us ten years from now?",
+      "next": {
+        "_tag": "Go",
+        "to": "age"
+      }
+    },
+    {
+      "_tag": "AgeCheck",
+      "id": "age",
+      "title": "Last one: how old are you?",
+      "next": {
+        "_tag": "Go",
+        "to": "result"
+      }
+    },
+    {
+      "_tag": "Result",
+      "id": "result",
+      "title": "Your answers",
+      "sections": [
+        {
+          "_tag": "Answers",
+          "title": "What you said",
+          "topics": ["future", "plans", "home"]
+        },
+        {
+          "_tag": "Text",
+          "title": "What comes next",
+          "body": "Once {partner} answers the same questions, you'll both see how many answers match, theme by theme."
+        }
+      ],
+      "next": {
+        "_tag": "Go",
+        "to": "paywall"
+      }
+    },
+    {
+      "_tag": "Paywall",
+      "id": "paywall",
+      "offer": "plus-with-report",
+      "title": "The full report, with Ourio Plus",
+      "benefits": [
+        "Every question with both your answers side by side",
+        "How many answers match in each theme",
+        "Something to talk about and try where your answers differ",
+        "Ourio Plus in the app, for both of you"
+      ],
+      "paid": "success",
+      "skip": {
+        "label": "Not now: get the free app",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "Success",
+      "id": "success",
+      "title": "You have Ourio Plus",
+      "body": "Keep your claim code. Open Ourio on your iPhone and Plus and your report are there.",
+      "next": {
+        "_tag": "Go",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "InvitePartner",
+      "id": "invite",
+      "title": "Send it to {partner}",
+      "body": "{partner} answers the same questions with this link. Then you both see where you match.",
+      "next": {
+        "_tag": "Go",
+        "to": "get-the-app"
+      }
+    },
+    {
+      "_tag": "GetTheApp",
+      "id": "get-the-app",
+      "title": "Get Ourio",
+      "body": "Ourio is a little home for the two of you, with a cat who lives there. Your quiz waits in the Us tab."
+    }
+  ],
+  "first": "intro",
+  "scoring": {
+    "multiChoiceShared": 1,
+    "scaleWithin": 1
+  },
+  "ageRule": "from-16",
+  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality.",
+  "readings": [
+    {
+      "topic": "future",
+      "all": "You picture the years ahead the same way.",
+      "some": "You picture the years ahead alike in some ways.",
+      "none": "You picture the years ahead differently. Worth a look."
+    },
+    {
+      "topic": "plans",
+      "all": "You plan life ahead the same way.",
+      "some": "You plan alike in some ways.",
+      "none": "You plan in different ways. Worth a look."
+    },
+    {
+      "topic": "home",
+      "all": "You picture the same home some day.",
+      "some": "Your homes some day share a few things.",
+      "none": "You picture different homes. Worth a look."
+    }
+  ]
+}

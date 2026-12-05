@@ -1,0 +1,386 @@
+{
+  "schema": 1,
+  "slug": "home-together",
+  "locale": "en",
+  "theme": "warm",
+  "steps": [
+    {
+      "_tag": "Intro",
+      "id": "intro",
+      "title": "How do you two share a home?",
+      "body": "Ten questions about the place you share: mornings, chores, guests and quiet. Answer on your own, then send the same questions to {partner}. It shows where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality.",
+      "next": {
+        "_tag": "Go",
+        "to": "home-morning"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "home-morning",
+      "topic": "home",
+      "question": "A weekday morning at home. What's it like?",
+      "options": [
+        {
+          "id": "quiet",
+          "label": "Quiet, each in our own world"
+        },
+        {
+          "id": "chat",
+          "label": "Chatting over breakfast"
+        },
+        {
+          "id": "rush",
+          "label": "A rush out of the door"
+        },
+        {
+          "id": "slow",
+          "label": "Slow, with time for coffee"
+        }
+      ],
+      "prompt": "Have one morning this week the way the other one likes it.",
+      "talk": "What would make your mornings at home better?",
+      "next": {
+        "_tag": "Go",
+        "to": "chores"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "chores",
+      "topic": "home",
+      "question": "How should chores be shared?",
+      "options": [
+        {
+          "id": "own-jobs",
+          "label": "Each of us has our own jobs"
+        },
+        {
+          "id": "together",
+          "label": "We do them together"
+        },
+        {
+          "id": "whoever",
+          "label": "Whoever sees it does it"
+        },
+        {
+          "id": "turns",
+          "label": "We take turns"
+        }
+      ],
+      "prompt": "Try the other one's way with chores for a week.",
+      "talk": "Which chore do you mind least, and which most?",
+      "next": {
+        "_tag": "Go",
+        "to": "tidy-level"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "tidy-level",
+      "topic": "home",
+      "question": "How tidy should home be on an ordinary day?",
+      "low": "Lived in",
+      "high": "Everything in its place",
+      "points": 5,
+      "prompt": "Agree on one spot that's always tidy and one that never has to be.",
+      "talk": "What does tidy enough look like to you?",
+      "next": {
+        "_tag": "Go",
+        "to": "guests"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "guests",
+      "topic": "home",
+      "question": "How often do you like having people over?",
+      "low": "Rarely",
+      "high": "Often",
+      "points": 5,
+      "prompt": "Invite someone over, or keep a weekend just for you two, as the other one prefers.",
+      "talk": "Who do you most like having over, and why?",
+      "next": {
+        "_tag": "Go",
+        "to": "home-evening"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "home-evening",
+      "topic": "evenings",
+      "question": "An evening at home. Pick up to three things you enjoy.",
+      "options": [
+        {
+          "id": "cook",
+          "label": "Cooking"
+        },
+        {
+          "id": "read",
+          "label": "Reading"
+        },
+        {
+          "id": "screen",
+          "label": "A film or a series"
+        },
+        {
+          "id": "games",
+          "label": "Board games or puzzles"
+        },
+        {
+          "id": "music",
+          "label": "Music"
+        },
+        {
+          "id": "hobby",
+          "label": "A hobby of my own"
+        },
+        {
+          "id": "calls",
+          "label": "Calling friends or family"
+        }
+      ],
+      "min": 1,
+      "max": 3,
+      "prompt": "Spend one evening at home doing something from the other one's list.",
+      "talk": "What's your favourite way to spend an evening at home?",
+      "next": {
+        "_tag": "Go",
+        "to": "alone-time"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "alone-time",
+      "topic": "evenings",
+      "question": "How much time to yourself do you want at home?",
+      "low": "Hardly any",
+      "high": "A good amount",
+      "points": 5,
+      "prompt": "Make a little time alone for each of you this week.",
+      "talk": "When do you most want time to yourself at home?",
+      "next": {
+        "_tag": "Go",
+        "to": "notice-first"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "notice-first",
+      "topic": "little-things",
+      "question": "At home, what do you notice first?",
+      "options": [
+        {
+          "id": "cold",
+          "label": "That it's too cold"
+        },
+        {
+          "id": "warm",
+          "label": "That it's too warm"
+        },
+        {
+          "id": "loud",
+          "label": "That it's too loud"
+        },
+        {
+          "id": "untidy",
+          "label": "That it's untidy"
+        },
+        {
+          "id": "nothing",
+          "label": "I rarely notice"
+        }
+      ],
+      "prompt": "Fix one small thing at home that bothers the other one.",
+      "talk": "What small thing at home makes you feel cosy?",
+      "next": {
+        "_tag": "Go",
+        "to": "change-one"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "change-one",
+      "topic": "home",
+      "question": "If you could change one thing at home, what would it be?",
+      "options": [
+        {
+          "id": "light",
+          "label": "More light"
+        },
+        {
+          "id": "space",
+          "label": "More space"
+        },
+        {
+          "id": "plants",
+          "label": "More plants"
+        },
+        {
+          "id": "fewer",
+          "label": "Fewer things"
+        },
+        {
+          "id": "colour",
+          "label": "More colour"
+        }
+      ],
+      "prompt": "Make one small change from the other one's answer this month.",
+      "talk": "Which room feels most like the two of you?",
+      "next": {
+        "_tag": "Go",
+        "to": "sound-on"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "sound-on",
+      "topic": "little-things",
+      "question": "How much do you like music or sound on at home?",
+      "low": "Quiet is best",
+      "high": "Always something on",
+      "points": 5,
+      "prompt": "Give one evening to the other one's soundtrack, or to quiet.",
+      "talk": "What sound makes home feel like home?",
+      "next": {
+        "_tag": "Go",
+        "to": "coming-home"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "coming-home",
+      "topic": "little-things",
+      "question": "Home after a long day. What helps most? Pick up to two.",
+      "options": [
+        {
+          "id": "hug",
+          "label": "A hug"
+        },
+        {
+          "id": "tea",
+          "label": "A cup of tea made for me"
+        },
+        {
+          "id": "quiet",
+          "label": "Some quiet first"
+        },
+        {
+          "id": "talk",
+          "label": "Talking about the day"
+        },
+        {
+          "id": "food",
+          "label": "Food that's ready"
+        }
+      ],
+      "min": 1,
+      "max": 2,
+      "prompt": "Next time the other one comes home tired, do the thing they picked.",
+      "talk": "What helps you leave a long day behind when you get home?",
+      "next": {
+        "_tag": "Go",
+        "to": "age"
+      }
+    },
+    {
+      "_tag": "AgeCheck",
+      "id": "age",
+      "title": "Last one: how old are you?",
+      "next": {
+        "_tag": "Go",
+        "to": "result"
+      }
+    },
+    {
+      "_tag": "Result",
+      "id": "result",
+      "title": "Your answers",
+      "sections": [
+        {
+          "_tag": "Answers",
+          "title": "What you said",
+          "topics": ["home", "evenings", "little-things"]
+        },
+        {
+          "_tag": "Text",
+          "title": "What comes next",
+          "body": "Once {partner} answers the same questions, you'll both see how many answers match, theme by theme."
+        }
+      ],
+      "next": {
+        "_tag": "Go",
+        "to": "paywall"
+      }
+    },
+    {
+      "_tag": "Paywall",
+      "id": "paywall",
+      "offer": "plus-with-report",
+      "title": "The full report, with Ourio Plus",
+      "benefits": [
+        "Every question with both your answers side by side",
+        "How many answers match in each theme",
+        "Something to talk about and try where your answers differ",
+        "Ourio Plus in the app, for both of you"
+      ],
+      "paid": "success",
+      "skip": {
+        "label": "Not now: get the free app",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "Success",
+      "id": "success",
+      "title": "You have Ourio Plus",
+      "body": "Keep your claim code. Open Ourio on your iPhone and Plus and your report are there.",
+      "next": {
+        "_tag": "Go",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "InvitePartner",
+      "id": "invite",
+      "title": "Send it to {partner}",
+      "body": "{partner} answers the same questions with this link. Then you both see where you match.",
+      "next": {
+        "_tag": "Go",
+        "to": "get-the-app"
+      }
+    },
+    {
+      "_tag": "GetTheApp",
+      "id": "get-the-app",
+      "title": "Get Ourio",
+      "body": "Ourio is a little home for the two of you, with a cat who lives there. Your quiz waits in the Us tab."
+    }
+  ],
+  "first": "intro",
+  "scoring": {
+    "multiChoiceShared": 1,
+    "scaleWithin": 1
+  },
+  "ageRule": "from-16",
+  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality.",
+  "readings": [
+    {
+      "topic": "home",
+      "all": "You share home life the same way.",
+      "some": "You share home life alike in some ways.",
+      "none": "You share home life differently. Worth a look."
+    },
+    {
+      "topic": "evenings",
+      "all": "You enjoy evenings at home the same way.",
+      "some": "Your evenings at home overlap in part.",
+      "none": "You spend evenings at home differently. Worth a look."
+    },
+    {
+      "topic": "little-things",
+      "all": "The same little things matter to you both.",
+      "some": "Some of the same little things matter to you.",
+      "none": "Different little things matter to you. Worth a look."
+    }
+  ]
+}
