@@ -17,6 +17,11 @@
     @GestureState private var touching: String?
     @State private var lanes: [TierRow?: CGRect] = [:]
     @State private var tiles: [String: CGRect] = [:]
+    @State private var columns = TierBoardFit.fewest
+    @State private var gridWidth: CGFloat = 0
+    /// The board's own height at `columns` tiles to a line, and the height the sheet leaves it.
+    @State private var natural: CGFloat = 0
+    @State private var room: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let space = "tiersBoard"
@@ -28,6 +33,14 @@
         }
         tray
       }
+      .fixedSize(horizontal: false, vertical: true)
+      .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { natural = $0 }
+      .frame(maxHeight: .infinity, alignment: .top)
+      .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { room = $0 }
+      .onChange(of: natural) { refit() }
+      .onChange(of: room) { refit() }
+      .onChange(of: gridWidth) { refit() }
+      .onChange(of: drag == nil) { refit() }
       .coordinateSpace(.named(Self.space))
       .overlay(alignment: .topLeading) { liftedTile }
       .interactiveDismissDisabled(board.placedCount > 0 || drag != nil)
@@ -47,7 +60,7 @@
       let cards = shownCards(in: row)
       return HStack(alignment: .top, spacing: Space.s) {
         LaneLabel(row.letter, tint: TierTint.color(row))
-        LazyVGrid(columns: columns, spacing: RankMetrics.tileSpacing) {
+        LazyVGrid(columns: gridItems, spacing: RankMetrics.tileSpacing) {
           ForEach(cards) { slot in
             tileSlot(slot, row: row)
           }
@@ -71,10 +84,10 @@
       .accessibilityIdentifier("tiersLane-\(row.rawValue)")
     }
 
-    private var columns: [GridItem] {
+    private var gridItems: [GridItem] {
       Array(
         repeating: GridItem(.flexible(), spacing: RankMetrics.tileSpacing),
-        count: RankMetrics.columns)
+        count: columns)
     }
 
     // MARK: Tray
@@ -83,7 +96,7 @@
     /// tray never scrolls, because a scroll would take a card's drag for itself.
     private var tray: some View {
       let slots = shownCards(in: nil)
-      let waiting = max(slots.count - RankMetrics.columns, 0)
+      let waiting = max(slots.count - columns, 0)
       return VStack(alignment: .leading, spacing: Space.xs) {
         HStack {
           Text(TiersCopy.stillToPlace)
@@ -101,8 +114,8 @@
             .foregroundStyle(Ink.textTertiary)
             .frame(maxWidth: .infinity, minHeight: Size.button)
         } else {
-          LazyVGrid(columns: columns, spacing: RankMetrics.tileSpacing) {
-            ForEach(slots.prefix(RankMetrics.columns)) { slot in
+          LazyVGrid(columns: gridItems, spacing: RankMetrics.tileSpacing) {
+            ForEach(slots.prefix(columns)) { slot in
               tileSlot(slot, row: nil)
             }
           }

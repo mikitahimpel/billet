@@ -27,6 +27,7 @@
       }
       .padding(.horizontal, Space.gutter)
       .padding(.top, Space.m)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var caption: String {

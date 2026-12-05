@@ -228,6 +228,7 @@
               Row("\(game.emoji) \(TiersCopy.past(game))") { RowChevron() }
             }
             .buttonStyle(RowButtonStyle())
+            .accessibilityIdentifier("tiersPast-\(game.id)")
           }
         }
       }
