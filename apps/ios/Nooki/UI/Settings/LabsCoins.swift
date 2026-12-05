@@ -156,7 +156,7 @@ struct LabsCoinsRows: View {
         .padding(.horizontal, Space.l)
         .padding(.vertical, Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .haptic(.confirmed, trigger: confirmations)
+        .haptic(.success, trigger: confirmations)
         .onChange(of: store.state) { _, state in
             if case .added = state { confirmations += 1 }
         }

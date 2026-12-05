@@ -19,10 +19,18 @@ public enum SheetSize: Sendable {
   case mediumLarge
 }
 
+/// Where a `BilletSheet` puts content shorter than the sheet.
+public enum SheetAlignment: Sendable {
+  case top
+  /// Centred in the space left over: a waiting, empty or finished state.
+  case center
+}
+
 /// Close sits trailing; with `onConfirm` a honey checkmark takes that edge and close moves leading.
 /// A sheet's own toolbar items go on the content: a `.toolbar` on the `BilletSheet` itself sits
-/// outside its navigation stack and is never drawn.
-public struct BilletSheet<Content: View>: View {
+/// outside its navigation stack and is never drawn. `primary:` and `secondary:` pin the sheet's
+/// actions at its bottom edge, where the content scrolls under them.
+public struct BilletSheet<Content: View, Actions: View>: View {
   enum ClosePlacement: Equatable {
     case leading
     case trailing
@@ -35,33 +43,37 @@ public struct BilletSheet<Content: View>: View {
   let hasChanges: Bool?
   let size: SheetSize
   let scrolls: Bool
+  let alignment: SheetAlignment
   let confirm: (action: () -> Void, isEnabled: Bool)?
   let content: Content
+  let actions: Actions
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.sheetGround) private var ground
   @State private var fitHeight: CGFloat = 0
+  @State private var actionsHeight: CGFloat = 0
+  /// The scroll view's height inside its bars, which centred content fills.
+  @State private var viewport: CGFloat = 0
   /// The tallest this sheet has been: its large height, which the first layout (large alone) reaches.
   @State private var tallest: CGFloat = 0
   @State private var askingToDiscard = false
   /// A page pushed with `expandsSheet()` took the sheet to full height; it stays there.
   @State private var expanded = false
 
-  /// - Parameters:
-  ///   - scrolls: Pass false for content that is a `List` or a scroll view itself.
-  ///   - hasChanges: False disables confirm; true makes close ask first and blocks swipe-down.
-  public init(
-    _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
-    hasChanges: Bool? = nil, onConfirm: (() -> Void)? = nil, canConfirm: Bool = true,
-    @ViewBuilder content: () -> Content
+  init(
+    _ title: String, subtitle: String?, size: SheetSize, scrolls: Bool, alignment: SheetAlignment,
+    hasChanges: Bool?, onConfirm: (() -> Void)?, canConfirm: Bool, content: Content,
+    actions: Actions
   ) {
     self.title = title
     self.subtitle = subtitle
     self.hasChanges = hasChanges
     self.size = size
     self.scrolls = scrolls
+    self.alignment = alignment
     self.confirm = onConfirm.map { ($0, canConfirm) }
-    self.content = content()
+    self.content = content
+    self.actions = actions
   }
 
   public var body: some View {
@@ -131,13 +143,23 @@ public struct BilletSheet<Content: View>: View {
           } action: {
             fitHeight = ceil($0)
           }
+          .frame(
+            maxWidth: .infinity, minHeight: alignment == .center ? viewport : nil,
+            alignment: alignment == .center ? .center : .top)
+      }
+      .onScrollGeometryChange(for: CGFloat.self) {
+        $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom
+      } action: { _, height in
+        viewport = max(0, height)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
       .ourioScrollEdges()
+      .modifier(ActionsBar(actions: actions, height: $actionsHeight))
     } else {
       content
+        .modifier(ActionsBar(actions: actions, height: $actionsHeight))
     }
   }
 
@@ -151,13 +173,15 @@ public struct BilletSheet<Content: View>: View {
   private var detents: Set<PresentationDetent> {
     if expanded { return [.large] }
     return switch size {
-    case .fit where scrolls && fitHeight > 0 && fitHeight + Self.chrome < tallest - Self.nearLarge:
-      [.height(fitHeight + Self.chrome), .large]
+    case .fit where scrolls && fitHeight > 0 && fitted < tallest - Self.nearLarge:
+      [.height(fitted), .large]
     case .fit, .large: [.large]
     case .medium: [.medium]
     case .mediumLarge: [.medium, .large]
     }
   }
+
+  private var fitted: CGFloat { fitHeight + actionsHeight + Self.chrome }
 
   /// A fit detent closer to large than this is no step worth having, and reads as large to the system.
   private static var nearLarge: CGFloat { 120 }
@@ -183,6 +207,75 @@ public struct BilletSheet<Content: View>: View {
       ToolbarItem(placement: .confirmationAction) {
         ConfirmButton(action: confirm.action).disabled(!confirm.isEnabled || hasChanges == false)
       }
+    }
+  }
+}
+
+extension BilletSheet where Actions == EmptyView {
+  /// - Parameters:
+  ///   - scrolls: Pass false for content that is a `List` or a scroll view itself.
+  ///   - hasChanges: False disables confirm; true makes close ask first and blocks swipe-down.
+  public init(
+    _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
+    alignment: SheetAlignment = .top, hasChanges: Bool? = nil, onConfirm: (() -> Void)? = nil,
+    canConfirm: Bool = true, @ViewBuilder content: () -> Content
+  ) {
+    self.init(
+      title, subtitle: subtitle, size: size, scrolls: scrolls, alignment: alignment,
+      hasChanges: hasChanges, onConfirm: onConfirm, canConfirm: canConfirm, content: content(),
+      actions: EmptyView())
+  }
+}
+
+extension BilletSheet {
+  /// A sheet whose actions sit at its bottom edge: `primary` last, `secondary` above it and quieter
+  /// (`SecondaryButton(style: .quiet)` beside a primary). Such a sheet never confirms in the bar.
+  public init<Primary: View, Secondary: View>(
+    _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
+    alignment: SheetAlignment = .top, @ViewBuilder content: () -> Content,
+    @ViewBuilder primary: () -> Primary, @ViewBuilder secondary: () -> Secondary
+  ) where Actions == ActionSlot<Primary, Secondary> {
+    self.init(
+      title, subtitle: subtitle, size: size, scrolls: scrolls, alignment: alignment,
+      hasChanges: nil, onConfirm: nil, canConfirm: true, content: content(),
+      actions: ActionSlot(primary: primary, secondary: secondary))
+  }
+
+  public init<Primary: View>(
+    _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
+    alignment: SheetAlignment = .top, @ViewBuilder content: () -> Content,
+    @ViewBuilder primary: () -> Primary
+  ) where Actions == ActionSlot<Primary, EmptyView> {
+    self.init(
+      title, subtitle: subtitle, size: size, scrolls: scrolls, alignment: alignment,
+      content: content, primary: primary
+    ) { EmptyView() }
+  }
+}
+
+/// The sheet's bottom actions in the safe area bar, measured for a fitted detent; nothing for
+/// `EmptyView`.
+private struct ActionsBar<Actions: View>: ViewModifier {
+  let actions: Actions
+  @Binding var height: CGFloat
+
+  func body(content: Content) -> some View {
+    if Actions.self == EmptyView.self {
+      content
+    } else if #available(iOS 26, macOS 26, *) {
+      content.safeAreaBar(edge: .bottom, spacing: 0) { measured }
+    } else {
+      content.safeAreaInset(edge: .bottom, spacing: 0) {
+        measured.background { Ink.screen.ignoresSafeArea() }
+      }
+    }
+  }
+
+  private var measured: some View {
+    actions.onGeometryChange(for: CGFloat.self) {
+      $0.size.height
+    } action: {
+      height = ceil($0)
     }
   }
 }

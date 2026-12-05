@@ -167,8 +167,8 @@ private struct PetSheet: View {
                 moreCare(needsKnown: source?.needs != nil)
             }
         }
-        .haptic(.impact(weight: .light), trigger: state.care.petPulse)
-        .haptic(.rejected, trigger: declines)
+        .haptic(.confirm, trigger: state.care.petPulse)
+        .haptic(.wrong, trigger: declines)
         .onReceive(Timer.publish(every: 15, on: .main, in: .common).autoconnect()) { now = $0 }
         // A buy the coins don't cover opens the Coins sheet, which can't show over this one.
         .onChange(of: state.shop.coinsAsk) { _, ask in if ask != nil { dismiss() } }
