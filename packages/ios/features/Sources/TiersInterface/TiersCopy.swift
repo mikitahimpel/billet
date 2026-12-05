@@ -90,6 +90,7 @@ public enum TiersCopy {
   }
 
   public static let stillToPlace = "Still to place"
+  public static let allPlaced = "Every card has a row."
   public static let placeEvery = "Place every card to finish."
   public static let putHere = "Put here"
   public static let notPlaced = "Not placed"

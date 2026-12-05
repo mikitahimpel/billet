@@ -262,6 +262,9 @@ struct HomeView: View {
 
     private func presenting(_ content: some View) -> some View {
         content
+        #if DEBUG
+        .modifier(TiersDemoSheet())
+        #endif
         .sheet(isPresented: caseOpen) {
             CaseSheet(store: state.story, cat: state.petName, partner: state.profile.name(of: state.otherPartner))
         }

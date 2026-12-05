@@ -28,12 +28,7 @@
             .font(.ourioCaption)
             .foregroundStyle(Ink.textSecondary)
         }
-        ForEach(TierRow.allCases, id: \.self) { row in
-          TierLane(model: model, row: row, board: board)
-        }
-        if !board.unplaced.isEmpty {
-          UnplacedLane(model: model, board: board)
-        }
+        TiersBoard(model: model, board: board)
         PrimaryButton(TiersCopy.saveTogether) { model.send(.togetherSaveTapped) }
           .disabled(!board.isComplete || sending)
           .accessibilityIdentifier("tiersTogetherSave")

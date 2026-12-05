@@ -13,7 +13,8 @@ private let home = Fixtures.home()
 
 private let allEvents: [TiersMachine.Event] = [
   .appeared, .loaded(home), .closed, .loadFailed, .opened, .newGameTapped, .themeChosen("dinners"),
-  .started(game), .rankTapped, .board(.pick("pizza")), .rankingDone,
+  .started(game), .rankTapped, .board(.pick("pizza")), .board(.drop("pizza", .s, index: 0)),
+  .rankingDone,
   .guessed(card: "pizza", row: .s), .guessesDone, .guessesSkipped, .saved(ranked),
   .changeListTapped, .pastTapped("game-0"), .gameLoaded(opened), .dropTapped, .dropped(home),
   .ownThemeTapped(.library), .libraryLoaded(Fixtures.library), .libraryFailed,

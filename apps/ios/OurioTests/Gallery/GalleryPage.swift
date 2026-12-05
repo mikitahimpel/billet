@@ -119,6 +119,16 @@ enum GalleryPage: String, CaseIterable, Sendable {
             FilterChip("Today", isSelected: true) {}
             FilterChip("Cats", isSelected: false) {}
         }
+        HStack(alignment: .top, spacing: Space.s) {
+            LaneLabel("S", tint: .honey)
+            RankTile("Pizza", emoji: "🍕", tint: .honey)
+            RankTile("Breakfast for dinner", emoji: "🥞", tint: .honey, mode: .picked)
+            RankTile("Ramen", emoji: "🍜", tint: .honey, mode: .placeholder)
+            RankTile("Sushi", emoji: "🍣", mode: .lifted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(Space.xs)
+        .laneSurface(tint: .honey, highlighted: true)
         EmptyState(symbol: "tray", title: "All quiet", text: "Notes and gifts show up here.")
         ErrorState(text: "Check the connection and try again.") {}
     }
