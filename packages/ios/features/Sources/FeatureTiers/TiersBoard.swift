@@ -124,14 +124,21 @@
     // MARK: Tiles
 
     @ViewBuilder private func tileSlot(_ slot: BoardSlot, row: TierRow?) -> some View {
+      // A card and its own outline share one branch: a new branch would be a new view, and the
+      // system cancels the drag its old view held.
       switch slot.kind {
-      case .card:
-        tile(slot.card, row: row, mode: board.picked == slot.card.id ? .picked : .resting)
-      case .origin:
-        tile(slot.card, row: row, mode: .placeholder)
+      case .card, .origin:
+        tile(slot.card, row: row, mode: mode(of: slot))
       case .gap:
         TiersTile(model: model, card: slot.card, row: row, mode: .placeholder)
           .accessibilityHidden(true)
+      }
+    }
+
+    private func mode(of slot: BoardSlot) -> RankTileMode {
+      switch slot.kind {
+      case .origin, .gap: .placeholder
+      case .card: board.picked == slot.card.id ? .picked : .resting
       }
     }
 
