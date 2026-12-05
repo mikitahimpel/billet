@@ -27,6 +27,9 @@ struct UsGamesSection: View {
     private var modules: [any AppModule] { session?.modules(events: state.events) ?? [] }
     private var moduleContext: ModuleContext { .home(state, session: session, plus: plus) }
 
+    /// The partner's name only when this phone has it, for copy that says "your partner" otherwise.
+    private var knownPartner: String? { state.profile.couple.knownName(of: state.otherPartner) }
+
     private var whoKnows: WhoKnowsModel { session?.whoKnows ?? unpaired }
     private var drawGuess: DrawGuessModel { session?.drawGuess ?? unpairedRiddles }
 
@@ -34,7 +37,7 @@ struct UsGamesSection: View {
         let partner = state.profile.name(of: state.otherPartner)
         VStack(alignment: .leading, spacing: Space.m) {
             if let quiz = session?.quiz(events: state.events) {
-                QuizCard(model: quiz, partner: state.profile.knownName(of: state.otherPartner)) { showsQuiz = true }
+                QuizCard(model: quiz, partner: knownPartner) { showsQuiz = true }
             }
             ForEach(modules, id: \.key) { module in
                 module.usCard(moduleContext) {
@@ -94,7 +97,7 @@ struct UsGamesSection: View {
         }
         .sheet(isPresented: $showsQuiz, onDismiss: { session?.quiz(events: state.events).send(.cancelTapped) }) {
             if let quiz = session?.quiz(events: state.events) {
-                UsQuizSheet(state: state, model: quiz, partner: state.profile.knownName(of: state.otherPartner))
+                UsQuizSheet(state: state, model: quiz, partner: knownPartner)
             }
         }
         .sheet(item: $openModule, onDismiss: moduleClosed) { open in
