@@ -24,10 +24,10 @@ public enum CatSeats {
   ]
 
   /// How far above a soft, dished seat's surface she rests. A beanbag's top rises about 75 mm from its middle to
-  /// its edge under her body (`seats` prints the spread), so at the surface her lying body would sink 55 to 65 mm
-  /// into its sides; this far up she sinks 25 to 35 mm, as into a soft seat, and the gap left under her middle is
-  /// hidden by her body.
-  public static let softRise = 0.030
+  /// its back under her body (`seats` prints the spread), and lying she reaches up the back: at the surface she
+  /// sinks 55 to 65 mm into it (`sweep --only beanbag`), this far up 25 to 35 mm, as into a soft seat, and the gap
+  /// left under her middle is hidden by her body.
+  public static let softRise = 0.045
   /// The seats that give: the beanbags. Firm seats (cushions, beds, crates) seat her on their surface.
   static let soft: Set<String> = ["beanbag", "beanbag-sage", "beanbag-terracotta"]
 
