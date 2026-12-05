@@ -283,10 +283,12 @@ private struct Legend: View {
 struct CatLine: View {
     let state: HomeState
     let line: String
+    /// False under `PuzzleIntroArt`, which already shows the cat who speaks.
+    var avatar = true
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
-            if let hero = state.thumbnail("Hero-\(state.coatName)", 256) {
+            if avatar, let hero = state.thumbnail("Hero-\(state.coatName)", 256) {
                 Image(uiImage: hero)
                     .resizable()
                     .scaledToFill()

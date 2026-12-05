@@ -118,16 +118,15 @@ struct ShelfScreen: View {
 
     private func introduce(_ intro: ShelfMachine.Intro) -> some View {
         VStack(alignment: .leading, spacing: Space.l) {
-            CatLine(state: state, line: intro.last == nil
-                ? "\(cat) wants to nap in the nook at the top of the shelf. Put all your things on it, and leave a "
-                    + "way up from the door."
-                : "\(cat) climbed all the way up and is asleep in the nook.")
             if let last = intro.last {
+                CatLine(state: state, line: "\(cat) climbed all the way up and is asleep in the nook.")
                 ShelfBoardCanvas(board: last, isMine: { _ in true }, climbing: true) { _ in }
                     .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
                     .frame(maxWidth: .infinity)
             } else {
                 PuzzleIntroArt(state: state)
+                CatLine(state: state, line: "\(cat) wants to nap in the nook at the top of the shelf. Put all your "
+                    + "things on it, and leave a way up from the door.", avatar: false)
             }
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
