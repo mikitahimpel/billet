@@ -165,7 +165,9 @@ final class TabBarTouchTests: XCTestCase {
         for tab in ["World", "Moments", "Shop", "Us"] {
             app.buttons[tab].tap()
             Thread.sleep(forTimeInterval: 1.5)
-            let inbox = app.buttons["Inbox"].firstMatch
+            // By its identifier: on World a query by the label once matched the header's merged glass, from the Inbox
+            // over the room switch.
+            let inbox = app.buttons.matching(identifier: "inbox").firstMatch
             let coins = app.buttons["coins"].firstMatch
             let couple = app.buttons["Couple"].firstMatch
             XCTAssertTrue(inbox.waitForExistence(timeout: 10) && coins.exists && couple.exists, "the header should show on \(tab)")

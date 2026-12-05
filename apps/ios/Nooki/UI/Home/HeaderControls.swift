@@ -13,6 +13,7 @@ struct InboxButton: View {
 
     var body: some View {
         GlassIconButton(symbol: "tray.fill", label: "Inbox", badge: unread > 0 ? .count(unread) : .none, action: action)
+            .accessibilityIdentifier("inbox")
     }
 }
 
