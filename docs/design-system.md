@@ -401,6 +401,8 @@ Five names in `Tokens/Haptics.swift`; screens never pick a raw `SensoryFeedback`
 - The app injects one `Haptics` (`.environment(\.haptics, ...)` in `OurioApp`) that reads the Settings switch
   at every play. Nothing else reads `UserDefaults` for it, and `.sensoryFeedback` outside the package skips
   the switch.
+- Two feels are tuned past the five and keep their own impacts, gated on `haptics.isEnabled`: the room's
+  games (`GameDeck`: a brush stroke is softer than a tap) and the hide-and-seek hunt (warmer is felt harder).
 
 ## Previews
 

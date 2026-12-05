@@ -254,10 +254,10 @@ struct RaidScreen: View {
     @ViewBuilder private var secondary: some View {
         switch store.state {
         case .finished:
-            SecondaryButton("Swap and play again", symbol: "arrow.triangle.2.circlepath") { store.send(.again) }
+            SecondaryButton("Swap and play again", style: .quiet) { store.send(.again) }
                 .accessibilityIdentifier("raidAgain")
         case .replaying:
-            SecondaryButton("Skip", symbol: "forward.end.fill") { store.send(.replayEnded) }
+            SecondaryButton("Skip", style: .quiet) { store.send(.replayEnded) }
         case .setting, .handover, .running:
             EmptyView()
         }

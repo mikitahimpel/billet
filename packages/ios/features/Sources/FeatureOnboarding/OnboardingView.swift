@@ -87,7 +87,7 @@ import Wire
       }
       .tint(Ink.accentText)
       .animation(.smooth(duration: 0.35), value: flow.index)
-      .sensoryFeedback(.selection, trigger: flow.picks)
+      .haptic(.selection, trigger: flow.picks)
       .haptic(.selection, trigger: flow.coat)
       .haptic(.selection, trigger: flow.index)
       .haptic(.confirm, trigger: tapTick)
@@ -300,7 +300,7 @@ import Wire
           }
         }
       }
-      .sensoryFeedback(.selection, trigger: flow.catName) { _, new in Self.nameIdeas.contains(new) }
+      .haptic(trigger: flow.catName) { _, new in Self.nameIdeas.contains(new) ? .selection : nil }
     }
 
     private var invite: some View {

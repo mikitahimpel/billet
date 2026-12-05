@@ -1,6 +1,7 @@
 import Design
 import FeatureMischief
 import MischiefInterface
+import ProfileInterface
 import SwiftUI
 
 /// Hide and seek with the toy mouse: look for the one the partner hid, hide one for them, and see how the last ones
@@ -12,28 +13,74 @@ struct MischiefSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var model: MischiefModel { state.mischief }
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
         BilletSheet("Hide & seek", size: .fit) {
             VStack(alignment: .leading, spacing: Space.section) {
                 if isFirstTime { intro }
-                if let theirs = model.theirs { seek(theirs) }
+                if let theirs = model.theirs, !isChoosing { seek(theirs) }
                 hide
-                past
+                if !isChoosing { past }
             }
+            .sheetBack("hide & seek", action: isChoosing ? { model.send(.cancelled) } : nil)
+        } primary: {
+            primary
+        } secondary: {
+            secondary
         }
-        .sensoryFeedback(.success, trigger: model.mine?.id) { old, new in new != nil && new != old }
+        .haptic(trigger: model.mine?.id) { old, new in new != nil && new != old ? .success : nil }
         .accessibilityIdentifier("mischiefSheet")
         .onAppear { if model.mine == nil, model.hiding == .closed, model.theirs == nil { model.send(.opened) } }
         .onDisappear { model.send(.cancelled) }
+    }
+
+    private var isChoosing: Bool {
+        if case .choosing = model.hiding { true } else { false }
+    }
+
+    /// Hiding when a spot is being chosen; otherwise looking for theirs, or hiding one when there is none.
+    @ViewBuilder private var primary: some View {
+        switch model.hiding {
+        case .choosing(let draft):
+            PrimaryButton("Hide it", symbol: "checkmark") {
+                model.send(.submitted)
+                if state.mischief.mine != nil { dismiss() }
+            }
+            .disabled(!draft.canHide)
+            .accessibilityIdentifier("mischiefSubmit")
+        case .closed:
+            if model.theirs != nil {
+                PrimaryButton("Go look", symbol: "magnifyingglass") {
+                    model.beginHunt()
+                    dismiss()
+                }
+                .accessibilityIdentifier("mischiefGoLook")
+            } else if model.mine == nil {
+                hideButton
+            }
+        }
+    }
+
+    @ViewBuilder private var secondary: some View {
+        if case .closed = model.hiding, model.theirs != nil, model.mine == nil {
+            SecondaryButton("Hide one for \(partner.subject)", style: .quiet) { model.send(.opened) }
+                .accessibilityIdentifier("mischiefHide")
+        }
+    }
+
+    private var hideButton: some View {
+        PrimaryButton("Hide the mouse for \(partner.subject)", symbol: "sparkle.magnifyingglass") {
+            model.send(.opened)
+        }
+        .accessibilityIdentifier("mischiefHide")
     }
 
     /// Nothing hidden yet either way: the game is new to this pair.
     private var isFirstTime: Bool { model.mine == nil && model.theirs == nil && model.over.isEmpty }
 
     private var intro: some View {
-        Text("Hide the toy mouse somewhere in the room. \(partner) looks for it, and \(state.petName) gives the "
+        Text("Hide the toy mouse somewhere in the room. \(partner.sentenceStart) looks for it, and \(state.petName) gives the "
             + "place away a little more with every look. A mouse waits as long as it takes.")
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
@@ -43,18 +90,14 @@ struct MischiefSheet: View {
     private func seek(_ hide: MischiefHide) -> some View {
         Card(warm: true) {
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("\(partner) hid the mouse for you")
+                Text("\(partner.sentenceStart) hid the mouse for you")
                     .font(.ourioValue)
                     .foregroundStyle(Ink.text)
                 Text("\(state.petName) knows where it is. Pick a spot and watch how \(state.petName) answers.")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
-                PrimaryButton("Go look", symbol: "magnifyingglass") {
-                    model.beginHunt()
-                    dismiss()
-                }
-                .accessibilityIdentifier("mischiefGoLook")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -67,7 +110,7 @@ struct MischiefSheet: View {
                     SectionHeader("Your mouse", symbol: "sparkle.magnifyingglass")
                     Card {
                         VStack(alignment: .leading, spacing: Space.m) {
-                            Text("Hidden \(mine.spot.phrase). Waiting for \(partner).")
+                            Text("Hidden \(mine.spot.phrase). Waiting for \(partner.subject).")
                                 .font(.ourioCallout)
                                 .foregroundStyle(Ink.text)
                             if let line = mine.line {
@@ -81,11 +124,6 @@ struct MischiefSheet: View {
                         }
                     }
                 }
-            } else {
-                SecondaryButton("Hide the mouse for \(partner)", symbol: "sparkle.magnifyingglass") {
-                    model.send(.opened)
-                }
-                .accessibilityIdentifier("mischiefHide")
             }
         }
     }
@@ -103,12 +141,6 @@ struct MischiefSheet: View {
             }
             Field("A few words to go with it (optional)", text: line(draft))
                 .accessibilityIdentifier("mischiefLine")
-            PrimaryButton("Hide it", symbol: "checkmark") {
-                model.send(.submitted)
-                if state.mischief.mine != nil { dismiss() }
-            }
-            .disabled(!draft.canHide)
-            .accessibilityIdentifier("mischiefSubmit")
         }
     }
 
@@ -135,7 +167,7 @@ private struct MischiefResultLine: View {
     let hide: MischiefHide
     let status: MischiefStatus
     let model: MischiefModel
-    let partner: String
+    let partner: PartnerWords
     let cat: String
 
     var body: some View {
@@ -152,10 +184,10 @@ private struct MischiefResultLine: View {
     }
 
     private var headline: String {
-        let hider = model.isMine(hide) ? "your" : "\(partner)'s"
+        let hider = model.isMine(hide) ? "your" : partner.possessive
         switch status {
         case .found(let found):
-            let who = found.by == hide.by ? "" : (model.isMine(hide) ? partner : "You")
+            let who = found.by == hide.by ? "" : (model.isMine(hide) ? partner.subject : "You")
             return "\(who) found \(hider) mouse \(hide.spot.phrase) in \(MischiefTime.spoken(seconds: found.seconds))"
                 .trimmingCharacters(in: .whitespaces).capitalizedFirst
         case .turnedUp: return "\(cat) found \(hider) mouse \(hide.spot.phrase) and left it by the door"
@@ -196,6 +228,6 @@ struct SpotChip: View {
         .buttonStyle(PressScaleStyle())
         .accessibilityLabel(spot.title)
         .accessibilityAddTraits(picked ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: picked)
+        .haptic(trigger: picked) { _, now in now ? .selection : nil }
     }
 }

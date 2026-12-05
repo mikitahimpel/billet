@@ -83,7 +83,7 @@ struct HomeStores {
     let school: SchoolStore
     let schoolLink: SchoolLink
 
-    static func live(events: EventReporter) -> HomeStores {
+    static func live(events: EventReporter, haptics: Haptics = .setting) -> HomeStores {
         #if DEBUG
         LandingDemo.prepare()
         #endif
@@ -103,8 +103,8 @@ struct HomeStores {
                 storage: decorStorage(),
                 feedback: { feedback in
                     switch feedback {
-                    case .placed, .slid, .swapped, .reset: UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                    case .blocked, .rejected, .noRoomToTurn, .lastRest: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    case .placed, .slid, .swapped, .reset: haptics.play(.confirm)
+                    case .blocked, .rejected, .noRoomToTurn, .lastRest: haptics.play(.wrong)
                     }
                 },
                 share: { [weak decorSync] in decorSync?.push($0) }, events: events))
@@ -364,6 +364,8 @@ final class HomeState {
         set { profile.setViewer(newValue) }
     }
     var otherPartner: String { profile.couple.other }
+    /// The other partner in a sentence: their name, or "your partner" while this phone lacks it.
+    var partnerWords: PartnerWords { profile.partnerWords }
 
     /// Follows the pair's room once paired; nil keeps check-ins on this phone.
     var moodSync: MoodSync?
