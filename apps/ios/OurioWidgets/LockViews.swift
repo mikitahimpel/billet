@@ -14,6 +14,24 @@ extension EnvironmentValues {
     @Entry var drawsGaugesItself = false
 }
 
+/// Where Lock Screen content sits inside the system's background: Apple's own rectangular widgets keep their words
+/// this far from the rounded edge, and a circular one keeps its ring off the rim.
+enum LockMetrics {
+    static let rectangularInset = EdgeInsets(top: Space.xs, leading: Space.s, bottom: Space.xs, trailing: Space.s)
+    static let lineSpacing = Space.xxs
+    static let ringWidth = Space.xs
+    /// The open part of the ring, at the bottom: the label sits in it, as on the system's circular gauge.
+    static let ringGap = 0.25
+}
+
+extension View {
+    /// A rectangular Lock Screen widget's lines: leading, centred top to bottom, clear of the rounded edge.
+    func lockRectangular() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(LockMetrics.rectangularInset)
+    }
+}
+
 /// A gauge drawn by hand: a ring with a label, or a bar, in the vibrant white of the Lock Screen.
 struct DrawnRing<Label: View, Value: View>: View {
     let progress: Double
@@ -26,21 +44,30 @@ struct DrawnRing<Label: View, Value: View>: View {
         self.value = value()
     }
 
+    private var start: Double { LockMetrics.ringGap / 2 }
+    private var span: Double { 1 - LockMetrics.ringGap }
+
     var body: some View {
         ZStack {
             ZStack {
-                Circle().trim(from: 0.1, to: 0.9)
-                    .stroke(.primary.opacity(0.28), style: StrokeStyle(lineWidth: Space.xs, lineCap: .round))
-                Circle().trim(from: 0.1, to: 0.1 + 0.8 * progress)
-                    .stroke(.primary, style: StrokeStyle(lineWidth: Space.xs, lineCap: .round))
+                Circle().trim(from: start, to: start + span)
+                    .stroke(
+                        .primary.opacity(0.28),
+                        style: StrokeStyle(lineWidth: LockMetrics.ringWidth, lineCap: .round))
+                Circle().trim(from: start, to: start + span * min(max(progress, 0), 1))
+                    .stroke(.primary, style: StrokeStyle(lineWidth: LockMetrics.ringWidth, lineCap: .round))
             }
             .rotationEffect(.degrees(90))
-            VStack(spacing: 0) {
-                value.font(.ourioHeadline)
-                label.font(.ourioMicro)
-            }
+            value
+                .font(.ourioValue)
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .padding(.horizontal, Space.s)
+            label
+                .font(.ourioMicro)
+                .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        .padding(Space.xs)
+        .padding(LockMetrics.ringWidth / 2)
     }
 }
 
@@ -114,7 +141,7 @@ struct UsLockView: View {
                 Label(Couple.waitingLine, systemImage: "heart")
             }
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: LockMetrics.lineSpacing) {
                 Label(s.daysTogether.map { "Day \($0)" } ?? "Waiting", systemImage: s.daysTogether == nil ? "heart" : "heart.fill")
                     .font(.ourioHeadline)
                     .widgetAccentable()
@@ -127,8 +154,7 @@ struct UsLockView: View {
                         .font(.ourioCaption).foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.xs)
+            .lockRectangular()
         default:
             VStack(spacing: 0) {
                 if let days = s.daysTogether {
@@ -157,19 +183,21 @@ struct StreakLockView: View {
         case .accessoryInline:
             Label("Streak \(glance.count) · \(glance.caption)", systemImage: "flame.fill")
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: Space.xs) {
+            VStack(alignment: .leading, spacing: LockMetrics.lineSpacing) {
                 Label(glance.count > 0 ? "Streak \(glance.count)" : "No streak", systemImage: "flame.fill")
                     .font(.ourioHeadline)
                     .widgetAccentable()
                 Text(glance.caption).font(.ourioCaption).foregroundStyle(.secondary).lineLimit(1)
-                if drawsGauges {
-                    DrawnBar(progress: glance.progress)
-                } else {
-                    Gauge(value: glance.progress) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+                Group {
+                    if drawsGauges {
+                        DrawnBar(progress: glance.progress)
+                    } else {
+                        Gauge(value: glance.progress) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+                    }
                 }
+                .padding(.top, LockMetrics.lineSpacing)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.xs)
+            .lockRectangular()
         default:
             if drawsGauges {
                 DrawnRing(progress: glance.progress) { Image(systemName: "flame.fill") } value: {
@@ -202,15 +230,14 @@ struct CatLockView: View {
         case .accessoryInline:
             Label("\(s.catName) · \(pose.word)", systemImage: pose.lockSymbol)
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: LockMetrics.lineSpacing) {
                 Label("\(s.catName) · \(pose.word)", systemImage: pose.lockSymbol)
                     .font(.ourioHeadline)
                     .widgetAccentable()
                     .lineLimit(1)
                 Text(pose.speech(s, drawing: entry.facts.drawing)).font(.ourioCaption).foregroundStyle(.secondary).lineLimit(2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.xs)
+            .lockRectangular()
         default:
             // One tap does what she needs: a meal when she is hungry, a pet otherwise.
             let symbol = Image(systemName: pose.lockSymbol).font(.ourioTitle).widgetAccentable()
@@ -256,15 +283,14 @@ struct PartnerLockView: View {
         case .accessoryInline:
             Label("\(s.partner) · \(words)", systemImage: symbol).privacySensitive()
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: LockMetrics.lineSpacing) {
                 Label(s.partner, systemImage: symbol).font(.ourioHeadline).widgetAccentable()
                 Text(words).font(.ourioCaption).lineLimit(1)
                 if let news {
                     Text(news.sentLabel(relativeTo: s.date)).font(.ourioCaption).foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.xs)
+            .lockRectangular()
             .privacySensitive()
         default:
             Image(systemName: symbol)
