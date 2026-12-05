@@ -189,7 +189,7 @@
       guard let current = drag else { return }
       withAnimation(settle) {
         if let target = current.target {
-          let index = current.index ?? board.cards(in: target).count
+          let index = current.index ?? (target.map { board.cards(in: $0) } ?? board.unplaced).count
           model.send(.board(.drop(card.id, target, index: index)))
         }
         drag = nil
