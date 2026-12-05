@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect";
 import type { TierGameId } from "@billet/contracts-tiers/tiers-api";
 
-/** Makes a new game's id. The live one is random; tests count. */
+/** Makes a new game's or own theme's id. The live one is random; tests count. */
 export class TierGameIds extends Context.Service<
   TierGameIds,
   { readonly next: Effect.Effect<TierGameId> }

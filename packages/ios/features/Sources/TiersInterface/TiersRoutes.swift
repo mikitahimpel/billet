@@ -22,6 +22,10 @@ public enum TiersRoutes {
   public static let getTierGamePrefix = "/v1/tiers/games/"
   public static let saveTierList = TiersRoute(.post, "/v1/tiers/lists")
   public static let dropTierGame = TiersRoute(.post, "/v1/tiers/drop")
+  public static let getTierLibrary = TiersRoute(.get, "/v1/tiers/library")
+  public static let saveOwnTheme = TiersRoute(.post, "/v1/tiers/themes")
+  public static let deleteOwnTheme = TiersRoute(.post, "/v1/tiers/themes/delete")
+  public static let saveTogether = TiersRoute(.post, "/v1/tiers/together")
 
   public static func getTierGame(_ id: String) -> TiersRoute {
     TiersRoute(.get, getTierGamePrefix + id)

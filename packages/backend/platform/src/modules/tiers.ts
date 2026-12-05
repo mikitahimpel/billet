@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
 import { FlagsService } from "@billet/backend-flags/flags-service";
 import { spanMethods } from "@billet/backend-observability/span-methods";
@@ -6,25 +6,31 @@ import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { PaymentsConfig } from "@billet/backend-payments/payments-config";
 import { PlusGate } from "@billet/backend-payments/plus-gate";
 import { PlusService } from "@billet/backend-payments/plus-service";
+import { MediaStore, mediaPrefix } from "@billet/backend-notes/media-store";
 import { TiersAccess } from "@billet/backend-tiers/tiers-access";
 import { TiersUnavailable } from "@billet/backend-tiers/tiers-error";
 import { tierListsFlag, tierListsKey } from "@billet/backend-tiers/tiers-flag";
 import { TierGameIds } from "@billet/backend-tiers/tiers-ids";
 import {
+  type StoredOwnTheme,
   type StoredTierGame,
   type StoredTierList,
   TiersRepository,
 } from "@billet/backend-tiers/tiers-repository";
 import { TiersRoutes } from "@billet/backend-tiers/tiers-routes";
 import { TiersService } from "@billet/backend-tiers/tiers-service";
-import { EpochMillis, UserId } from "@billet/contracts-domain/ids";
+import { EpochMillis, MediaKey, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
-import { CardId, Guesses, Ranking } from "@billet/contracts-tiers/tier-card";
-import { GameTheme, TierGameId } from "@billet/contracts-tiers/tiers-api";
-import { type DirectoryDatabase, openDirectoryDatabase } from "../directory-database.ts";
+import { CardId, Guesses, Ranking, TierCard } from "@billet/contracts-tiers/tier-card";
+import { GameTheme, OwnThemeId, TierGameId } from "@billet/contracts-tiers/tiers-api";
+import {
+  atomically,
+  type DirectoryDatabase,
+  openDirectoryDatabase,
+} from "../directory-database.ts";
 import type { PlatformModule } from "../feature-modules.ts";
 import type { WorkerEnv } from "../worker-env.ts";
-import { tierGames, tierLists } from "./tiers-schema.ts";
+import { tierGames, tierLists, tierThemes } from "./tiers-schema.ts";
 
 /** A test fails if the table's columns differ. */
 export const TierGameRow = Schema.Struct({
@@ -36,6 +42,21 @@ export const TierGameRow = Schema.Struct({
   openedAt: Schema.NullOr(Schema.Int),
   free: Schema.Int,
   guessCards: Schema.String,
+  together: Schema.NullOr(Schema.String),
+  togetherVersion: Schema.Int,
+  togetherBy: Schema.NullOr(Schema.String),
+  togetherAt: Schema.NullOr(Schema.Int),
+});
+
+export const TierThemeRow = Schema.Struct({
+  id: Schema.String,
+  pairId: Schema.String,
+  title: Schema.String,
+  emoji: Schema.String,
+  cards: Schema.String,
+  madeBy: Schema.String,
+  madeAt: Schema.Int,
+  version: Schema.Int,
 });
 
 export const TierListRow = Schema.Struct({
@@ -55,6 +76,21 @@ const StoredGame = Schema.Struct({
   openedAt: Schema.NullOr(EpochMillis),
   free: Schema.Int,
   guessCards: Schema.fromJsonString(Schema.Array(CardId)),
+  together: Schema.NullOr(Schema.fromJsonString(Ranking)),
+  togetherVersion: Schema.Int,
+  togetherBy: Schema.NullOr(UserId),
+  togetherAt: Schema.NullOr(EpochMillis),
+});
+
+const StoredTheme = Schema.Struct({
+  id: OwnThemeId,
+  pairId: PairId,
+  title: Schema.String,
+  emoji: Schema.String,
+  cards: Schema.fromJsonString(Schema.Array(TierCard)),
+  madeBy: UserId,
+  madeAt: EpochMillis,
+  version: Schema.Int,
 });
 
 const StoredList = Schema.Struct({
@@ -67,6 +103,8 @@ const StoredList = Schema.Struct({
 
 const decodeGames = Schema.decodeUnknownEffect(Schema.Array(StoredGame));
 const decodeLists = Schema.decodeUnknownEffect(Schema.Array(StoredList));
+const decodeThemes = Schema.decodeUnknownEffect(Schema.Array(StoredTheme));
+const encodeOwnCards = Schema.encodeSync(Schema.fromJsonString(Schema.Array(TierCard)));
 const encodeTheme = Schema.encodeSync(Schema.fromJsonString(GameTheme));
 const encodeCards = Schema.encodeSync(Schema.fromJsonString(Schema.Array(CardId)));
 const encodeRanking = Schema.encodeSync(Schema.fromJsonString(Ranking));
@@ -94,7 +132,25 @@ const makeTiersRepository = (db: DirectoryDatabase): TiersRepository["Service"] 
         ).pipe(
           Effect.flatMap((rows) => Effect.mapError(decodeGames(rows), unreadable)),
           Effect.map((rows) =>
-            rows.map((row): StoredTierGame => ({ ...row, free: row.free === 1 })),
+            rows.map((row): StoredTierGame => ({
+              id: row.id,
+              pairId: row.pairId,
+              theme: row.theme,
+              startedBy: row.startedBy,
+              startedAt: row.startedAt,
+              openedAt: row.openedAt,
+              free: row.free === 1,
+              guessCards: row.guessCards,
+              together:
+                row.together === null || row.togetherBy === null || row.togetherAt === null
+                  ? null
+                  : {
+                      ranking: row.together,
+                      version: row.togetherVersion,
+                      movedBy: row.togetherBy,
+                      movedAt: row.togetherAt,
+                    },
+            })),
           ),
         ),
       listsOf: (games) =>
@@ -146,12 +202,66 @@ const makeTiersRepository = (db: DirectoryDatabase): TiersRepository["Service"] 
         ).pipe(Effect.asVoid),
       removeGame: (game) =>
         guarded(db.delete(tierGames).where(eq(tierGames.id, game))).pipe(Effect.asVoid),
+      // One conditional UPDATE, so of two phones saving the same version only one lands.
+      saveTogether: (game, expected, together) =>
+        guarded(
+          db
+            .update(tierGames)
+            .set({
+              together: encodeRanking(together.ranking),
+              togetherVersion: together.version,
+              togetherBy: together.movedBy,
+              togetherAt: together.movedAt,
+            })
+            .where(and(eq(tierGames.id, game), eq(tierGames.togetherVersion, expected)))
+            .returning({ id: tierGames.id }),
+        ).pipe(Effect.map((rows) => rows.length === 1)),
+      themesOf: (pairId) =>
+        guarded(
+          db
+            .select()
+            .from(tierThemes)
+            .where(eq(tierThemes.pairId, pairId))
+            .orderBy(desc(tierThemes.madeAt)),
+        ).pipe(
+          Effect.flatMap((rows) => Effect.mapError(decodeThemes(rows), unreadable)),
+          Effect.map((rows): ReadonlyArray<StoredOwnTheme> => rows),
+        ),
+      saveTheme: (theme) => {
+        const values = {
+          id: theme.id,
+          pairId: theme.pairId,
+          title: theme.title,
+          emoji: theme.emoji,
+          cards: encodeOwnCards(theme.cards),
+          madeBy: theme.madeBy,
+          madeAt: theme.madeAt,
+          version: theme.version,
+        };
+        return guarded(
+          db
+            .insert(tierThemes)
+            .values(values)
+            .onConflictDoUpdate({
+              target: tierThemes.id,
+              set: values,
+              setWhere: eq(tierThemes.pairId, theme.pairId),
+            }),
+        ).pipe(Effect.asVoid);
+      },
+      removeTheme: (pairId, theme) =>
+        guarded(
+          db.delete(tierThemes).where(and(eq(tierThemes.pairId, pairId), eq(tierThemes.id, theme))),
+        ).pipe(Effect.asVoid),
       forgetPairs: (pairs) =>
         pairs.length === 0
           ? Effect.void
-          : guarded(db.delete(tierGames).where(inArray(tierGames.pairId, [...pairs]))).pipe(
-              Effect.asVoid,
-            ),
+          : guarded(
+              atomically(db, [
+                db.delete(tierGames).where(inArray(tierGames.pairId, [...pairs])),
+                db.delete(tierThemes).where(inArray(tierThemes.pairId, [...pairs])),
+              ]),
+            ).pipe(Effect.asVoid),
     }),
   );
 
@@ -170,7 +280,7 @@ const unavailable = (reason: string) => (cause: unknown) => new TiersUnavailable
 export const TiersAccessLive: Layer.Layer<
   TiersAccess,
   never,
-  FlagsService | PairingRepository | PaymentsConfig | PlusGate | PlusService
+  FlagsService | PairingRepository | PaymentsConfig | PlusGate | PlusService | MediaStore
 > = Layer.effect(
   TiersAccess,
   Effect.gen(function* () {
@@ -178,7 +288,9 @@ export const TiersAccessLive: Layer.Layer<
     const pairing = yield* PairingRepository;
     const gate = yield* PlusGate;
     const plus = yield* PlusService;
+    const media = yield* MediaStore;
     const { devTools } = yield* PaymentsConfig;
+    const decodeKey = Schema.decodeUnknownOption(MediaKey);
 
     const pairOf = Effect.fn("TiersAccess.pairOf")(function* (userId: UserId) {
       const found = yield* pairing
@@ -230,6 +342,16 @@ export const TiersAccessLive: Layer.Layer<
           const lapsed = view.state._tag === "None" || view.state._tag === "Ended";
           return lapsed ? ("offered" as const) : ("active" as const);
         }),
+      // A card photo is uploaded like a note's (`POST /v1/media`), so it sits with the pair's
+      // other media and goes with the pair.
+      ownsMedia: (pairId, key) =>
+        Option.match(decodeKey(key), {
+          onNone: () => Effect.succeed(false),
+          onSome: (mediaKey) =>
+            mediaKey.startsWith(mediaPrefix(pairId))
+              ? media.has(mediaKey).pipe(Effect.mapError(unavailable("media-unavailable")))
+              : Effect.succeed(false),
+        }),
     });
   }),
 );
@@ -247,6 +369,7 @@ export const tiersModule: PlatformModule = {
   tables: [
     { name: "tier_games", table: tierGames, row: TierGameRow },
     { name: "tier_lists", table: tierLists, row: TierListRow },
+    { name: "tier_themes", table: tierThemes, row: TierThemeRow },
   ],
   routes: (env) =>
     TiersRoutes.pipe(

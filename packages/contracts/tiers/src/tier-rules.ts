@@ -3,6 +3,7 @@ import {
   type Guesses,
   guessesPerGame,
   type Ranking,
+  type TierCard,
   type TierRow,
   tierRows,
 } from "./tier-card.ts";
@@ -124,4 +125,24 @@ export const middleRanking = (
       const middle = Math.floor((indexOf(a) + indexOf(b)) / 2);
       return [[card, tierRows[middle] as TierRow]];
     }),
+  );
+
+/**
+ * Whether an own theme's cards can be kept: distinct ids, and each picture an emoji or one of the
+ * pair's photos. Counts and lengths are the request schema's; whose photo it is, the server's.
+ */
+export const ownCardsFit = (cards: ReadonlyArray<TierCard>): boolean => {
+  const ids = cards.map(({ id }) => id);
+  const picturesFit = cards.every(
+    ({ picture }) => picture === undefined || picture.kind === "emoji" || picture.source === "pair",
+  );
+  return new Set(ids).size === ids.length && picturesFit;
+};
+
+/** The media keys of an own theme's photos, for the server to check they are the pair's. */
+export const photosOf = (cards: ReadonlyArray<TierCard>): ReadonlyArray<string> =>
+  cards.flatMap(({ picture }) =>
+    picture !== undefined && picture.kind === "image" && picture.source === "pair"
+      ? [picture.image]
+      : [],
   );

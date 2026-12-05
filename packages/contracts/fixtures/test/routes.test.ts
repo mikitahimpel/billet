@@ -404,6 +404,10 @@ it("pins the routes that clients call", () => {
 it("pins the feature modules' routes", () => {
   expect(moduleRoutesOf(featureContracts)).toMatchInlineSnapshot(`
     {
+      "deleteOwnTheme": {
+        "method": "POST",
+        "path": "/v1/tiers/themes/delete",
+      },
       "dropTierGame": {
         "method": "POST",
         "path": "/v1/tiers/drop",
@@ -412,13 +416,25 @@ it("pins the feature modules' routes", () => {
         "method": "GET",
         "path": "/v1/tiers/games/*",
       },
+      "getTierLibrary": {
+        "method": "GET",
+        "path": "/v1/tiers/library",
+      },
       "getTiers": {
         "method": "GET",
         "path": "/v1/tiers",
       },
+      "saveOwnTheme": {
+        "method": "POST",
+        "path": "/v1/tiers/themes",
+      },
       "saveTierList": {
         "method": "POST",
         "path": "/v1/tiers/lists",
+      },
+      "saveTogether": {
+        "method": "POST",
+        "path": "/v1/tiers/together",
       },
       "startTierGame": {
         "method": "POST",

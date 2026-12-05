@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./tier-card": "./src/tier-card.ts",
+    "./tier-library": "./src/tier-library.ts",
     "./tier-themes": "./src/tier-themes.ts",
     "./tier-rules": "./src/tier-rules.ts",
     "./tiers-api": "./src/tiers-api.ts",

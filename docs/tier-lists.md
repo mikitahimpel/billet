@@ -229,8 +229,10 @@ No response that app 1.0 decodes changes: every route is new and 1.0 never calls
   `ranking` / `open` / `dropped`, my ranking, my guesses, the partner's progress (`none`, `ranked`),
   and, once open: both rankings, `sameRow` (card ids), `furthest` (up to three), both guess results,
   and `together` (the shared list) when made.
-- `TiersHome` (`GET /v1/tiers`): the packs and themes with their access, the open game, past games
-  (summaries), `paired`, `plus` (`active` / `offered` / `closed`, as the quiz), `freeGameLeft`.
+- `TiersHome` (`GET /v1/tiers`): the packs and themes with their access, the pair's own themes,
+  the open game, past games (summaries), `paired`, `plus` (`active` / `offered` / `closed`, as the
+  quiz), `newGame` (`free`, `plus`, `locked`, `unpaired`, `busy`). Fields added later (`own`,
+  `together`) are optional, so a build reads an older server's answer.
 - `tiers-rules.ts`, pure: the three guess cards picked from the game id, the "same row" cards,
   "furthest apart", the guess results and the middle row for "make one together". The server
   computes them; the Swift mirror in `TiersInterface` is tested against the same fixture table.
@@ -239,25 +241,29 @@ No response that app 1.0 decodes changes: every route is new and 1.0 never calls
 
 | Table | What | Kept |
 | --- | --- | --- |
-| `tier_games` | id, pair, theme snapshot (JSON), theme ref, started by, started at, opened at, state, free (bool), together (JSON), together version | until the pair ends |
+| `tier_games` | id, pair, theme snapshot (JSON, its `ref` the slug or own theme id), started by, started at, opened at, free, guess cards, together (JSON), together version, together by, together at | until the pair ends |
 | `tier_lists` | game, user, ranking (JSON), guesses (JSON), ranked at | with the game; the user's rows go with their account |
-| `tier_themes` (release 2) | id, pair, title, emoji, cards (JSON), made by, made at, version | until the pair ends |
+| `tier_themes` | id (`own-` and a UUID), pair, title, emoji, cards (JSON), made by, made at, version | until the pair ends |
 
 A game lives with its pair: rankings mean nothing without the other list. The free game is counted
 as "this pair has a game with `free` set that was not dropped". Photos are kept as the pair's media
-(`MediaStore`), so they go with the pair like every other photo.
+(`MediaStore`), so they go with the pair like every other photo: the app uploads one with the
+existing `POST /v1/media` and puts its key on the card as an `image` with source `pair`; saving the
+theme refuses a key outside the pair's media.
 
 **Routes** (signed in; 404 while closed):
 
 | Route | Does |
 | --- | --- |
 | `GET /v1/tiers` | `TiersHome` |
-| `POST /v1/tiers/games` | `{ theme }` (a slug or an own theme id): starts a game; 409 when one is open, 403 without Plus once the free game is used or for a Plus theme |
+| `POST /v1/tiers/games` | `{ theme }` (a slug or an own theme id): starts a game; 409 when one is open, 403 without Plus once the free game is used, for a Plus theme or for an own theme |
 | `GET /v1/tiers/games/<id>` | `TierGame` |
-| `POST /v1/tiers/games/<id>/list` | `{ ranking, guesses }`: my list; 409 once open |
-| `POST /v1/tiers/games/<id>/drop` | the starter drops a game not yet open |
-| `POST /v1/tiers/games/<id>/together` | `{ ranking, version }`: the shared list, Plus; 409 on an older version |
-| `POST /v1/tiers/themes` · `…/themes/<id>` · `…/themes/<id>/delete` | own themes, Plus (release 2) |
+| `POST /v1/tiers/lists` | `{ game, ranking, guesses }`: my list; 409 once open |
+| `POST /v1/tiers/drop` | `{ game }`: the starter drops a game not yet open |
+| `POST /v1/tiers/together` | `{ game, ranking, version }`: the shared list, Plus, once open; 409 before that or on an older version; answers `TierGame` with `together` |
+| `GET /v1/tiers/library` | the card library (`TierLibrary`): six shelves with their cards and the words "Suggested" matches |
+| `POST /v1/tiers/themes` | `{ id, title, emoji, cards, from }`: a new own theme (`id` null) or a change to one, Plus; 4 to 20 cards with distinct ids, a photo only from the pair's media; answers `TiersHome` |
+| `POST /v1/tiers/themes/delete` | `{ theme }`: either partner deletes an own theme, without Plus; games keep their copy; answers `TiersHome` |
 
 Errors are `ApiError` cases app 1.0 already decodes: 404 `NotFound`, 400/403/409 `InvalidRequest`,
 503 `Unavailable`.

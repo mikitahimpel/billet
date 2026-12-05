@@ -13,6 +13,14 @@ public enum TiersEvents {
   public static let guessed = EventName("TiersGuessed", rule: ClientEventRule(detail: .none))
   public static let sideBySideOpened = EventName(
     "TiersSideBySideOpened", rule: ClientEventRule(detail: .none))
+  /// The first save of a shared list.
+  public static let togetherMade = EventName(
+    "TiersTogetherMade", rule: ClientEventRule(detail: .none))
+  /// detail: `template` or `library`.
+  public static let themeMade = EventName(
+    "TiersThemeMade", rule: ClientEventRule(detail: .id, required: true))
 
-  public static let all = [opened, gameStarted, ranked, guessed, sideBySideOpened]
+  public static let all = [
+    opened, gameStarted, ranked, guessed, sideBySideOpened, togetherMade, themeMade,
+  ]
 }

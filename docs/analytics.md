@@ -74,6 +74,8 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `TiersRanked` | the theme's slug | | How many finish their list? Sent once the server kept it. |
 | `TiersGuessed` | none | | Do people guess the partner's list, or skip? |
 | `TiersSideBySideOpened` | none | | How many games are seen side by side? Never a card's row or a guess. |
+| `TiersTogetherMade` | none | | Is "make one together" used? Sent on a shared list's first save. (Plus) |
+| `TiersThemeMade` | `template` or `library` | | How do people make their own themes? Never its name or cards. (Plus) |
 | `ReportOpened` | `side-by-side` or `reading` | | Do pairs look at their results, and with Plus at the reading? Once each time the results come on screen. |
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
