@@ -53,37 +53,30 @@ public struct LockScreenStage<Circular: View, Rectangular: View, Inline: View>: 
     self.inline = inline()
   }
 
-  /// Apple's accessory sizes on a Pro Max: the circle, the rectangle and the line over the clock.
-  private static let circle: CGFloat = 76
-  private static let rectangle = CGSize(width: 172, height: 76)
-  private static let inlineHeight: CGFloat = 22
-  /// The system's rectangular background is this round; a card's corner would eat the widget's words.
-  private static let rectangleRadius: CGFloat = 14
-  private static var width: CGFloat { circle + Space.s + rectangle.width }
-  private static var height: CGFloat { circle + Space.s + inlineHeight }
-  /// One quiet warm tone: the stage says "Lock Screen" with the clock, not with a picture.
-  private static let wallpaper = Color(hex: 0x4A3A30)
+  private typealias M = LockStageMetrics
+  private static var width: CGFloat { M.circle + Space.s + M.rectangle.width }
+  private static var height: CGFloat { M.circle + Space.s + M.inlineHeight }
 
   public var body: some View {
     ScaledStage(width: Self.width, height: Self.height, headerHeight: 64) {
       VStack(spacing: Space.s) {
         HStack(spacing: Space.s) {
           circular
-            .frame(width: Self.circle, height: Self.circle)
+            .frame(width: M.circle, height: M.circle)
             .background(.white.opacity(0.16), in: Circle())
           rectangular
-            .frame(width: Self.rectangle.width, height: Self.rectangle.height)
+            .frame(width: M.rectangle.width, height: M.rectangle.height)
             .background(
               .white.opacity(0.16),
-              in: RoundedRectangle(cornerRadius: Self.rectangleRadius, style: .continuous))
+              in: RoundedRectangle(cornerRadius: M.rectangleRadius, style: .continuous))
         }
-        inline.frame(height: Self.inlineHeight)
+        inline.frame(height: M.inlineHeight)
       }
       .foregroundStyle(.white)
       .environment(\.colorScheme, .dark)
       .allowsHitTesting(false)
     } wallpaper: {
-      Self.wallpaper
+      M.wallpaper
     } header: {
       Text("9:41")
         .font(.ourioNumber)
@@ -91,6 +84,17 @@ public struct LockScreenStage<Circular: View, Rectangular: View, Inline: View>: 
         .frame(height: 64)
     }
   }
+}
+
+enum LockStageMetrics {
+  /// Apple's accessory sizes on a Pro Max: the circle, the rectangle and the line over the clock.
+  static let circle: CGFloat = 76
+  static let rectangle = CGSize(width: 172, height: 76)
+  static let inlineHeight: CGFloat = 22
+  /// The system's rectangular background is this round; a card's corner would eat the widget's words.
+  static let rectangleRadius: CGFloat = 14
+  /// One quiet warm tone: the stage says "Lock Screen" with the clock, not with a picture.
+  static let wallpaper = Color(hex: 0x4A3A30)
 }
 
 /// Lays `content` at its true size on a wallpaper and scales the pair down to the width it is given.
