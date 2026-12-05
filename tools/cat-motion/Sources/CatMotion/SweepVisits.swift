@@ -39,7 +39,7 @@ struct HomeVisits {
       seat = frame.map(HomeCatAnchors.bedSeat)
       yaw = restYaw + frame.yaw
     } else {
-      seat = [Float(home.seat.x), floorTop + Float(home.height) + 0.05, Float(home.seat.z)]
+      seat = [Float(home.seat.x), floorTop + Float(home.height), Float(home.seat.z)]
       yaw = restYaw + Float(home.placement.angle)
     }
     return (seat - simd_quatf(angle: yaw, axis: [0, 1, 0]).act(mount * catScale), yaw)

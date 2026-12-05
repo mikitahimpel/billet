@@ -242,6 +242,17 @@ final class CatWalker {
     private var tailTrack: [(at: SIMD3<Float>, dt: Float)] = []
     private var tailPush = SIMD3<Float>.zero
     private var seatAmount: Float = 1
+    /// How far her sitting and lying bodies settle below where she stands while she rests at home, in room units: her
+    /// bed's dish lies lower than the ring her paws stand on (`HomeCatAnchors.bedNestle`). 0 elsewhere.
+    var homeNestle: Float = 0 {
+        didSet { if homeNestle != oldValue { placeBodies() } }
+    }
+    /// The share of `homeNestle` her resting bodies are down by now: eased in as she settles, gone as she stands.
+    private var nestled: Float = 1
+    /// Seconds she takes to settle into her bed once her sitting or lying body shows.
+    private static let nestleTime: Float = 0.45
+    /// Nearer her home than this, in room units, she is resting at home.
+    private static let homeReach: Float = 0.002
     /// Seconds her sitting and standing bodies take to dissolve into each other; 0 cuts in one frame.
     var dissolve: Float = 0
     /// Whether she has an attention of her own (`liven`): she looks at where she is going before she gets up,
@@ -297,6 +308,9 @@ final class CatWalker {
     }
 
     var moving: Bool { !steps.isEmpty }
+    /// Nothing but her breath, head, ears and tail moves: no step, change of posture or swap of bodies is under way.
+    /// Only then may her splats be skinned at less than every frame.
+    private var isStill: Bool { steps.isEmpty && change == nil && mixing == nil }
 
     /// Gives her an attention that plays the same for the same `seed`, or takes it away with nil.
     func liven(seed: UInt64?) {
@@ -469,6 +483,8 @@ final class CatWalker {
         yaw = homeYaw
         planYaw = homeYaw
         last = (home, homeYaw)
+        nestled = 1
+        placeBodies()
         fade(1)
     }
 
@@ -768,6 +784,26 @@ final class CatWalker {
         pose(dt)
         updateSeat(headPitch: standing.pose.headPitch - posture.headPitch)
         updateSquash(dt)
+        updateNestle(dt)
+    }
+
+    /// Lowers her resting bodies into her bed at home, easing in so she is seen to settle; standing, she is at once
+    /// where her paws are. Writes a position only when it changes.
+    private func updateNestle(_ dt: Float) {
+        let atHome = simd_distance(group.position, home) < Self.homeReach
+        let goal: Float = seatAmount > 0.5 && atHome && homeNestle > 0 ? 1 : 0
+        let next = goal == 0 ? 0 : min(1, nestled + dt / Self.nestleTime)
+        guard next != nestled else { return }
+        nestled = next
+        placeBodies()
+    }
+
+    /// Her resting bodies `mount` from her standing origin, lowered by as much of `homeNestle` as she has settled.
+    private func placeBodies() {
+        let eased = nestled * nestled * (3 - 2 * nestled)
+        let down = SIMD3<Float>(0, homeNestle * eased / scale, 0)
+        seated.entity?.position = seated.mount - down
+        for rig in bodies.values { rig.entity?.position = rig.mount - down }
     }
 
     private func advanceChange(_ dt: Float) {
@@ -846,8 +882,7 @@ final class CatWalker {
 
     /// Shows whichever of her two splats this walker last showed; the rigs are shared with other rooms' walkers.
     func show() {
-        seated.entity?.position = seated.mount
-        for rig in bodies.values { rig.entity?.position = rig.mount }
+        placeBodies()
         fade(seatAmount)
     }
 
@@ -910,7 +945,7 @@ final class CatWalker {
         }
         standing.pose = p
         // Hidden, the standing skeleton still poses: the seated head and the tail's swing follow it.
-        standing.update(skinning: seatAmount <= 0.5 || mixing != nil)
+        standing.update(skinning: seatAmount <= 0.5 || mixing != nil, paced: isStill)
         tailPush = tailForce(dt)
     }
 
@@ -945,7 +980,7 @@ final class CatWalker {
         seated.pose = p
         // The seated splat only needs skinning while it shows.
         let body = bodies[rest]
-        if (seatAmount > 0.5 || mixing != nil) && body == nil { seated.update() }
+        if (seatAmount > 0.5 || mixing != nil) && body == nil { seated.update(paced: isStill) }
         if let body { poseBody(body, like: p) }
     }
 
@@ -968,7 +1003,7 @@ final class CatWalker {
         rig.pose = p
         let squash = settleTime < 0.45 ? 0.1 * sin(settleTime / 0.45 * .pi) : 0
         rig.entity?.scale = [1 + squash / 2, 1 - squash, 1 + squash / 2]
-        if seatAmount > 0.5 { rig.update() }
+        if seatAmount > 0.5 { rig.update(paced: isStill) }
     }
 
     /// Minus the acceleration of the tail's root over the last frames, in model units and axes.

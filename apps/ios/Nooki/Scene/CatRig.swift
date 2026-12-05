@@ -193,7 +193,9 @@ final class CatRig {
     var eyes: SIMD3<Float> { headPose.apply(eyesCenter) }
 
     /// Poses every bone; `skinning` off keeps `headPose` and `hipsPose` current without moving the splat or mesh.
-    func update(skinning: Bool = true) {
+    /// `paced` lets the splat skip passes at the quality tier's rate (`SplatSkinner.limit`); off, as while she walks,
+    /// every frame gets one, since a walk skinned at a lower rate than the room is drawn steps like a flip book.
+    func update(skinning: Bool = true, paced: Bool = true) {
         let p = pose
         var poses = [Pose](repeating: Pose(), count: joints.count)
         var body = Pose.about(spineMid, .x(p.pitch) * .z(p.roll))
@@ -235,7 +237,7 @@ final class CatRig {
             poses[leg.lower] = Pose.about(leg.knee, .x(b)).under(upper)
         }
         guard skinning else { return }
-        skinner?.run(poses.map(DualQuat.init))
+        skinner?.run(poses.map(DualQuat.init), paced: paced)
         mesh?.update(poses)
     }
 
@@ -340,6 +342,10 @@ final class SplatSkinner {
 
     /// The shortest time between two passes, in seconds; 0 runs one whenever a bone moved.
     private nonisolated static let interval = Mutex<Double>(0)
+    /// The share of `interval` a pass waits for. Frames come at whole steps of the screen's refresh, a hair either side
+    /// of them: waiting the whole interval at 20 Hz on a 60 Hz screen misses the third frame by microseconds and takes
+    /// the fourth, 15 passes a second; nine tenths takes the third.
+    private static let intervalShare = 0.9
     private var lastPass = 0.0
 
     /// Lets passes run at most `hertz` times a second; 0 lifts the limit.
@@ -368,10 +374,10 @@ final class SplatSkinner {
         count = UInt32(splat.count)
     }
 
-    /// `bones` in skin order, at most a few hundred.
-    func run(_ bones: [DualQuat]) {
+    /// `bones` in skin order, at most a few hundred. `paced` holds passes to the rate `limit` set.
+    func run(_ bones: [DualQuat], paced: Bool = true) {
         let now = ProcessInfo.processInfo.systemUptime
-        if now - lastPass < Self.interval.withLock({ $0 }) {
+        if paced, now - lastPass < Self.intervalShare * Self.interval.withLock({ $0 }) {
             Self.stats.withLock { $0.skipped += 1 }
             return
         }

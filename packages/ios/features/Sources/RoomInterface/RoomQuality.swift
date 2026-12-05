@@ -151,9 +151,10 @@ public struct RoomConditions: Equatable, Sendable {
     self.busy = busy
   }
 
-  /// Not charging and at or under these levels.
+  /// Not charging and at or under this level. A low battery asks for `fair` and never more: `serious` takes the
+  /// glow, the sun's shadow and most of the pixels and splats away, a room that looks broken rather than lighter, and
+  /// the phone's own Low Power Mode is how a player asks to save the last of it.
   public static let batteryLow = 0.2
-  public static let batteryCritical = 0.1
   /// Seconds of quiet after which an unattended room is lightened. It stops at `fair`, whose look is the full one's to
   /// the eye (no glow, shadow or light goes), so a room someone is watching does not change as it sits, nor jump back
   /// when they touch it.
@@ -174,7 +175,7 @@ public struct RoomConditions: Equatable, Sendable {
   }
 
   /// The tier the heat, power and battery ask for, before any hysteresis, and what asked. Low Power Mode alone is
-  /// `fair`; a battery under 20% off the charger is `fair` and under 10% `serious`.
+  /// `fair`, and so is a battery at 20% or under off the charger.
   public var asked: (tier: RoomQualityTier, reason: Reason) {
     var best: (tier: RoomQualityTier, reason: Reason) = (.full, .none)
     func ask(_ tier: RoomQualityTier, _ reason: Reason) {
@@ -186,13 +187,7 @@ public struct RoomConditions: Equatable, Sendable {
     case .fair, .nominal: break
     }
     if lowPower { ask(.fair, .lowPower) }
-    if let battery, !battery.charging {
-      if battery.level <= Self.batteryCritical {
-        ask(.serious, .battery)
-      } else if battery.level <= Self.batteryLow {
-        ask(.fair, .battery)
-      }
-    }
+    if let battery, !battery.charging, battery.level <= Self.batteryLow { ask(.fair, .battery) }
     return best
   }
 
