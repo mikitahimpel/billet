@@ -12,9 +12,10 @@ extension View {
     modifier(SheetBack(destination: destination, action: action))
   }
 
-  /// On a `BilletSheet`'s content: a trailing "More" menu in the bar for the sheet's rare actions
-  /// (a new board, start over), so they stay out of the bottom action slot. A destructive item opens
-  /// a `destructiveConfirmation`.
+  /// On a `BilletSheet`'s content: a "More" menu in the bar for the sheet's rare actions (a new
+  /// board, start over), so they stay out of the bottom action slot. It sits on the leading side,
+  /// after a back, so close keeps the trailing corner and the title stays centred between them. A
+  /// destructive item opens a `destructiveConfirmation`.
   /// - Parameter isVisible: False on a step with nothing to offer; the content keeps its identity.
   public func sheetMenu<Items: View>(
     isVisible: Bool = true, @ViewBuilder _ items: () -> Items
@@ -66,10 +67,18 @@ private struct SheetMenu<Items: View>: ViewModifier {
   let isVisible: Bool
   let items: Items
 
+  private static var placement: ToolbarItemPlacement {
+    #if os(iOS)
+      .topBarLeading
+    #else
+      .navigation
+    #endif
+  }
+
   func body(content: Content) -> some View {
     content.toolbar {
       if isVisible {
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(placement: Self.placement) {
           Menu {
             items
           } label: {

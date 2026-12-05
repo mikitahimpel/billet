@@ -1,6 +1,7 @@
 import FeatureGames
 import RealityKit
 import Testing
+import Design
 
 @testable import Billet
 
@@ -27,7 +28,7 @@ struct CornerFloorTests {
     @Test(arguments: GameScenery.allCases)
     func theFloorTopsOutAtFloorTopAndEveryBlobClearsIt(scenery: GameScenery) {
         let room = TabletopRoom(scenery: scenery)
-        let deck = GameDeck()
+        let deck = GameDeck(haptics: .off)
         let stages: [any GameStage] = [FeedStage(room: room, deck: deck), WaterStage(room: room, deck: deck)]
         let top = TabletopRoom.floorTop
         var highest: Float = -1

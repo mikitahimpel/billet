@@ -1,4 +1,5 @@
 import Design
+import ProfileInterface
 import FeatureStory
 import StoryInterface
 import SwiftUI
@@ -24,9 +25,9 @@ enum CasePin {
     }
 
     @MainActor
-    static func pins(_ state: CaseMachine.State, cat: String, partner: String) -> [BoardPin] {
+    static func pins(_ state: CaseMachine.State, cat: String, partner: PartnerWords) -> [BoardPin] {
         guard let book = state.book else { return [] }
-        var pins = [pin(caseID, CaseFace(title: book.episode.title, line: Episode.filled(line(book), cat: cat, partner: partner), symbol: "magnifyingglass"))]
+        var pins = [pin(caseID, CaseFace(title: book.episode.title, line: partner.filling("{partner}", in: Episode.filled(line(book), cat: cat, partner: "{partner}")), symbol: "magnifyingglass"))]
         if book.progress.isSolved {
             let souvenir = book.episode.souvenir
             pins.append(pin(souvenirID, CaseFace(title: souvenir.name, line: souvenir.note, symbol: souvenir.symbol)))

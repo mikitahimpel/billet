@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import Transport
 import Wire
+import ProfileInterface
 @testable import Billet
 
 nonisolated private let me = UserId("user-me")
@@ -187,8 +188,8 @@ struct DrawGuessTests {
         #expect(model.series == 1)
         model.drawNext()
         #expect(model.phase == .draw)
-        #expect(DrawGuessModel.status(model.phase, partner: "Leo", letters: 0, lastEnded: model.lastEnded,
-                                      endedMine: false) == "Solved! Your turn to draw")
+        #expect(DrawGuessModel.status(model.phase, partner: PartnerWords(name: "Leo"), letters: 0,
+                                      lastEnded: model.lastEnded, endedMine: false) == "Solved! Your turn to draw")
     }
 
     @Test func theNextRiddleStartsWithNoTilesPlaced() async {
@@ -327,15 +328,21 @@ struct DrawGuessTests {
     @Test func wordsTheCard() {
         let solved = Riddle(id: .make(), drawer: me, shape: [3], tiles: catTiles, state: .solved(at: 2), word: "cat",
                             compact: CompactStrokes(strokes: []), image: MediaKey("media-1"), at: 1)
-        #expect(DrawGuessModel.status(.draw, partner: "Leo", letters: 0, lastEnded: nil, endedMine: false)
+        let leo = PartnerWords(name: "Leo")
+        let unnamed = PartnerWords(name: nil)
+        #expect(DrawGuessModel.status(.draw, partner: leo, letters: 0, lastEnded: nil, endedMine: false)
             == "Draw a riddle for Leo")
-        #expect(DrawGuessModel.status(.guess, partner: "Leo", letters: 4, lastEnded: nil, endedMine: false)
+        #expect(DrawGuessModel.status(.draw, partner: unnamed, letters: 0, lastEnded: nil, endedMine: false)
+            == "Draw a riddle for your partner")
+        #expect(DrawGuessModel.status(.guess, partner: unnamed, letters: 4, lastEnded: nil, endedMine: false)
+            == "Your partner drew you a riddle · 4 letters")
+        #expect(DrawGuessModel.status(.guess, partner: leo, letters: 4, lastEnded: nil, endedMine: false)
             == "Leo drew you a riddle · 4 letters")
-        #expect(DrawGuessModel.status(.waiting, partner: "Leo", letters: 0, lastEnded: nil, endedMine: false)
+        #expect(DrawGuessModel.status(.waiting, partner: leo, letters: 0, lastEnded: nil, endedMine: false)
             == "Waiting for Leo to guess")
-        #expect(DrawGuessModel.status(.draw, partner: "Leo", letters: 0, lastEnded: solved, endedMine: true)
+        #expect(DrawGuessModel.status(.draw, partner: leo, letters: 0, lastEnded: solved, endedMine: true)
             == "Leo solved it")
-        #expect(DrawGuessModel.status(.unpaired, partner: "Leo", letters: 0, lastEnded: nil, endedMine: false)
+        #expect(DrawGuessModel.status(.unpaired, partner: leo, letters: 0, lastEnded: nil, endedMine: false)
             == "Pair up to play")
         #expect(DrawGuessModel.seriesLine(3) == "3 solved in a row")
     }

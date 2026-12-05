@@ -44,7 +44,7 @@
       TabPage {
         StreakCard(
           store: state.streak, daysTogether: state.daysTogether,
-          partner: state.profile.name(of: state.otherPartner))
+          partner: state.profile.partnerWords)
         tiles(next: upcoming.first)
           .padding(.bottom, Space.l)
         state.gamesSection()

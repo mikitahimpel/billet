@@ -204,7 +204,7 @@ private struct ReactionPicker: View {
                         .scaleEffect(selected == reaction ? 1.15 : 1)
                 }
                 .buttonStyle(ToggleButtonStyle(isOn: selected == reaction))
-                .sensoryFeedback(.selection, trigger: selected == reaction)
+                .haptic(trigger: selected == reaction) { _, now in now ? .selection : nil }
                 .accessibilityLabel(reaction.label)
             }
         }

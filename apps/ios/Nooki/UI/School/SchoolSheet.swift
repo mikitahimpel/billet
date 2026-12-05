@@ -1,5 +1,6 @@
 import Design
 import FeatureSchool
+import ProfileInterface
 import SchoolInterface
 import SwiftUI
 
@@ -8,7 +9,7 @@ import SwiftUI
 struct SchoolSheet: View {
     let store: SchoolStore
     let cat: String
-    let partner: String
+    let partner: PartnerWords
     /// This phone's account, to say who taught a trick.
     let viewer: String?
 
@@ -23,9 +24,47 @@ struct SchoolSheet: View {
                     case .watching(let take): watching(take)
                     }
                 }
+                .sheetBack("the tricks", action: isInside(desk) ? { store.send(.back) } : nil)
+                .haptic(trigger: desk.answer) { _, answer in answer.map { $0.did ? .success : .wrong } }
             }
+        } primary: {
+            if let desk = store.state.desk { primary(desk) }
+        } secondary: {
+            if let desk = store.state.desk { secondary(desk) }
         }
         .accessibilityIdentifier("schoolSheet")
+    }
+
+    private func isInside(_ desk: SchoolMachine.Desk) -> Bool {
+        switch desk.screen {
+        case .closed, .list: false
+        case .lesson, .routine, .watching: true
+        }
+    }
+
+    @ViewBuilder private func primary(_ desk: SchoolMachine.Desk) -> some View {
+        switch desk.screen {
+        case .closed, .list:
+            PrimaryButton("Make a routine", symbol: "list.number") { store.send(.buildRoutine) }
+                .disabled(!desk.book.canBuildRoutine)
+                .accessibilityHint("String the tricks \(cat) knows together and send the take to \(partner.subject)")
+                .accessibilityIdentifier("schoolRoutine")
+        case .lesson(let lesson):
+            if case .judged = lesson {
+                PrimaryButton("Next", symbol: "arrow.forward") { store.send(.lesson(.next)) }
+                    .accessibilityIdentifier("schoolNext")
+            }
+        case .routine(let routine):
+            RoutineActions(routine: routine, book: desk.book, partner: partner, store: store)
+        case .watching:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func secondary(_ desk: SchoolMachine.Desk) -> some View {
+        if case .routine(.tried) = desk.screen {
+            SecondaryButton("Change it", style: .quiet) { store.send(.routine(.again)) }
+        }
     }
 
     private func list(_ desk: SchoolMachine.Desk) -> some View {
@@ -34,7 +73,7 @@ struct SchoolSheet: View {
             if let take = desk.book.partner {
                 Card(warm: true) {
                     VStack(alignment: .leading, spacing: Space.m) {
-                        Text("\(partner) sent a routine")
+                        Text("\(partner.sentenceStart) sent a routine")
                             .font(.ourioValue)
                             .foregroundStyle(Ink.text)
                         Text("\(take.landed) of \(take.steps.count) tricks landed.")
@@ -54,19 +93,11 @@ struct SchoolSheet: View {
                 ErrorLine("The last star was not saved.")
                 RetryButton { store.send(.retrySave) }
             }
-            PrimaryButton("Make a routine", symbol: "list.number") { store.send(.buildRoutine) }
-                .disabled(!desk.book.canBuildRoutine)
-                .accessibilityHint("String the tricks \(cat) knows together and send the take to \(partner)")
-                .accessibilityIdentifier("schoolRoutine")
             if !desk.book.canBuildRoutine {
-                Text("Teach \(cat) one trick first, then string a few together for \(partner).")
+                Text("Teach \(cat) one trick first, then string a few together for \(partner.subject).")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }
-        }
-        .sensoryFeedback(trigger: desk.answer) { _, answer in
-            guard let answer else { return nil }
-            return answer.did ? .success : .impact(weight: .light)
         }
     }
 
@@ -91,14 +122,13 @@ struct SchoolSheet: View {
 
     private func teacher(_ skill: TrickSkill?) -> String? {
         guard let skill else { return nil }
-        return skill.teacher == viewer ? "Taught by you" : "Taught by \(partner)"
+        return skill.teacher == viewer ? "Taught by you" : "Taught by \(partner.subject)"
     }
 
     private func watching(_ take: RoutineTake) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            SectionHeader("\(partner)'s routine", symbol: "play.fill")
+            SectionHeader("\(partner.sentenceStartPossessive) routine", symbol: "play.fill")
             TakeLines(take: take)
-            PrimaryButton("Back to the tricks", symbol: "chevron.backward") { store.send(.back) }
         }
     }
 }

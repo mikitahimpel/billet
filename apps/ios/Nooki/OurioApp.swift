@@ -125,11 +125,6 @@ struct OurioApp: App {
         installs = parts.installs
     }
 
-    /// The Settings switch, read at every play so turning it off applies at once.
-    private static let haptics = Haptics {
-        UserDefaults.standard.object(forKey: AppSettings.hapticsKey) as? Bool ?? true
-    }
-
     var body: some Scene {
         WindowGroup {
             if Self.isHostingTests {
@@ -145,7 +140,7 @@ struct OurioApp: App {
                     .environment(hints)
                     .environment(\.startOver, StartOver { startOver() })
                     .environment(\.eventReporter, events?.reporter ?? .none)
-                    .environment(\.haptics, Self.haptics)
+                    .environment(\.haptics, .setting)
                     .overlay {
                         if !onboarding.isFinished {
                             OnboardingView(

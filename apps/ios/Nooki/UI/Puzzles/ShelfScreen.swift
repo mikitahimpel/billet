@@ -31,15 +31,19 @@ struct ShelfScreen: View {
     private static let boardShare = 0.5
 
     private var cat: String { CatProfile.name() }
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("A way up", subtitle: subtitle) {
+        BilletSheet("A way up", subtitle: subtitle, alignment: alignment) {
             VStack(alignment: .leading, spacing: Space.l) {
                 content
             }
+        } primary: {
+            primary
+        } secondary: {
+            EmptyView()
         }
-        .sensoryFeedback(trigger: feel.count) { _, _ in feel.last.map(Self.feedback) }
+        .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -47,12 +51,34 @@ struct ShelfScreen: View {
         }
     }
 
-    private static func feedback(_ felt: ShelfMachine.Feel) -> SensoryFeedback {
+    private static func haptic(_ felt: ShelfMachine.Feel) -> Haptic {
         switch felt {
-        case .put: .impact(weight: .light)
+        case .put: .confirm
         case .lifted: .selection
-        case .refused: .warning
+        case .refused: .wrong
         case .done: .success
+        }
+    }
+
+    private var alignment: SheetAlignment {
+        switch store.state {
+        case .closed, .loading, .intro: .center
+        case .playing, .done: .top
+        }
+    }
+
+    @ViewBuilder private var primary: some View {
+        switch store.state {
+        case .intro(let intro):
+            PrimaryButton(intro.last == nil ? "Start a shelf" : "Another shelf", symbol: "books.vertical.fill") {
+                store.send(.began(seed: UInt64.random(in: .min ... .max)))
+            }
+            .accessibilityIdentifier("shelfBegin")
+        case .done:
+            PrimaryButton("Another shelf", symbol: "books.vertical.fill") { store.send(.again) }
+                .accessibilityIdentifier("shelfAgain")
+        case .closed, .loading, .playing:
+            EmptyView()
         }
     }
 
@@ -70,7 +96,7 @@ struct ShelfScreen: View {
 
     private var subtitle: String? {
         switch store.state {
-        case .playing(let play), .done(let play): play.partnerIsHere ? "\(partner) is here" : nil
+        case .playing(let play), .done(let play): play.partnerIsHere ? "\(partner.sentenceStart) is here" : nil
         case .closed, .loading, .intro: nil
         }
     }
@@ -78,8 +104,7 @@ struct ShelfScreen: View {
     @ViewBuilder private var content: some View {
         switch store.state {
         case .closed, .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Size.row * 4)
+            LoadingState("Opening the shelf")
         case .intro(let intro):
             introduce(intro)
         case .playing(let play):
@@ -93,14 +118,15 @@ struct ShelfScreen: View {
 
     private func introduce(_ intro: ShelfMachine.Intro) -> some View {
         VStack(alignment: .leading, spacing: Space.l) {
-            CatLine(state: state, line: intro.last == nil
-                ? "\(cat) wants to nap in the nook at the top of the shelf. Put all your things on it, and leave a "
-                    + "way up from the door."
-                : "\(cat) climbed all the way up and is asleep in the nook.")
             if let last = intro.last {
+                CatLine(state: state, line: "\(cat) climbed all the way up and is asleep in the nook.")
                 ShelfBoardCanvas(board: last, isMine: { _ in true }, climbing: true) { _ in }
                     .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
                     .frame(maxWidth: .infinity)
+            } else {
+                PuzzleIntroArt(state: state)
+                CatLine(state: state, line: "\(cat) wants to nap in the nook at the top of the shelf. Put all your "
+                    + "things on it, and leave a way up from the door.", avatar: false)
             }
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
@@ -109,7 +135,7 @@ struct ShelfScreen: View {
                         .foregroundStyle(Ink.text)
                     Text(together
                         ? "Both hands are on this phone: the honey things are one of you, the lilac the other's."
-                        : "Only you can put yours on the shelf, only \(partner) theirs. Either of you can take "
+                        : "Only you can put yours on the shelf, only \(partner.subject) theirs. Either of you can take "
                             + "anything off; it goes back to its owner. Nothing is timed.")
                         .font(.ourioBody)
                         .foregroundStyle(Ink.textSecondary)
@@ -122,10 +148,6 @@ struct ShelfScreen: View {
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }
-            PrimaryButton(intro.last == nil ? "Start a shelf" : "Another shelf", symbol: "books.vertical.fill") {
-                store.send(.began(seed: UInt64.random(in: .min ... .max)))
-            }
-            .accessibilityIdentifier("shelfBegin")
         }
     }
 
@@ -148,7 +170,7 @@ struct ShelfScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if play.sync.unsent {
-                Text("Saved on this phone. It goes over to \(partner) once you're online.")
+                Text("Saved on this phone. It goes over to \(partner.subject) once you're online.")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }
@@ -200,9 +222,9 @@ struct ShelfScreen: View {
     private func theirsLine(_ play: ShelfMachine.Play) -> String {
         let names = play.theirs.map(\.thing.title).formatted(.list(type: .and))
         if let holding = play.partnerHolds.flatMap(play.level.piece) {
-            return "\(partner) is holding the \(holding.thing.title.lowercased()). Still theirs to place: \(names)."
+            return "\(partner.sentenceStart) is holding the \(holding.thing.title.lowercased()). Still theirs to place: \(names)."
         }
-        return "Still \(partner)'s to place: \(names)."
+        return "Still \(partner.possessive) to place: \(names)."
     }
 
     private func line(_ play: ShelfMachine.Play) -> String {
@@ -224,8 +246,8 @@ struct ShelfScreen: View {
         case .stuck: return "Everything is on, but \(cat) can't get up. Take something off and try another spot."
         case .pointing: return "\(cat) sniffs at a spot: the dashed outline."
         case .waiting:
-            return together ? "Nothing left to place." : "Yours are all on. Now it's \(partner)'s turn with theirs."
-        case .greeting: return "\(partner) just opened the shelf."
+            return together ? "Nothing left to place." : "Yours are all on. Now it's \(partner.possessive) turn with theirs."
+        case .greeting: return "\(partner.sentenceStart) just opened the shelf."
         case .climbing: return "\(cat) climbs all the way up."
         }
     }
@@ -238,8 +260,6 @@ struct ShelfScreen: View {
             ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, climbing: true) { _ in }
                 .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
                 .frame(maxWidth: .infinity)
-            PrimaryButton("Another shelf", symbol: "books.vertical.fill") { store.send(.again) }
-                .accessibilityIdentifier("shelfAgain")
         }
     }
 }

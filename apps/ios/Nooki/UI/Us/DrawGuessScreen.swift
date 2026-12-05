@@ -8,6 +8,7 @@ import Design
 import Transport
 import UsInterface
 import Wire
+import ProfileInterface
 
 struct DrawGuessScreen: View {
     let state: HomeState
@@ -19,7 +20,7 @@ struct DrawGuessScreen: View {
     @State private var givingUp = false
     @State private var tapped = 0
 
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     private struct Word: Identifiable {
         let text: String
@@ -36,14 +37,25 @@ struct DrawGuessScreen: View {
                 content
                     .frame(maxHeight: .infinity)
             }
+            .sheetMenu(isVisible: model.phase == .guess && model.theirs != nil) {
+                Button("Give up", systemImage: "flag", role: .destructive) { givingUp = true }
+                    .accessibilityIdentifier("drawGuessGiveUp")
+            }
+            .destructiveConfirmation(
+                "Give up on this riddle?",
+                message: "You see the word, and your solved-in-a-row count starts again from 0.",
+                action: "Give up", isPresented: $givingUp
+            ) {
+                Task { await model.giveUp() }
+            }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: tapped)
-        .sensoryFeedback(.error, trigger: model.misses)
+        .haptic(.confirm, trigger: tapped)
+        .haptic(.wrong, trigger: model.misses)
         .task { await model.load() }
         .fullScreenCover(item: $drawing) { picked in
             let word = picked.text
             LockCanvasView(
-                state: state, api: session?.api, model: DrawModel(room: nil, partnerName: partner),
+                state: state, api: session?.api, model: DrawModel(room: nil, partnerName: partner.subject),
                 riddle: .init(word: word) { strokes, canvas in
                     guard let encoded = try? DrawModel.encoded(strokes, canvas: canvas) else { return false }
                     return await model.send(word: word, png: encoded.png, compact: encoded.compact)
@@ -94,7 +106,7 @@ struct DrawGuessScreen: View {
         ScrollView {
             VStack(spacing: Space.l) {
                 RiddleReplay(riddle: riddle, animated: true, download: session?.api.downloadImage)
-                Text(riddle.tries == 0 ? "\(partner) drew you a riddle"
+                Text(riddle.tries == 0 ? "\(partner.sentenceStart) drew you a riddle"
                                        : "\(riddle.tries) \(riddle.tries == 1 ? "try" : "tries") so far")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
@@ -108,7 +120,7 @@ struct DrawGuessScreen: View {
                 }
                 .disabled(model.busy)
                 if model.unsent {
-                    Text("That didn't reach \(partner)'s room. Try again.")
+                    Text("That didn't reach \(partner.possessive) room. Try again.")
                         .font(.ourioCaption)
                         .foregroundStyle(Ink.accentText)
                         .multilineTextAlignment(.center)
@@ -124,8 +136,6 @@ struct DrawGuessScreen: View {
                     .disabled(!model.canHint || model.busy)
                     .accessibilityLabel(riddle.hints == 0 ? "Mochi's hint: takes away some extra letters"
                                                           : "Mochi's hint: shows one letter")
-                    Button("Give up") { givingUp = true }
-                        .buttonStyle(SecondaryButtonStyle())
                 }
                 Text("Each hint costs 1 of the 3 coins a solve pays.")
                     .font(.ourioCaption)
@@ -136,11 +146,6 @@ struct DrawGuessScreen: View {
             .padding(.vertical, Space.l)
         }
         .ourioScrollEdges()
-        .confirmationDialog("Give up on this riddle?", isPresented: $givingUp, titleVisibility: .visible) {
-            Button("Give up and see the word", role: .destructive) { Task { await model.giveUp() } }
-        } message: {
-            Text("Your solved-in-a-row count starts again from 0.")
-        }
     }
 
     // MARK: Waiting
@@ -149,7 +154,7 @@ struct DrawGuessScreen: View {
         ScrollView {
             VStack(spacing: Space.m) {
                 RiddleReplay(riddle: riddle, animated: false, download: session?.api.downloadImage)
-                Text("Waiting for \(partner) to guess")
+                Text("Waiting for \(partner.subject) to guess")
                     .font(.ourioTitle)
                     .foregroundStyle(Ink.text)
                     .multilineTextAlignment(.center)
@@ -190,7 +195,7 @@ struct DrawGuessScreen: View {
                         .foregroundStyle(Ink.accentText)
                         .multilineTextAlignment(.center)
                 }
-                Text("Draw a riddle for \(partner)")
+                Text("Draw a riddle for \(partner.subject)")
                     .font(.ourioTitle)
                     .foregroundStyle(Ink.text)
                     .multilineTextAlignment(.center)
@@ -240,8 +245,8 @@ struct DrawGuessScreen: View {
 
     private func lastLine(_ riddle: Riddle, word: String) -> String {
         switch riddle.state {
-        case .solved: "\(partner) solved “\(word)” on try \(riddle.tries)"
-        case .givenUp: "\(partner) gave up on “\(word)”"
+        case .solved: "\(partner.sentenceStart) solved “\(word)” on try \(riddle.tries)"
+        case .givenUp: "\(partner.sentenceStart) gave up on “\(word)”"
         case .open: ""
         }
     }

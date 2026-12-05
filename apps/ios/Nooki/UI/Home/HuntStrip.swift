@@ -7,6 +7,7 @@ import SwiftUI
 /// the hint; the words only repeat what she did, for whoever cannot see it.
 struct HuntStrip: View {
     let state: HomeState
+    @Environment(\.haptics) private var haptics
 
     private var model: MischiefModel { state.mischief }
 
@@ -22,7 +23,9 @@ struct HuntStrip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .animation(Motion.spring(0.3), value: model.hunt)
-        .sensoryFeedback(trigger: model.hunt) { _, hunt in Self.feedback(hunt) }
+        // Warmer is felt harder, so the hunt keeps its own impacts instead of `Haptic`'s five; it still follows
+        // the switch.
+        .sensoryFeedback(trigger: model.hunt) { _, hunt in haptics.isEnabled ? Self.feedback(hunt) : nil }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("huntStrip")
     }

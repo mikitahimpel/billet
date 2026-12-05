@@ -12,7 +12,7 @@ import WidgetUI
 struct StreakCard: View {
   let store: StreakStore
   let daysTogether: Int?
-  let partner: String
+  let partner: PartnerWords
 
   var body: some View {
     // Ticks each minute so the midnight rollover shows while the tab is open.

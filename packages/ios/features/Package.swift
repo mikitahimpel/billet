@@ -99,7 +99,9 @@ let tests: [(name: String, dependencies: [String])] = [
 
 let usTests: Target = .testTarget(
   name: "FeatureUsTests",
-  dependencies: dependencies(["FeatureUs", "UsInterface", "Transport", "Persistence", "Wire"]),
+  dependencies: dependencies([
+    "FeatureUs", "UsInterface", "ProfileInterface", "Transport", "Persistence", "Wire",
+  ]),
   swiftSettings: [.defaultIsolation(MainActor.self)])
 
 let shopTests: Target = .testTarget(

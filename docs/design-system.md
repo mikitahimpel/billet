@@ -85,7 +85,7 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | A sheet | `BilletSheet("Title", size:, onConfirm:) { content }` |
 | A sheet with a main action (a game, a quiz step, a tier list) | `BilletSheet("Title", subtitle:, alignment:) { content } primary: { PrimaryButton } secondary: { SecondaryButton(style: .quiet) }` |
 | Back to an earlier step inside a sheet | `.sheetBack("the case file") { send(.back) }` on the content; a `NavigationLink` push gets the chevron by itself |
-| A sheet's rare actions (new board, start over) | `.sheetMenu { Button(title, systemImage:, role:) { } }`: "More" in the bar |
+| A sheet's rare actions (new board, start over) | `.sheetMenu { Button(title, systemImage:, role:) { } }`: "More", leading in the bar |
 | Ask before throwing something away | `.destructiveConfirmation(title, message:, action:, isPresented:) { }`: system alert, Cancel and a red verb |
 | A waiting, empty or finished state with our art | `EmptyState(title:, text:) { art } actions: { }` in `BilletSheet(alignment: .center)` |
 | The way out next to a primary (skip, later) | `SecondaryButton(title, style: .quiet)`: honey text, no capsule |
@@ -241,7 +241,8 @@ BilletSheet("Sudoku for two", subtitle: level) {
                          action: "Start new board", isPresented: $asking) { send(.newPuzzle) }
 ```
 
-- The bar holds back (leading), the title with its subtitle, and More and close (trailing). Nothing else.
+- The bar holds back and More (leading), the title with its subtitle (centred), and close (trailing, in the outer
+  corner). Nothing else.
 - The content reads top to bottom: what is going on (the cat's line, the question, the place), then the thing
   to play with. A step that is only words and one action is centred, not left floating at the top.
 - One primary at the bottom. A secondary is quieter: `.quiet` beside a primary; `.outlined` only when two
@@ -401,6 +402,8 @@ Five names in `Tokens/Haptics.swift`; screens never pick a raw `SensoryFeedback`
 - The app injects one `Haptics` (`.environment(\.haptics, ...)` in `OurioApp`) that reads the Settings switch
   at every play. Nothing else reads `UserDefaults` for it, and `.sensoryFeedback` outside the package skips
   the switch.
+- Two feels are tuned past the five and keep their own impacts, gated on `haptics.isEnabled`: the room's
+  games (`GameDeck`: a brush stroke is softer than a tap) and the hide-and-seek hunt (warmer is felt harder).
 
 ## Previews
 

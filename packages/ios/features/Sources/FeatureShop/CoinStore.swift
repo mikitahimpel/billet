@@ -18,8 +18,8 @@
             .accessibilityIdentifier("packStatus")
         }
       }
-      .sensoryFeedback(.success, trigger: model.status) { _, new in
-        if case .bought = new { true } else { false }
+      .haptic(trigger: model.status) { _, new in
+        if case .bought = new { .success } else { nil }
       }
     }
 

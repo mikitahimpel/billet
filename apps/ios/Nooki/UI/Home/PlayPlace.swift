@@ -9,6 +9,7 @@ import RoomInterface
 import StoryInterface
 import SwiftUI
 import UsInterface
+import ProfileInterface
 
 extension AppSettings {
     /// Labs: the pair's games live at a piece in the Living room. Off in Release; starts on in a Labs TestFlight
@@ -152,7 +153,7 @@ struct PlayBoard {
     let state: HomeState
     let session: ServerSession?
 
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var lines: [PlayLine] {
         var lines: [PlayLine] = []
@@ -181,15 +182,15 @@ struct PlayBoard {
     var news: [PlayPlaceMachine.News] { lines.compactMap(\.news) }
 
     private func puzzle(_ game: PlayGame, detail: String) -> PlayLine {
-        let here = session?.partnerHere == true ? "\(partner) is here now" : nil
+        let here = session?.partnerHere == true ? "\(partner.sentenceStart) is here now" : nil
         return PlayLine(game: game, detail: detail, going: here, news: nil)
     }
 
     private var hideAndSeek: PlayLine {
         let model = state.mischief
-        let detail = "Hide the toy mouse, or look for \(partner)'s"
+        let detail = "Hide the toy mouse, or look for \(partner.possessive)"
         if let theirs = model.theirs {
-            let line = "\(partner) hid the mouse for you"
+            let line = "\(partner.sentenceStart) hid the mouse for you"
             return PlayLine(game: .hideAndSeek, detail: detail, going: line,
                             news: .init(key: "mischief.\(theirs.id)", line: line))
         }
@@ -225,25 +226,25 @@ struct PlayBoard {
                         news: news)
     }
 
-    private static func line(for mark: CaseMark, partner: String) -> String {
+    private static func line(for mark: CaseMark, partner: PartnerWords) -> String {
         switch mark.kind {
-        case .found: mark.ref == Episode.endingRef ? "\(partner) watched the ending" : "\(partner) found a clue"
-        case .named: "\(partner) named a suspect"
+        case .found: mark.ref == Episode.endingRef ? "\(partner.sentenceStart) watched the ending" : "\(partner.sentenceStart) found a clue"
+        case .named: "\(partner.sentenceStart) named a suspect"
         }
     }
 
-    private static func going(_ progress: CaseProgress, partner: String) -> String? {
+    private static func going(_ progress: CaseProgress, partner: PartnerWords) -> String? {
         switch progress.stage {
         case .clues(let next):
             guard progress.beats.indices.contains(next) else { return nil }
             switch progress.beats[next] {
-            case .waiting(partnerLooked: true): return "\(partner) has their half of a clue"
+            case .waiting(partnerLooked: true): return "\(partner.sentenceStart) has their half of a clue"
             case .waiting(partnerLooked: false): return "A clue is waiting"
-            case .looked(partnerLooked: false): return "Waiting for \(partner)'s half"
+            case .looked(partnerLooked: false): return "Waiting for \(partner.possessive) half"
             case .looked(partnerLooked: true), .compared, .notYet: return nil
             }
         case .naming: return "Time to name a suspect"
-        case .named: return "Waiting for \(partner) to name a suspect"
+        case .named: return "Waiting for \(partner.subject) to name a suspect"
         case .readyToTell: return "The ending is ready"
         case .told: return nil
         }
@@ -263,7 +264,7 @@ struct PlayOpening: Identifiable {
 struct PlayTogetherSheet: View {
     let lines: [PlayLine]
     let opening: PlayOpening
-    let partner: String
+    let partner: PartnerWords
     let start: (PlayEntry) -> Void
 
     private var going: [PlayLine] { lines.filter { $0.going != nil } }
@@ -272,7 +273,7 @@ struct PlayTogetherSheet: View {
         BilletSheet("Play together", size: .fit) {
             VStack(alignment: .leading, spacing: Space.section) {
                 if opening.explains {
-                    Text("Your games for two live here. When \(partner) makes a move, this dresser glows "
+                    Text("Your games for two live here. When \(partner.subject) makes a move, this dresser glows "
                         + "softly until you look.")
                         .font(.ourioCallout)
                         .foregroundStyle(Ink.textSecondary)
@@ -338,7 +339,7 @@ struct PlayPresenting: ViewModifier {
             .sheet(item: $opening, onDismiss: closed) { opening in
                 PlayTogetherSheet(
                     lines: PlayBoard(state: state, session: session).lines, opening: opening,
-                    partner: state.profile.name(of: state.otherPartner)
+                    partner: state.partnerWords
                 ) { game in
                     chosen = game
                     self.opening = nil
