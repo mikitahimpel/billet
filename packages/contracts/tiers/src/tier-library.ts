@@ -1,5 +1,12 @@
 import { Schema } from "effect";
-import { CardEmoji, CardId, CardWord, type TierCard } from "./tier-card.ts";
+import {
+  CardEmoji,
+  CardId,
+  CardWord,
+  type TierCard,
+  TierCard as TierCardSchema,
+} from "./tier-card.ts";
+import { tierThemes } from "./tier-themes.ts";
 
 /** A shelf of the card library: cards to tick when making an own theme. */
 export const LibraryCategory = Schema.Struct({
@@ -17,8 +24,23 @@ export const LibraryCategory = Schema.Struct({
 });
 export type LibraryCategory = typeof LibraryCategory.Type;
 
-/** `GET /v1/tiers/library`. It ships with the code, like the ready themes. */
-export const TierLibrary = Schema.Struct({ categories: Schema.Array(LibraryCategory) });
+/** A ready theme with its cards, for "Make it yours". */
+export const LibraryTemplate = Schema.Struct({
+  slug: CardId,
+  title: Schema.String,
+  emoji: CardEmoji,
+  cards: Schema.Array(TierCardSchema),
+});
+export type LibraryTemplate = typeof LibraryTemplate.Type;
+
+/**
+ * `GET /v1/tiers/library`. It ships with the code, like the ready themes. `templates` is every
+ * ready theme with its cards; making one yours needs Plus, whatever its pack.
+ */
+export const TierLibrary = Schema.Struct({
+  categories: Schema.Array(LibraryCategory),
+  templates: Schema.Array(LibraryTemplate),
+});
 export type TierLibrary = typeof TierLibrary.Type;
 
 const cardId = (word: string): string =>
@@ -48,6 +70,7 @@ const category = (
  * across the whole library, so a theme made from several shelves never repeats one.
  */
 export const tierLibrary: TierLibrary = {
+  templates: tierThemes.map(({ slug, title, emoji, cards }) => ({ slug, title, emoji, cards })),
   categories: [
     category(
       "food",

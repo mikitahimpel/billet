@@ -8,6 +8,7 @@ import {
   tierLibrary,
 } from "../src/tier-library.ts";
 import { ownCardsFit, photosOf } from "../src/tier-rules.ts";
+import { tierThemes } from "../src/tier-themes.ts";
 
 const emoji = (id: string): TierCard => ({
   id,
@@ -32,6 +33,13 @@ describe("the card library", () => {
       "Little things",
       "Seasons",
     ]);
+  });
+
+  it("offers every ready theme as a template, with its cards", () => {
+    expect(tierLibrary.templates.map(({ slug }) => slug)).toEqual(
+      tierThemes.map(({ slug }) => slug),
+    );
+    expect(tierLibrary.templates.every(({ cards }) => cards.length === 12)).toBe(true);
   });
 
   it("never repeats a card id across shelves", () => {
