@@ -16,7 +16,8 @@ deletes its folders, those lines and nothing else, plus one migration that drops
 | --- | --- | --- |
 | Contracts (TS) | `packages/contracts/<module>`: schemas, routes, events with their rules and admin labels, pure rules. Depends on `effect` only, so the shared packages can list it without a cycle | `packages/contracts/domain/src/feature-modules.ts` |
 | Backend | `packages/backend/<module>`: service, routes, repository and access interfaces, its flag spec, tests | — |
-| Platform | `packages/backend/platform/src/modules/<module>.ts`: the live repository, the access answered from flags, pairing and Plus, the route layer, the deletion hooks; its tables in `src/modules/<module>-schema.ts` and its migrations | `packages/backend/platform/src/feature-modules.ts` |
+| Platform | `packages/backend/platform/src/modules/<module>.ts`: the live repository, the access answered from flags, pairing and Plus, the route layer, the deletion hooks | `packages/backend/platform/src/feature-modules.ts` |
+| D1 schema | `src/modules/<module>-schema.ts`: its tables, importing nothing but drizzle and the directory's tables; its migrations | `packages/backend/platform/src/database-schema.ts`: `export * from "./modules/<module>-schema.ts";` |
 | Swift contracts | `<Module>Interface` target: the wire types, the routes as data, the events (`EventName`), the machine and pure rules, the copy. Value types only (no `Transport`), tested on the pc | `packages/ios/features/Package.swift`: the `modules` list |
 | iOS feature | `Feature<Module>` target: the client over `Transport`, the model, the views, the Us card and its sheet | the same list |
 | App | `apps/ios/Nooki/Modules/<Module>Module.swift`: an `AppModuleEntry` that makes the model from `ModuleHTTP`, gives its card, its play place line and its sheet | `apps/ios/Nooki/Modules/AppModules.swift` and the module's two targets in `project.yml` |
@@ -79,6 +80,11 @@ itself, so a module never reaches into the app. A module reports its events with
 - A module's tables have the module's prefix (`tier_`), are keyed by pair or user, and have no
   foreign key from a shared table. D1 migrations only ever add: removing a module adds a migration
   that drops its tables.
+- `database-schema.ts` is the one schema the deploy (`alchemy.run.ts`), `pnpm db:generate` and the
+  committed-migrations test read, through `directorySchemaEntry` in `src/schema-entry.ts`. A table
+  missing from it is a table to drop: the deploy generates that drop and applies it unreviewed. So a
+  module's schema file goes in there in the same change as its first migration, and
+  `feature-modules.test.ts` fails when its lines and the modules' `tables` disagree.
 - A module's flag is its own and off on stage and prod; nothing of it shows while it is off.
 - New routes only; no response shape that app 1.0 decodes changes. Errors use the existing
   `ApiError` cases.
@@ -93,9 +99,9 @@ itself, so a module never reaches into the app. A module reports its events with
    `FeatureContract` to `feature-modules.ts`.
 3. `packages/backend/<module>`: service, routes, repository and access interfaces, the flag spec,
    tests with in-memory layers.
-4. Platform: `src/modules/<module>.ts` and `<module>-schema.ts`; `pnpm db:generate` for its
-   migration; add the `PlatformModule` to `feature-modules.ts`; add the tables to the schema drift
-   test's list.
+4. Platform: `src/modules/<module>.ts` and `<module>-schema.ts`; add the schema file's line to
+   `database-schema.ts`, then `pnpm db:generate` for its migration; add the `PlatformModule`, with
+   its `tables`, to `feature-modules.ts`.
 5. Swift: `<Module>Interface` and `Feature<Module>` targets with tests; add them to the `modules`
    list in `Package.swift`.
 6. App: `<Module>Module.swift`; one line in `AppModules.swift`; the two targets in `project.yml`.
@@ -112,14 +118,14 @@ Tier lists as the example. Delete the folders, then these lines, then add one mi
 | `packages/backend/platform/src/modules/tiers.ts`, `tiers-schema.ts` | the files |
 | `packages/contracts/domain/src/feature-modules.ts` | `import { tiersContract } …` and `tiersContract,` |
 | `packages/backend/platform/src/feature-modules.ts` | `import { tiersModule } …` and `tiersModule,` |
-| `packages/backend/platform/test/schema-drift.test.ts` | the module's line in `moduleTables` |
+| `packages/backend/platform/src/database-schema.ts` | `export * from "./modules/tiers-schema.ts";` |
 | `packages/contracts/domain/package.json`, `packages/backend/platform/package.json` | the workspace dependency |
 | `packages/ios/features/Sources/TiersInterface/`, `FeatureTiers/`, `Tests/TiersInterfaceTests/` | the folders |
 | `packages/ios/features/Package.swift` | `.module("Tiers"),` in `modules` |
 | `apps/ios/Nooki/Modules/TiersModule.swift` | the file |
 | `apps/ios/Nooki/Modules/AppModules.swift` | `TiersModule.entry,` |
 | `apps/ios/project.yml` | `FeatureTiers,` and `TiersInterface,` |
-| `packages/backend/platform/migrations/directory/<now>_drop_tiers/` | new: `DROP TABLE tier_lists; DROP TABLE tier_games; DROP TABLE tier_themes;` |
+| `packages/backend/platform/migrations/directory/<now>_drop_tiers/` | new, from `pnpm db:generate` once the line above is gone: it drops the module's tables. Review it and commit it in the same change |
 | `docs/tier-lists.md`, its rows in analytics.md and privacy.md | the doc and the rows |
 | the flag | stays in D1 and the admin as ended; its key is never reused |
 | `pnpm-lock.yaml`, `packages/contracts/fixtures` route pin | regenerated |

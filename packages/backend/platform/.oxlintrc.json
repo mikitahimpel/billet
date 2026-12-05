@@ -3,7 +3,13 @@
   "extends": ["../../config/oxlint/oxlintrc.json"],
   "overrides": [
     {
-      "files": ["migrations/**", "test/test-worker.ts", "test/demo-worker.ts", "vitest.config.ts"],
+      "files": [
+        "migrations/**",
+        "test/test-worker.ts",
+        "test/demo-worker.ts",
+        "vitest.config.ts",
+        "drizzle.directory.config.ts"
+      ],
       "rules": { "import/no-default-export": "off" }
     }
   ]

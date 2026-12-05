@@ -4,6 +4,8 @@ import { registry } from "@billet/backend-flags/experiments";
 import { FeatureHooks } from "@billet/backend-modules/feature-hooks";
 import type { UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
+import * as databaseSchema from "../src/database-schema.ts";
+import * as directorySchema from "../src/directory-schema.ts";
 import {
   allExperiments,
   experimentsWith,
@@ -12,6 +14,7 @@ import {
   type PlatformModule,
 } from "../src/feature-modules.ts";
 import type { WorkerEnv } from "../src/worker-env.ts";
+import { getTableName, tablesOf } from "./table-columns.ts";
 
 const env = {} as WorkerEnv;
 const pair = "pair-1" as PairId;
@@ -48,6 +51,17 @@ const fakeModule = (
 });
 
 describe("the module registry", () => {
+  // The deploy drops a table its schema entry doesn't see, so every module table must be in it.
+  it("lists the same module tables as the schema the deploy reads", () => {
+    const directory = new Set(tablesOf(directorySchema).map(getTableName));
+    const inEntry = tablesOf(databaseSchema)
+      .map(getTableName)
+      .filter((name) => !directory.has(name));
+    const declared = featureModules.flatMap(({ tables }) => tables.map(({ name }) => name));
+    expect(declared.length).toBeGreaterThan(0);
+    expect(inEntry.toSorted()).toEqual(declared.toSorted());
+  });
+
   it("serves the core registry and every registered module's flags", () => {
     const moduleKeys = featureModules.flatMap((module) => module.flags.map(({ key }) => key));
     expect(allExperiments.map(({ key }) => key)).toEqual([
