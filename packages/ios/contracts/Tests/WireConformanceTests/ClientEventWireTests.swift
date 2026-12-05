@@ -101,6 +101,27 @@ import Testing
     _ = try decode(ReportEventsRequest.self, #"{"events":[\#(event)]}"#)
   }
 
+  @Test func aModuleEventDecodesOnlyWhereTheDecoderListsIt() throws {
+    let started = EventName("ExampleStarted", rule: ClientEventRule(detail: .id, required: true))
+    let json = Data(#"{"name":"ExampleStarted","detail":"dinners"}"#.utf8)
+
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(ClientEvent.self, from: json) }
+
+    let decoder = JSONDecoder()
+    decoder.userInfo[EventName.moduleEventsKey] = [started]
+    let event = try decoder.decode(ClientEvent.self, from: json)
+    #expect(event == ClientEvent(started, detail: "dinners"))
+    #expect(event.coreName == nil)
+    #expect(ClientEvent(.catPetted).coreName == .catPetted)
+    #expect(ClientEvent(started).problem == "ExampleStarted needs a detail")
+
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    #expect(
+      String(decoding: try encoder.encode(event), as: UTF8.self)
+        == #"{"detail":"dinners","name":"ExampleStarted"}"#)
+  }
+
   @Test(
     arguments: [
       ("Pet_Pose.v2", "Pet-Pose-v2"), ("LatestNote", "LatestNote"), ("2up", nil),

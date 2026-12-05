@@ -25,6 +25,8 @@ final class HostedLayout {
         let identifier: String
         let label: String
         let frame: CGRect
+        /// SwiftUI's own element, not a UIKit view's: there only once SwiftUI has built its accessibility.
+        var fromSwiftUI = false
     }
 
     /// SwiftUI builds its accessibility elements only once something asks for them, as VoiceOver or XCUITest do; this
@@ -58,8 +60,9 @@ final class HostedLayout {
         window.isHidden = false
         RunLoop.main.run(until: .now + 0.2)
         settle()
-        // The first drawing after the accessibility switch comes on can take a moment to get its elements.
-        for _ in 0..<20 where elements().isEmpty { settle(0.25) }
+        // The first drawing after the accessibility switch comes on can take a moment to get its elements, and a UIKit
+        // view inside (Apple's sign-in button) has its own label before then, without SwiftUI's identifier.
+        for _ in 0..<20 where !elements().contains(where: \.fromSwiftUI) { settle(0.25) }
     }
 
     private static func category(_ size: DynamicTypeSize) -> UIContentSizeCategory {
@@ -145,6 +148,13 @@ final class HostedLayout {
         return object.value(forKey: key) as? String ?? ""
     }
 
+    /// A view's through its typed property: key-value coding returns an empty identifier for Apple's sign-in button
+    /// even when it has one. SwiftUI's own elements answer only to key-value coding.
+    private static func identifier(_ object: NSObject) -> String {
+        guard let view = object as? UIView else { return string(object, "accessibilityIdentifier") }
+        return view.accessibilityIdentifier ?? ""
+    }
+
     private static func collect(_ object: NSObject, into found: inout [Element], depth: Int = 0) {
         var seen = Set<ObjectIdentifier>()
         visit(object, into: &found, seen: &seen, depth: depth)
@@ -163,11 +173,12 @@ final class HostedLayout {
 
     private static func visit(_ object: NSObject, into found: inout [Element], seen: inout Set<ObjectIdentifier>, depth: Int) {
         guard depth < 40, seen.insert(ObjectIdentifier(object)).inserted else { return }
-        let identifier = string(object, "accessibilityIdentifier")
+        let identifier = identifier(object)
         let label = string(object, "accessibilityLabel")
         if !(identifier.isEmpty && label.isEmpty) && !(object is UIWindow) {
-            let frame = (object as? UIView).map { $0.convert($0.bounds, to: nil) } ?? object.accessibilityFrame
-            found.append(Element(identifier: identifier, label: label, frame: frame))
+            let view = object as? UIView
+            let frame = view.map { $0.convert($0.bounds, to: nil) } ?? object.accessibilityFrame
+            found.append(Element(identifier: identifier, label: label, frame: frame, fromSwiftUI: view == nil))
         }
         for child in children(object) { visit(child, into: &found, seen: &seen, depth: depth + 1) }
     }
