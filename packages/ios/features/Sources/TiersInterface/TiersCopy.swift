@@ -57,7 +57,7 @@ public enum TiersCopy {
     switch game.startedBy {
     case .partner:
       return CardText(
-        line: "\(partner) started \(title). Your turn.", button: "Rank", action: .open)
+        line: "\(partner.capitalizedFirst) started \(title). Your turn.", button: "Rank", action: .open)
     case .me:
       return CardText(
         line: "You started \(title). Your turn to rank.", button: "Rank", action: .open)
