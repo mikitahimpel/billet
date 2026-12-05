@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import DecorInterface
@@ -54,6 +55,36 @@ import Testing
         abs(plan.approach.x - span.x) - span.halfX, abs(plan.approach.z - span.z) - span.halfZ)
       #expect(gap >= Occupancy.noseReach)
     }
+  }
+
+  /// With room in front of a seat's open side she jumps up from there, never over its back, and
+  /// faces out of it.
+  @Test func sheJumpsUpOntoASeatFromInFrontOfIt() throws {
+    let sofa = Placement(item: "armchair-round", surface: .floor, u: -2, v: 6)
+    let room = roomy([sofa])
+    let plan = try #require(room.catSpots().first { $0.item == "armchair-round" })
+    let shop = try #require(DecorItem.item(shopID: "armchair-round"))
+    let span = try #require(DecorLayout.span(of: sofa, item: shop))
+    let facing = try #require(CatSeats.point(of: "armchair-round")?.heading)
+    #expect(DecorLayout.isAhead(plan.approach, of: span, facing: facing))
+    #expect(plan.heading == facing)
+  }
+
+  /// A beanbag turned to face the nightstand: lying down facing out of it she would put her head in
+  /// the nightstand, so she lies along its open side.
+  @Test func facingANeighbourSheLiesAlongTheOpenSide() throws {
+    let bag = Placement(item: "beanbag", surface: .floor, u: -2, v: 6, eighthTurns: 4)
+    let room = layout([bag])
+    let plan = try #require(room.catSpots().first { $0.item == "beanbag" })
+    let shop = try #require(DecorItem.item(shopID: "beanbag"))
+    let span = try #require(DecorLayout.span(of: bag, item: shop))
+    let facing = try #require(CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading)
+    let top = try #require(plan.top)
+    let occupancy = room.occupancy()
+    #expect(DecorLayout.isShut(ahead: facing, of: top.point, on: span, in: occupancy))
+    let heading = try #require(plan.heading)
+    #expect(!DecorLayout.isShut(ahead: heading, of: top.point, on: span, in: occupancy))
+    #expect(abs(remainder(heading - facing, .pi)) > 1)
   }
 
   @Test func aPostIsStoodBesideAndNotClimbed() {
