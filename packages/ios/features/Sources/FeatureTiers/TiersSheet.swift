@@ -525,9 +525,16 @@
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-      EmptyState(title: TiersCopy.waitingTitle, text: TiersCopy.waitingLine(partner: partner)) {
+      EmptyState(title: TiersCopy.waitingTitle) {
         TiersWaitingArt(partner: partner)
       } actions: {
+        // In the actions' column, which keeps its order and spacing, so the line can keep every
+        // word under the taller art instead of cutting off.
+        Text(TiersCopy.waitingLine(partner: partner))
+          .font(.ourioCallout)
+          .foregroundStyle(Ink.textSecondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
         PrimaryButton(TiersCopy.done) { dismiss() }
         if game.state == .ranking {
           SecondaryButton(TiersCopy.changeList, style: .quiet) { model.send(.changeListTapped) }
