@@ -132,21 +132,14 @@
               .font(.ourioCaption)
               .foregroundStyle(Ink.textSecondary)
           }
-          GroupedSection {
-            ForEach(QuizChoices.rows(question), id: \.id) { row in
-              Button {
-                choice = QuizChoices.toggled(choice, row: row, kind: question.kind)
-              } label: {
-                Row(row.label) {
-                  if QuizChoices.isChosen(row, in: choice) {
-                    Image(systemName: "checkmark")
-                      .foregroundStyle(Ink.accentText)
-                      .accessibilityLabel("Chosen")
-                  }
-                }
-              }
-              .buttonStyle(RowButtonStyle())
+          if case .scale(let low, let high, let points) = question.kind {
+            ScalePicker(
+              question.question, points: points, low: low, high: high, value: scaleValue
+            ) { point in
+              choice = .scale(value: point)
             }
+          } else {
+            choiceRows(question)
           }
           if failure == .unavailable {
             ErrorLine("Couldn't send your answers. Try again.")
@@ -162,5 +155,29 @@
     }
 
     private var isLast: Bool { draft.index == quiz.questions.count - 1 }
+
+    private var scaleValue: Int? {
+      if case .scale(let value) = choice { return value }
+      return nil
+    }
+
+    private func choiceRows(_ question: QuizQuestion) -> some View {
+      GroupedSection {
+        ForEach(QuizChoices.rows(question), id: \.id) { row in
+          Button {
+            choice = QuizChoices.toggled(choice, row: row, kind: question.kind)
+          } label: {
+            Row(row.label) {
+              if QuizChoices.isChosen(row, in: choice) {
+                Image(systemName: "checkmark")
+                  .foregroundStyle(Ink.accentText)
+                  .accessibilityLabel("Chosen")
+              }
+            }
+          }
+          .buttonStyle(RowButtonStyle())
+        }
+      }
+    }
   }
 #endif
