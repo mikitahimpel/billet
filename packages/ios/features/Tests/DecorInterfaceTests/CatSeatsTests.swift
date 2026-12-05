@@ -19,7 +19,9 @@ import Testing
   @Test func everySurfaceLiesWithinItsPiece() {
     for item in seats {
       guard let surface = CatSeats.surface(of: item.id) else { continue }
-      #expect(surface > 0 && surface <= item.height, "\(item.id): \(surface) m on a piece \(item.height) m tall")
+      #expect(
+        surface > 0 && surface <= item.height,
+        "\(item.id): \(surface) m on a piece \(item.height) m tall")
     }
   }
 
