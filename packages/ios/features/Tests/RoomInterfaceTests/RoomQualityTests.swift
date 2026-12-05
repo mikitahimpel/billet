@@ -97,7 +97,8 @@ typealias Heat = RoomConditions.Heat
     }
     #expect(tier(0.5, charging: false) == .full)
     #expect(tier(0.2, charging: false) == .fair)
-    #expect(tier(0.1, charging: false) == .serious)
+    #expect(tier(0.1, charging: false) == .fair)
+    #expect(tier(0.06, charging: false) == .fair)
     #expect(tier(0.05, charging: true) == .full)
     var policy = RoomQualityPolicy()
     policy.update(conditions(battery: .init(level: 0.15, charging: false)), at: 0)
