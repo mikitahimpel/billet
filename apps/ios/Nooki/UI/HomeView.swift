@@ -263,9 +263,7 @@ struct HomeView: View {
     private func presenting(_ content: some View) -> some View {
         content
         #if DEBUG
-        .modifier(TiersDemoSheet())
-        .modifier(QuizDemoSheet())
-        .modifier(WidgetsDemoSheet())
+        .modifier(DemoSheets())
         #endif
         .sheet(isPresented: caseOpen) {
             CaseSheet(
