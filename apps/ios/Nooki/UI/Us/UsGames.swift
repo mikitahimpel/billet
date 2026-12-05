@@ -34,7 +34,7 @@ struct UsGamesSection: View {
         let partner = state.profile.name(of: state.otherPartner)
         VStack(alignment: .leading, spacing: Space.m) {
             if let quiz = session?.quiz(events: state.events) {
-                QuizCard(model: quiz, partner: state.profile.knownName(of: state.otherPartner)) { showsQuiz = true }
+                QuizCard(model: quiz, partner: partner) { showsQuiz = true }
             }
             ForEach(modules, id: \.key) { module in
                 module.usCard(moduleContext) {
@@ -94,7 +94,7 @@ struct UsGamesSection: View {
         }
         .sheet(isPresented: $showsQuiz, onDismiss: { session?.quiz(events: state.events).send(.cancelTapped) }) {
             if let quiz = session?.quiz(events: state.events) {
-                UsQuizSheet(state: state, model: quiz, partner: state.profile.knownName(of: state.otherPartner))
+                UsQuizSheet(state: state, model: quiz, partner: partner)
             }
         }
         .sheet(item: $openModule, onDismiss: moduleClosed) { open in

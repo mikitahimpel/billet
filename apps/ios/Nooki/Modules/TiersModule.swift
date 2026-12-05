@@ -26,7 +26,7 @@ final class TiersModule: AppModule {
 
     func playLine(_ context: ModuleContext) -> ModulePlayLine? {
         guard let home = model.state.shown?.home, home.paired else { return nil }
-        let text = TiersCopy.card(home, partner: context.partner ?? TiersCopy.fallbackPartner)
+        let text = TiersCopy.card(home, partner: context.partner)
         let theirTurn = home.current.map { $0.mine == nil && $0.startedBy == .partner } ?? false
         let news = home.current.flatMap { game in
             theirTurn ? PlayPlaceMachine.News(key: "tiers.\(game.id)", line: text.line) : nil

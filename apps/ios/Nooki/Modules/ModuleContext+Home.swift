@@ -6,7 +6,7 @@ extension ModuleContext {
     @MainActor
     static func home(_ state: HomeState, session: ServerSession?, plus: PlusModel?) -> ModuleContext {
         ModuleContext(
-            partner: state.profile.knownName(of: state.otherPartner),
+            partner: state.profile.name(of: state.otherPartner),
             paired: session?.isPaired == true,
             events: state.events,
             invite: { state.showsProfile = true },

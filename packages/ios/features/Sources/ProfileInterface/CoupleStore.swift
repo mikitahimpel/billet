@@ -47,7 +47,6 @@ public final class CoupleStore {
   }
 
   public func name(of partner: String) -> String { couple.name(of: partner) }
-  public func knownName(of partner: String) -> String? { couple.knownName(of: partner) }
 
   public var partnerName: String { couple.name(of: couple.other) }
 
