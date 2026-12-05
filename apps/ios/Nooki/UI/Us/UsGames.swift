@@ -34,7 +34,6 @@ struct UsGamesSection: View {
     private var drawGuess: DrawGuessModel { session?.drawGuess ?? unpairedRiddles }
 
     var body: some View {
-        let partner = state.profile.name(of: state.otherPartner)
         VStack(alignment: .leading, spacing: Space.m) {
             if let quiz = session?.quiz(events: state.events) {
                 QuizCard(model: quiz, partner: knownPartner) { showsQuiz = true }
