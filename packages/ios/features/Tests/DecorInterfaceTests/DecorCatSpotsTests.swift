@@ -94,15 +94,18 @@ import Testing
 }
 
 @Suite struct DecorCatSpotsInRoomTests {
-  /// Every seat and approach the cat is sent to stays inside the room, above the floor, and is a number.
+  /// Every seat and approach the cat is sent to stays inside the room, above the floor, and is a
+  /// number, wherever inside the room a seat stands.
   @Test func everyPlacementOfEverySeatGivesSpotsInsideTheRoom() {
     let seats = ["armchair", "windowseat", "scratchpost", "catbed", "box", "beanbag", "cattree"]
     let reach = Double(Occupancy.reach + 1) * DecorGrid.step
     for item in seats {
       for u in stride(from: -Occupancy.reach, through: Occupancy.reach, by: 3) {
         for v in stride(from: -Occupancy.reach, through: Occupancy.reach, by: 3) {
-          let layout = DecorLayout(
-            placements: [Placement(item: item, surface: .floor, u: u, v: v)], stored: [])
+          let placement = Placement(item: item, surface: .floor, u: u, v: v)
+          let layout = DecorLayout(placements: [placement], stored: [])
+          // A piece past the wall puts her seat point on it past the wall too; the room never takes one.
+          guard layout.verdict(placement) != .outsideRoom else { continue }
           let occupancy = layout.occupancy()
           for plan in layout.catSpots() {
             var points = [plan.approach]
