@@ -4,8 +4,8 @@ import simd
 
 // cat-motion seats
 // For every piece she sits or lies on, the top of its model under her seat point, against the surface the app seats
-// her on: shop pieces stood in the middle of the room unturned, at their seat point (`CatSeats.points`, else the
-// middle of their floor space), against `CatSeats`; the room's own bed, window seat and tree where they stand,
+// her on: shop pieces stood in the middle of the room unturned, under her seated body at their seat point
+// (`CatSeats.points`, else the middle of their floor space), against `CatSeats`; the room's own bed, window seat and tree where they stand,
 // against `HomeCatAnchors`. Then each sofa's seat point and heading (`SeatPoints`). Exits 1 when one is off or
 // missing, so a new or remodelled piece is measured before she floats.
 enum Seats {
@@ -26,7 +26,10 @@ enum Seats {
       let placement = Placement(item: item.id, surface: .floor, u: 0, v: 0, eighthTurns: 0)
       let triangles = try itemTriangles(item: item.id, placement: placement)
       let used = CatSeats.surface(of: item.id).map { Float($0) }
-      let at = CatSeats.point(of: item.id).map { SIMD2(Float($0.x), Float($0.z)) } ?? .zero
+      // On a seat point she rests seated, her body ahead of her origin.
+      let at = CatSeats.point(of: item.id).map {
+        SeatPoints.seated(at: SIMD2(Float($0.x), Float($0.z)), heading: $0.heading)
+      } ?? .zero
       failed = !check(item.id, measured: surface(at: at, in: triangles), used: used) || failed
       print(spread(at: at, in: triangles))
     }
