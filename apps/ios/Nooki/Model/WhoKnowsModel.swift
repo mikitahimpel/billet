@@ -118,12 +118,12 @@ final class WhoKnowsModel {
         isSubject ? question.selfText : subject.filling("{name}", in: question.guess)
     }
 
-    nonisolated static func status(_ phase: Phase, remaining: Int, partner: String) -> String {
+    nonisolated static func status(_ phase: Phase, remaining: Int, partner: PartnerWords) -> String {
         switch phase {
         case .loading: "Today's round"
         case .answerAboutYou: "Answer \(remaining) about yourself"
-        case .guessAboutPartner: "Guess \(remaining) about \(partner)"
-        case .waitingForPartner: "Waiting for \(partner)"
+        case .guessAboutPartner: "Guess \(remaining) about \(partner.subject)"
+        case .waitingForPartner: "Waiting for \(partner.subject)"
         case .revealed: "Results are in!"
         case .unpaired: "Pair up to play"
         case .offline: "Offline · try again soon"

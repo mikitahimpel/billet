@@ -46,12 +46,12 @@ struct UsGamesSection: View {
             SectionHeader("Games")
             let posters = Group {
                 let whoKnowsStatus = WhoKnowsModel.status(whoKnows.phase, remaining: whoKnows.remaining,
-                                                          partner: partner)
+                                                          partner: state.partnerWords)
                 PosterCard("Who knows who", status: whoKnowsStatus, emphasis: whoKnows.phase == .revealed,
                            action: { state.usRoute = .whoKnows }) {
                     GamePoster(game: .whoKnows, coat: state.coatName, thumbnail: state.thumbnail)
                 }
-                PosterCard("Draw & guess", status: drawGuessStatus(partner: partner),
+                PosterCard("Draw & guess", status: drawGuessStatus,
                            emphasis: drawGuess.phase == .guess, action: { state.usRoute = .drawGuess }) {
                     GamePoster(game: .drawGuess, coat: state.coatName, thumbnail: state.thumbnail)
                 }
@@ -117,11 +117,11 @@ struct UsGamesSection: View {
 
     /// Live presence on the shelf: a partner with the app open can join at once.
     private func puzzleStatus(_ idle: String) -> String {
-        session?.partnerHere == true ? "\(state.profile.name(of: state.otherPartner)) is here now" : idle
+        session?.partnerHere == true ? "\(state.partnerWords.sentenceStart) is here now" : idle
     }
 
-    private func drawGuessStatus(partner: String) -> String {
-        DrawGuessModel.status(drawGuess.phase, partner: partner,
+    private var drawGuessStatus: String {
+        DrawGuessModel.status(drawGuess.phase, partner: state.partnerWords,
                               letters: drawGuess.theirs?.shape.reduce(0, +) ?? 0, lastEnded: drawGuess.lastEnded,
                               endedMine: drawGuess.lastEnded.map(drawGuess.isMine) ?? false)
     }

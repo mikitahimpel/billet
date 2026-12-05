@@ -187,10 +187,14 @@ struct WhoKnowsTests {
     }
 
     @Test func wordsTheCardAndTheStake() {
-        #expect(WhoKnowsModel.status(.answerAboutYou, remaining: 5, partner: "Leo") == "Answer 5 about yourself")
-        #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: "Leo") == "Guess 5 about Leo")
-        #expect(WhoKnowsModel.status(.waitingForPartner, remaining: 0, partner: "Mia") == "Waiting for Mia")
-        #expect(WhoKnowsModel.status(.unpaired, remaining: 5, partner: "Mia") == "Pair up to play")
+        let leo = PartnerWords(name: "Leo")
+        let unnamed = PartnerWords(name: nil)
+        #expect(WhoKnowsModel.status(.answerAboutYou, remaining: 5, partner: leo) == "Answer 5 about yourself")
+        #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: leo) == "Guess 5 about Leo")
+        #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: unnamed)
+            == "Guess 5 about your partner")
+        #expect(WhoKnowsModel.status(.waitingForPartner, remaining: 0, partner: unnamed) == "Waiting for your partner")
+        #expect(WhoKnowsModel.status(.unpaired, remaining: 5, partner: leo) == "Pair up to play")
         #expect(WhoKnowsModel.scoreLine(GuessTally(mine: 31, partner: 12), me: "Mia", partner: "Leo") == "Mia 31 · 12 Leo")
         #expect(WhoKnowsModel.stake(GuessTally(mine: 31, partner: 12), partner: PartnerWords(name: "Leo"))
             == "Loser plans Friday's date: that's Leo, so far")
