@@ -173,12 +173,61 @@ public enum TiersCopy {
     return "\(game.title) · \(date) · \(sameRow(game.sameRow, of: game.cards))"
   }
 
+  // MARK: own themes (Plus)
+
+  public static let ownThemes = "Your themes"
+  public static let makeYourOwn = "Make your own"
+  public static let startFromTheme = "Start from a theme"
+  public static let fromLibrary = "From the card library"
+  public static let makeItYours = "Make it yours"
+  public static let editTheme = "Change theme"
+  public static let nameYourTheme = "Name your theme"
+  public static let namePlaceholder = "Weekend breakfasts"
+  public static let suggested = "Suggested"
+  public static let addCard = "Add a card"
+  public static let addOwnCard = "Add your own card"
+  public static let addPhoto = "Add a photo"
+  public static let removePhoto = "Remove photo"
+  public static let removeCard = "Remove"
+  public static let saveTheme = "Save"
+  public static let deleteTheme = "Delete theme"
+  public static let ownThemesPlusLine = "Making your own themes comes with Ourio Plus."
+
+  public static func picked(_ count: Int) -> String { "\(count) picked" }
+
+  public static func problem(_ problem: DraftProblem) -> String {
+    switch problem {
+    case .noName: "Give your theme a name."
+    case .nameTooLong: "Up to \(maxThemeTitleLength) letters."
+    case .tooFewCards: "Pick at least \(minOwnThemeCards) cards."
+    case .tooManyCards: "Up to \(maxOwnThemeCards) cards."
+    case .wordTooLong: "Up to \(maxCardWordLength) letters."
+    }
+  }
+
+  // MARK: one list together (Plus)
+
+  public static let makeTogether = "Make one together"
+  public static let openTogether = "Your list together"
+  public static let togetherTitle = "One list for both"
+  public static let togetherLine = "Start from where you agree. Either of you can move a card."
+  public static let togetherPlusLine = "Making one list together comes with Ourio Plus."
+  public static let saveTogether = "Save"
+
+  /// "Last moved by Mia", "Last moved by you".
+  public static func lastMoved(_ together: TogetherList, partner: String) -> String {
+    switch together.movedBy {
+    case .me: "Last moved by you"
+    case .partner: "Last moved by \(partner)"
+    }
+  }
+
   // MARK: failures
 
   public static func failure(_ failure: TiersFailure) -> String {
     switch failure {
-    case .stale: "This game changed meanwhile. Here it is now."
-    case .needsPlus: "New games come with Ourio Plus."
+    case .stale: "This changed meanwhile. Here it is now."
+    case .needsPlus: "This comes with Ourio Plus."
     case .unavailable: "Couldn't reach Ourio. Try again."
     }
   }

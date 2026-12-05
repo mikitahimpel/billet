@@ -12,11 +12,16 @@ import Wire
 public final class TiersModel {
   private let store: Store<TiersMachine>
   @ObservationIgnored private let events: EventReporter
+  @ObservationIgnored private let client: TiersClient
+  /// The pair's card photos, by media key, once read.
+  public private(set) var photos: [String: Data] = [:]
+  @ObservationIgnored private var reading: Set<String> = []
 
   public var state: TiersMachine.State { store.state }
 
   public init(client: TiersClient, events: EventReporter = .none) {
     self.events = events
+    self.client = client
     store = Store<TiersMachine>(initial: .initial) { output in
       switch output {
       case .load:
@@ -49,6 +54,42 @@ public final class TiersModel {
         } catch {
           return .sendFailed(Self.failure(error))
         }
+      case .library:
+        do throws(TransportError) {
+          return .libraryLoaded(try await client.library())
+        } catch {
+          return .libraryFailed
+        }
+      case .upload(let card, let data):
+        do throws(TransportError) {
+          return .photoUploaded(card: card, key: try await client.upload(data))
+        } catch {
+          return .sendFailed(Self.failure(error))
+        }
+      case .saveTheme(let request):
+        do throws(TransportError) {
+          let home = try await client.saveTheme(request)
+          if request.id == nil {
+            await events(TiersEvents.themeMade, detail: request.from.rawValue)
+          }
+          return .themeSaved(home)
+        } catch {
+          return .sendFailed(Self.failure(error))
+        }
+      case .deleteTheme(let id):
+        do throws(TransportError) {
+          return .themeSaved(try await client.deleteTheme(id))
+        } catch {
+          return .sendFailed(Self.failure(error))
+        }
+      case .saveTogether(let request):
+        do throws(TransportError) {
+          let game = try await client.saveTogether(request)
+          if request.version == 0 { await events(TiersEvents.togetherMade) }
+          return .togetherSaved(game)
+        } catch {
+          return .sendFailed(Self.failure(error))
+        }
       }
     }
   }
@@ -63,7 +104,10 @@ public final class TiersModel {
       }
     case .appeared, .loaded, .closed, .loadFailed, .newGameTapped, .themeChosen, .started,
       .rankTapped, .board, .rankingDone, .guessed, .guessesSkipped, .saved, .changeListTapped,
-      .pastTapped, .gameLoaded, .dropTapped, .dropped, .backTapped, .dismissed, .sendFailed:
+      .pastTapped, .gameLoaded, .dropTapped, .dropped, .ownThemeTapped, .libraryLoaded,
+      .libraryFailed, .templateChosen, .draft, .photoPicked, .photoUploaded, .saveThemeTapped,
+      .themeSaved, .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .togetherSaved,
+      .backTapped, .dismissed, .sendFailed:
       break
     }
     store.send(event)
@@ -72,6 +116,18 @@ public final class TiersModel {
   /// Both lists came on screen side by side.
   public func sideBySideOpened() {
     events(TiersEvents.sideBySideOpened)
+  }
+
+  /// Reads a card photo once; a failed read leaves the card's word alone and tries again later.
+  public func readPhoto(_ key: String) async {
+    guard photos[key] == nil, !reading.contains(key) else { return }
+    reading.insert(key)
+    defer { reading.remove(key) }
+    do throws(TransportError) {
+      photos[key] = try await client.image(key)
+    } catch {
+      return
+    }
   }
 
   public func settled() async {

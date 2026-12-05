@@ -16,6 +16,11 @@ private let allEvents: [TiersMachine.Event] = [
   .started(game), .rankTapped, .board(.pick("pizza")), .rankingDone,
   .guessed(card: "pizza", row: .s), .guessesDone, .guessesSkipped, .saved(ranked),
   .changeListTapped, .pastTapped("game-0"), .gameLoaded(opened), .dropTapped, .dropped(home),
+  .ownThemeTapped(.library), .libraryLoaded(Fixtures.library), .libraryFailed,
+  .templateChosen("dinners"),
+  .draft(.title("Brunch")), .photoPicked(card: "pizza", Data([1])),
+  .photoUploaded(card: "pizza", key: "pairs/p/notes/a.jpg"), .saveThemeTapped, .themeSaved(home),
+  .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .togetherSaved(opened),
   .backTapped, .dismissed, .sendFailed(.unavailable),
 ]
 
@@ -134,7 +139,9 @@ private func complete(_ game: TierGame) -> TierBoard {
     let page = TiersShown(home: home, screen: .themes)
     let answers: [TiersMachine.Event] = [
       .started(game), .saved(ranked), .gameLoaded(opened), .dropped(home),
-      .sendFailed(.unavailable), .loaded(home), .closed,
+      .sendFailed(.unavailable), .loaded(home), .closed, .libraryLoaded(Fixtures.library),
+      .photoUploaded(card: "pizza", key: "pairs/p/notes/a.jpg"), .themeSaved(home),
+      .togetherSaved(opened),
     ]
     for event in allEvents where !answers.contains(event) {
       #expect(TiersMachine.transition(.sending(page), event) == (.sending(page), []), "\(event)")

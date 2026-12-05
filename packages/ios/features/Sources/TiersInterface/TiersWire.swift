@@ -21,7 +21,7 @@ public enum ImageSource: String, Codable, Sendable {
 }
 
 /// A card's picture. An app that does not know a kind shows the card's word alone.
-public enum CardPicture: Equatable, Sendable, Decodable {
+public enum CardPicture: Equatable, Sendable, Codable {
   case emoji(String)
   case image(image: String, source: ImageSource, attribution: String?)
 
@@ -44,9 +44,34 @@ public enum CardPicture: Equatable, Sendable, Decodable {
         forKey: .kind, in: container, debugDescription: "unknown picture \(other)")
     }
   }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    switch self {
+    case .emoji(let emoji):
+      try container.encode("emoji", forKey: .kind)
+      try container.encode(emoji, forKey: .emoji)
+    case .image(let image, let source, let attribution):
+      try container.encode("image", forKey: .kind)
+      try container.encode(image, forKey: .image)
+      try container.encode(source, forKey: .source)
+      try container.encode(attribution, forKey: .attribution)
+    }
+  }
+
+  /// A photo the pair uploaded, by its media key.
+  public static func photo(_ key: String) -> CardPicture {
+    .image(image: key, source: .pair, attribution: nil)
+  }
+
+  /// The media key of the pair's photo, if the picture is one.
+  public var photoKey: String? {
+    if case .image(let key, .pair, _) = self { return key }
+    return nil
+  }
 }
 
-public struct TierCard: Equatable, Identifiable, Sendable, Decodable {
+public struct TierCard: Equatable, Identifiable, Sendable, Codable {
   public let id: String
   public let word: String
   public let picture: CardPicture?
@@ -67,6 +92,13 @@ public struct TierCard: Equatable, Identifiable, Sendable, Decodable {
     word = try container.decode(String.self, forKey: .word)
     // A picture of a kind this build doesn't know leaves the word alone.
     picture = (try? container.decodeIfPresent(CardPicture.self, forKey: .picture)) ?? nil
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(id, forKey: .id)
+    try container.encode(word, forKey: .word)
+    try container.encodeIfPresent(picture, forKey: .picture)
   }
 
   /// The emoji to draw in front of the word, if the picture is one.
@@ -151,6 +183,15 @@ public struct TierResult: Equatable, Sendable, Decodable {
   public let partnerGuesses: [GuessResult]
 }
 
+/// The one list both make together, once the game is open (Plus).
+public struct TogetherList: Equatable, Sendable, Decodable {
+  public let ranking: Ranking
+  /// Raised by every save; a save from an older version is refused.
+  public let version: Int
+  public let movedBy: Side
+  public let movedAt: Int
+}
+
 public struct TierGame: Equatable, Identifiable, Sendable, Decodable {
   public let id: String
   public let theme: GameTheme
@@ -163,6 +204,8 @@ public struct TierGame: Equatable, Identifiable, Sendable, Decodable {
   public let mine: MyList?
   public let partner: TierProgress
   public let result: TierResult?
+  /// Nil until one is made, and from a server before release 2.
+  public let together: TogetherList?
 
   public func card(_ id: String) -> TierCard? {
     theme.cards.first { $0.id == id }
@@ -194,17 +237,33 @@ public struct PackEntry: Equatable, Identifiable, Sendable, Decodable {
   public let themes: [ThemeEntry]
 }
 
+/// A theme the pair made; either partner may change or delete it.
+public struct OwnTheme: Equatable, Identifiable, Sendable, Decodable {
+  public let id: String
+  public let title: String
+  public let emoji: String
+  public let cards: [TierCard]
+  public let madeBy: Side
+  public let madeAt: Int
+  public let version: Int
+}
+
 /// `GET /v1/tiers`. `past` is every finished game, newest first.
 public struct TiersHome: Equatable, Sendable, Decodable {
   public let packs: [PackEntry]
+  /// Absent from a server before release 2.
+  public let own: [OwnTheme]?
   public let current: TierGame?
   public let past: [TierGameSummary]
   public let paired: Bool
   public let plus: TiersPlus
   public let newGame: NewGame
 
-  /// Whether this pair may start a game on the theme now.
+  public var ownThemes: [OwnTheme] { own ?? [] }
+
+  /// Whether this pair may start a game on the theme (a slug or an own theme's id) now.
   public func canStart(_ slug: String) -> Bool {
+    if ownThemes.contains(where: { $0.id == slug }) { return newGame == .plus }
     guard let pack = packs.first(where: { $0.themes.contains { $0.slug == slug } }) else {
       return false
     }
@@ -235,5 +294,106 @@ public struct TierGameRequest: Equatable, Sendable, Encodable {
 
   public init(game: String) {
     self.game = game
+  }
+}
+
+/// A shelf of the card library.
+public struct LibraryCategory: Equatable, Identifiable, Sendable, Decodable {
+  public let id: String
+  public let title: String
+  /// Lowercase words a theme's name may share with the shelf, for "Suggested".
+  public let keywords: [String]
+  public let cards: [TierCard]
+}
+
+/// A ready theme with its cards, for "Make it yours".
+public struct LibraryTemplate: Equatable, Identifiable, Sendable, Decodable {
+  public let slug: String
+  public let title: String
+  public let emoji: String
+  public let cards: [TierCard]
+
+  public var id: String { slug }
+}
+
+/// `GET /v1/tiers/library`.
+public struct TierLibrary: Equatable, Sendable, Decodable {
+  public let categories: [LibraryCategory]
+  public let templates: [LibraryTemplate]
+
+  public init(categories: [LibraryCategory], templates: [LibraryTemplate]) {
+    self.categories = categories
+    self.templates = templates
+  }
+
+  /// The shelves sharing a word with the theme's name, the best match first.
+  public func suggested(for name: String) -> [LibraryCategory] {
+    let words = name.lowercased().split { !$0.isLetter }.map(String.init)
+    let scored = categories.map { category in
+      (category, words.filter { category.keywords.contains($0) }.count)
+    }
+    return scored.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }.map(\.0)
+  }
+}
+
+/// How an own theme was begun.
+public enum ThemeMadeFrom: String, Encodable, Sendable {
+  case template, library
+}
+
+public let minOwnThemeCards = 4
+public let maxOwnThemeCards = 20
+public let maxCardWordLength = 24
+public let maxThemeTitleLength = 24
+
+public struct SaveOwnThemeRequest: Equatable, Sendable, Encodable {
+  /// Nil for a new theme.
+  public let id: String?
+  public let title: String
+  public let emoji: String
+  public let cards: [TierCard]
+  public let from: ThemeMadeFrom
+
+  public init(id: String?, title: String, emoji: String, cards: [TierCard], from: ThemeMadeFrom) {
+    self.id = id
+    self.title = title
+    self.emoji = emoji
+    self.cards = cards
+    self.from = from
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, title, emoji, cards, from
+  }
+
+  /// `id` goes as null for a new theme: the server's schema asks for the key.
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(id, forKey: .id)
+    try container.encode(title, forKey: .title)
+    try container.encode(emoji, forKey: .emoji)
+    try container.encode(cards, forKey: .cards)
+    try container.encode(from, forKey: .from)
+  }
+}
+
+public struct DeleteOwnThemeRequest: Equatable, Sendable, Encodable {
+  public let theme: String
+
+  public init(theme: String) {
+    self.theme = theme
+  }
+}
+
+public struct SaveTogetherRequest: Equatable, Sendable, Encodable {
+  public let game: String
+  public let ranking: Ranking
+  /// The version this phone last read; 0 for the first save.
+  public let version: Int
+
+  public init(game: String, ranking: Ranking, version: Int) {
+    self.game = game
+    self.ranking = ranking
+    self.version = version
   }
 }

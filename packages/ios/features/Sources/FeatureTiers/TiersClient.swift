@@ -15,19 +15,40 @@ public struct TiersClient: Sendable {
   public var start: @Sendable (String) async throws(TransportError) -> TierGame
   public var save: @Sendable (SaveTierListRequest) async throws(TransportError) -> TierGame
   public var drop: @Sendable (String) async throws(TransportError) -> TiersHome
+  public var library: @Sendable () async throws(TransportError) -> TierLibrary
+  public var saveTheme: @Sendable (SaveOwnThemeRequest) async throws(TransportError) -> TiersHome
+  public var deleteTheme: @Sendable (String) async throws(TransportError) -> TiersHome
+  public var saveTogether: @Sendable (SaveTogetherRequest) async throws(TransportError) -> TierGame
+  /// A card photo goes up like a note's (`POST /v1/media`); the answer is its media key.
+  public var upload: @Sendable (Data) async throws(TransportError) -> String
+  public var image: @Sendable (String) async throws(TransportError) -> Data
 
   public init(
     home: @escaping @Sendable () async throws(TransportError) -> TiersHome?,
     game: @escaping @Sendable (String) async throws(TransportError) -> TierGame,
     start: @escaping @Sendable (String) async throws(TransportError) -> TierGame,
     save: @escaping @Sendable (SaveTierListRequest) async throws(TransportError) -> TierGame,
-    drop: @escaping @Sendable (String) async throws(TransportError) -> TiersHome
+    drop: @escaping @Sendable (String) async throws(TransportError) -> TiersHome,
+    library: @escaping @Sendable () async throws(TransportError) -> TierLibrary,
+    saveTheme: @escaping @Sendable (SaveOwnThemeRequest) async throws(TransportError) -> TiersHome,
+    deleteTheme: @escaping @Sendable (String) async throws(TransportError) -> TiersHome,
+    saveTogether:
+      @escaping @Sendable (SaveTogetherRequest) async throws(TransportError) ->
+      TierGame,
+    upload: @escaping @Sendable (Data) async throws(TransportError) -> String,
+    image: @escaping @Sendable (String) async throws(TransportError) -> Data
   ) {
     self.home = home
     self.game = game
     self.start = start
     self.save = save
     self.drop = drop
+    self.library = library
+    self.saveTheme = saveTheme
+    self.deleteTheme = deleteTheme
+    self.saveTogether = saveTogether
+    self.upload = upload
+    self.image = image
   }
 
   /// A build with no server: tier lists never show.
@@ -36,7 +57,13 @@ public struct TiersClient: Sendable {
     game: { _ async throws(TransportError) in throw .api(.notFound) },
     start: { _ async throws(TransportError) in throw .api(.notFound) },
     save: { _ async throws(TransportError) in throw .api(.notFound) },
-    drop: { _ async throws(TransportError) in throw .api(.notFound) })
+    drop: { _ async throws(TransportError) in throw .api(.notFound) },
+    library: { () async throws(TransportError) in throw .api(.notFound) },
+    saveTheme: { _ async throws(TransportError) in throw .api(.notFound) },
+    deleteTheme: { _ async throws(TransportError) in throw .api(.notFound) },
+    saveTogether: { _ async throws(TransportError) in throw .api(.notFound) },
+    upload: { _ async throws(TransportError) in throw .api(.notFound) },
+    image: { _ async throws(TransportError) in throw .api(.notFound) })
 
   public static func live(http: HTTPService, token: @escaping @Sendable () async -> String?)
     -> TiersClient
@@ -84,6 +111,34 @@ public struct TiersClient: Sendable {
       drop: { (game) async throws(TransportError) in
         try await post(
           TiersRoutes.dropTierGame, TierGameRequest(game: game), as: TiersHome.self)
+      },
+      library: { () async throws(TransportError) in
+        try await get(TiersRoutes.getTierLibrary, as: TierLibrary.self)
+      },
+      saveTheme: { (body) async throws(TransportError) in
+        try await post(TiersRoutes.saveOwnTheme, body, as: TiersHome.self)
+      },
+      deleteTheme: { (theme) async throws(TransportError) in
+        try await post(
+          TiersRoutes.deleteOwnTheme, DeleteOwnThemeRequest(theme: theme), as: TiersHome.self)
+      },
+      saveTogether: { (body) async throws(TransportError) in
+        try await post(TiersRoutes.saveTogether, body, as: TierGame.self)
+      },
+      upload: { (photo) async throws(TransportError) in
+        var headers = try await identity()
+        // The sheet sends every photo as JPEG; the server reads the type from the bytes anyway.
+        headers["Content-Type"] = "image/jpeg"
+        let request = HTTPRequest(
+          method: Routes.uploadImage.method, path: Routes.uploadImage.path, headers: headers,
+          body: photo)
+        return try await http.perform(request, as: UploadImageResponse.self).image.rawValue
+      },
+      image: { (key) async throws(TransportError) in
+        let route = Routes.downloadImage(key: key)
+        let request = HTTPRequest(
+          method: route.method, path: route.path, headers: try await identity())
+        return try await http.performRaw(request)
       })
   }
 

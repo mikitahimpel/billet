@@ -3,9 +3,10 @@ import Foundation
 
 /// Why a tier lists request didn't go through.
 public enum TiersFailure: Error, Equatable, Sendable {
-  /// The game changed meanwhile (the partner finished, or another game is open): read again.
+  /// The game changed meanwhile (the partner finished, moved a card, or another game is open):
+  /// read again.
   case stale
-  /// A new game, or this theme, needs Plus.
+  /// A new game, this theme, an own theme or the shared list needs Plus.
   case needsPlus
   /// The network or the server; trying again is safe.
   case unavailable
@@ -15,36 +16,67 @@ public enum TiersFailure: Error, Equatable, Sendable {
 public enum TiersScreen: Equatable, Sendable {
   /// The game going on, a new game, and the past games.
   case overview
+  /// Ready themes by pack, the pair's own themes, and "Make your own".
   case themes
+  /// "Make it yours": the ready themes to start an own theme from.
+  case templates
+  case makeTheme(ThemeDraft)
   case ranking(TierGame, TierBoard)
   /// The board as ranked, and the rows guessed so far by card.
   case guessing(TierGame, TierBoard, Ranking)
   /// My list is in; the partner's isn't.
   case waiting(TierGame)
   case sideBySide(TierGame)
+  /// "One list for both": the board, and the version it was read at.
+  case together(TierGame, TierBoard, version: Int)
 }
 
-/// What the card and the sheet show: the server's answer, the page, and what the last request ran
-/// into, shown until the next one.
+/// What the card and the sheet show: the server's answer, the page, the card library once read,
+/// and what the last request ran into, shown until the next one.
 public struct TiersShown: Equatable, Sendable {
   public var home: TiersHome
   public var screen: TiersScreen
+  public var library: TierLibrary?
   public var failure: TiersFailure?
 
-  public init(home: TiersHome, screen: TiersScreen = .overview, failure: TiersFailure? = nil) {
+  public init(
+    home: TiersHome, screen: TiersScreen = .overview, library: TierLibrary? = nil,
+    failure: TiersFailure? = nil
+  ) {
     self.home = home
     self.screen = screen
+    self.library = library
     self.failure = failure
   }
 }
 
-/// A move on the board while ranking.
+/// A move on a board, while ranking or making one list together.
 public enum BoardMove: Equatable, Sendable {
   /// A drop or a VoiceOver action: the card into a row, or back to "Still to place" with nil.
   case place(String, TierRow?)
   case pick(String)
   case tapRow(TierRow)
   case tapUnplaced
+}
+
+/// Where making an own theme begins.
+public enum OwnThemeStart: Equatable, Sendable {
+  case templates
+  case library
+  /// A change to one of the pair's themes, by id.
+  case edit(String)
+}
+
+/// A change to the own theme being made.
+public enum DraftEdit: Equatable, Sendable {
+  case title(String)
+  case emoji(String)
+  /// Ticks a library card, or unticks it.
+  case toggle(TierCard)
+  case remove(String)
+  case rename(String, String)
+  case addCard(String)
+  case removePhoto(String)
 }
 
 /// Tier lists in the Us tab and its sheet (docs/tier-lists.md). The server decides whether they
@@ -58,7 +90,7 @@ public enum TiersMachine: Machine {
     /// The first load failed; the card offers to try again.
     case failed
     case shown(TiersShown)
-    /// A start, a save, a game or a drop is out; the page stays as it was.
+    /// A request is out; the page stays as it was.
     case sending(TiersShown)
 
     public static let initial = State.idle
@@ -94,6 +126,19 @@ public enum TiersMachine: Machine {
     case gameLoaded(TierGame)
     case dropTapped
     case dropped(TiersHome)
+    case ownThemeTapped(OwnThemeStart)
+    case libraryLoaded(TierLibrary)
+    case libraryFailed
+    case templateChosen(String)
+    case draft(DraftEdit)
+    case photoPicked(card: String, Data)
+    case photoUploaded(card: String, key: String)
+    case saveThemeTapped
+    case themeSaved(TiersHome)
+    case deleteThemeTapped
+    case togetherTapped
+    case togetherSaveTapped
+    case togetherSaved(TierGame)
     case backTapped
     /// The sheet went down.
     case dismissed
@@ -106,6 +151,11 @@ public enum TiersMachine: Machine {
     case save(SaveTierListRequest)
     case game(String)
     case drop(String)
+    case library
+    case upload(card: String, Data)
+    case saveTheme(SaveOwnThemeRequest)
+    case deleteTheme(String)
+    case saveTogether(SaveTogetherRequest)
   }
 
   public static func transition(_ state: State, _ event: Event) -> (State, [Output]) {
@@ -116,8 +166,11 @@ public enum TiersMachine: Machine {
       // Rejected: nothing is shown to act on.
       case .loaded, .closed, .loadFailed, .opened, .newGameTapped, .themeChosen, .started,
         .rankTapped, .board, .rankingDone, .guessed, .guessesDone, .guessesSkipped, .saved,
-        .changeListTapped, .pastTapped, .gameLoaded, .dropTapped, .dropped, .backTapped,
-        .dismissed, .sendFailed:
+        .changeListTapped, .pastTapped, .gameLoaded, .dropTapped, .dropped, .ownThemeTapped,
+        .libraryLoaded, .libraryFailed, .templateChosen, .draft, .photoPicked, .photoUploaded,
+        .saveThemeTapped, .themeSaved, .deleteThemeTapped, .togetherTapped, .togetherSaveTapped,
+        .togetherSaved,
+        .backTapped, .dismissed, .sendFailed:
         return (state, [])
       }
 
@@ -129,7 +182,11 @@ public enum TiersMachine: Machine {
       // Rejected: one load at a time, and nothing is shown while it is out.
       case .appeared, .opened, .newGameTapped, .themeChosen, .started, .rankTapped, .board,
         .rankingDone, .guessed, .guessesDone, .guessesSkipped, .saved, .changeListTapped,
-        .pastTapped, .gameLoaded, .dropTapped, .dropped, .backTapped, .dismissed, .sendFailed:
+        .pastTapped, .gameLoaded, .dropTapped, .dropped, .ownThemeTapped, .libraryLoaded,
+        .libraryFailed, .templateChosen, .draft, .photoPicked, .photoUploaded, .saveThemeTapped,
+        .themeSaved,
+        .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .togetherSaved, .backTapped,
+        .dismissed, .sendFailed:
         return (state, [])
       }
 
@@ -144,36 +201,32 @@ public enum TiersMachine: Machine {
   private static func onShown(_ shown: TiersShown, _ event: Event) -> (State, [Output]) {
     let unchanged: (State, [Output]) = (.shown(shown), [])
     var next = shown
+    next.failure = nil
     switch event {
     case .appeared:
       return (.shown(shown), [.load])
     case .loaded(let home):
-      next.home = home
-      return (.shown(next), [])
+      var kept = shown
+      kept.home = home
+      return (.shown(kept), [])
     case .closed:
       return (.closed, [])
     case .opened:
       next.screen = entry(shown.home)
-      next.failure = nil
       return (.shown(next), [])
     case .newGameTapped:
       guard isBrowsing(shown.screen), canStartAny(shown.home) else { return unchanged }
       next.screen = .themes
-      next.failure = nil
       return (.shown(next), [])
     case .themeChosen(let slug):
       guard shown.screen == .themes, shown.home.canStart(slug) else { return unchanged }
-      next.failure = nil
       return (.sending(next), [.start(slug)])
     case .rankTapped:
       guard let game = shown.home.current, game.state == .ranking else { return unchanged }
       next.screen = .ranking(game, board(game))
       return (.shown(next), [])
     case .board(let move):
-      guard case .ranking(let game, var board) = shown.screen else { return unchanged }
-      apply(move, to: &board)
-      next.screen = .ranking(game, board)
-      return (.shown(next), [])
+      return onBoard(shown, move) ?? unchanged
     case .rankingDone:
       guard case .ranking(let game, let board) = shown.screen, board.isComplete else {
         return unchanged
@@ -192,7 +245,6 @@ public enum TiersMachine: Machine {
         return unchanged
       }
       let kept = event == .guessesDone ? guesses : [:]
-      next.failure = nil
       return (.sending(next), [.save(request(game, board, kept))])
     case .changeListTapped:
       guard case .waiting(let game) = shown.screen, game.state == .ranking else {
@@ -202,23 +254,74 @@ public enum TiersMachine: Machine {
       return (.shown(next), [])
     case .pastTapped(let id):
       guard isBrowsing(shown.screen) else { return unchanged }
-      next.failure = nil
       return (.sending(next), [.game(id)])
     case .dropTapped:
       guard let game = droppable(shown) else { return unchanged }
-      next.failure = nil
       return (.sending(next), [.drop(game.id)])
+    case .ownThemeTapped(let start):
+      return onOwnTheme(shown, start) ?? unchanged
+    case .libraryLoaded(let library):
+      next.library = library
+      return (.shown(next), [])
+    case .libraryFailed:
+      guard shown.library == nil else { return unchanged }
+      switch shown.screen {
+      case .templates, .makeTheme:
+        next.screen = .themes
+        next.failure = .unavailable
+        return (.shown(next), [])
+      case .overview, .themes, .ranking, .guessing, .waiting, .sideBySide, .together:
+        return unchanged
+      }
+    case .templateChosen(let slug):
+      guard shown.screen == .templates,
+        let template = shown.library?.templates.first(where: { $0.slug == slug })
+      else { return unchanged }
+      next.screen = .makeTheme(.template(template))
+      return (.shown(next), [])
+    case .draft(let edit):
+      guard case .makeTheme(var draft) = shown.screen else { return unchanged }
+      apply(edit, to: &draft)
+      next.screen = .makeTheme(draft)
+      return (.shown(next), [])
+    case .photoPicked(let card, let data):
+      guard case .makeTheme(let draft) = shown.screen, draft.contains(card) else {
+        return unchanged
+      }
+      return (.sending(next), [.upload(card: card, data)])
+    case .saveThemeTapped:
+      guard case .makeTheme(let draft) = shown.screen, draft.problem == nil,
+        shown.home.plus == .active
+      else { return unchanged }
+      return (.sending(next), [.saveTheme(draft.request)])
+    case .deleteThemeTapped:
+      guard case .makeTheme(let draft) = shown.screen, let id = draft.id else {
+        return unchanged
+      }
+      return (.sending(next), [.deleteTheme(id)])
+    case .togetherTapped:
+      guard case .sideBySide(let game) = shown.screen, shown.home.plus == .active,
+        let start = togetherStart(game)
+      else { return unchanged }
+      next.screen = .together(
+        game, TierBoard(cards: game.theme.cards, rows: start),
+        version: game.together?.version ?? 0)
+      return (.shown(next), [])
+    case .togetherSaveTapped:
+      guard case .together(let game, let board, let version) = shown.screen, board.isComplete
+      else { return unchanged }
+      let request = SaveTogetherRequest(game: game.id, ranking: board.rows, version: version)
+      return (.sending(next), [.saveTogether(request)])
     case .backTapped:
       guard let back = back(from: shown.screen) else { return unchanged }
       next.screen = back
-      next.failure = nil
       return (.shown(next), [])
     case .dismissed:
       next.screen = .overview
-      next.failure = nil
       return (.shown(next), [])
     // Rejected: no request is out, and a failed load keeps what is shown.
-    case .loadFailed, .started, .saved, .gameLoaded, .dropped, .sendFailed:
+    case .loadFailed, .started, .saved, .gameLoaded, .dropped, .photoUploaded, .themeSaved,
+      .togetherSaved, .sendFailed:
       return unchanged
     }
   }
@@ -240,13 +343,31 @@ public enum TiersMachine: Machine {
       next.home = home
       next.screen = .overview
       return (.shown(next), [])
+    case .photoUploaded(let card, let key):
+      guard case .makeTheme(var draft) = shown.screen else { return (.shown(next), []) }
+      draft.setPicture(.photo(key), of: card)
+      next.screen = .makeTheme(draft)
+      return (.shown(next), [])
+    case .themeSaved(let home):
+      next.home = home
+      next.screen = .themes
+      return (.shown(next), [])
+    case .togetherSaved(let game):
+      next.screen = .sideBySide(game)
+      return (.shown(next), [])
+    case .libraryLoaded(let library):
+      next.library = library
+      return (.sending(next), [])
+    case .libraryFailed:
+      return unchanged
     case .sendFailed(.unavailable):
-      // The page stays as it was, every placed card and guess kept, so sending again is one tap.
+      // The page stays as it was, every placed card, guess and edit kept, so sending again is one
+      // tap.
       next.failure = .unavailable
       return (.shown(next), [])
     case .sendFailed(let failure):
       next.failure = failure
-      next.screen = .overview
+      next.screen = staleScreen(shown.screen)
       return (.shown(next), [.load])
     case .loaded(let home):
       next.home = home
@@ -256,8 +377,46 @@ public enum TiersMachine: Machine {
     // Rejected: one request at a time.
     case .appeared, .loadFailed, .opened, .newGameTapped, .themeChosen, .rankTapped, .board,
       .rankingDone, .guessed, .guessesDone, .guessesSkipped, .changeListTapped, .pastTapped,
-      .dropTapped, .backTapped, .dismissed:
+      .dropTapped, .ownThemeTapped, .templateChosen, .draft, .photoPicked, .saveThemeTapped,
+      .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .backTapped, .dismissed:
       return unchanged
+    }
+  }
+
+  private static func onBoard(_ shown: TiersShown, _ move: BoardMove) -> (State, [Output])? {
+    var next = shown
+    next.failure = nil
+    switch shown.screen {
+    case .ranking(let game, var board):
+      apply(move, to: &board)
+      next.screen = .ranking(game, board)
+    case .together(let game, var board, let version):
+      apply(move, to: &board)
+      next.screen = .together(game, board, version: version)
+    case .overview, .themes, .templates, .makeTheme, .guessing, .waiting, .sideBySide:
+      return nil
+    }
+    return (.shown(next), [])
+  }
+
+  private static func onOwnTheme(_ shown: TiersShown, _ start: OwnThemeStart) -> (
+    State, [Output]
+  )? {
+    guard shown.screen == .themes, shown.home.plus == .active else { return nil }
+    var next = shown
+    next.failure = nil
+    let read: [Output] = shown.library == nil ? [.library] : []
+    switch start {
+    case .templates:
+      next.screen = .templates
+      return (.shown(next), read)
+    case .library:
+      next.screen = .makeTheme(.library)
+      return (.shown(next), read)
+    case .edit(let id):
+      guard let theme = shown.home.ownThemes.first(where: { $0.id == id }) else { return nil }
+      next.screen = .makeTheme(.editing(theme))
+      return (.shown(next), [])
     }
   }
 
@@ -271,6 +430,13 @@ public enum TiersMachine: Machine {
     TierBoard(cards: game.theme.cards, rows: game.mine?.ranking ?? [:])
   }
 
+  /// Where the shared list starts: as last saved, else between both lists. Nil before both are in.
+  public static func togetherStart(_ game: TierGame) -> Ranking? {
+    if let together = game.together { return together.ranking }
+    guard let mine = game.mine?.ranking, let partner = game.result?.partner else { return nil }
+    return middleRanking(mine, partner)
+  }
+
   /// The one who started a game may drop it until it opens.
   public static func droppable(_ shown: TiersShown) -> TierGame? {
     guard let game = shown.home.current, game.startedBy == .me, game.state == .ranking else {
@@ -278,7 +444,7 @@ public enum TiersMachine: Machine {
     }
     switch shown.screen {
     case .overview, .waiting, .ranking: return game
-    case .themes, .guessing, .sideBySide: return nil
+    case .themes, .templates, .makeTheme, .guessing, .sideBySide, .together: return nil
     }
   }
 
@@ -292,7 +458,7 @@ public enum TiersMachine: Machine {
   private static func isBrowsing(_ screen: TiersScreen) -> Bool {
     switch screen {
     case .overview, .sideBySide: true
-    case .themes, .ranking, .guessing, .waiting: false
+    case .themes, .templates, .makeTheme, .ranking, .guessing, .waiting, .together: false
     }
   }
 
@@ -300,7 +466,19 @@ public enum TiersMachine: Machine {
     switch screen {
     case .overview: nil
     case .guessing(let game, let board, _): .ranking(game, board)
+    case .templates, .makeTheme: .themes
+    case .together(let game, _, _): .sideBySide(game)
     case .themes, .ranking, .waiting, .sideBySide: .overview
+    }
+  }
+
+  /// After a refused request: a refused shared list goes back to both lists, an own theme back to
+  /// the themes, anything else to the overview; the read that follows shows what changed.
+  private static func staleScreen(_ screen: TiersScreen) -> TiersScreen {
+    switch screen {
+    case .together(let game, _, _): .sideBySide(game)
+    case .makeTheme, .templates: .themes
+    case .overview, .themes, .ranking, .guessing, .waiting, .sideBySide: .overview
     }
   }
 
@@ -310,6 +488,18 @@ public enum TiersMachine: Machine {
     case .pick(let card): board.pick(card)
     case .tapRow(let row): board.tapRow(row)
     case .tapUnplaced: board.tapUnplaced()
+    }
+  }
+
+  private static func apply(_ edit: DraftEdit, to draft: inout ThemeDraft) {
+    switch edit {
+    case .title(let title): draft.title = title
+    case .emoji(let emoji): draft.emoji = emoji
+    case .toggle(let card): draft.toggle(card)
+    case .remove(let card): draft.remove(card)
+    case .rename(let card, let word): draft.rename(card, to: word)
+    case .addCard(let word): draft.addCard(word)
+    case .removePhoto(let card): draft.setPicture(nil, of: card)
     }
   }
 
