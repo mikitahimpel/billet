@@ -1,27 +1,43 @@
 import SwiftUI
 
-/// Sized to its content; it never fills the space around it.
+/// Sized to its content; it never fills the space around it. In a sheet, centre it with
+/// `BilletSheet(alignment: .center)`.
 public struct EmptyState<Actions: View>: View {
-  let symbol: String
+  enum Mark {
+    case symbol(String, tint: Color?)
+    case art(AnyView)
+  }
+
+  let mark: Mark
   let title: String
   let text: String?
-  let tint: Color?
   let actions: Actions
 
   public init(
     symbol: String, title: String, text: String? = nil, tint: Color? = nil,
     @ViewBuilder actions: () -> Actions
   ) {
-    self.symbol = symbol
+    self.mark = .symbol(symbol, tint: tint)
     self.title = title
     self.text = text
-    self.tint = tint
+    self.actions = actions()
+  }
+
+  /// With the app's own picture (the cat, a scene) in place of a symbol, `EmptyStateArt.size`
+  /// tall.
+  public init<Art: View>(
+    title: String, text: String? = nil, @ViewBuilder art: () -> Art,
+    @ViewBuilder actions: () -> Actions
+  ) {
+    self.mark = .art(AnyView(art()))
+    self.title = title
+    self.text = text
     self.actions = actions()
   }
 
   public var body: some View {
     VStack(spacing: Space.s + 2) {
-      RowIcon(symbol: symbol, tint: tint, size: 64, style: .clay)
+      markView
         .padding(.bottom, Space.xs)
       Text(title)
         .font(.ourioTitle)
@@ -40,11 +56,32 @@ public struct EmptyState<Actions: View>: View {
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
   }
+
+  @ViewBuilder private var markView: some View {
+    switch mark {
+    case .symbol(let symbol, let tint):
+      RowIcon(symbol: symbol, tint: tint, size: 64, style: .clay)
+    case .art(let art):
+      art
+        .scaledToFit()
+        .frame(maxWidth: EmptyStateArt.size, maxHeight: EmptyStateArt.size)
+        .accessibilityHidden(true)
+    }
+  }
+}
+
+public enum EmptyStateArt {
+  /// Big enough to read as a picture, small enough that the words stay above the fold on an SE.
+  public static let size: CGFloat = 160
 }
 
 extension EmptyState where Actions == EmptyView {
   public init(symbol: String, title: String, text: String? = nil, tint: Color? = nil) {
     self.init(symbol: symbol, title: title, text: text, tint: tint) { EmptyView() }
+  }
+
+  public init<Art: View>(title: String, text: String? = nil, @ViewBuilder art: () -> Art) {
+    self.init(title: title, text: text, art: art) { EmptyView() }
   }
 }
 

@@ -74,6 +74,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         PrimaryButton("Share with Alex") {}
         PrimaryButton("Pick how you feel") {}.disabled(true)
         SecondaryButton("Place", symbol: "mappin") {}
+        SecondaryButton("Skip this one", style: .quiet) {}
         HStack {
             RetryButton {}
             RetryButton(compact: true) {}

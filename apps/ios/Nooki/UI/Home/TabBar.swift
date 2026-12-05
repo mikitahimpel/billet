@@ -61,7 +61,7 @@ struct TabBar: View {
             }
         }
         // A light tap rather than the selection tick, which is too faint to feel through a switch of the whole page.
-        .haptic(.tap, trigger: touch.state.hovered ?? state.tab)
+        .haptic(.selection, trigger: touch.state.hovered ?? state.tab)
     }
 
     /// One pill for the whole row, moved to the selected slot by an offset, so no view comes or goes inside the glass.

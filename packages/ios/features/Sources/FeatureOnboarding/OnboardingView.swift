@@ -89,11 +89,11 @@ import Wire
       .animation(.smooth(duration: 0.35), value: flow.index)
       .sensoryFeedback(.selection, trigger: flow.picks)
       .haptic(.selection, trigger: flow.coat)
-      .haptic(.step, trigger: flow.index)
-      .haptic(.tap, trigger: tapTick)
-      .haptic(.tap, trigger: wavedTick)
-      .haptic(.confirmed, trigger: isPaired)
-      .haptic(.rejected, trigger: errorTick)
+      .haptic(.selection, trigger: flow.index)
+      .haptic(.confirm, trigger: tapTick)
+      .haptic(.confirm, trigger: wavedTick)
+      .haptic(.success, trigger: isPaired)
+      .haptic(.wrong, trigger: errorTick)
       .overlay(alignment: .topLeading) { probeLabel }
       .task { await flow.load() }
       // Asks only whether a link is there, which shows no paste prompt; the code page reads it.

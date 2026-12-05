@@ -91,15 +91,23 @@ public struct ActionSlot<Primary: View, Secondary: View>: View {
     self.secondary = secondary()
   }
 
+  /// True while both slots draw nothing (a step with no action): the slot then takes no height.
+  @State private var isEmpty = false
+
   public var body: some View {
     VStack(spacing: Space.s) {
       secondary
       primary
     }
     .frame(maxWidth: .infinity)
+    .onGeometryChange(for: Bool.self) {
+      $0.size.height == 0
+    } action: {
+      isEmpty = $0
+    }
     .padding(.horizontal, Space.gutter)
-    .padding(.top, Space.m)
-    .padding(.bottom, Space.s)
+    .padding(.top, isEmpty ? 0 : Space.m)
+    .padding(.bottom, isEmpty ? 0 : Space.s)
   }
 }
 
