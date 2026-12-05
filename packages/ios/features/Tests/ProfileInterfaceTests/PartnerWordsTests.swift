@@ -31,7 +31,8 @@ import Testing
     #expect(
       words.filling("{partner}", in: text)
         == "Your partner saw it. Ask your partner about it! \"Your partner knows.\"")
-    #expect(PartnerWords(name: "Ilya").filling("{partner}", in: text).hasPrefix("Ilya saw it. Ask Ilya"))
+    #expect(
+      PartnerWords(name: "Ilya").filling("{partner}", in: text).hasPrefix("Ilya saw it. Ask Ilya"))
   }
 
   @Test func anEmptyNameCountsAsNone() {
