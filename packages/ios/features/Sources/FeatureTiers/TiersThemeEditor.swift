@@ -12,7 +12,6 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
-        PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
         Text(TiersCopy.makeItYours)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
@@ -49,7 +48,6 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.l) {
-        PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
         Text(title)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)

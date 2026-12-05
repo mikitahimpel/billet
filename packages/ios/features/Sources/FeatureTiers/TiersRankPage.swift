@@ -3,37 +3,30 @@
   import SwiftUI
   import TiersInterface
 
-  /// Ranking: the board, the count placed, and "Done" once every card has a row
+  /// Ranking: the theme, the count placed and the board; "Done" waits in the sheet's action slot
   /// (docs/tier-lists.md#rank).
   struct TiersRankPage: View {
     let model: TiersModel
     let game: TierGame
     let board: TierBoard
-    let droppable: Bool
-    let sending: Bool
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
-        HStack {
-          PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
-          Spacer()
+        HStack(alignment: .firstTextBaseline) {
+          Text("\(game.theme.emoji) \(game.theme.title)")
+            .font(.ourioTitle)
+            .foregroundStyle(Ink.text)
+            .lineLimit(2)
+          Spacer(minLength: Space.s)
           Text(TiersCopy.placed(board.placedCount, of: board.cards.count))
             .font(.ourioCaption)
             .monospacedDigit()
             .foregroundStyle(Ink.textSecondary)
         }
-        Text("\(game.theme.emoji) \(game.theme.title)")
-          .font(.ourioTitle)
-          .foregroundStyle(Ink.text)
-          .fixedSize(horizontal: false, vertical: true)
         TiersBoard(model: model, board: board)
-        PrimaryButton(sending ? "Saving your list" : "Done") { model.send(.rankingDone) }
-          .disabled(!board.isComplete || sending)
-          .accessibilityIdentifier("tiersRankDone")
-        if droppable {
-          SecondaryButton(TiersCopy.dropGame) { model.send(.dropTapped) }
-        }
       }
+      .padding(.horizontal, Space.gutter)
+      .padding(.top, Space.m)
     }
   }
 

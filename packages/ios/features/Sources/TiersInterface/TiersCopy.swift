@@ -91,6 +91,7 @@ public enum TiersCopy {
 
   public static let stillToPlace = "Still to place"
   public static let allPlaced = "Every card has a row."
+  public static func moreToPlace(_ count: Int) -> String { "\(count) more" }
   public static let placeEvery = "Place every card to finish."
   public static let putHere = "Put here"
   public static let notPlaced = "Not placed"
@@ -130,6 +131,15 @@ public enum TiersCopy {
 
   public static let changeList = "Change my list"
   public static let dropGame = "Drop this game"
+  public static let dropTitle = "Drop this game?"
+  public static let dropMessage = "Both lists go, for the two of you. This can't be undone."
+  public static let done = "Done"
+  public static let saving = "Saving your list"
+  public static let backTitle = "Tier lists"
+  public static let yourListIn = "Your list: in"
+  public static func stillRanking(partner: String) -> String {
+    "\(partner.capitalizedFirst): still ranking"
+  }
 
   // MARK: side by side
 

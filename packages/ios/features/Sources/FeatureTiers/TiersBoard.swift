@@ -20,9 +20,6 @@
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let space = "tiersBoard"
-    /// A tray card lifts once the finger goes more up or down than along, so a sideways swipe
-    /// scrolls the tray instead.
-    private static let trayLiftDistance: CGFloat = 6
 
     var body: some View {
       VStack(spacing: Space.s) {
@@ -34,8 +31,8 @@
       .coordinateSpace(.named(Self.space))
       .overlay(alignment: .topLeading) { liftedTile }
       .interactiveDismissDisabled(board.placedCount > 0 || drag != nil)
-      .sensoryFeedback(.selection, trigger: drag?.card)
-      .sensoryFeedback(.selection, trigger: drag?.target)
+      .haptic(.selection, trigger: drag?.card)
+      .haptic(.selection, trigger: drag?.target)
       .onChange(of: touching) { _, now in
         guard now == nil else { return }
         // The gesture state may clear before `onEnded` runs; a drop that did end has cleared
@@ -82,31 +79,34 @@
 
     // MARK: Tray
 
+    /// The next cards to place, one line of them like a lane's, and how many wait behind: the
+    /// tray never scrolls, because a scroll would take a card's drag for itself.
     private var tray: some View {
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text(TiersCopy.stillToPlace)
-          .font(.ourioCaption)
-          .foregroundStyle(Ink.textSecondary)
-        ScrollView(.horizontal) {
-          HStack(spacing: RankMetrics.tileSpacing) {
-            ForEach(shownCards(in: nil)) { slot in
+      let slots = shownCards(in: nil)
+      let waiting = max(slots.count - RankMetrics.columns, 0)
+      return VStack(alignment: .leading, spacing: Space.xs) {
+        HStack {
+          Text(TiersCopy.stillToPlace)
+          Spacer(minLength: Space.s)
+          if waiting > 0 {
+            Text(TiersCopy.moreToPlace(waiting))
+              .monospacedDigit()
+          }
+        }
+        .font(.ourioCaption)
+        .foregroundStyle(Ink.textSecondary)
+        if slots.isEmpty {
+          Text(TiersCopy.allPlaced)
+            .font(.ourioCaption)
+            .foregroundStyle(Ink.textTertiary)
+            .frame(maxWidth: .infinity, minHeight: Size.button)
+        } else {
+          LazyVGrid(columns: columns, spacing: RankMetrics.tileSpacing) {
+            ForEach(slots.prefix(RankMetrics.columns)) { slot in
               tileSlot(slot, row: nil)
-                .containerRelativeFrame(
-                  .horizontal, count: RankMetrics.columns + 1, spacing: RankMetrics.tileSpacing)
-            }
-            if board.unplaced.isEmpty && drag == nil {
-              Text(TiersCopy.allPlaced)
-                .font(.ourioCaption)
-                .foregroundStyle(Ink.textTertiary)
-                .frame(maxHeight: .infinity)
             }
           }
-          .scrollTargetLayout()
         }
-        .scrollIndicators(.hidden)
-        .scrollDisabled(drag != nil)
-        .scrollClipDisabled()
-        .frame(minHeight: Size.button)
       }
       .padding(Space.s)
       .laneSurface(tint: nil, highlighted: isTarget(nil))
@@ -143,7 +143,7 @@
           tiles[card.id] = $0
         }
         .onTapGesture { model.send(.board(.pick(card.id))) }
-        .modifier(DragAttachment(inTray: row == nil, gesture: dragGesture(card, from: row)))
+        .gesture(dragGesture(card, from: row))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TiersCopy.cardLabel(card, row: row))
         .accessibilityAddTraits(board.picked == card.id ? [.isButton, .isSelected] : .isButton)
@@ -186,7 +186,6 @@
 
     private func moved(_ card: TierCard, from row: TierRow?, value: DragGesture.Value) {
       if drag == nil {
-        guard row != nil || Self.liftsFromTray(value.translation) else { return }
         guard let frame = tiles[card.id] else { return }
         drag = BoardDrag(card: card.id, size: frame.size, location: value.location, target: row)
       }
@@ -218,10 +217,6 @@
 
     private var settle: Animation {
       reduceMotion ? Motion.fade() : Motion.spring()
-    }
-
-    private static func liftsFromTray(_ translation: CGSize) -> Bool {
-      abs(translation.height) > trayLiftDistance && abs(translation.height) > abs(translation.width)
     }
 
     /// The lane under a point: `.some(row)`, `.some(nil)` for the tray, nil for neither.
@@ -294,20 +289,6 @@
       switch kind {
       case .card, .origin: card.id
       case .gap: "gap"
-      }
-    }
-  }
-
-  /// In the tray the drag runs beside the tray's scrolling; in a lane it alone has the touch.
-  private struct DragAttachment<G: Gesture>: ViewModifier {
-    let inTray: Bool
-    let gesture: G
-
-    func body(content: Content) -> some View {
-      if inTray {
-        content.simultaneousGesture(gesture)
-      } else {
-        content.gesture(gesture)
       }
     }
   }

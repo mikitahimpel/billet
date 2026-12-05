@@ -11,6 +11,7 @@
     let partner: String
     let plusSheet: () -> AnyView
     @State private var showsPlus = false
+    @State private var confirmingDrop = false
 
     public init(model: TiersModel, partner: String?, plusSheet: @escaping () -> AnyView) {
       self.model = model
@@ -19,10 +20,86 @@
     }
 
     public var body: some View {
-      BilletSheet(TiersCopy.title) {
-        content
+      sheet
+        .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
+    }
+
+    /// The board pages hold still: a scroll under them would take a card's drag for itself.
+    @ViewBuilder private var sheet: some View {
+      if let action = boardAction {
+        BilletSheet(TiersCopy.title, scrolls: false) {
+          chromed
+        } primary: {
+          PrimaryButton(action.title, action: action.send)
+            .disabled(!action.isEnabled)
+            .accessibilityIdentifier(action.identifier)
+        }
+      } else {
+        BilletSheet(TiersCopy.title, alignment: isWaiting ? .center : .top) {
+          chromed
+        }
       }
-      .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
+    }
+
+    /// The bar's back chevron and "More" menu over whatever page is up.
+    private var chromed: some View {
+      content
+        .sheetBack(TiersCopy.backTitle, action: goesBack ? { model.send(.backTapped) } : nil)
+        .sheetMenu(isVisible: droppable) {
+          Button(TiersCopy.dropGame, role: .destructive) { confirmingDrop = true }
+        }
+        .destructiveConfirmation(
+          TiersCopy.dropTitle, message: TiersCopy.dropMessage, action: TiersCopy.dropGame,
+          isPresented: $confirmingDrop
+        ) {
+          model.send(.dropTapped)
+        }
+    }
+
+    private var shown: TiersShown? {
+      switch model.state {
+      case .shown(let shown), .sending(let shown): shown
+      case .idle, .loading, .closed, .failed: nil
+      }
+    }
+
+    /// A board page's one action, for the sheet's bottom slot.
+    private var boardAction: BoardAction? {
+      guard let shown else { return nil }
+      let sending: Bool
+      switch model.state {
+      case .sending: sending = true
+      case .idle, .loading, .closed, .failed, .shown: sending = false
+      }
+      switch shown.screen {
+      case .ranking(_, let board):
+        return BoardAction(
+          title: sending ? TiersCopy.saving : TiersCopy.done,
+          isEnabled: board.isComplete && !sending, identifier: "tiersRankDone"
+        ) { model.send(.rankingDone) }
+      case .together(_, let board, _):
+        return BoardAction(
+          title: TiersCopy.saveTogether, isEnabled: board.isComplete && !sending,
+          identifier: "tiersTogetherSave"
+        ) { model.send(.togetherSaveTapped) }
+      case .overview, .themes, .templates, .makeTheme, .guessing, .waiting, .sideBySide:
+        return nil
+      }
+    }
+
+    private var isWaiting: Bool {
+      guard let shown, case .waiting = shown.screen else { return false }
+      return true
+    }
+
+    private var goesBack: Bool {
+      guard let shown else { return false }
+      return shown.screen != .overview
+    }
+
+    private var droppable: Bool {
+      guard let shown else { return false }
+      return TiersMachine.droppable(shown) != nil
     }
 
     @ViewBuilder private var content: some View {
@@ -55,27 +132,29 @@
         case .makeTheme(let draft):
           TiersThemeEditor(model: model, draft: draft, library: shown.library, sending: sending)
         case .ranking(let game, let board):
-          TiersRankPage(
-            model: model, game: game, board: board,
-            droppable: TiersMachine.droppable(shown) != nil, sending: sending)
+          TiersRankPage(model: model, game: game, board: board)
         case .guessing(let game, _, let guesses):
           TiersGuessPage(
             model: model, game: game, guesses: guesses, partner: partner, sending: sending)
         case .waiting(let game):
-          TiersWaitingPage(
-            model: model, game: game, partner: partner,
-            droppable: TiersMachine.droppable(shown) != nil)
+          TiersWaitingPage(model: model, game: game, partner: partner)
         case .sideBySide(let game):
           TiersSideBySide(
             model: model, game: game, home: shown.home, partner: partner,
             openPlus: { showsPlus = true })
         case .together(let game, let board, _):
-          TiersTogetherPage(
-            model: model, game: game, board: board, partner: partner, sending: sending)
+          TiersTogetherPage(model: model, game: game, board: board, partner: partner)
         }
       }
       .disabled(sending)
     }
+  }
+
+  private struct BoardAction {
+    let title: String
+    let isEnabled: Bool
+    let identifier: String
+    let send: () -> Void
   }
 
   /// The game going on, or how tier lists work and the themes to start one with in a tap; what the
@@ -111,9 +190,6 @@
           PrimaryButton(game.mine == nil ? "Rank" : "See my list", fullWidth: false) {
             model.send(game.mine == nil ? .rankTapped : .opened)
           }
-        }
-        if TiersMachine.droppable(shown) != nil {
-          SecondaryButton(TiersCopy.dropGame) { model.send(.dropTapped) }
         }
       }
     }
@@ -193,7 +269,7 @@
       }
     }
 
-    private static let mine: [RankBoardThumbnail.Lane] = [
+    static let mine: [RankBoardThumbnail.Lane] = [
       .init("S", tint: TierTint.color(.s), emoji: ["🍕", "🍣"]),
       .init("A", tint: TierTint.color(.a), emoji: ["🌮"]),
       .init("B", tint: TierTint.color(.b), emoji: ["🥗"]),
@@ -272,7 +348,6 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
-        PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
         Text(TiersCopy.pickTitle)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
@@ -402,26 +477,43 @@
     let model: TiersModel
     let game: TierGame
     let partner: String
-    let droppable: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        Text(TiersCopy.waitingTitle)
-          .font(.ourioTitle)
-          .foregroundStyle(Ink.text)
-        Text(TiersCopy.waitingLine(partner: partner))
-          .font(.ourioBody)
-          .foregroundStyle(Ink.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
-        PrimaryButton("Done") { dismiss() }
+      EmptyState(title: TiersCopy.waitingTitle, text: TiersCopy.waitingLine(partner: partner)) {
+        TiersWaitingArt(partner: partner)
+      } actions: {
+        PrimaryButton(TiersCopy.done) { dismiss() }
         if game.state == .ranking {
-          SecondaryButton(TiersCopy.changeList) { model.send(.changeListTapped) }
-        }
-        if droppable {
-          SecondaryButton(TiersCopy.dropGame) { model.send(.dropTapped) }
+          SecondaryButton(TiersCopy.changeList, style: .quiet) { model.send(.changeListTapped) }
         }
       }
+    }
+  }
+
+  /// Both people's state as two small boards: mine full, the partner's still empty.
+  struct TiersWaitingArt: View {
+    let partner: String
+
+    var body: some View {
+      HStack(alignment: .top, spacing: Space.xl) {
+        side(TiersCopy.yourListIn, lanes: TiersHowItWorks.mine)
+        side(TiersCopy.stillRanking(partner: partner), lanes: Self.empty)
+      }
+      .accessibilityElement(children: .combine)
+    }
+
+    private func side(_ label: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
+      VStack(spacing: Space.xs) {
+        RankBoardThumbnail(lanes)
+        Text(label)
+          .font(.ourioMicro)
+          .foregroundStyle(Ink.textSecondary)
+      }
+    }
+
+    private static let empty: [RankBoardThumbnail.Lane] = [TierRow.s, .a, .b, .c].map {
+      .init($0.letter, tint: TierTint.color($0), emoji: [])
     }
   }
 #endif
