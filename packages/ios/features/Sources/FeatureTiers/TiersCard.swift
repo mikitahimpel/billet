@@ -25,20 +25,42 @@
     public var body: some View {
       if let shown = model.state.shown {
         let text = TiersCopy.card(shown.home, partner: partner)
-        ContentCard(TiersCopy.title, subtitle: text.line) {
-          PrimaryButton(text.button, fullWidth: false) {
-            switch text.action {
-            case .invite: invite()
-            case .open: open()
-            }
+        ModuleCard(
+          TiersCopy.title, status: text.line, step: text.button,
+          yourTurn: Self.yourTurn(shown.home)
+        ) {
+          switch text.action {
+          case .invite: invite()
+          case .open: open()
           }
+        } art: {
+          TiersCardArt()
         }
         .accessibilityIdentifier("tiersCard")
       } else if case .failed = model.state {
-        ContentCard(TiersCopy.title, subtitle: "Couldn't load tier lists.") {
-          RetryButton(compact: true) { model.send(.appeared) }
+        ModuleCard(TiersCopy.title, status: "Couldn't load tier lists.", step: "Try again") {
+          model.send(.appeared)
+        } art: {
+          TiersCardArt()
         }
       }
+    }
+
+    /// The partner started a game this phone hasn't ranked yet.
+    private static func yourTurn(_ home: TiersHome) -> Bool {
+      guard let game = home.current else { return false }
+      return game.mine == nil && game.startedBy == .partner
+    }
+  }
+
+  /// Tier lists in miniature: three lanes with a few cards on them.
+  struct TiersCardArt: View {
+    var body: some View {
+      RankBoardThumbnail([
+        .init("S", tint: TierTint.color(.s), emoji: ["🍕", "🍣"]),
+        .init("A", tint: TierTint.color(.a), emoji: ["🌮"]),
+        .init("B", tint: TierTint.color(.b), emoji: ["🥗", "🍜"]),
+      ])
     }
   }
 #endif
