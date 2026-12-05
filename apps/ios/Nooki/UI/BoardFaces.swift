@@ -19,7 +19,7 @@ enum BoardFaces {
             .prefix(BoardRoomScene.slots - CasePin.count(state.story.state))
 
         var pins: [BoardPin] = CasePin.pins(state.story.state, cat: state.petName,
-                                            partner: state.profile.name(of: state.otherPartner))
+                                            partner: state.partnerWords)
         for (_, card) in cards {
             switch card {
             case .note(let note):

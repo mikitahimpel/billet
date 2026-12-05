@@ -1,6 +1,7 @@
 #if canImport(UIKit)
   import Design
   import MomentsInterface
+  import ProfileInterface
   import WidgetInterface
   import WidgetUI
   import SwiftUI
@@ -19,7 +20,7 @@
     @State private var model: PickTonightModel?
     @State private var drag = CGSize.zero
 
-    private var partnerName: String { state.profile.name(of: state.profile.couple.other) }
+    private var partner: PartnerWords { state.profile.partnerWords }
 
     var body: some View {
       ZStack {
@@ -35,8 +36,8 @@
         if let model, let match = model.match {
           let note =
             model.matchByPartner
-            ? "\(partnerName) just swiped ♥ too"
-            : "\(partnerName) got a notification too"
+            ? "\(partner.sentenceStart) just swiped ♥ too"
+            : "\(partner.sentenceStart) got a notification too"
           PickMatchScreen(
             match: match, note: note, avatarName: state.coatAvatarName, plan: { plan(match) },
             keep: {
@@ -56,10 +57,10 @@
 
     private var subtitle: String? {
       guard let model, !model.loading else { return nil }
-      if model.offline { return "Offline · \(partnerName) won't see these swipes" }
+      if model.offline { return "Offline · \(partner.sentenceStart) won't see these swipes" }
       return model.partnerPicked == 0
-        ? "\(partnerName) hasn't picked yet"
-        : "\(partnerName) picked \(model.partnerPicked) · your turn"
+        ? "\(partner.sentenceStart) hasn't picked yet"
+        : "\(partner.sentenceStart) picked \(model.partnerPicked) · your turn"
     }
 
     @ViewBuilder
@@ -68,7 +69,7 @@
         if model.deck.isEmpty {
           EmptyState(
             icon: .init(symbol: "popcorn.fill", tint: .coral), title: "That's every card",
-            text: "Add more to To watch, or come back once \(partnerName) has picked."
+            text: "Add more to To watch, or come back once \(partner.subject) has picked."
           )
           .frame(maxHeight: .infinity)
         } else {

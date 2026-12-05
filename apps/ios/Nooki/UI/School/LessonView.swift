@@ -14,13 +14,13 @@ struct LessonView: View {
 
     var body: some View {
         content
-            .sensoryFeedback(trigger: lesson) { _, lesson in Self.feedback(lesson) }
+            .haptic(trigger: lesson) { _, lesson in Self.haptic(lesson) }
     }
 
-    /// A good tap is felt, a missed one is not, and a star is a success.
-    private static func feedback(_ lesson: LessonMachine.State) -> SensoryFeedback? {
+    /// A good tap is a commit, a miss is felt as one, and a star is a success.
+    private static func haptic(_ lesson: LessonMachine.State) -> Haptic? {
         switch lesson {
-        case .judged(_, let hit): hit ? .impact(weight: .medium) : nil
+        case .judged(_, let hit): hit ? .confirm : .wrong
         case .passed: .success
         case .cue, .missed: nil
         }
@@ -40,8 +40,6 @@ struct LessonView: View {
                 Text(hit ? "Yes! \(cat) did it." : "\(cat) had other plans.")
                     .font(.ourioValue)
                     .foregroundStyle(Ink.text)
-                PrimaryButton("Next", symbol: "arrow.forward") { store.send(.lesson(.next)) }
-                    .accessibilityIdentifier("schoolNext")
             case .passed:
                 HStack(spacing: Space.m) {
                     Image(systemName: "star.fill")
@@ -58,13 +56,10 @@ struct LessonView: View {
                     ErrorLine("The star was not saved.")
                     RetryButton { store.send(.retrySave) }
                 }
-                PrimaryButton("Back to the tricks", symbol: "chevron.backward") { store.send(.back) }
-                    .accessibilityIdentifier("schoolLessonDone")
             case .missed:
                 Text("Not this time. Nothing is lost: \(cat) can practise whenever you like.")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.text)
-                PrimaryButton("Back to the tricks", symbol: "chevron.backward") { store.send(.back) }
             }
         }
     }
