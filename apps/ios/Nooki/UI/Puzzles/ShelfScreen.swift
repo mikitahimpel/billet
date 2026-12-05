@@ -62,8 +62,8 @@ struct ShelfScreen: View {
 
     private var alignment: SheetAlignment {
         switch store.state {
-        case .closed, .loading: .center
-        case .intro, .playing, .done: .top
+        case .closed, .loading, .intro: .center
+        case .playing, .done: .top
         }
     }
 
@@ -126,6 +126,8 @@ struct ShelfScreen: View {
                 ShelfBoardCanvas(board: last, isMine: { _ in true }, climbing: true) { _ in }
                     .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
                     .frame(maxWidth: .infinity)
+            } else {
+                PuzzleIntroArt(state: state)
             }
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {

@@ -57,20 +57,20 @@ struct KeysScreen: View {
 
     private var alignment: SheetAlignment {
         switch store.state {
-        case .closed, .loading: .center
-        case .intro, .playing, .open: .top
+        case .closed, .loading, .intro: .center
+        case .playing, .open: .top
         }
     }
 
     @ViewBuilder private var primary: some View {
         switch store.state {
         case .intro(let intro):
-            PrimaryButton(intro.last == nil ? "Start" : "New lock", symbol: "lock.fill") {
+            PrimaryButton(intro.last == nil ? "Start" : "New lock") {
                 store.send(.began(seed: UInt64.random(in: .min ... .max), level: level))
             }
             .accessibilityIdentifier("keysBegin")
         case .open:
-            PrimaryButton("New lock", symbol: "lock.fill") { store.send(.again) }
+            PrimaryButton("New lock") { store.send(.again) }
                 .accessibilityIdentifier("keysAgain")
         case .closed, .loading, .playing:
             EmptyView()
@@ -113,6 +113,7 @@ struct KeysScreen: View {
 
     private func introduce(_ intro: KeysMachine.Intro) -> some View {
         VStack(alignment: .leading, spacing: Space.l) {
+            PuzzleIntroArt(state: state)
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
                     Text(together ? "Pass the phone" : "Half the clues are yours")
@@ -133,7 +134,7 @@ struct KeysScreen: View {
                 .foregroundStyle(Ink.text)
             FlowRow {
                 ForEach(KeysLevel.allCases, id: \.self) { choice in
-                    FilterChip(choice.title, symbol: "lock.fill", isSelected: level == choice) { level = choice }
+                    FilterChip(choice.title, symbol: choice.symbol, isSelected: level == choice) { level = choice }
                         .accessibilityIdentifier("keysLevel-\(choice.rawValue)")
                 }
             }
@@ -254,6 +255,15 @@ private extension KeysLevel {
         case .gentle: "Gentle"
         case .steady: "Steady"
         case .tricky: "Tricky"
+        }
+    }
+
+    /// The same marks as Sudoku's boards: how hard, never a padlock, which reads as locked or paid.
+    var symbol: String {
+        switch self {
+        case .gentle: "leaf.fill"
+        case .steady: "cup.and.saucer.fill"
+        case .tricky: "moon.stars.fill"
         }
     }
 }

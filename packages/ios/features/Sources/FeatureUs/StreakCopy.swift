@@ -12,12 +12,12 @@ public nonisolated struct StreakCopy: Equatable, Sendable {
   let days: Int
   /// The next badge's day; nil past the last one.
   let next: Int?
-  let partner: String
+  let partner: PartnerWords
   let cat: String
 
   public init(
     streak: LoveStreak, on date: Date, calendar: Calendar = .current, daysTogether: Int?,
-    partner: String, cat: String
+    partner: PartnerWords, cat: String
   ) {
     self.daysTogether = daysTogether
     status = streak.status(on: date, calendar: calendar)
@@ -36,9 +36,9 @@ public nonisolated struct StreakCopy: Equatable, Sendable {
     guard isPaired || status != .cold else { return nil }
     switch turn {
     case .yours:
-      return ("\(partner) did their part.", " Your turn: pet \(cat) or leave a note.")
+      return ("\(partner.sentenceStart) did their part.", " Your turn: pet \(cat) or leave a note.")
     case .partners:
-      return ("You did your part.", " The flame lights when \(partner) does theirs.")
+      return ("You did your part.", " The flame lights when \(partner.subject) does theirs.")
     case nil: break
     }
     switch status {
@@ -61,8 +61,8 @@ public nonisolated struct StreakCopy: Equatable, Sendable {
     let streak = days == 1 ? "1-day streak" : "\(days)-day streak"
     let waiting =
       switch turn {
-      case .yours: " \(partner) did their part, your turn."
-      case .partners: " Waiting for \(partner)."
+      case .yours: " \(partner.sentenceStart) did their part, your turn."
+      case .partners: " Waiting for \(partner.subject)."
       case nil: ""
       }
     guard let next else { return "\(together). \(streak).\(waiting)" }
