@@ -4,6 +4,7 @@ import GamesInterface
 import Pet
 import RealityKit
 import SwiftUI
+import Design
 
 /// One mini-game in the room, from the first frame to the cat going home: it builds the stage, holds the room's
 /// brain back, frames the camera, runs the stage each frame and, once it is done, writes the care into the
@@ -12,7 +13,7 @@ import SwiftUI
 @Observable
 final class GameSession {
     let game: MiniGame
-    let deck = GameDeck()
+    let deck: GameDeck
     /// The finished game's toast, while it shows.
     private(set) var finished: GameResult?
     /// Where the hand shows the gesture to make, while it shows.
@@ -41,10 +42,11 @@ final class GameSession {
     @ObservationIgnored private var sparkles: GameSparkles?
     @ObservationIgnored private let spots: GameSpots
 
-    init(game: MiniGame, room: CatRoom, catLife: CatLife) {
+    init(game: MiniGame, room: CatRoom, catLife: CatLife, haptics: Haptics) {
         self.game = game
         self.room = room
         self.catLife = catLife
+        deck = GameDeck(haptics: haptics)
         spots = GameSpots(room: room)
     }
 
@@ -218,7 +220,7 @@ final class GameSession {
         frameResult()
         finger = nil
         deck.bar = nil
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        deck.haptics.play(.success)
         // On this phone at once, for her bars; in the pair's journal for both partners, and for the coins.
         catLife.record(result.events)
         if result.game == .feed, result.tooMuch { catLife.record(.overfeed) }

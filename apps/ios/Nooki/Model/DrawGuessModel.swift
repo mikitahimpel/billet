@@ -4,6 +4,7 @@ import Ink
 import Observation
 import Transport
 import Wire
+import ProfileInterface
 
 /// Draw & guess: one partner draws a word, the other builds it from letter tiles while the drawing replays;
 /// each has at most one open riddle. The store around `DrawGuessMachine` (FeatureGames) with the word offers.
@@ -216,16 +217,16 @@ final class DrawGuessModel {
 
     /// The Us tab card's line. `letters` counts the partner's open riddle's letters; `lastEnded` is the newest round
     /// that ended and `endedMine` whether this user drew it.
-    nonisolated static func status(_ phase: Phase, partner: String, letters: Int, lastEnded: Riddle?,
+    nonisolated static func status(_ phase: Phase, partner: PartnerWords, letters: Int, lastEnded: Riddle?,
                                    endedMine: Bool) -> String {
         switch phase {
         case .loading: "Draw a word, guess a word"
-        case .guess: "\(partner) drew you a riddle · \(letters) \(letters == 1 ? "letter" : "letters")"
-        case .waiting: "Waiting for \(partner) to guess"
+        case .guess: "\(partner.sentenceStart) drew you a riddle · \(letters) \(letters == 1 ? "letter" : "letters")"
+        case .waiting: "Waiting for \(partner.subject) to guess"
         case .ended, .draw:
             switch lastEnded?.state {
-            case .solved?: endedMine ? "\(partner) solved it" : "Solved! Your turn to draw"
-            case .givenUp?, .open?, nil: "Draw a riddle for \(partner)"
+            case .solved?: endedMine ? "\(partner.sentenceStart) solved it" : "Solved! Your turn to draw"
+            case .givenUp?, .open?, nil: "Draw a riddle for \(partner.subject)"
             }
         case .unpaired: "Pair up to play"
         case .offline: "Offline · try again soon"

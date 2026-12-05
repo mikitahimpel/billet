@@ -65,12 +65,30 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
     drags belong to the cat, the camera and the laser.
 16. **Contrast is tested.** `ContrastTests` computes the Ink pairs from `Palette` for light and dark; a new
     pair of colours gets a test there.
+17. **A game, quiz or tier list is one sheet shape** (recipe 4 below). Back is the system chevron, leading in
+    the bar (`.sheetBack` or a real push), never a "Back …" button in the content. The main action is pinned at
+    the bottom (`BilletSheet { } primary: { } secondary: { }`); the way out beside it (skip, later) is
+    `SecondaryButton(style: .quiet)`. Rare actions (a new board, start over) go in the bar's `.sheetMenu`, not
+    next to the play controls. Waiting, empty and finished states are centred (`alignment: .center`) with the
+    app's own art (`EmptyState(title:text:art:)`), not a giant symbol at the top of an empty sheet. Asking
+    before something is thrown away is `.destructiveConfirmation`: the system alert, Cancel and a red verb;
+    never a `confirmationDialog`, which iOS 26 draws as a popover without Cancel.
+18. **Haptics have five names** (see [Haptics](#haptics)), injected, and silent when Settings turns them off.
+19. **The other partner is named by `PartnerWords`.** Copy reads "Ilya's half" or "your partner's half", never
+    "Partner's half": `Couple.words(for:)` gives `subject`, `sentenceStart`, `possessive` and
+    `sentenceStartPossessive`. "Partner" alone is the avatar's label, not a word for a sentence.
 
 ## Which component, when
 
 | Need | Use |
 | --- | --- |
 | A sheet | `BilletSheet("Title", size:, onConfirm:) { content }` |
+| A sheet with a main action (a game, a quiz step, a tier list) | `BilletSheet("Title", subtitle:, alignment:) { content } primary: { PrimaryButton } secondary: { SecondaryButton(style: .quiet) }` |
+| Back to an earlier step inside a sheet | `.sheetBack("the case file") { send(.back) }` on the content; a `NavigationLink` push gets the chevron by itself |
+| A sheet's rare actions (new board, start over) | `.sheetMenu { Button(title, systemImage:, role:) { } }`: "More", leading in the bar |
+| Ask before throwing something away | `.destructiveConfirmation(title, message:, action:, isPresented:) { }`: system alert, Cancel and a red verb |
+| A waiting, empty or finished state with our art | `EmptyState(title:, text:) { art } actions: { }` in `BilletSheet(alignment: .center)` |
+| The way out next to a primary (skip, later) | `SecondaryButton(title, style: .quiet)`: honey text, no capsule |
 | A bar drawn over the pages, where the pages keep clear of it | `BarPlace(height:softens:)` in the safe area bar |
 | A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Living room \| Bedroom, Photos \| Board) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab |
 | A pushed or full screen of sections | `Page { ... }` |
@@ -203,6 +221,36 @@ ItemGrid {
 Columns are equal and `Space.m` apart, every tile in a row has the row's height so the footers line up, badges
 stack instead of covering each other, and at accessibility sizes the grid is one column.
 
+**4. A game, a quiz or a tier list** (Sudoku, the case file, Who knows who, a quiz question):
+
+```swift
+BilletSheet("Sudoku for two", subtitle: level) {
+    CatLine(...)
+    board
+    keypad            // the play controls, in the content, never next to rare actions
+} primary: {
+    PrimaryButton("Continue", action: next)                 // only when there is one thing to do next
+} secondary: {
+    SecondaryButton("Skip this one", style: .quiet, action: skip)
+}
+.sheetBack("the questions") { send(.back) }                 // a step back, in the bar
+.sheetMenu {
+    Button("New board", systemImage: "arrow.clockwise", role: .destructive) { asking = true }
+}
+.destructiveConfirmation("Start a new board?", message: "\(words.sentenceStartPossessive) digits go too.",
+                         action: "Start new board", isPresented: $asking) { send(.newPuzzle) }
+```
+
+- The bar holds back and More (leading), the title with its subtitle (centred), and close (trailing, in the outer
+  corner). Nothing else.
+- The content reads top to bottom: what is going on (the cat's line, the question, the place), then the thing
+  to play with. A step that is only words and one action is centred, not left floating at the top.
+- One primary at the bottom. A secondary is quieter: `.quiet` beside a primary; `.outlined` only when two
+  choices weigh the same.
+- Waiting for the partner, loading, nothing yet, solved: `EmptyState` with the cat or the scene, centred.
+- Haptics: a pick is `.selection`, a commit (a digit, a guess, a drop) `.confirm`, a match or a reveal
+  `.success`, a miss `.wrong`, a reset `.destructive` (the confirmation plays it).
+
 Loading, empty and failed states are `EmptyState` and `ErrorState` (with the one `RetryButton`); a message that
 floats is `Toast`; a hint is `.hint(tip, arrowEdge:, target:)`, whose card `HintLayer` draws in Home, never as a popover;
 the same card elsewhere is `Callout` on `.calloutBubble(pointer:)`.
@@ -334,6 +382,28 @@ One scale, in `Tokens/Motion.swift`: two durations and one spring. Screens never
 - **Reduce Motion fades.** The selection pill fades out of one tab and into the next instead of sliding.
 - **The room comes and goes at once.** Leaving the World, its last frame fades out under the new page; coming
   back, the room mounts in the switch's frame under that last frame, which fades once the room has drawn.
+
+## Haptics
+
+Five names in `Tokens/Haptics.swift`; screens never pick a raw `SensoryFeedback` or a UIKit generator.
+
+| `Haptic` | Feels like | Use |
+| --- | --- | --- |
+| `.selection` | selection tick | a choice moved: a tab, a chip, a cell, a card picked up or dropped, a row changed, back |
+| `.confirm` | light impact | something committed: every `PrimaryButton` (built in), a digit placed, a guess, a move sent |
+| `.success` | success | it worked out: solved, matched, revealed, sent |
+| `.wrong` | warning | not that: a wrong guess, a refused move, a failed send; gentler than `.error` |
+| `.destructive` | heavy impact | something thrown away; `.destructiveConfirmation` plays it |
+
+- Declarative: `.haptic(.selection, trigger: value)`, or `.haptic(trigger: value) { old, new in ... }` returning
+  a `Haptic?`.
+- Imperative, for a moment that is no state a view watches (a scene event, a timer): `@Environment(\.haptics)
+  var haptics` and `haptics.play(.success)`. A store or a scene takes a `Haptics` in `init`.
+- The app injects one `Haptics` (`.environment(\.haptics, ...)` in `OurioApp`) that reads the Settings switch
+  at every play. Nothing else reads `UserDefaults` for it, and `.sensoryFeedback` outside the package skips
+  the switch.
+- Two feels are tuned past the five and keep their own impacts, gated on `haptics.isEnabled`: the room's
+  games (`GameDeck`: a brush stroke is softer than a tap) and the hide-and-seek hunt (warmer is felt harder).
 
 ## Previews
 

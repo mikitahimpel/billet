@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import Transport
 import Wire
+import ProfileInterface
 
 /// Today's Who knows who round: the subject answers five questions about themselves while the other guesses; the
 /// room hides each side's answers until both are done. Progress and the reveal also arrive over the socket. The
@@ -113,16 +114,16 @@ final class WhoKnowsModel {
 
     /// The question as this user reads it: in the second person for the subject, with the subject's name for the
     /// guesser.
-    nonisolated static func text(_ question: GuessQuestion, isSubject: Bool, subjectName: String) -> String {
-        isSubject ? question.selfText : question.guess.replacingOccurrences(of: "{name}", with: subjectName)
+    nonisolated static func text(_ question: GuessQuestion, isSubject: Bool, subject: PartnerWords) -> String {
+        isSubject ? question.selfText : subject.filling("{name}", in: question.guess)
     }
 
-    nonisolated static func status(_ phase: Phase, remaining: Int, partner: String) -> String {
+    nonisolated static func status(_ phase: Phase, remaining: Int, partner: PartnerWords) -> String {
         switch phase {
         case .loading: "Today's round"
         case .answerAboutYou: "Answer \(remaining) about yourself"
-        case .guessAboutPartner: "Guess \(remaining) about \(partner)"
-        case .waitingForPartner: "Waiting for \(partner)"
+        case .guessAboutPartner: "Guess \(remaining) about \(partner.subject)"
+        case .waitingForPartner: "Waiting for \(partner.subject)"
         case .revealed: "Results are in!"
         case .unpaired: "Pair up to play"
         case .offline: "Offline · try again soon"
@@ -135,9 +136,9 @@ final class WhoKnowsModel {
     }
 
     /// The week's stake, and who it falls on so far.
-    nonisolated static func stake(_ week: GuessTally, partner: String) -> String {
+    nonisolated static func stake(_ week: GuessTally, partner: PartnerWords) -> String {
         if week.mine < week.partner { return "Loser plans Friday's date: that's you, so far" }
-        if week.partner < week.mine { return "Loser plans Friday's date: that's \(partner), so far" }
+        if week.partner < week.mine { return "Loser plans Friday's date: that's \(partner.subject), so far" }
         return "Loser plans Friday's date"
     }
 }

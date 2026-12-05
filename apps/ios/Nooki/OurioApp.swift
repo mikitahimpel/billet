@@ -140,6 +140,7 @@ struct OurioApp: App {
                     .environment(hints)
                     .environment(\.startOver, StartOver { startOver() })
                     .environment(\.eventReporter, events?.reporter ?? .none)
+                    .environment(\.haptics, .setting)
                     .overlay {
                         if !onboarding.isFinished {
                             OnboardingView(

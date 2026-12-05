@@ -4,6 +4,7 @@ import GamesInterface
 import Pet
 import RoomInterface
 import SwiftUI
+import Design
 
 /// The only view the shell has of the room. It takes a value and a controller used for its identity, and so
 /// re-evaluates only when the input changes (`.equatable()`); the room's own state is read by the stage inside,
@@ -225,6 +226,7 @@ private struct PlayVoice: View {
 /// The shell puts it over its own chrome, which a game hides.
 struct RoomGameLayer: View {
     let controller: RoomController
+    @Environment(\.haptics) private var haptics
 
     var body: some View {
         ZStack {
@@ -237,14 +239,14 @@ struct RoomGameLayer: View {
         if let game = controller.game, let room = controller.gameRoom {
             if controller.playsInCorner {
                 if let corner = controller.corner {
-                    GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife)) {
+                    GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife, haptics: haptics)) {
                         controller.endGame()
                     }
                     .id(game)
                     .transition(.opacity)
                 }
             } else {
-                GameView(session: GameSession(game: game, room: room, catLife: controller.catLife)) {
+                GameView(session: GameSession(game: game, room: room, catLife: controller.catLife, haptics: haptics)) {
                     controller.endGame()
                 }
                 .id(game)

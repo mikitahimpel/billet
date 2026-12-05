@@ -1,38 +1,106 @@
 import Design
 import FeatureStory
+import ProfileInterface
 import StoryInterface
 import SwiftUI
+import UIKit
 
 /// The case file, as a sheet over the board: the beats so far, one clue at a time, the naming and the ending.
+/// The file is the first step; a clue, the naming and the ending go back to it from the bar.
 struct CaseSheet: View {
     let store: CaseStore
     let cat: String
-    let partner: String
+    let partner: PartnerWords
+    /// The cat's portrait, the art of a place still waiting to be looked at.
+    let portrait: UIImage?
 
     var body: some View {
-        BilletSheet(title, size: .large) {
+        BilletSheet(title, alignment: alignment) {
             VStack(alignment: .leading, spacing: Space.section) {
-                switch store.state {
-                case .file(let book): File(book: book, store: store, cat: cat, partner: partner)
-                case .clue(let book, let beat, let sending):
-                    Clue(book: book, beat: beat, sending: sending, store: store, cat: cat, partner: partner)
-                case .naming(let book, let choice, let sending):
-                    Naming(book: book, choice: choice, sending: sending, store: store, partner: partner)
-                case .ending(let book, let sending):
-                    Ending(book: book, sending: sending, store: store, cat: cat, partner: partner)
-                case .unavailable, .loading, .closed: EmptyView()
-                }
+                page
             }
-            .padding(.horizontal, Space.gutter)
-            .padding(.bottom, Space.section)
+            .sheetBack("the case file", action: isInsideFile ? { store.send(.back) } : nil)
+            .haptic(trigger: store.state) { old, new in Self.haptic(from: old, to: new) }
+        } primary: {
+            primary
+        } secondary: {
+            EmptyView()
         }
     }
 
     private var title: String { store.state.book?.episode.title ?? "" }
+
+    private var isInsideFile: Bool {
+        switch store.state {
+        case .clue, .naming, .ending: true
+        case .file, .unavailable, .loading, .closed: false
+        }
+    }
+
+    private var alignment: SheetAlignment {
+        if case .clue(let book, let beat, _) = store.state, case .waiting = book.progress.beats[beat] {
+            return .center
+        }
+        return .top
+    }
+
+    @ViewBuilder private var page: some View {
+        switch store.state {
+        case .file(let book): File(book: book, store: store, cat: cat, partner: partner)
+        case .clue(let book, let beat, let sending):
+            Clue(book: book, beat: beat, sending: sending, cat: cat, partner: partner, portrait: portrait)
+        case .naming(let book, let choice, let sending):
+            Naming(book: book, choice: choice, sending: sending, store: store, partner: partner)
+        case .ending(let book, let sending):
+            Ending(book: book, sending: sending, cat: cat, partner: partner)
+        case .unavailable, .loading, .closed: EmptyView()
+        }
+    }
+
+    /// The step's one action, at the bottom of the sheet.
+    @ViewBuilder private var primary: some View {
+        switch store.state {
+        case .file(let book):
+            switch book.progress.stage {
+            case .clues, .named: EmptyView()
+            case .naming:
+                PrimaryButton("Name a suspect", symbol: "magnifyingglass") { store.send(.nameSuspect) }
+            case .readyToTell:
+                PrimaryButton("Hear how it ended", symbol: "sparkles") { store.send(.watchEnding) }
+            case .told:
+                SecondaryButton("Hear it again", symbol: "arrow.counterclockwise") { store.send(.watchEnding) }
+            }
+        case .clue(let book, let beat, let sending):
+            if case .waiting = book.progress.beats[beat] {
+                PrimaryButton("Look closer", symbol: "eye") { store.send(.found) }
+                    .disabled(sending == .sending)
+            }
+        case .naming(_, let choice, let sending):
+            PrimaryButton("That's my answer", symbol: "checkmark") { store.send(.confirmName) }
+                .disabled(choice == nil || sending == .sending)
+        case .ending, .unavailable, .loading, .closed:
+            EmptyView()
+        }
+    }
+
+    /// A clue turned over is a reveal; a suspect picked is a selection. The ending plays its own.
+    private static func haptic(from old: CaseMachine.State, to new: CaseMachine.State) -> Haptic? {
+        switch (old, new) {
+        case (.clue(_, let before, _), .clue(let book, let beat, _)) where before == beat:
+            if case .waiting = old.book?.progress.beats[beat], case .looked = book.progress.beats[beat] {
+                return .success
+            }
+            return nil
+        case (.naming(_, let before, _), .naming(_, let choice, _)) where before != choice:
+            return .selection
+        default:
+            return nil
+        }
+    }
 }
 
-private func fill(_ text: String, _ cat: String, _ partner: String) -> String {
-    Episode.filled(text, cat: cat, partner: partner)
+private func fill(_ text: String, _ cat: String, _ partner: PartnerWords) -> String {
+    partner.filling("{partner}", in: Episode.filled(text, cat: cat, partner: "{partner}"))
 }
 
 private struct SendingNote: View {
@@ -51,7 +119,7 @@ private struct File: View {
     let book: CaseMachine.Book
     let store: CaseStore
     let cat: String
-    let partner: String
+    let partner: PartnerWords
 
     var body: some View {
         let progress = book.progress
@@ -86,6 +154,7 @@ private struct File: View {
         if case .clues(let next) = progress.stage { next } else { nil }
     }
 
+    /// What the stage asks of the reader; its action sits at the bottom of the sheet.
     @ViewBuilder
     private func footer(_ stage: CaseProgress.Stage) -> some View {
         switch stage {
@@ -95,23 +164,16 @@ private struct File: View {
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(book.episode.ask).font(.ourioHeadline).foregroundStyle(Ink.text)
                 Text("You each name one suspect. Neither of you sees the other's until both are in.")
-                    .font(.ourioCaption).foregroundStyle(Ink.textSecondary)
-                PrimaryButton("Name a suspect", symbol: "magnifyingglass") { store.send(.nameSuspect) }
+                    .font(.ourioCallout).foregroundStyle(Ink.textSecondary)
             }
         case .named(let choice):
             let name = book.episode.suspect(choice)?.name ?? ""
-            Text("You said \(name). \(partner)'s answer isn't in yet, and there's no rush.")
+            Text("You said \(name). \(partner.sentenceStartPossessive) answer isn't in yet, and there's no rush.")
                 .font(.ourioCallout).foregroundStyle(Ink.textSecondary)
         case .readyToTell:
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text("Both answers are in.").font(.ourioHeadline).foregroundStyle(Ink.text)
-                PrimaryButton("Hear how it ended", symbol: "sparkles") { store.send(.watchEnding) }
-            }
+            Text("Both answers are in.").font(.ourioHeadline).foregroundStyle(Ink.text)
         case .told(let verdict):
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text(fill(verdictLine(verdict), cat, partner)).font(.ourioCallout).foregroundStyle(Ink.textSecondary)
-                SecondaryButton("Hear it again", symbol: "arrow.counterclockwise") { store.send(.watchEnding) }
-            }
+            Text(fill(verdictLine(verdict), cat, partner)).font(.ourioCallout).foregroundStyle(Ink.textSecondary)
         }
     }
 
@@ -129,7 +191,7 @@ private struct BeatRow: View {
     let beat: Episode.Beat
     let state: CaseProgress.BeatState
     let opensOn: Date?
-    let partner: String
+    let partner: PartnerWords
     let open: () -> Void
 
     var body: some View {
@@ -137,9 +199,9 @@ private struct BeatRow: View {
         case .notYet:
             row(symbol: "ellipsis", title: "Nothing new yet", detail: opensOn == nil ? "This one waits for the clue before it." : "\(cat) is still working on it. Back tomorrow, or any day after.", enabled: false)
         case .waiting(let partnerLooked):
-            row(symbol: "magnifyingglass", title: beat.place, detail: partnerLooked ? "\(partner) has already had a look." : "Something is different here.", enabled: true)
+            row(symbol: "magnifyingglass", title: beat.place, detail: partnerLooked ? "\(partner.sentenceStart) has already had a look." : "Something is different here.", enabled: true)
         case .looked(let partnerLooked):
-            row(symbol: "checkmark", title: beat.title, detail: partnerLooked ? "Both looked." : "You looked. Tell \(partner) what you saw.", enabled: true)
+            row(symbol: "checkmark", title: beat.title, detail: partnerLooked ? "Both looked." : "You looked. Tell \(partner.subject) what you saw.", enabled: true)
         case .compared:
             row(symbol: "checkmark.circle.fill", title: beat.title, detail: "Compared.", enabled: true)
         }
@@ -156,6 +218,7 @@ private struct BeatRow: View {
                     Text(detail).font(.ourioCaption).foregroundStyle(Ink.textSecondary)
                 }
                 Spacer(minLength: 0)
+                if enabled { RowChevron() }
             }
             .padding(CardMetrics.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,56 +229,62 @@ private struct BeatRow: View {
     }
 }
 
+/// One place: waiting to be looked at (the cat's portrait, centred), or what each of you found there.
 private struct Clue: View {
     let book: CaseMachine.Book
     let beat: Int
     let sending: CaseMachine.Sending
-    let store: CaseStore
     let cat: String
-    let partner: String
+    let partner: PartnerWords
+    let portrait: UIImage?
 
     var body: some View {
         let data = book.episode.beats[beat]
         let state = book.progress.beats[beat]
         let mine = ClueSplit.half(of: data, at: beat, side: book.side)
         let theirs = ClueSplit.half(of: data, at: beat, side: book.side.other)
-        Text(data.place).font(.ourioCallout).foregroundStyle(Ink.textSecondary)
         switch state {
         case .notYet:
             EmptyView()
         case .waiting:
-            VStack(spacing: Space.l) {
-                Image(systemName: "magnifyingglass").font(.ourioNumber).foregroundStyle(Ink.accentText)
-                Text("Something is different here. Take a look.")
-                    .font(.ourioTitle).foregroundStyle(Ink.text).multilineTextAlignment(.center)
+            EmptyState(title: data.place, text: "Something is different here. Take a look.") {
+                if let portrait {
+                    Image(uiImage: portrait)
+                        .resizable()
+                        .corners(.card)
+                } else {
+                    Image(systemName: "magnifyingglass").font(.ourioNumber).foregroundStyle(Ink.accentText)
+                }
+            } actions: {
                 SendingNote(sending: sending)
-                PrimaryButton("Look closer", symbol: "eye") { store.send(.found) }
-                    .disabled(sending == .sending)
             }
-            .frame(maxWidth: .infinity)
         case .looked, .compared:
+            Text(data.place)
+                .font(.ourioTitle)
+                .foregroundStyle(Ink.text)
+                .accessibilityAddTraits(.isHeader)
             half(mine, title: "What you found")
             if case .compared = state {
-                half(theirs, title: "What \(partner) found")
+                half(theirs, title: "What \(partner.subject) found")
                 Text(fill(data.together, cat, partner)).font(.ourioHeadline).foregroundStyle(Ink.text)
             } else {
-                Text("\(partner)'s half is different from yours. Tell them what you saw, in the app or over dinner.")
+                Text("\(partner.sentenceStartPossessive) half is different from yours. Tell \(partner.name == nil ? "them" : partner.subject) what you saw, in the app or over dinner.")
                     .font(.ourioCallout).foregroundStyle(Ink.textSecondary)
             }
         }
-        SecondaryButton("Back to the case file", symbol: "chevron.left") { store.send(.back) }
     }
 
     private func half(_ half: Episode.Half, title: String) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text(title).font(.ourioCaption).foregroundStyle(Ink.textSecondary)
+            SectionHeader(title)
             HStack(alignment: .top, spacing: Space.m) {
-                Image(systemName: half.symbol).font(.ourioTitle).foregroundStyle(Ink.accentText)
+                RowIcon(symbol: half.symbol, style: .clay)
                 Text(fill(half.text, cat, partner)).font(.ourioBody).foregroundStyle(Ink.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(CardMetrics.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .cardSurface(radius: Radius.inner)
+            .cardSurface()
         }
     }
 }
@@ -225,7 +294,7 @@ private struct Naming: View {
     let choice: String?
     let sending: CaseMachine.Sending
     let store: CaseStore
-    let partner: String
+    let partner: PartnerWords
 
     var body: some View {
         Text(book.episode.ask).font(.ourioTitle).foregroundStyle(Ink.text)
@@ -243,26 +312,23 @@ private struct Naming: View {
                     }
                     .padding(CardMetrics.padding)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardSurface(radius: Radius.inner)
+                    .cardSurface(radius: Radius.inner, state: choice == suspect.id ? .selected : .rest)
                 }
                 .buttonStyle(PressScaleStyle())
+                .accessibilityAddTraits(choice == suspect.id ? .isSelected : [])
             }
         }
-        Text("\(partner) names one too. You see theirs once yours is in.")
+        Text("\(partner.sentenceStart) names one too. You see theirs once yours is in.")
             .font(.ourioCaption).foregroundStyle(Ink.textSecondary)
         SendingNote(sending: sending)
-        PrimaryButton("That's my answer", symbol: "checkmark") { store.send(.confirmName) }
-            .disabled(choice == nil || sending == .sending)
-        SecondaryButton("Back to the case file", symbol: "chevron.left") { store.send(.back) }
     }
 }
 
 private struct Ending: View {
     let book: CaseMachine.Book
     let sending: CaseMachine.Sending
-    let store: CaseStore
     let cat: String
-    let partner: String
+    let partner: PartnerWords
 
     /// How many of the ending's parts are out: the lines one by one, then the verdict and the souvenir.
     @State private var told = 0
@@ -285,10 +351,8 @@ private struct Ending: View {
         }
         .opacity(told > ending.lines.count ? 1 : 0)
         .scaleEffect(told > ending.lines.count || reduceMotion ? 1 : 0.96)
-        .sensoryFeedback(.success, trigger: told > ending.lines.count)
+        .haptic(trigger: told > ending.lines.count) { _, out in out ? .success : nil }
         SendingNote(sending: sending)
-        SecondaryButton("Back to the case file", symbol: "chevron.left") { store.send(.back) }
-            .opacity(told > ending.lines.count ? 1 : 0)
     }
 
     private func tell(parts: Int) async {
@@ -307,7 +371,7 @@ private struct Ending: View {
     @ViewBuilder private var souvenirCard: some View {
         let souvenir = book.episode.souvenir
         HStack(spacing: Space.m) {
-            Image(systemName: souvenir.symbol).font(.ourioTitle).foregroundStyle(Ink.accentText)
+            RowIcon(symbol: souvenir.symbol, style: .clay)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(souvenir.name).font(.ourioHeadline).foregroundStyle(Ink.text)
                 Text(souvenir.note).font(.ourioCaption).foregroundStyle(Ink.textSecondary)
@@ -315,7 +379,7 @@ private struct Ending: View {
         }
         .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface(radius: Radius.inner)
+        .cardSurface()
     }
 
     private func verdictText(_ verdict: CaseProgress.Verdict) -> some View {

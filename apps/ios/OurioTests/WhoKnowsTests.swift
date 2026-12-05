@@ -6,6 +6,7 @@ import Testing
 import Transport
 import UsInterface
 import Wire
+import ProfileInterface
 @testable import Billet
 
 nonisolated private let me = UserId("user-me")
@@ -101,8 +102,11 @@ struct WhoKnowsTests {
 
     @Test func swapsTheSubjectsNameIntoTheGuessersQuestion() {
         let question = questions[0]
-        #expect(WhoKnowsModel.text(question, isSubject: false, subjectName: "Mia") == "What does Mia pick, Mia? (1)")
-        #expect(WhoKnowsModel.text(question, isSubject: true, subjectName: "Mia") == "What do you pick? (1)")
+        let mia = PartnerWords(name: "Mia")
+        #expect(WhoKnowsModel.text(question, isSubject: false, subject: mia) == "What does Mia pick, Mia? (1)")
+        #expect(WhoKnowsModel.text(question, isSubject: true, subject: mia) == "What do you pick? (1)")
+        #expect(WhoKnowsModel.text(question, isSubject: false, subject: PartnerWords(name: nil))
+            == "What does your partner pick, your partner? (1)")
     }
 
     @Test func locksEachAnswerAndMovesToTheNextQuestion() async {
@@ -183,13 +187,17 @@ struct WhoKnowsTests {
     }
 
     @Test func wordsTheCardAndTheStake() {
-        #expect(WhoKnowsModel.status(.answerAboutYou, remaining: 5, partner: "Leo") == "Answer 5 about yourself")
-        #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: "Leo") == "Guess 5 about Leo")
-        #expect(WhoKnowsModel.status(.waitingForPartner, remaining: 0, partner: "Mia") == "Waiting for Mia")
-        #expect(WhoKnowsModel.status(.unpaired, remaining: 5, partner: "Mia") == "Pair up to play")
+        let leo = PartnerWords(name: "Leo")
+        let unnamed = PartnerWords(name: nil)
+        #expect(WhoKnowsModel.status(.answerAboutYou, remaining: 5, partner: leo) == "Answer 5 about yourself")
+        #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: leo) == "Guess 5 about Leo")
+        #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: unnamed)
+            == "Guess 5 about your partner")
+        #expect(WhoKnowsModel.status(.waitingForPartner, remaining: 0, partner: unnamed) == "Waiting for your partner")
+        #expect(WhoKnowsModel.status(.unpaired, remaining: 5, partner: leo) == "Pair up to play")
         #expect(WhoKnowsModel.scoreLine(GuessTally(mine: 31, partner: 12), me: "Mia", partner: "Leo") == "Mia 31 · 12 Leo")
-        #expect(WhoKnowsModel.stake(GuessTally(mine: 31, partner: 12), partner: "Leo")
+        #expect(WhoKnowsModel.stake(GuessTally(mine: 31, partner: 12), partner: PartnerWords(name: "Leo"))
             == "Loser plans Friday's date: that's Leo, so far")
-        #expect(WhoKnowsModel.stake(GuessTally(mine: 4, partner: 4), partner: "Leo") == "Loser plans Friday's date")
+        #expect(WhoKnowsModel.stake(GuessTally(mine: 4, partner: 4), partner: PartnerWords(name: "Leo")) == "Loser plans Friday's date")
     }
 }

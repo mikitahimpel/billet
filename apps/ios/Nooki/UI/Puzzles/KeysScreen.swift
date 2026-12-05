@@ -27,15 +27,20 @@ struct KeysScreen: View {
         _store = State(initialValue: .keys(client, feel: feel))
     }
 
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("Two keys", subtitle: subtitle) {
+        BilletSheet("Two keys", subtitle: subtitle, alignment: alignment) {
             VStack(alignment: .leading, spacing: Space.l) {
                 content
             }
+        } primary: {
+            primary
+        } secondary: {
+            EmptyView()
         }
-        .sensoryFeedback(trigger: feel.count) { _, _ in feel.last.map(Self.feedback) }
+        .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
+        .haptic(.selection, trigger: level)
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -43,10 +48,32 @@ struct KeysScreen: View {
         }
     }
 
-    private static func feedback(_ felt: KeysMachine.Feel) -> SensoryFeedback {
+    private static func haptic(_ felt: KeysMachine.Feel) -> Haptic {
         switch felt {
         case .turned: .selection
         case .opened: .success
+        }
+    }
+
+    private var alignment: SheetAlignment {
+        switch store.state {
+        case .closed, .loading, .intro: .center
+        case .playing, .open: .top
+        }
+    }
+
+    @ViewBuilder private var primary: some View {
+        switch store.state {
+        case .intro(let intro):
+            PrimaryButton(intro.last == nil ? "Start" : "New lock") {
+                store.send(.began(seed: UInt64.random(in: .min ... .max), level: level))
+            }
+            .accessibilityIdentifier("keysBegin")
+        case .open:
+            PrimaryButton("New lock") { store.send(.again) }
+                .accessibilityIdentifier("keysAgain")
+        case .closed, .loading, .playing:
+            EmptyView()
         }
     }
 
@@ -64,7 +91,7 @@ struct KeysScreen: View {
 
     private var subtitle: String? {
         switch store.state {
-        case .playing(let play), .open(let play): play.partnerIsHere ? "\(partner) is here" : nil
+        case .playing(let play), .open(let play): play.partnerIsHere ? "\(partner.sentenceStart) is here" : nil
         case .closed, .loading, .intro: nil
         }
     }
@@ -72,8 +99,7 @@ struct KeysScreen: View {
     @ViewBuilder private var content: some View {
         switch store.state {
         case .closed, .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Size.row * 4)
+            LoadingState("Opening the lock")
         case .intro(let intro):
             introduce(intro)
         case .playing(let play):
@@ -87,6 +113,7 @@ struct KeysScreen: View {
 
     private func introduce(_ intro: KeysMachine.Intro) -> some View {
         VStack(alignment: .leading, spacing: Space.l) {
+            PuzzleIntroArt(state: state)
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
                     Text(together ? "Pass the phone" : "Half the clues are yours")
@@ -107,7 +134,7 @@ struct KeysScreen: View {
                 .foregroundStyle(Ink.text)
             FlowRow {
                 ForEach(KeysLevel.allCases, id: \.self) { choice in
-                    FilterChip(choice.title, symbol: "lock.fill", isSelected: level == choice) { level = choice }
+                    FilterChip(choice.title, symbol: choice.symbol, isSelected: level == choice) { level = choice }
                         .accessibilityIdentifier("keysLevel-\(choice.rawValue)")
                 }
             }
@@ -116,10 +143,6 @@ struct KeysScreen: View {
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }
-            PrimaryButton(intro.last == nil ? "Start" : "New lock", symbol: "lock.fill") {
-                store.send(.began(seed: UInt64.random(in: .min ... .max), level: level))
-            }
-            .accessibilityIdentifier("keysBegin")
         }
     }
 
@@ -130,13 +153,13 @@ struct KeysScreen: View {
             dials(play.board, enabled: true)
             clues(play)
             if let theirs = play.theirs {
-                Text("\(partner): \(play.board.happy(theirs)) of \(play.lock.clues(theirs).count) clues happy")
+                Text("\(partner.sentenceStartPossessive) clues: \(play.board.happy(theirs)) of \(play.lock.clues(theirs).count) happy")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
                     .accessibilityIdentifier("keysPartnerCount")
             }
             if play.sync.unsent {
-                Text("Saved on this phone. It goes over to \(partner) once you're online.")
+                Text("Saved on this phone. It goes over to \(partner.subject) once you're online.")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }
@@ -203,8 +226,6 @@ struct KeysScreen: View {
                 .font(.ourioTitle)
                 .foregroundStyle(Ink.text)
                 .fixedSize(horizontal: false, vertical: true)
-            PrimaryButton("New lock", symbol: "lock.fill") { store.send(.again) }
-                .accessibilityIdentifier("keysAgain")
         }
     }
 
@@ -234,6 +255,15 @@ private extension KeysLevel {
         case .gentle: "Gentle"
         case .steady: "Steady"
         case .tricky: "Tricky"
+        }
+    }
+
+    /// The same marks as Sudoku's boards: how hard, never a padlock, which reads as locked or paid.
+    var symbol: String {
+        switch self {
+        case .gentle: "leaf.fill"
+        case .steady: "cup.and.saucer.fill"
+        case .tricky: "moon.stars.fill"
         }
     }
 }

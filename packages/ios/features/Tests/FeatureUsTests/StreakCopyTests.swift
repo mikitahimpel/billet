@@ -1,4 +1,5 @@
 import Foundation
+import ProfileInterface
 import Testing
 import UsInterface
 
@@ -19,10 +20,12 @@ import UsInterface
     calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: today) ?? today)
   }
 
-  private func copy(_ streak: LoveStreak, daysTogether: Int?) -> StreakCopy {
+  private func copy(
+    _ streak: LoveStreak, daysTogether: Int?, partner: PartnerWords = PartnerWords(name: "Alex")
+  ) -> StreakCopy {
     StreakCopy(
       streak: streak, on: Self.today, calendar: Self.calendar, daysTogether: daysTogether,
-      partner: "Alex", cat: "Mochi")
+      partner: partner, cat: "Mochi")
   }
 
   @Test func unpairedWithNoStreakLeavesTheWordsToTheInvitation() {
@@ -77,6 +80,14 @@ import UsInterface
     #expect(copy.turn == .yours)
     #expect(line.lead + line.rest == "Alex did their part. Your turn: pet Mochi or leave a note.")
     #expect(copy.spoken.hasSuffix(" Alex did their part, your turn."))
+  }
+
+  @Test func anUnnamedPartnerReadsAsYourPartner() throws {
+    let streak = LoveStreak(count: 4, lastDay: Self.day(-1), best: 4, partner: [Self.day(0)])
+    let copy = copy(streak, daysTogether: 40, partner: PartnerWords(name: nil))
+    let line = try #require(copy.line)
+    #expect(line.lead == "Your partner did their part.")
+    #expect(copy.spoken.hasSuffix(" Your partner did their part, your turn."))
   }
 
   @Test func yourPartWaitsForThePartner() throws {

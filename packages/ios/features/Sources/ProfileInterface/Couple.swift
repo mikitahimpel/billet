@@ -48,6 +48,17 @@ public struct Couple: Codable, Hashable, Sendable {
     return isUnknownPartner(partner) ? "Partner" : partner
   }
 
+  /// The name the holder gave, or nil while this phone lacks it: for copy, which then says "your
+  /// partner" through `words(for:)` instead of a label.
+  public func knownName(of partner: String) -> String? {
+    chosenName(of: partner)
+  }
+
+  /// How a sentence names `partner`: by name when this phone has it, "your partner" otherwise.
+  public func words(for partner: String) -> PartnerWords {
+    PartnerWords(name: knownName(of: partner))
+  }
+
   /// The partner whose name this phone doesn't have: drawn without an initial.
   public func isUnknownPartner(_ partner: String) -> Bool {
     partner != viewer && chosenName(of: partner) == nil

@@ -5,6 +5,7 @@ import RoomInterface
 import SwiftUI
 import UsInterface
 import WidgetUI
+import ProfileInterface
 @testable import Billet
 
 /// One page per family of design components, each in its usual states. A new public component gets a place on one.
@@ -58,7 +59,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         let day = { (offset: Int) in calendar.date(byAdding: .day, value: offset, to: today) ?? today }
         let hero = { (streak: LoveStreak, together: Int?) in
             StreakHero(
-                copy: StreakCopy(streak: streak, on: .now, daysTogether: together, partner: "Alex", cat: "Mochi"),
+                copy: StreakCopy(streak: streak, on: .now, daysTogether: together, partner: PartnerWords(name: "Alex"), cat: "Mochi"),
                 restorable: streak.count, restore: {}
             ) {
                 PrimaryButton("Pair with your partner", symbol: "heart.fill") {}
@@ -74,6 +75,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         PrimaryButton("Share with Alex") {}
         PrimaryButton("Pick how you feel") {}.disabled(true)
         SecondaryButton("Place", symbol: "mappin") {}
+        SecondaryButton("Skip this one", style: .quiet) {}
         HStack {
             RetryButton {}
             RetryButton(compact: true) {}

@@ -25,34 +25,66 @@ struct SudokuScreen: View {
     }
 
     private var cat: String { CatProfile.name() }
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("Sudoku for two", subtitle: subtitle, scrolls: true) {
+        BilletSheet("Sudoku for two", subtitle: subtitle, alignment: alignment) {
             VStack(alignment: .leading, spacing: Space.l) {
                 content
             }
+            .sheetMenu(isVisible: isPlaying) {
+                Button("New board", systemImage: "arrow.clockwise", role: .destructive) { asksForNew = true }
+                    .accessibilityIdentifier("sudokuNew")
+            }
+            .destructiveConfirmation(
+                "Start a new board?",
+                message: "The board you're on goes for both of you, \(partner.possessive) digits too.",
+                action: "Start new board", isPresented: $asksForNew
+            ) {
+                store.send(.newPuzzle)
+            }
+        } primary: {
+            if case .solved = store.state {
+                PrimaryButton("Another board", symbol: "sparkles") { store.send(.newPuzzle) }
+                    .accessibilityIdentifier("sudokuAnother")
+            }
+        } secondary: {
+            EmptyView()
         }
-        .sensoryFeedback(trigger: feel.count) { _, _ in feel.last.map(Self.feedback) }
+        .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
+        .haptic(trigger: store.state) { old, new in Self.haptic(from: old, to: new) }
         .task { open() }
         .onDisappear {
             store.send(.left)
             relay?.clear()
         }
-        .confirmationDialog("Start a new board?", isPresented: $asksForNew, titleVisibility: .visible) {
-            Button("Start a new board", role: .destructive) { store.send(.newPuzzle) }
-        } message: {
-            Text("This board goes for both of you, \(partner)'s digits too.")
-                .font(.ourioBody)
+    }
+
+    private var isPlaying: Bool {
+        if case .playing = store.state { true } else { false }
+    }
+
+    private var alignment: SheetAlignment {
+        switch store.state {
+        case .closed, .loading, .making: .center
+        case .choosing, .playing, .solved: .top
         }
     }
 
-    private static func feedback(_ felt: SudokuMachine.Feel) -> SensoryFeedback {
+    private static func haptic(_ felt: SudokuMachine.Feel) -> Haptic {
         switch felt {
-        case .tap: .impact(weight: .light)
+        case .tap: .confirm
         case .finished: .selection
         case .solved: .success
         }
+    }
+
+    /// A cell picked is a selection; a digit that clashes with its row, column or box is a miss.
+    private static func haptic(from old: SudokuMachine.State, to new: SudokuMachine.State) -> Haptic? {
+        guard case .playing(let before) = old, case .playing(let after) = new else { return nil }
+        if after.cat == .puzzled, before.cat != .puzzled { return .wrong }
+        if after.selected != before.selected, after.selected != nil { return .selection }
+        return nil
     }
 
     private func open() {
@@ -70,7 +102,7 @@ struct SudokuScreen: View {
     private var subtitle: String? {
         switch store.state {
         case .playing(let play), .solved(let play):
-            play.partnerIsHere ? "\(partner) is here" : play.puzzle.level.title
+            play.partnerIsHere ? "\(partner.sentenceStart) is here" : play.puzzle.level.title
         case .closed, .loading, .choosing, .making: nil
         }
     }
@@ -78,16 +110,9 @@ struct SudokuScreen: View {
     @ViewBuilder private var content: some View {
         switch store.state {
         case .closed, .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Size.row * 4)
+            LoadingState("Opening the board")
         case .making:
-            VStack(spacing: Space.m) {
-                ProgressView()
-                Text("Laying out a fresh board…")
-                    .font(.ourioCallout)
-                    .foregroundStyle(Ink.textSecondary)
-            }
-            .frame(maxWidth: .infinity, minHeight: Size.row * 4)
+            LoadingState("Laying out a fresh board…")
         case .choosing(let choosing):
             choose(choosing)
         case .playing(let play):
@@ -106,7 +131,7 @@ struct SudokuScreen: View {
                     + "where the other is."
                 : "Solved together. \(cat) has curled up on the finished board.")
             GroupedSection(header: "Pick a board", footer: choosing.offline
-                ? "The room is out of reach right now. A board started here goes over to \(partner) once it's back."
+                ? "The room is out of reach right now. A board started here goes over to \(partner.subject) once it's back."
                 : "Nothing is timed, and the board waits for you both.") {
                 ForEach(SudokuLevel.allCases, id: \.self) { level in
                     Button {
@@ -160,12 +185,10 @@ struct SudokuScreen: View {
             // Three labels share one row; past xxLarge they would be cut.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             if play.sync.unsent {
-                Text("Saved on this phone. It goes over to \(partner) once you're online.")
+                Text("Saved on this phone. It goes over to \(partner.subject) once you're online.")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }
-            SecondaryButton("New board", symbol: "arrow.triangle.2.circlepath") { asksForNew = true }
-                .accessibilityIdentifier("sudokuNew")
         }
     }
 
@@ -211,7 +234,7 @@ struct SudokuScreen: View {
                 ? "\(cat) sniffs every digit. All good so far."
                 : "\(cat) sniffs the board and puts a paw on \(wrong) digit\(wrong == 1 ? "" : "s") that "
                     + "\(wrong == 1 ? "isn't" : "aren't") right yet."
-        case .greeting: "\(partner) just opened the board. \(cat) looks up."
+        case .greeting: "\(partner.sentenceStart) just opened the board. \(cat) looks up."
         case .proud: "Solved together."
         }
     }
@@ -223,21 +246,21 @@ struct SudokuScreen: View {
             CatLine(state: state, line: "Solved together. \(cat) curls up on the finished board.")
             SudokuBoardCanvas(play: play) { _ in }
             Legend(partner: partner, partnerHere: play.partnerIsHere)
-            PrimaryButton("Another board", symbol: "sparkles") { store.send(.newPuzzle) }
-                .accessibilityIdentifier("sudokuAnother")
         }
     }
 }
 
 /// Whose wash is whose, under the board.
 private struct Legend: View {
-    let partner: String
+    let partner: PartnerWords
     let partnerHere: Bool
 
     var body: some View {
         HStack(spacing: Space.m) {
             swatch(SudokuBoardCanvas.mine, "Yours")
-            swatch(SudokuBoardCanvas.theirs, partnerHere ? "\(partner), here now" : partner)
+            swatch(
+                SudokuBoardCanvas.theirs,
+                partnerHere ? "\(partner.sentenceStart), here now" : partner.sentenceStartPossessive)
             Spacer(minLength: 0)
         }
         .font(.ourioCaption)
@@ -260,10 +283,12 @@ private struct Legend: View {
 struct CatLine: View {
     let state: HomeState
     let line: String
+    /// False under `PuzzleIntroArt`, which already shows the cat who speaks.
+    var avatar = true
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
-            if let hero = state.thumbnail("Hero-\(state.coatName)", 256) {
+            if avatar, let hero = state.thumbnail("Hero-\(state.coatName)", 256) {
                 Image(uiImage: hero)
                     .resizable()
                     .scaledToFill()

@@ -6,6 +6,7 @@ import SwiftUI
 import Design
 import UsInterface
 import Wire
+import ProfileInterface
 
 struct WhoKnowsScreen: View {
     let state: HomeState
@@ -18,7 +19,7 @@ struct WhoKnowsScreen: View {
     @AppStorage("whoKnows.introRound") private var introRound = ""
     @State private var tapped = 0
 
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
     private var subject: String { model.isSubject ? state.viewer : state.otherPartner }
 
     var body: some View {
@@ -32,7 +33,7 @@ struct WhoKnowsScreen: View {
                     .frame(maxHeight: .infinity)
             }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: tapped)
+        .haptic(.confirm, trigger: tapped)
         .task { await refresh() }
     }
 
@@ -45,7 +46,7 @@ struct WhoKnowsScreen: View {
     private var subtitle: String? {
         switch model.phase {
         case .answerAboutYou, .guessAboutPartner, .waitingForPartner:
-            "\(partner) answered \(model.partnerAnswered) of \(model.total)"
+            "\(partner.sentenceStart) answered \(model.partnerAnswered) of \(model.total)"
         case .revealed: "Today's results"
         case .offline: "Offline"
         case .loading, .unpaired: nil
@@ -105,13 +106,13 @@ struct WhoKnowsScreen: View {
     private func intro(_ round: GuessRound) -> some View {
         FillingScroll {
             WhoKnowsArt(name: "WhoKnows-host", size: 200)
-            Text(model.isSubject ? "Today's round is about you" : "Today's round is about \(partner)")
+            Text(model.isSubject ? "Today's round is about you" : "Today's round is about \(partner.subject)")
                 .font(.ourioTitle)
                 .foregroundStyle(Ink.text)
                 .multilineTextAlignment(.center)
             Text(model.isSubject
-                 ? "Answer \(model.total) questions about yourself. \(partner) guesses, and neither of you sees a thing until you're both done."
-                 : "Guess how \(partner) answers \(model.total) questions. Nobody sees a thing until you're both done.")
+                 ? "Answer \(model.total) questions about yourself. \(partner.sentenceStart) guesses, and neither of you sees a thing until you're both done."
+                 : "Guess how \(partner.subject) answers \(model.total) questions. Nobody sees a thing until you're both done.")
                 .font(.ourioCallout)
                 .foregroundStyle(Ink.textSecondary)
                 .multilineTextAlignment(.center)
@@ -134,11 +135,11 @@ struct WhoKnowsScreen: View {
                 HStack(spacing: Space.s) {
                     Monogram(partner: subject, profile: state.profile, size: 28)
                         .accessibilityHidden(true)
-                    Text(model.isSubject ? "About you" : "About \(partner)")
+                    Text(model.isSubject ? "About you" : "About \(partner.subject)")
                         .font(.ourioCallout)
                         .foregroundStyle(Ink.textSecondary)
                 }
-                Text(WhoKnowsModel.text(question, isSubject: model.isSubject, subjectName: partner))
+                Text(WhoKnowsModel.text(question, isSubject: model.isSubject, subject: partner))
                     .font(.ourioTitle)
                     .foregroundStyle(Ink.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -177,10 +178,10 @@ struct WhoKnowsScreen: View {
     private var waiting: some View {
         FillingScroll {
             WhoKnowsArt(name: "WhoKnows-waiting", size: 200)
-            Text("Waiting for \(partner)")
+            Text("Waiting for \(partner.subject)")
                 .font(.ourioTitle)
                 .foregroundStyle(Ink.text)
-            Text("You're done. The answers open for you both once \(partner) has answered all \(model.total).")
+            Text("You're done. The answers open for you both once \(partner.subject) has answered all \(model.total).")
                 .font(.ourioCallout)
                 .foregroundStyle(Ink.textSecondary)
                 .multilineTextAlignment(.center)
@@ -188,7 +189,7 @@ struct WhoKnowsScreen: View {
                 .frame(maxWidth: 220)
                 .padding(.top, Space.s)
                 .accessibilityHidden(true)
-            Text("\(partner) answered \(model.partnerAnswered) of \(model.total)")
+            Text("\(partner.sentenceStart) answered \(model.partnerAnswered) of \(model.total)")
                 .font(.ourioCaption.monospacedDigit())
                 .foregroundStyle(Ink.textSecondary)
                 .contentTransition(.numericText())
@@ -216,7 +217,7 @@ private struct WhoKnowsReveal: View {
     @State private var step = 0
 
     private var me: String { state.profile.name(of: state.viewer) }
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
         let reveal = model.reveal
@@ -247,8 +248,8 @@ private struct WhoKnowsReveal: View {
 
     private var summary: some View {
         VStack(spacing: Space.l) {
-            Text(model.isSubject ? "\(partner) got \(model.hits) of \(model.total) about you"
-                                 : "You got \(model.hits) of \(model.total) about \(partner)")
+            Text(model.isSubject ? "\(partner.sentenceStart) got \(model.hits) of \(model.total) about you"
+                                 : "You got \(model.hits) of \(model.total) about \(partner.subject)")
                 .font(.ourioTitle)
                 .foregroundStyle(Ink.text)
                 .multilineTextAlignment(.center)
@@ -262,7 +263,7 @@ private struct WhoKnowsReveal: View {
                     HStack(alignment: .center, spacing: Space.l) {
                         tally(me, week.mine, leads: week.mine > week.partner)
                         Text("·").font(.ourioTitle).foregroundStyle(Ink.textTertiary)
-                        tally(partner, week.partner, leads: week.partner > week.mine)
+                        tally(partner.sentenceStart, week.partner, leads: week.partner > week.mine)
                     }
                     Text(WhoKnowsModel.stake(week, partner: partner))
                         .font(.ourioCallout)
@@ -326,7 +327,7 @@ private struct WhoKnowsRevealStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popped = false
 
-    private var partner: String { state.profile.name(of: state.otherPartner) }
+    private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
         let question = model.question(item.question)
@@ -336,7 +337,7 @@ private struct WhoKnowsRevealStep: View {
                 .font(.ourioCaption)
                 .foregroundStyle(Ink.textSecondary)
             if let question {
-                Text(WhoKnowsModel.text(question, isSubject: model.isSubject, subjectName: partner))
+                Text(WhoKnowsModel.text(question, isSubject: model.isSubject, subject: partner))
                     .font(.ourioTitle)
                     .foregroundStyle(Ink.text)
                     .multilineTextAlignment(.center)
@@ -370,11 +371,11 @@ private struct WhoKnowsRevealStep: View {
                 popped = true
             }
         }
-        .sensoryFeedback(item.hit ? .success : .impact(weight: .light), trigger: popped)
+        .haptic(item.hit ? .success : .wrong, trigger: popped)
     }
 
-    private var answerLabel: String { model.isSubject ? "Your answer" : "\(partner)'s answer" }
-    private var guessLabel: String { model.isSubject ? "\(partner)'s guess" : "Your guess" }
+    private var answerLabel: String { model.isSubject ? "Your answer" : "\(partner.sentenceStartPossessive) answer" }
+    private var guessLabel: String { model.isSubject ? "\(partner.sentenceStartPossessive) guess" : "Your guess" }
 
     private enum Mark { case hit, miss, truth }
 

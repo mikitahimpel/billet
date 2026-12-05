@@ -41,8 +41,8 @@ struct PackScreen: View {
                 .foregroundStyle(Ink.text)
                 .accessibilityIdentifier("packTitle")
             PackBoardCanvas(suitcase: turn.suitcase) { store.send(.tapped($0)) }
-                .haptic(.tap, trigger: turn.suitcase.placed.count)
-                .haptic(.rejected, trigger: turn.refused)
+                .haptic(.confirm, trigger: turn.suitcase.placed.count)
+                .haptic(.wrong, trigger: turn.refused)
                 .accessibilityIdentifier("packBoard")
             FlowRow {
                 ForEach(turn.tray) { piece in
