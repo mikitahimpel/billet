@@ -20,17 +20,31 @@
 
     public var body: some View {
       if let loaded = model.state.loaded {
-        ContentCard(
+        ModuleCard(
           QuizCopy.title,
-          subtitle: QuizCopy.cardLine(loaded.phase, pack: loaded.pack, partner: partner)
+          status: QuizCopy.cardLine(loaded.phase, pack: loaded.pack, partner: partner),
+          step: QuizCopy.cardButton(loaded.phase), yourTurn: loaded.phase == .partnerDone,
+          open: open
         ) {
-          PrimaryButton(QuizCopy.cardButton(loaded.phase), fullWidth: false, action: open)
+          QuizCardArt()
         }
+        .accessibilityIdentifier("quizCard")
       } else if case .failed = model.state {
-        ContentCard(QuizCopy.title, subtitle: "Couldn't load the quiz.") {
-          RetryButton(compact: true) { model.send(.appeared) }
+        ModuleCard(QuizCopy.title, status: "Couldn't load the quiz.", step: "Try again") {
+          model.send(.appeared)
+        } art: {
+          QuizCardArt()
         }
       }
+    }
+  }
+
+  /// Two answers side by side: the quiz's mark.
+  struct QuizCardArt: View {
+    var body: some View {
+      RowIcon(
+        symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: Size.cardMark,
+        style: .clay)
     }
   }
 #endif

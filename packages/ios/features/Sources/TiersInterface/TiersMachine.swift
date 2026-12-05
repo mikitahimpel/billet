@@ -52,8 +52,10 @@ public struct TiersShown: Equatable, Sendable {
 
 /// A move on a board, while ranking or making one list together.
 public enum BoardMove: Equatable, Sendable {
-  /// A drop or a VoiceOver action: the card into a row, or back to "Still to place" with nil.
+  /// A VoiceOver action: the card into a row, or back to "Still to place" with nil.
   case place(String, TierRow?)
+  /// A drop: the card into a row, or back to "Still to place", before the card at `index`.
+  case drop(String, TierRow?, index: Int)
   case pick(String)
   case tapRow(TierRow)
   case tapUnplaced
@@ -219,7 +221,9 @@ public enum TiersMachine: Machine {
       next.screen = .themes
       return (.shown(next), [])
     case .themeChosen(let slug):
-      guard shown.screen == .themes, shown.home.canStart(slug) else { return unchanged }
+      // The overview offers the ready themes too, so a first game is one tap from the sheet.
+      let offersThemes = shown.screen == .themes || shown.screen == .overview
+      guard offersThemes, shown.home.canStart(slug) else { return unchanged }
       return (.sending(next), [.start(slug)])
     case .rankTapped:
       guard let game = shown.home.current, game.state == .ranking else { return unchanged }
@@ -485,6 +489,7 @@ public enum TiersMachine: Machine {
   private static func apply(_ move: BoardMove, to board: inout TierBoard) {
     switch move {
     case .place(let card, let row): board.place(card, in: row)
+    case .drop(let card, let row, let index): board.place(card, in: row, at: index)
     case .pick(let card): board.pick(card)
     case .tapRow(let row): board.tapRow(row)
     case .tapUnplaced: board.tapUnplaced()

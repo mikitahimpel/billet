@@ -13,7 +13,8 @@ private let home = Fixtures.home()
 
 private let allEvents: [TiersMachine.Event] = [
   .appeared, .loaded(home), .closed, .loadFailed, .opened, .newGameTapped, .themeChosen("dinners"),
-  .started(game), .rankTapped, .board(.pick("pizza")), .rankingDone,
+  .started(game), .rankTapped, .board(.pick("pizza")), .board(.drop("pizza", .s, index: 0)),
+  .rankingDone,
   .guessed(card: "pizza", row: .s), .guessesDone, .guessesSkipped, .saved(ranked),
   .changeListTapped, .pastTapped("game-0"), .gameLoaded(opened), .dropTapped, .dropped(home),
   .ownThemeTapped(.library), .libraryLoaded(Fixtures.library), .libraryFailed,
@@ -81,6 +82,14 @@ private func complete(_ game: TierGame) -> TierBoard {
     #expect(
       TiersMachine.transition(shown(.overview, home: locked), .newGameTapped)
         == (shown(.overview, home: locked), []))
+  }
+
+  @Test func theOverviewStartsAReadyThemeInOneTap() {
+    let overview = TiersMachine.State.shown(TiersShown(home: home))
+    let (sending, outputs) = TiersMachine.transition(overview, .themeChosen("dinners"))
+    #expect(outputs == [.start("dinners")])
+    #expect(sending == .sending(TiersShown(home: home)))
+    #expect(TiersMachine.transition(overview, .themeChosen("gifts")) == (overview, []))
   }
 
   @Test func aStartedGameIsRankedAtOnce() {
