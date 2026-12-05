@@ -50,6 +50,9 @@ public final class CoupleStore {
 
   public var partnerName: String { couple.name(of: couple.other) }
 
+  /// The other partner in a sentence: their name, or "your partner".
+  public var partnerWords: PartnerWords { couple.words(for: couple.other) }
+
   /// Nil for the partner whose name this phone doesn't have.
   public func initial(of partner: String) -> String? {
     guard !couple.isUnknownPartner(partner) else { return nil }

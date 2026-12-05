@@ -48,7 +48,7 @@
           case .none: break
           }
         }
-        .haptic(.warning, trigger: shortTaps)
+        .haptic(.wrong, trigger: shortTaps)
       }
       .perfFlattened()
     }

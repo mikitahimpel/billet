@@ -110,6 +110,7 @@ struct ComposerPaper: View {
 /// PencilKit over the paper with a clear background, so the paper and the text show through the strokes.
 private struct ComposerInkLayer: UIViewRepresentable {
     let model: ComposerModel
+    @Environment(\.haptics) private var haptics
 
     func makeUIView(context: Context) -> PKCanvasView {
         let canvas = model.canvas
@@ -126,11 +127,16 @@ private struct ComposerInkLayer: UIViewRepresentable {
         view.tool = PKInkingTool(.pen, color: UIColor(Color(hex: model.ink.light)), width: 6)
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
+    func makeCoordinator() -> Coordinator { Coordinator(model: model, haptics: haptics) }
 
     final class Coordinator: NSObject, PKCanvasViewDelegate {
         let model: ComposerModel
-        init(model: ComposerModel) { self.model = model }
+        let haptics: Haptics
+
+        init(model: ComposerModel, haptics: Haptics) {
+            self.model = model
+            self.haptics = haptics
+        }
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             let drawing = canvasView.drawing
@@ -138,8 +144,7 @@ private struct ComposerInkLayer: UIViewRepresentable {
         }
 
         func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
-            guard AppSettings.haptics else { return }
-            MainActor.assumeIsolated { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+            MainActor.assumeIsolated { haptics.play(.selection) }
         }
     }
 }

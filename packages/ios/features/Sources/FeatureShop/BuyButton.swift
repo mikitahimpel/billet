@@ -39,7 +39,7 @@
             SpringKeyframe(0, duration: 0.2)
           }
         }
-        .haptic(.warning, trigger: shakes)
+        .haptic(.wrong, trigger: shakes)
         .frame(maxWidth: fills ? .infinity : nil, alignment: .leading)
       } else {
         PillButton("Place", symbol: "mappin") { state.decorate() }

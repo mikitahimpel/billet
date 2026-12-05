@@ -38,7 +38,7 @@ struct FoldScreen: View {
                 .foregroundStyle(Ink.text)
                 .accessibilityIdentifier("foldTitle")
             paper(sketch)
-                .haptic(.rejected, trigger: sketch.refused)
+                .haptic(.wrong, trigger: sketch.refused)
                 .accessibilityIdentifier("foldPaper")
             HStack(spacing: Space.m) {
                 PillButton("Undo", symbol: "arrow.uturn.backward") { store.send(.undo) }
@@ -116,7 +116,7 @@ struct FoldScreen: View {
                 .foregroundStyle(Ink.text)
                 .accessibilityIdentifier("foldName")
             FoldPaper(strokes: opened.creature.strokes, top: 0, height: 2 * FoldRules.half)
-                .haptic(.tap, trigger: opened.round)
+                .haptic(.confirm, trigger: opened.round)
         }
     }
 

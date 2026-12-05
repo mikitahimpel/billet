@@ -34,6 +34,7 @@ struct StyleGallery: View {
                 PrimaryButton("Primary", symbol: "heart.fill") {}
                 PrimaryButton("Disabled primary") {}.disabled(true)
                 SecondaryButton("Secondary") {}
+                SecondaryButton("Quiet secondary", style: .quiet) {}
                 RetryButton {}
             }
             GroupedSection(header: "Rows") {

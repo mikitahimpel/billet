@@ -40,11 +40,13 @@ public struct SecondaryButtonStyle: ButtonStyle {
   }
 }
 
+/// Commits something, so a tap plays `Haptic.confirm`.
 public struct PrimaryButton: View {
   let title: String
   let symbol: String?
   let fullWidth: Bool
   let action: () -> Void
+  @Environment(\.haptics) private var haptics
 
   public init(
     _ title: String, symbol: String? = nil, fullWidth: Bool = true, action: @escaping () -> Void
@@ -56,29 +58,47 @@ public struct PrimaryButton: View {
   }
 
   public var body: some View {
-    Button(action: action) { ButtonLabel(title: title, symbol: symbol) }
-      .buttonStyle(PrimaryButtonStyle(fullWidth: fullWidth))
+    Button {
+      haptics.play(.confirm)
+      action()
+    } label: {
+      ButtonLabel(title: title, symbol: symbol)
+    }
+    .buttonStyle(PrimaryButtonStyle(fullWidth: fullWidth))
   }
 }
 
 public struct SecondaryButton: View {
+  public enum Style: Sendable {
+    /// A capsule with a honey rim: an action of its own, or one of two equal choices.
+    case outlined
+    /// Honey text alone: the way out next to a primary (skip, later, not now).
+    case quiet
+  }
+
   let title: String
   let symbol: String?
   let fullWidth: Bool
+  let style: Style
   let action: () -> Void
 
   public init(
-    _ title: String, symbol: String? = nil, fullWidth: Bool = true, action: @escaping () -> Void
+    _ title: String, symbol: String? = nil, fullWidth: Bool = true, style: Style = .outlined,
+    action: @escaping () -> Void
   ) {
     self.title = title
     self.symbol = symbol
     self.fullWidth = fullWidth
+    self.style = style
     self.action = action
   }
 
-  public var body: some View {
-    Button(action: action) { ButtonLabel(title: title, symbol: symbol) }
-      .buttonStyle(SecondaryButtonStyle(fullWidth: fullWidth))
+  @ViewBuilder public var body: some View {
+    let button = Button(action: action) { ButtonLabel(title: title, symbol: symbol) }
+    switch style {
+    case .outlined: button.buttonStyle(SecondaryButtonStyle(fullWidth: fullWidth))
+    case .quiet: button.buttonStyle(QuietButtonStyle())
+    }
   }
 }
 
