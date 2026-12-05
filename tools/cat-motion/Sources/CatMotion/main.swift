@@ -18,6 +18,11 @@ let resources = root.appending(path: "apps/ios/Nooki/Resources")
 let out = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/cat-motion/\(label)")
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
+// Before the renderer: seats reads only the models, so it runs where Metal does not.
+if label == "seats" {
+  try Seats.main()
+}
+
 let panel = CGSize(width: 480, height: 540)
 let renderer = try SplatRenderer(width: Int(panel.width), height: Int(panel.height), splats: 140_000)
 let dt: Float = 1 / 60
@@ -61,9 +66,6 @@ if label == "fit" {
   exit(0)
 }
 
-if label == "seats" {
-  try Seats.main()
-}
 if label == "tops" {
   try Tops.main(Array(arguments.dropFirst()))
   exit(0)
