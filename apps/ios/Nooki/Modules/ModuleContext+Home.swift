@@ -9,6 +9,7 @@ extension ModuleContext {
             partner: state.profile.name(of: state.otherPartner),
             paired: session?.isPaired == true,
             events: state.events,
+            invite: { state.showsProfile = true },
             plusSheet: {
                 guard let plus else { return AnyView(EmptyView()) }
                 return AnyView(PlusSheet(

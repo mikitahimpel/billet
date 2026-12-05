@@ -38,6 +38,7 @@ struct UsGamesSection: View {
             }
             ForEach(modules, id: \.key) { module in
                 module.usCard(moduleContext) {
+                    module.opened()
                     shownModule = module.key
                     openModule = OpenModule(key: module.key)
                 }
