@@ -5,6 +5,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { providers as drizzleProviders } from "@alchemy.run/drizzle/Providers";
 import { Schema } from "@alchemy.run/drizzle/Schema";
+import { directorySchemaEntry, platformPackagePath } from "@billet/backend-platform/schema-entry";
 import { apiWorkerName } from "@billet/backend-platform/service-names";
 import * as Alchemy from "alchemy";
 import * as State from "alchemy/State";
@@ -28,12 +29,13 @@ if (!/^[a-z][a-z0-9]*$/.test(stack)) {
   throw new Error(`ALCHEMY_STACK must be lowercase letters and digits, got "${stack}"`);
 }
 
-// A deploy applies the committed migrations; a test fails if a schema change has none. Import the
-// subpaths above, not the package root: that pulls `@effect/sql-d1`, which needs effect 4.1, into
-// this effect 4.0 process.
+// A deploy applies the committed migrations, and generates and applies one for any table the schema
+// entry no longer sees, drops included; the committed-migrations test reads the same entry and fails
+// first. Import the subpaths above, not the package root: that pulls `@effect/sql-d1`, which needs
+// effect 4.1, into this effect 4.0 process.
 export const DirectorySchema = Schema("DirectorySchema", {
-  schema: "./packages/backend/platform/src/directory-schema.ts",
-  out: "./packages/backend/platform/migrations/directory",
+  schema: `./${platformPackagePath}/${directorySchemaEntry.schema}`,
+  out: `./${platformPackagePath}/${directorySchemaEntry.out}`,
   dialect: "sqlite",
 });
 

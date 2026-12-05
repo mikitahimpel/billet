@@ -122,9 +122,9 @@ tables and drop one in a change without that prompt, generate the additions firs
 
 | | D1 | Durable Object SQLite |
 | --- | --- | --- |
-| Schema | `src/directory-schema.ts` | `src/room-schema.ts` |
+| Schema | `src/database-schema.ts`: `directory-schema.ts` and every module's (`src/schema-entry.ts`) | `src/room-schema.ts` |
 | Files | `migrations/directory/` | `migrations/room/` |
-| Generated with | `drizzle-kit generate --dialect sqlite` | the same, plus `--driver durable-sqlite` |
+| Generated with | `drizzle-kit generate --config drizzle.directory.config.ts` | `--dialect sqlite --driver durable-sqlite` |
 | Applied by | `alchemy deploy` | `openRoomDatabase`, called when the object activates |
 | History table | `__alchemy_migrations` | `__drizzle_migrations` |
 
@@ -133,7 +133,11 @@ tables and drop one in a change without that prompt, generate the additions firs
   codegen is needed. The test config has a small plugin that does the same. `migrations.d.ts` is
   written by hand and stays when the files are regenerated.
 - If a schema change has no migration, `Drizzle.Schema` generates one during the deploy and applies it
-  unreviewed. That is what the test prevents.
+  unreviewed, a `DROP TABLE` too when a table vanished from the schema it reads. The test plans
+  against the same entry the deploy uses (`directorySchemaEntry`), so that fails CI instead.
+- A recorded migration with no committed file stops every later deploy (Alchemy refuses a rewritten
+  history). A migration a deploy generated and applied is therefore committed byte for byte, as
+  `20261205013306_slim_dreadnoughts` was, and undone by a forward migration after it.
 
 `PairRoom` itself does not use `openRoomDatabase` yet: `pair-room-sqlite-store.ts` still runs its own
 hand-written migrations until #67 moves it to Drizzle. The two histories are separate tables, so they

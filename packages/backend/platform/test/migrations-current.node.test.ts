@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { directorySchemaEntry, platformPackagePath } from "../src/schema-entry.ts";
 
 // A schema change without a committed migration would otherwise be generated during the deploy and
 // applied without review (D1), or never reach the Worker bundle (Durable Object).
@@ -31,8 +33,8 @@ const planTimeout = 30_000;
 
 describe("committed migrations", () => {
   it.each([
-    // A feature module keeps its tables in `src/modules/<module>-schema.ts` (docs/modules.md).
-    ["./src/{directory-schema.ts,modules/*-schema.ts}", "./migrations/directory"],
+    // The deploy's own entry: a table it doesn't see, it drops (docs/alchemy.md#migrations).
+    [`./${directorySchemaEntry.schema}`, `./${directorySchemaEntry.out}`],
     ["./src/room-schema.ts", "./migrations/room"],
   ])(
     "match %s",
@@ -41,4 +43,13 @@ describe("committed migrations", () => {
     },
     planTimeout,
   );
+
+  // The plans above run from this package, as the deploy's paths are relative to the repository.
+  it("are read by the deploy through the same entry", () => {
+    expect(process.cwd().endsWith(`/${platformPackagePath}`)).toBe(true);
+    const stack = readFileSync("../../../alchemy.run.ts", "utf8");
+    const schema = /Schema\("DirectorySchema", \{([\s\S]*?)\n\}\);/.exec(stack)?.[1] ?? "";
+    expect(schema).toContain("schema: `./${platformPackagePath}/${directorySchemaEntry.schema}`");
+    expect(schema).toContain("out: `./${platformPackagePath}/${directorySchemaEntry.out}`");
+  });
 });
