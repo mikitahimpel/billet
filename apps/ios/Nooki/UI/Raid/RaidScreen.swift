@@ -161,8 +161,8 @@ struct RaidScreen: View {
                 ProgressBar(value: run.secondsLeft, total: Double(RaidRules.seconds))
             }
             board(run, showAll: false) { finger = $0 }
-                .haptic(.rejected, trigger: Feel(run).trouble)
-                .haptic(.tap, trigger: Feel(run).found)
+                .haptic(.wrong, trigger: Feel(run).trouble)
+                .haptic(.confirm, trigger: Feel(run).found)
             HStack(spacing: Space.m) {
                 PillButton("Jump", symbol: "arrow.up.forward", fullWidth: true) { jump = true }
                     .accessibilityIdentifier("raidJump")

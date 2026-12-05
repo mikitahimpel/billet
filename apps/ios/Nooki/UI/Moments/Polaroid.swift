@@ -101,9 +101,7 @@ struct Polaroid<Photo: View>: View {
         .background {
             PaperSheet(cornerRadius: 2.5, lift: lifted ? PaperSheet.Lift(radius: width * 0.05, y: width * 0.035) : nil)
         }
-        .sensoryFeedback(trigger: undeveloped) { old, new in
-            old && !new && AppSettings.haptics ? .impact(flexibility: .soft, intensity: 0.7) : nil
-        }
+        .haptic(trigger: undeveloped) { old, new in old && !new ? .success : nil }
         .accessibilityElement(children: .combine)
     }
 }

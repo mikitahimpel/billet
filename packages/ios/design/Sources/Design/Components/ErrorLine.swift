@@ -18,13 +18,16 @@ public struct ErrorLine: View {
   }
 }
 
+/// Honey text on nothing, a control's height tall: the way out next to a primary.
 public struct QuietButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
   public init() {}
 
   public func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(.ourioHeadline)
-      .foregroundStyle(Ink.accentText)
+      .foregroundStyle(isEnabled ? Ink.accentText : Ink.disabledText)
       .frame(maxWidth: .infinity, minHeight: Size.control)
       .contentShape(.rect)
       .opacity(configuration.isPressed ? 0.6 : 1)
