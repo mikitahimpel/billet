@@ -27,7 +27,7 @@
     /// The board pages hold still: a scroll under them would take a card's drag for itself.
     @ViewBuilder private var sheet: some View {
       if let action = boardAction {
-        BilletSheet(TiersCopy.title, scrolls: false) {
+        BilletSheet(action.barTitle, subtitle: action.barSubtitle, scrolls: false) {
           chromed
         } primary: {
           PrimaryButton(action.title, action: action.send)
@@ -63,7 +63,6 @@
       }
     }
 
-    /// A board page's one action, for the sheet's bottom slot.
     private var boardAction: BoardAction? {
       guard let shown else { return nil }
       let sending: Bool
@@ -72,13 +71,17 @@
       case .idle, .loading, .closed, .failed, .shown: sending = false
       }
       switch shown.screen {
-      case .ranking(_, let board):
+      case .ranking(let game, let board):
         return BoardAction(
+          barTitle: "\(game.theme.emoji) \(game.theme.title)",
+          barSubtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
           title: sending ? TiersCopy.saving : TiersCopy.done,
           isEnabled: board.isComplete && !sending, identifier: "tiersRankDone"
         ) { model.send(.rankingDone) }
       case .together(_, let board, _):
         return BoardAction(
+          barTitle: TiersCopy.togetherTitle,
+          barSubtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
           title: TiersCopy.saveTogether, isEnabled: board.isComplete && !sending,
           identifier: "tiersTogetherSave"
         ) { model.send(.togetherSaveTapped) }
@@ -131,8 +134,8 @@
           TiersTemplates(model: model, library: shown.library)
         case .makeTheme(let draft):
           TiersThemeEditor(model: model, draft: draft, library: shown.library, sending: sending)
-        case .ranking(let game, let board):
-          TiersRankPage(model: model, game: game, board: board)
+        case .ranking(_, let board):
+          TiersRankPage(model: model, board: board)
         case .guessing(let game, _, let guesses):
           TiersGuessPage(
             model: model, game: game, guesses: guesses, partner: partner, sending: sending)
@@ -150,7 +153,11 @@
     }
   }
 
+  /// A board page's bar, which names what is ranked so the board keeps the rest of the height, and
+  /// its one action for the sheet's bottom slot.
   private struct BoardAction {
+    let barTitle: String
+    let barSubtitle: String
     let title: String
     let isEnabled: Bool
     let identifier: String
@@ -238,15 +245,22 @@
   /// One line on how a game goes, over two lists in miniature: one picture of the result.
   struct TiersHowItWorks: View {
     let partner: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The two lists beside the words, so the card stays low; stacked once the words grow large.
+    private var layout: AnyLayout {
+      typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.m))
+        : AnyLayout(HStackLayout(alignment: .center, spacing: Space.l))
+    }
 
     var body: some View {
       Card {
-        VStack(alignment: .leading, spacing: Space.m) {
-          HStack(alignment: .top, spacing: Space.l) {
+        layout {
+          HStack(alignment: .top, spacing: Space.s) {
             side(TiersCopy.you, lanes: Self.mine)
             side(TiersCopy.sentenceName(partner), lanes: Self.theirs)
           }
-          .frame(maxWidth: .infinity)
           VStack(alignment: .leading, spacing: Space.xxs) {
             Text(TiersCopy.howTitle)
               .font(.ourioHeadline)
@@ -299,21 +313,8 @@
         SectionHeader(TiersCopy.themesTitle)
         ItemGrid {
           ForEach(themes) { theme in
-            ItemCard(
-              theme.title, subtitle: TiersCopy.cardCount(theme.cards), opens: theme.title,
-              open: { tapped(theme.slug) }
-            ) {
-              RankEmoji(theme.emoji)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .wellSurface()
-            } leadingBadge: {
-              EmptyView()
-            } trailingBadge: {
-              if !home.canStart(theme.slug) {
-                Chip("Plus", style: .honey)
-              }
-            } footer: {
-              EmptyView()
+            TiersThemeTile(theme: theme, needsPlus: !home.canStart(theme.slug)) {
+              tapped(theme.slug)
             }
             .accessibilityIdentifier("tiersTheme-\(theme.slug)")
           }
@@ -328,6 +329,49 @@
       } else {
         openPlus()
       }
+    }
+  }
+
+  /// A theme to start a game with in a tap: its picture on a low band, so several fit one screen,
+  /// over its name and how many cards it has.
+  struct TiersThemeTile: View {
+    let theme: ThemeEntry
+    let needsPlus: Bool
+    let open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: Space.s) {
+          RankEmoji(theme.emoji)
+            .frame(maxWidth: .infinity)
+            .frame(height: Size.button)
+            .wellSurface()
+            .overlay(alignment: .topTrailing) {
+              if needsPlus {
+                Chip("Plus", style: .honey)
+                  .padding(Space.xs)
+              }
+            }
+          VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(theme.title)
+              .font(.ourioHeadline)
+              .foregroundStyle(Ink.text)
+              // At accessibility sizes one line holds a few letters of a name.
+              .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            Text(TiersCopy.cardCount(theme.cards))
+              .font(.ourioCaption)
+              .foregroundStyle(Ink.textSecondary)
+          }
+        }
+        .padding(CardMetrics.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .cardSurface()
+        .contentShape(.rect)
+      }
+      .buttonStyle(PressScaleStyle())
+      .accessibilityElement(children: .combine)
+      .accessibilityHint(needsPlus ? TiersCopy.opensPlus : TiersCopy.startsAGame)
     }
   }
 

@@ -47,6 +47,20 @@ private func complete(_ game: TierGame) -> TierBoard {
     #expect(TiersMachine.transition(.loading, .loadFailed).0 == .failed)
   }
 
+  @Test func aGameBeingRankedOpensAtThisPhonesPlaceInIt() {
+    let toRank = Fixtures.home(current: Fixtures.gameJSON(), newGame: "busy")
+    let rankedHome = Fixtures.home(
+      current: Fixtures.gameJSON(mine: Fixtures.rankedMine), newGame: "busy")
+    let toRankGame = toRank.current!
+    let rankedGame = rankedHome.current!
+    #expect(
+      TiersMachine.transition(.loading, .loaded(toRank)).0
+        == shown(.ranking(toRankGame, TiersMachine.board(toRankGame)), home: toRank))
+    #expect(
+      TiersMachine.transition(.loading, .loaded(rankedHome)).0
+        == shown(.waiting(rankedGame), home: rankedHome))
+  }
+
   @Test func beforeAnythingIsShownOnlyAppearedCounts() {
     for state in [TiersMachine.State.idle, .closed, .failed] {
       for event in allEvents where event != .appeared {

@@ -187,6 +187,8 @@ public enum TiersCopy {
   public static let freePlan = "Your first game is free: pick a starter theme."
   public static let plusThemes = "Every theme is open to you with Ourio Plus."
   public static let themesTitle = "Themes"
+  public static let startsAGame = "Starts a game with this theme"
+  public static let opensPlus = "Opens Ourio Plus"
   public static let seePlus = "See Ourio Plus"
 
   /// "Dinners · 12 March · same row for 5 of 12"

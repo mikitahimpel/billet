@@ -178,7 +178,7 @@ public enum TiersMachine: Machine {
 
     case .loading:
       switch event {
-      case .loaded(let home): return (.shown(TiersShown(home: home)), [])
+      case .loaded(let home): return (.shown(TiersShown(home: home, screen: firstPage(home))), [])
       case .closed: return (.closed, [])
       case .loadFailed: return (.failed, [])
       // Rejected: one load at a time, and nothing is shown while it is out.
@@ -428,6 +428,13 @@ public enum TiersMachine: Machine {
   public static func entry(_ home: TiersHome) -> TiersScreen {
     guard let game = home.current else { return .overview }
     return game.mine == nil ? .ranking(game, board(game)) : .waiting(game)
+  }
+
+  /// Where the sheet opens: straight on a game still being ranked, at this phone's place in it,
+  /// rather than on an overview that would only hold that game's card.
+  static func firstPage(_ home: TiersHome) -> TiersScreen {
+    guard let game = home.current, game.state == .ranking else { return .overview }
+    return entry(home)
   }
 
   public static func board(_ game: TierGame) -> TierBoard {

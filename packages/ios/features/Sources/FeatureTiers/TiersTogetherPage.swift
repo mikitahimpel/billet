@@ -14,19 +14,14 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
-        VStack(alignment: .leading, spacing: Space.xxs) {
-          Text(TiersCopy.togetherTitle)
-            .font(.ourioTitle)
-            .foregroundStyle(Ink.text)
-          Text(caption)
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+        Text(caption)
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
         TiersBoard(model: model, board: board)
       }
       .padding(.horizontal, Space.gutter)
-      .padding(.top, Space.m)
+      .padding(.top, Space.s)
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 

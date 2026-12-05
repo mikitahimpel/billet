@@ -14,10 +14,8 @@ final class TiersBoardDragTests: XCTestCase {
             "-uitestTiers", "ranking",
         ]
         app.launch()
-        let rank = app.buttons["Rank"]
-        XCTAssertTrue(rank.waitForExistence(timeout: 60), "tier lists' sheet did not open")
-        rank.tap()
-        XCTAssertTrue(app.otherElements["tiersLane-s"].waitForExistence(timeout: 10), "the board did not open")
+        // A game still to rank opens the sheet straight on its board.
+        XCTAssertTrue(app.otherElements["tiersLane-s"].waitForExistence(timeout: 60), "the board did not open")
         return app
     }
 
