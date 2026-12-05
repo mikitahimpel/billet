@@ -31,6 +31,14 @@ public enum CatSeats {
   /// The seats that give: the beanbags. Firm seats (cushions, beds, crates) seat her on their surface.
   static let soft: Set<String> = ["beanbag", "beanbag-sage", "beanbag-terracotta"]
 
+  /// The armchairs keep the seat they had before surfaces were measured: her spot is the middle of their floor
+  /// space facing the back, the cushion is in front of it, and at the cushion's height she sits into the backrest.
+  /// On top of the backrest she is at least not inside it. Until each has a measured seat point and heading, a
+  /// visit tops out at `legacyShare` of the piece's height and her home on one `legacyHomeLift` above that.
+  static let legacy: Set<String> = ["armchair", "armchair-round"]
+  static let legacyShare = 0.9
+  static let legacyHomeLift = 0.05
+
   /// Whether she climbs onto the piece to sit or lie there.
   public static func sitsOn(_ item: DecorItem) -> Bool {
     switch item.cat {
@@ -45,9 +53,17 @@ public enum CatSeats {
   /// How far above its surface she rests on `item`: `softRise` on a soft seat, 0 on a firm one.
   public static func rise(on item: String) -> Double { soft.contains(item) ? softRise : 0 }
 
-  /// Her origin's height above the floor's top on `item`, nil for a piece she does not sit on.
+  /// Her origin's height above the floor's top when she visits `item`, nil for a piece she does not sit on.
   public static func seat(on item: DecorItem) -> Double? {
-    guard sitsOn(item), let surface = surfaces[item.id] else { return nil }
+    guard sitsOn(item) else { return nil }
+    if legacy.contains(item.id) { return item.height * legacyShare }
+    guard let surface = surfaces[item.id] else { return nil }
     return surface + rise(on: item.id) + gap
+  }
+
+  /// Her origin's height above the floor's top when `item` is her home, nil for a piece she does not sit on.
+  public static func home(on item: DecorItem) -> Double? {
+    guard let seat = seat(on: item) else { return nil }
+    return legacy.contains(item.id) ? seat + legacyHomeLift : seat
   }
 }

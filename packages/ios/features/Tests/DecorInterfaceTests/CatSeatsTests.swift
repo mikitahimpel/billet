@@ -33,18 +33,21 @@ import Testing
     }
   }
 
-  /// Wherever a piece stands, the top she jumps onto is its surface, its rise and her gap.
+  /// Wherever a piece stands, the top she jumps onto is its surface, its rise and her gap; an armchair's is still
+  /// 0.9 of its height.
   @Test func herSpotOnEveryPieceIsItsSurface() throws {
     for item in seats {
       let surface = try #require(CatSeats.surface(of: item.id))
       let plan = firstPlan(for: item.id)
       let top = try #require(plan?.top, "\(item.id) gives no spot anywhere")
       let rest = surface + CatSeats.rise(on: item.id) + CatSeats.gap
-      #expect(abs(top.height - rest) < 1e-9, "\(item.id)")
+      let expected = CatSeats.legacy.contains(item.id) ? item.height * 0.9 : rest
+      #expect(abs(top.height - expected) < 1e-9, "\(item.id)")
     }
   }
 
-  /// With the room's own bed put away, she makes her home on a bought bed or sofa at its surface, rise and gap.
+  /// With the room's own bed put away, she makes her home on a bought bed or sofa at its surface, rise and gap; on
+  /// an armchair still 0.9 of its height and 5 cm more.
   @Test func herHomeOnABoughtRestIsItsSurface() throws {
     for item in seats where item.isRest {
       let surface = try #require(CatSeats.surface(of: item.id))
@@ -55,7 +58,16 @@ import Testing
       let home = try #require(layout.catHome(), "\(item.id) gives her no home")
       #expect(home.item == item.id)
       let rest = surface + CatSeats.rise(on: item.id) + CatSeats.gap
-      #expect(abs(home.height - rest) < 1e-9, "\(item.id)")
+      let expected = CatSeats.legacy.contains(item.id) ? item.height * 0.9 + 0.05 : rest
+      #expect(abs(home.height - expected) < 1e-9, "\(item.id)")
+    }
+  }
+
+  /// Only the armchairs, both of them, keep the old seat, until their seat point and heading are measured.
+  @Test func onlyTheArmchairsKeepTheOldSeat() {
+    #expect(CatSeats.legacy == ["armchair", "armchair-round"])
+    for id in CatSeats.legacy {
+      #expect(DecorItem.item(shopID: id)?.cat == .sofa, "\(id)")
     }
   }
 
@@ -66,7 +78,7 @@ import Testing
     for item in seats {
       let rise = CatSeats.rise(on: item.id)
       #expect(rise == (CatSeats.soft.contains(item.id) ? CatSeats.softRise : 0), "\(item.id)")
-      guard let seat = CatSeats.seat(on: item) else { continue }
+      guard let seat = CatSeats.seat(on: item), !CatSeats.legacy.contains(item.id) else { continue }
       #expect(seat - CatSeats.gap < item.height, "\(item.id) seats her above its top")
     }
   }

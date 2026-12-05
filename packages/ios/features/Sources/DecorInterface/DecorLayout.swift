@@ -418,7 +418,7 @@ public struct DecorLayout: Codable, Equatable, Sendable {
     public let placement: Placement
     /// Where she sits, on the piece's top.
     public let seat: Occupancy.Point
-    /// How high her origin sits above the floor's top there, in metres (`CatSeats.seat`); zero for the room's own
+    /// How high her origin sits above the floor's top there, in metres (`CatSeats.home`); zero for the room's own
     /// bed, which the scene knows.
     public let height: Double
     public let spawn: Occupancy.Point
@@ -440,7 +440,7 @@ public struct DecorLayout: Codable, Equatable, Sendable {
     let own = item.isBase
     return CatHome(
       item: item.id, placement: placement, seat: (span.x, span.z),
-      height: own ? 0 : CatSeats.seat(on: item) ?? item.height, spawn: spawn(in: room))
+      height: own ? 0 : CatSeats.home(on: item) ?? item.height, spawn: spawn(in: room))
   }
 
   private func restSpawn(in room: DecorRoom) -> Occupancy.Point? {
