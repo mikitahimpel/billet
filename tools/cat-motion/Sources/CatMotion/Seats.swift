@@ -12,6 +12,9 @@ enum Seats {
   /// so a seam or a sprinkle under the exact point does not move her.
   static let radius: Float = 0.025
   static let step: Float = 0.005
+  /// The tree's top is a soft pad (make_room.py) that she presses 5 mm into: `treeTop` sits her 4 mm above it,
+  /// not `CatSeats.gap`.
+  static let treePadGive: Float = 0.005
 
   static func main() throws {
     setvbuf(stdout, nil, _IOLBF, 0)
@@ -28,7 +31,7 @@ enum Seats {
     let own: [(id: String, at: SIMD3<Float>, used: Float)] = [
       ("base-donutbed", HomeCatAnchors.bedSeat, HomeCatAnchors.bedDish),
       ("base-windowseat", HomeCatAnchors.windowSeatTop, HomeCatAnchors.windowSeatTop.y - ItemMeshes.floorY - gap),
-      ("base-cattree", HomeCatAnchors.treeTop, HomeCatAnchors.treeTop.y - ItemMeshes.floorY - gap),
+      ("base-cattree", HomeCatAnchors.treeTop, HomeCatAnchors.treeTop.y - ItemMeshes.floorY - gap + treePadGive),
     ]
     for piece in own {
       guard let placement = room.allPlacements(in: .home).first(where: { $0.item == piece.id }) else {
@@ -54,8 +57,8 @@ enum Seats {
     let usedText = used.map { String(format: "%.1f mm", $0 * 1000) } ?? "missing"
     let offText = off.map { String(format: "%+.1f", $0) } ?? "-"
     print(String(
-      format: "%-24@ %8.1f mm %10@ %9@%@", id as NSString, measured * 1000, usedText as NSString,
-      offText as NSString, good ? "" : "  <- off"))
+      format: "%@ %8.1f mm %@ %@%@", id.padding(toLength: 24, withPad: " ", startingAt: 0), measured * 1000,
+      usedText.leftPadded(to: 12), offText.leftPadded(to: 9), good ? "" : "  <- off"))
     return good
   }
 
@@ -77,5 +80,11 @@ enum Seats {
     }
     guard !tops.isEmpty else { return nil }
     return tops.sorted()[tops.count / 2]
+  }
+}
+
+extension String {
+  fileprivate func leftPadded(to width: Int) -> String {
+    String(repeating: " ", count: max(0, width - count)) + self
   }
 }

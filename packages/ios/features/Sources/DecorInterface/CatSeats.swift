@@ -10,7 +10,18 @@ public enum CatSeats {
   public static let tolerance = 0.004
 
   /// Read off each model by `tools/cat-motion/run.sh seats`.
-  static let surfaces: [String: Double] = [:]
+  static let surfaces: [String: Double] = [
+    "armchair": 0.172,
+    "armchair-round": 0.159,
+    "beanbag": 0.107,
+    "beanbag-sage": 0.100,
+    "beanbag-terracotta": 0.111,
+    "box": 0.021,
+    "catbed": 0.033,
+    "donutbed": 0.058,
+    "tunnel": 0.215,
+    "windowseat": 0.144,
+  ]
 
   /// Whether she climbs onto the piece to sit or lie there.
   public static func sitsOn(_ item: DecorItem) -> Bool {
