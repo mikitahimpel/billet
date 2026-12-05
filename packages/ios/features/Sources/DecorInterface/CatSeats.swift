@@ -23,6 +23,14 @@ public enum CatSeats {
     "windowseat": 0.150,
   ]
 
+  /// How far above a soft, dished seat's surface she rests. A beanbag's top rises about 75 mm from its middle to
+  /// its edge under her body (`seats` prints the spread), so at the surface her lying body would sink 55 to 65 mm
+  /// into its sides; this far up she sinks 25 to 35 mm, as into a soft seat, and the gap left under her middle is
+  /// hidden by her body.
+  public static let softRise = 0.030
+  /// The seats that give: the beanbags. Firm seats (cushions, beds, crates) seat her on their surface.
+  static let soft: Set<String> = ["beanbag", "beanbag-sage", "beanbag-terracotta"]
+
   /// Whether she climbs onto the piece to sit or lie there.
   public static func sitsOn(_ item: DecorItem) -> Bool {
     switch item.cat {
@@ -34,9 +42,12 @@ public enum CatSeats {
   /// The surface under her seat point, nil for a piece she does not sit on or that is not measured.
   public static func surface(of item: String) -> Double? { surfaces[item] }
 
+  /// How far above its surface she rests on `item`: `softRise` on a soft seat, 0 on a firm one.
+  public static func rise(on item: String) -> Double { soft.contains(item) ? softRise : 0 }
+
   /// Her origin's height above the floor's top on `item`, nil for a piece she does not sit on.
   public static func seat(on item: DecorItem) -> Double? {
     guard sitsOn(item), let surface = surfaces[item.id] else { return nil }
-    return surface + gap
+    return surface + rise(on: item.id) + gap
   }
 }

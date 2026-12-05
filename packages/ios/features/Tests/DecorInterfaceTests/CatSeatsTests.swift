@@ -3,7 +3,8 @@ import Testing
 @testable import DecorInterface
 
 /// She rests on what she sits on: every bed, sofa, seat and crate seats her on its measured surface, her origin the
-/// floor's gap above it, never on its bounding box's top or a share of it.
+/// floor's gap above it, never on its bounding box's top or a share of it. Only a soft seat lifts her by
+/// `CatSeats.softRise`, so she sinks part way into it.
 @Suite struct CatSeatsTests {
   private var seats: [DecorItem] { DecorItem.all.filter { CatSeats.sitsOn($0) && !$0.isBase } }
 
@@ -32,17 +33,18 @@ import Testing
     }
   }
 
-  /// Wherever a piece stands, the top she jumps onto is its surface plus her gap.
+  /// Wherever a piece stands, the top she jumps onto is its surface, its rise and her gap.
   @Test func herSpotOnEveryPieceIsItsSurface() throws {
     for item in seats {
       let surface = try #require(CatSeats.surface(of: item.id))
       let plan = firstPlan(for: item.id)
       let top = try #require(plan?.top, "\(item.id) gives no spot anywhere")
-      #expect(abs(top.height - (surface + CatSeats.gap)) < 1e-9, "\(item.id)")
+      let rest = surface + CatSeats.rise(on: item.id) + CatSeats.gap
+      #expect(abs(top.height - rest) < 1e-9, "\(item.id)")
     }
   }
 
-  /// With the room's own bed put away, she makes her home on a bought bed or sofa at its surface plus her gap.
+  /// With the room's own bed put away, she makes her home on a bought bed or sofa at its surface, rise and gap.
   @Test func herHomeOnABoughtRestIsItsSurface() throws {
     for item in seats where item.isRest {
       let surface = try #require(CatSeats.surface(of: item.id))
@@ -52,7 +54,20 @@ import Testing
       .storing("base-donutbed")
       let home = try #require(layout.catHome(), "\(item.id) gives her no home")
       #expect(home.item == item.id)
-      #expect(abs(home.height - (surface + CatSeats.gap)) < 1e-9, "\(item.id)")
+      let rest = surface + CatSeats.rise(on: item.id) + CatSeats.gap
+      #expect(abs(home.height - rest) < 1e-9, "\(item.id)")
+    }
+  }
+
+  /// Only the beanbags give, by no more than their dish rises, and she still rests below their top.
+  @Test func onlyTheBeanbagsGive() {
+    #expect(CatSeats.soft == ["beanbag", "beanbag-sage", "beanbag-terracotta"])
+    #expect(CatSeats.softRise > 0 && CatSeats.softRise < Self.beanbagDishRise)
+    for item in seats {
+      let rise = CatSeats.rise(on: item.id)
+      #expect(rise == (CatSeats.soft.contains(item.id) ? CatSeats.softRise : 0), "\(item.id)")
+      guard let seat = CatSeats.seat(on: item) else { continue }
+      #expect(seat - CatSeats.gap < item.height, "\(item.id) seats her above its top")
     }
   }
 
@@ -64,6 +79,10 @@ import Testing
     #expect(HomeCatAnchors.bedNestle > 0)
     #expect(resting - floor < Self.donutRingTop)
   }
+
+  /// How far a beanbag's top rises from its middle to its edge under her body, the least of the three
+  /// (`tools/cat-motion/run.sh seats`: body p50 against max).
+  private static let beanbagDishRise = 0.076
 
   /// The donut bed's ring at its highest, above the floor's top (`tools/cat-motion/run.sh tops base-donutbed`).
   private static let donutRingTop: Float = 0.093
