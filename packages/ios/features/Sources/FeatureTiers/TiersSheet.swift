@@ -510,7 +510,10 @@
         Text(label)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
+      .frame(maxWidth: .infinity)
     }
 
     private static let empty: [RankBoardThumbnail.Lane] = [TierRow.s, .a, .b, .c].map {
