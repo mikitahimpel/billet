@@ -90,6 +90,15 @@ enum Snapshot {
     }
 
     static func match(_ image: CGImage, name: String) throws {
+        // A build from the shared compilation cache can name another checkout in `#filePath`; drawings
+        // recorded there would land in someone else's tree, so a root without references stops here.
+        let path = references.path(percentEncoded: false)
+        guard FileManager.default.fileExists(atPath: path) else {
+            Issue.record(
+                "No gallery references at \(path): the run doesn't know its checkout. "
+                    + "Pass TEST_RUNNER_BILLET_REPO=<repo> (scripts/gallery.sh does).")
+            return
+        }
         let reference = references.appending(path: "\(name).webp")
         guard let expected = load(reference) else {
             try write(image, to: recorded.appending(path: "\(name).png"))
