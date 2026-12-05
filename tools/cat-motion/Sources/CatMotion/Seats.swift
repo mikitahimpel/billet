@@ -8,9 +8,10 @@ import simd
 // `CatSeats`; the room's own bed, window seat and tree where they stand, against `HomeCatAnchors`. Exits 1 when one
 // is more than `CatSeats.tolerance` off or missing, so a new or remodelled piece is measured before she floats.
 enum Seats {
-  /// Her seat covers about this far round the point: the median of the tops within it is the surface she sits on,
-  /// so a seam or a sprinkle under the exact point does not move her.
-  static let radius: Float = 0.025
+  /// Half her seated body's length (13.5 cm in the room). The median of the tops within it is the surface she sits
+  /// on: in a dished seat (a beanbag) the point alone would sink her body into the rising sides, and the highest top
+  /// would lift her onto an arm or the back.
+  static let bodyReach: Float = 0.0675
   static let step: Float = 0.005
   /// The tree's top is a soft pad (make_room.py) that she presses 5 mm into: `treeTop` sits her 4 mm above it,
   /// not `CatSeats.gap`.
@@ -25,6 +26,7 @@ enum Seats {
       let triangles = try itemTriangles(item: item.id, placement: placement)
       let used = CatSeats.surface(of: item.id).map { Float($0) }
       failed = !check(item.id, measured: surface(at: .zero, in: triangles), used: used) || failed
+      print(spread(at: .zero, in: triangles))
     }
     let room = DecorLayout()
     let gap = Float(CatSeats.gap)
@@ -42,6 +44,7 @@ enum Seats {
       let triangles = try itemTriangles(item: piece.id, placement: placement, in: room)
       let measured = surface(at: SIMD2(piece.at.x, piece.at.z), in: triangles)
       failed = !check(piece.id, measured: measured, used: piece.used) || failed
+      print(spread(at: SIMD2(piece.at.x, piece.at.z), in: triangles))
     }
     exit(failed ? 1 : 0)
   }
@@ -62,24 +65,38 @@ enum Seats {
     return good
   }
 
-  /// The median height above the floor's top of the highest faces within `radius` of `point`.
+  /// The median height above the floor's top of the highest faces within `bodyReach` of `point`.
   static func surface(at point: SIMD2<Float>, in triangles: [Triangle]) -> Float? {
-    var tops: [Float] = []
-    var x = -radius
-    while x <= radius {
-      var z = -radius
-      while z <= radius {
-        if x * x + z * z <= radius * radius,
+    let found = tops(at: point, within: bodyReach, in: triangles)
+    guard !found.isEmpty else { return nil }
+    return found[found.count / 2]
+  }
+
+  /// The heights above the floor's top of the highest faces within `reach` of `point`, lowest first.
+  static func tops(at point: SIMD2<Float>, within reach: Float, in triangles: [Triangle]) -> [Float] {
+    var found: [Float] = []
+    var x = -reach
+    while x <= reach {
+      var z = -reach
+      while z <= reach {
+        if x * x + z * z <= reach * reach,
           let top = Tops.highest(at: point + SIMD2(x, z), in: triangles)
         {
-          tops.append(top - ItemMeshes.floorY)
+          found.append(top - ItemMeshes.floorY)
         }
         z += step
       }
       x += step
     }
-    guard !tops.isEmpty else { return nil }
-    return tops.sorted()[tops.count / 2]
+    return found.sorted()
+  }
+
+  /// The spread of tops under her whole seated body, to see how dished a seat is.
+  static func spread(at point: SIMD2<Float>, in triangles: [Triangle]) -> String {
+    let found = tops(at: point, within: bodyReach, in: triangles)
+    guard !found.isEmpty else { return "" }
+    let at = { (share: Double) in found[min(found.count - 1, Int(Double(found.count) * share))] * 1000 }
+    return String(format: "    body p50 %.0f  p75 %.0f  p90 %.0f  max %.0f", at(0.5), at(0.75), at(0.9), at(1))
   }
 }
 

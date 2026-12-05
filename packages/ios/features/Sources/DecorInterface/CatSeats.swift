@@ -1,5 +1,5 @@
-/// How high the surface she sits and lies on is, piece by piece: what is under her seat point (the middle of the
-/// piece's floor space) on its model, in metres above the floor's top. Measured with
+/// How high the surface she sits and lies on is, piece by piece: the median top under her body round her seat point
+/// (the middle of the piece's floor space) on its model, in metres above the floor's top. Measured with
 /// `tools/cat-motion/run.sh seats`, which also fails when a value here no longer matches its model. Her bodies all
 /// rest at their origin's height, so her origin goes `gap` above the surface, as it does on the floor.
 public enum CatSeats {
@@ -12,15 +12,15 @@ public enum CatSeats {
   /// Read off each model by `tools/cat-motion/run.sh seats`.
   static let surfaces: [String: Double] = [
     "armchair": 0.172,
-    "armchair-round": 0.159,
-    "beanbag": 0.107,
-    "beanbag-sage": 0.100,
-    "beanbag-terracotta": 0.111,
-    "box": 0.021,
-    "catbed": 0.033,
-    "donutbed": 0.058,
-    "tunnel": 0.215,
-    "windowseat": 0.144,
+    "armchair-round": 0.161,
+    "beanbag": 0.117,
+    "beanbag-sage": 0.114,
+    "beanbag-terracotta": 0.121,
+    "box": 0.020,
+    "catbed": 0.035,
+    "donutbed": 0.055,
+    "tunnel": 0.211,
+    "windowseat": 0.150,
   ]
 
   /// Whether she climbs onto the piece to sit or lie there.
