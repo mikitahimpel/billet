@@ -165,6 +165,17 @@ public enum TiersCopy {
   public static let newGame = "New game"
   public static let pastGames = "Past games"
   public static let plusLine = "New games come with Ourio Plus."
+  public static let howTitle = "Rank it, then compare"
+  public static func howLine(partner: String) -> String {
+    "You and \(partner) each put the same twelve cards in rows from S to D, on your own. Then you see both lists side by side."
+  }
+  /// The partner's name at the start of a sentence: "Your partner", or their name.
+  public static func sentenceName(_ partner: String) -> String { partner.capitalizedFirst }
+  public static let plusPlan =
+    "You've had your free game. Every theme, new games and your own themes come with Ourio Plus."
+  public static let freePlan = "Your first game is free: pick a starter theme."
+  public static let plusThemes = "Every theme is open to you with Ourio Plus."
+  public static let themesTitle = "Themes"
   public static let seePlus = "See Ourio Plus"
 
   /// "Dinners · 12 March · same row for 5 of 12"

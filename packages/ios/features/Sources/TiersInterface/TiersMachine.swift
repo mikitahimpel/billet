@@ -221,7 +221,9 @@ public enum TiersMachine: Machine {
       next.screen = .themes
       return (.shown(next), [])
     case .themeChosen(let slug):
-      guard shown.screen == .themes, shown.home.canStart(slug) else { return unchanged }
+      // The overview offers the ready themes too, so a first game is one tap from the sheet.
+      let offersThemes = shown.screen == .themes || shown.screen == .overview
+      guard offersThemes, shown.home.canStart(slug) else { return unchanged }
       return (.sending(next), [.start(slug)])
     case .rankTapped:
       guard let game = shown.home.current, game.state == .ranking else { return unchanged }

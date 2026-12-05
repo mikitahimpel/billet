@@ -84,6 +84,14 @@ private func complete(_ game: TierGame) -> TierBoard {
         == (shown(.overview, home: locked), []))
   }
 
+  @Test func theOverviewStartsAReadyThemeInOneTap() {
+    let overview = TiersMachine.State.shown(TiersShown(home: home))
+    let (sending, outputs) = TiersMachine.transition(overview, .themeChosen("dinners"))
+    #expect(outputs == [.start("dinners")])
+    #expect(sending == .sending(TiersShown(home: home)))
+    #expect(TiersMachine.transition(overview, .themeChosen("gifts")) == (overview, []))
+  }
+
   @Test func aStartedGameIsRankedAtOnce() {
     let sending = TiersMachine.State.sending(TiersShown(home: home, screen: .themes))
     let (next, outputs) = TiersMachine.transition(sending, .started(game))

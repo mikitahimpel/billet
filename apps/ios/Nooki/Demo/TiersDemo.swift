@@ -29,7 +29,7 @@ struct TiersDemoSheet: ViewModifier {
 /// Tier lists without a server, for UI tests and a walk through the screens: `-uitestTiers <stage>` opens the
 /// sheet on Home, answered in memory. Stages: `empty` (no game yet), `ranking` (a game to rank), `waiting` (my
 /// list in) and `sideBySide` (both lists in). Compiled in Debug builds only.
-enum TiersDemo {
+nonisolated enum TiersDemo {
     static var stage: String? { UserDefaults.standard.string(forKey: "uitestTiers") }
 
     static func client(stage: String) -> TiersClient {
@@ -71,7 +71,7 @@ enum TiersDemo {
 }
 
 /// The one game the demo keeps.
-private struct DemoTiers {
+nonisolated private struct DemoTiers {
     static let cards: [(id: String, word: String, emoji: String)] = [
         ("pizza", "Pizza", "🍕"), ("ramen", "Ramen", "🍜"), ("tacos", "Tacos", "🌮"),
         ("sushi", "Sushi", "🍣"),
