@@ -66,6 +66,7 @@
           header(result)
           columns(mine.ranking, result)
           summary(mine.ranking, result)
+          together
         }
         switch home.newGame {
         case .free, .plus:
@@ -79,6 +80,25 @@
         }
       }
       .onAppear { model.sideBySideOpened() }
+    }
+
+    /// "Make one together", or the list already made; without Plus it opens the Plus sheet.
+    @ViewBuilder private var together: some View {
+      switch home.plus {
+      case .active:
+        SecondaryButton(game.together == nil ? TiersCopy.makeTogether : TiersCopy.openTogether) {
+          model.send(.togetherTapped)
+        }
+        .accessibilityIdentifier("tiersTogether")
+      case .offered:
+        Text(TiersCopy.togetherPlusLine)
+          .font(.ourioCallout)
+          .foregroundStyle(Ink.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+        SecondaryButton(TiersCopy.makeTogether, action: openPlus)
+      case .closed:
+        EmptyView()
+      }
     }
 
     private func header(_ result: TierResult) -> some View {

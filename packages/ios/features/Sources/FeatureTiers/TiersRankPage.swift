@@ -154,7 +154,12 @@
       Button {
         model.send(.board(.pick(card.id)))
       } label: {
-        Chip(title, style: style)
+        HStack(spacing: Space.xs) {
+          if card.picture?.photoKey != nil {
+            CardPictureMark(model: model, card: card)
+          }
+          Chip(card.picture?.photoKey == nil ? title : card.word, style: style)
+        }
       }
       .buttonStyle(PressScaleStyle())
       .draggable(card.id)

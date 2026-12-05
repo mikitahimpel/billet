@@ -50,6 +50,10 @@
           TiersOverview(model: model, shown: shown, partner: partner) { showsPlus = true }
         case .themes:
           TiersThemes(model: model, home: shown.home) { showsPlus = true }
+        case .templates:
+          TiersTemplates(model: model, library: shown.library)
+        case .makeTheme(let draft):
+          TiersThemeEditor(model: model, draft: draft, library: shown.library, sending: sending)
         case .ranking(let game, let board):
           TiersRankPage(
             model: model, game: game, board: board,
@@ -65,6 +69,9 @@
           TiersSideBySide(
             model: model, game: game, home: shown.home, partner: partner,
             openPlus: { showsPlus = true })
+        case .together(let game, let board, _):
+          TiersTogetherPage(
+            model: model, game: game, board: board, partner: partner, sending: sending)
         }
       }
       .disabled(sending)
@@ -181,7 +188,79 @@
             }
           }
         }
+        ownThemes
+        makeYourOwn
       }
+    }
+
+    /// The pair's own themes: a tap starts a game (Plus); "Change theme" opens the editor.
+    @ViewBuilder private var ownThemes: some View {
+      if !home.ownThemes.isEmpty {
+        GroupedSection(header: TiersCopy.ownThemes) {
+          ForEach(home.ownThemes) { theme in
+            Button {
+              if home.canStart(theme.id) {
+                model.send(.themeChosen(theme.id))
+              } else {
+                openPlus()
+              }
+            } label: {
+              Row("\(theme.emoji) \(theme.title)", detail: TiersCopy.cardCount(theme.cards.count)) {
+                if home.canStart(theme.id) {
+                  RowChevron()
+                } else {
+                  Chip("Plus", style: .honey)
+                }
+              }
+            }
+            .buttonStyle(RowButtonStyle())
+            .contextMenu {
+              Button(TiersCopy.editTheme) { model.send(.ownThemeTapped(.edit(theme.id))) }
+            }
+            .accessibilityAction(named: TiersCopy.editTheme) {
+              model.send(.ownThemeTapped(.edit(theme.id)))
+            }
+          }
+        }
+        if home.plus == .active {
+          FlowRow {
+            ForEach(home.ownThemes) { theme in
+              PillButton("\(TiersCopy.editTheme): \(theme.title)", symbol: "pencil") {
+                model.send(.ownThemeTapped(.edit(theme.id)))
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /// Never blank: from a ready theme, or from the card library. Without Plus, the Plus sheet.
+    @ViewBuilder private var makeYourOwn: some View {
+      if home.plus != .closed {
+        GroupedSection(header: TiersCopy.makeYourOwn) {
+          makeRow(TiersCopy.startFromTheme, start: .templates)
+          makeRow(TiersCopy.fromLibrary, start: .library)
+        }
+      }
+    }
+
+    private func makeRow(_ title: String, start: OwnThemeStart) -> some View {
+      Button {
+        if home.plus == .active {
+          model.send(.ownThemeTapped(start))
+        } else {
+          openPlus()
+        }
+      } label: {
+        Row(title) {
+          if home.plus == .active {
+            RowChevron()
+          } else {
+            Chip("Plus", style: .honey)
+          }
+        }
+      }
+      .buttonStyle(RowButtonStyle())
     }
 
     private func header(_ pack: PackEntry) -> String {

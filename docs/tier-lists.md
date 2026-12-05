@@ -170,8 +170,9 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
 
 - Title **"One list for both"**, line "Start from where you agree. Either of you can move a card."
   The board starts with each card in the row between both of yours (rounded towards the higher
-  row). Same board and gestures as Rank; saved as you go; the other phone sees it on next open.
-  Under it "Last moved by [Mia]".
+  row). Same board and gestures as Rank; "Save" keeps it for both, and the other phone sees it on
+  next open. Under it "Last moved by [Mia]". When both save from the same version, the second
+  "Save" is refused and the sheet reads the list again (`version` in `POST /v1/tiers/together`).
 
 ### Make your own (Plus)
 
@@ -182,8 +183,12 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
   then categories (Food, Going out, At home, Trips, Little things, Seasons), each a grid of cards to
   tick; "Suggested" first: the cards of the categories nearest the name's words. Counter "7 picked".
   "Add your own card" at the end. Same limits.
-- Photos on a card: in either editor, a card's "Add a photo" (library or camera); the photo
-  replaces the emoji and is the pair's, kept with the pair's other photos.
+- Photos on a card: in either editor, a card's "Add a photo" (the photo library); the phone sends
+  it as a JPEG at most 800 points on its long side. The photo replaces the emoji and is the pair's,
+  kept with the pair's other photos.
+- **Own themes** sit under the packs in "Pick a theme". A tap starts a game; "Change theme" (a
+  pill under the list, also the row's context menu and VoiceOver action) opens the same editor,
+  with "Delete theme".
 - Errors: "Give your theme a name." "Pick at least 4 cards." "Up to 20 cards." "Up to 24 letters."
 
 ### Past games
