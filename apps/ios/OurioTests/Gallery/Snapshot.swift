@@ -94,9 +94,8 @@ enum Snapshot {
         // recorded there would land in someone else's tree, so a root without references stops here.
         let path = references.path(percentEncoded: false)
         guard FileManager.default.fileExists(atPath: path) else {
-            Issue.record(
-                "No gallery references at \(path): the run doesn't know its checkout. "
-                    + "Pass TEST_RUNNER_BILLET_REPO=<repo> (scripts/gallery.sh does).")
+            let hint = "Pass TEST_RUNNER_BILLET_REPO=<repo> (scripts/gallery.sh does)."
+            Issue.record("No gallery references at \(path): the run doesn't know its checkout. \(hint)")
             return
         }
         let reference = references.appending(path: "\(name).webp")
