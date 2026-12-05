@@ -53,6 +53,7 @@ extension RoomController {
             var yaw = Float.pi * 0.75
             if let top = plan.top {
                 path.append(.init(at: [Float(top.point.x), 0.014 + Float(top.height), Float(top.point.z)], move: .jump))
+                if let heading = plan.heading { yaw = Float(heading) }
             } else if let item = DecorItem.item(shopID: plan.item), let placement = layout.placement(of: item.id) {
                 let dx = DecorGrid.metres(placement.u) - plan.approach.x
                 let dz = DecorGrid.metres(placement.v) - plan.approach.z

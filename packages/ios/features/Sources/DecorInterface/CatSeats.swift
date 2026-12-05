@@ -1,3 +1,5 @@
+import Foundation
+
 /// How high the surface she sits and lies on is, piece by piece: the median top under her body round her seat point
 /// (the middle of the piece's floor space) on its model, in metres above the floor's top. Measured with
 /// `tools/cat-motion/run.sh seats`, which also fails when a value here no longer matches its model. Her bodies all
@@ -12,32 +14,43 @@ public enum CatSeats {
   /// Read off each model by `tools/cat-motion/run.sh seats`.
   static let surfaces: [String: Double] = [
     "armchair": 0.172,
-    "armchair-round": 0.161,
-    "beanbag": 0.117,
-    "beanbag-sage": 0.114,
-    "beanbag-terracotta": 0.121,
+    "armchair-round": 0.163,
+    "beanbag": 0.121,
+    "beanbag-sage": 0.118,
+    "beanbag-terracotta": 0.125,
     "box": 0.020,
     "catbed": 0.035,
     "donutbed": 0.055,
     "tunnel": 0.211,
-    "windowseat": 0.150,
+    "windowseat": 0.142,
   ]
 
-  /// How far above a soft, dished seat's surface she rests. A beanbag's top rises about 75 mm from its middle to
-  /// its back under her body (`seats` prints the spread), and lying she reaches up the back: at the surface she
-  /// sinks 55 to 65 mm into it (`sweep --only beanbag`), this far up 25 to 35 mm, as into a soft seat, and the gap
-  /// left under her middle is hidden by her body.
-  public static let softRise = 0.045
-  /// The seats that give: the beanbags. Firm seats (cushions, beds, crates) seat her on their surface.
-  static let soft: Set<String> = ["beanbag", "beanbag-sage", "beanbag-terracotta"]
+  /// Where on an unturned sofa or window seat her seated body goes and which way she faces: metres from the middle
+  /// of its floor space, and her heading as the walker turns her (0 faces -z). The cushion is seldom in the middle
+  /// (a back or arms take the rest), and facing the open side keeps her out of them. Read off each model by
+  /// `tools/cat-motion/run.sh seats`.
+  static let points: [String: (x: Double, z: Double, heading: Double)] = [
+    "armchair": (-0.005, 0.053, .pi),
+    "armchair-round": (0.071, -0.001, -.pi / 2),
+    "beanbag": (0.077, 0.001, -.pi / 2),
+    "beanbag-sage": (0.078, -0.001, -.pi / 2),
+    "beanbag-terracotta": (0.077, 0.008, -.pi / 2),
+    "windowseat": (-0.065, 0.056, .pi),
+  ]
 
-  /// The armchairs keep the seat they had before surfaces were measured: her spot is the middle of their floor
-  /// space facing the back, the cushion is in front of it, and at the cushion's height she sits into the backrest.
-  /// On top of the backrest she is at least not inside it. Until each has a measured seat point and heading, a
-  /// visit tops out at `legacyShare` of the piece's height and her home on one `legacyHomeLift` above that.
-  static let legacy: Set<String> = ["armchair", "armchair-round"]
-  static let legacyShare = 0.9
-  static let legacyHomeLift = 0.05
+  /// The seat point and heading on unturned `item`, nil for a piece without one.
+  public static func point(of item: String) -> (x: Double, z: Double, heading: Double)? {
+    points[item]
+  }
+
+  /// Whether `item` has a seat point and heading of its own: the sofas and window seats. Beds and crates are round
+  /// or square about their middle.
+  public static func turns(_ item: DecorItem) -> Bool {
+    switch item.cat {
+    case .sofa, .windowSeat: true
+    case .catBed, .crate, .post, nil: false
+    }
+  }
 
   /// Whether she climbs onto the piece to sit or lie there.
   public static func sitsOn(_ item: DecorItem) -> Bool {
@@ -50,20 +63,22 @@ public enum CatSeats {
   /// The surface under her seat point, nil for a piece she does not sit on or that is not measured.
   public static func surface(of item: String) -> Double? { surfaces[item] }
 
-  /// How far above its surface she rests on `item`: `softRise` on a soft seat, 0 on a firm one.
-  public static func rise(on item: String) -> Double { soft.contains(item) ? softRise : 0 }
-
-  /// Her origin's height above the floor's top when she visits `item`, nil for a piece she does not sit on.
+  /// Her origin's height above the floor's top on `item`, nil for a piece she does not sit on.
   public static func seat(on item: DecorItem) -> Double? {
-    guard sitsOn(item) else { return nil }
-    if legacy.contains(item.id) { return item.height * legacyShare }
-    guard let surface = surfaces[item.id] else { return nil }
-    return surface + rise(on: item.id) + gap
+    guard sitsOn(item), let surface = surfaces[item.id] else { return nil }
+    return surface + gap
   }
 
-  /// Her origin's height above the floor's top when `item` is her home, nil for a piece she does not sit on.
-  public static func home(on item: DecorItem) -> Double? {
-    guard let seat = seat(on: item) else { return nil }
-    return legacy.contains(item.id) ? seat + legacyHomeLift : seat
+  /// Where her seated body goes on `item` standing at `placement` with its floor space's middle at `middle`, and
+  /// her heading there: the seat point turned with the piece, as the room turns its model; the middle and no
+  /// heading for a piece without one.
+  public static func spot(
+    on item: DecorItem, at placement: Placement, middle: Occupancy.Point
+  ) -> (point: Occupancy.Point, heading: Double?) {
+    guard let point = points[item.id] else { return (middle, nil) }
+    let c = cos(placement.angle)
+    let s = sin(placement.angle)
+    let turned = (x: point.x * c + point.z * s, z: -point.x * s + point.z * c)
+    return ((middle.x + turned.x, middle.z + turned.z), point.heading + placement.angle)
   }
 }

@@ -340,7 +340,15 @@ final class DioramaScene: CatRoom {
     /// Center of the donut bed on the floor.
     let bedCenter = HomeCatAnchors.bedCenter
     /// Mochi sits about as tall as the nightstand, on the bed's cushion; Mochi.ply itself is 0.26 m tall.
-    private let catScale: Float = 0.68
+    static let catScale: Float = 0.68
+    private let catScale = DioramaScene.catScale
+    /// Where her seated body sits from her standing origin, model units: a little ahead of it.
+    private static let seatedMount: SIMD3<Float> = [0.01, 0, -0.058]
+
+    /// Where her standing origin goes for her seated body to sit at `seat` with heading `yaw`.
+    static func standing(toSitAt seat: SIMD3<Float>, yaw: Float) -> SIMD3<Float> {
+        seat - simd_quatf.y(yaw).act(seatedMount * catScale)
+    }
 
     /// The furniture and the two toys, loaded in the background side by side and lit like the rest of the room.
     private func loadFurniture() {
@@ -390,9 +398,7 @@ final class DioramaScene: CatRoom {
     /// Mochi on the bed cushion; she can hop out onto the rug, cross it and leap up to the top of the cat tree.
     private func buildCat() {
         let rest: Float = 0.75 + .pi
-        // Where the standing splat's origin goes for the seated one to sit on the cushion, `mount` behind it.
-        let mount: SIMD3<Float> = [0.01, 0, -0.058]
-        let bed = HomeCatAnchors.bedSeat - simd_quatf.y(rest).act(mount * catScale)
+        let bed = Self.standing(toSitAt: HomeCatAnchors.bedSeat, yaw: rest)
         buildCat(at: bed, rests: [rest, rest], route: [
             .init(at: HomeCatAnchors.treeTop),
             .init(at: [0.3, 0.023, -0.12], move: .jump),
@@ -536,11 +542,11 @@ final class DioramaScene: CatRoom {
                 yaw = Self.restYaw + bed.yaw
             } else {
                 seatPoint = [Float(home.seat.x), DecorStage.floorY + Float(home.height), Float(home.seat.z)]
-                yaw = Self.restYaw + Float(home.placement.angle)
+                yaw = home.heading.map(Float.init) ?? Self.restYaw + Float(home.placement.angle)
             }
-            // Where the standing splat's origin goes for the seated one to sit on the cushion, `mount` behind it.
-            let mount: SIMD3<Float> = [0.01, 0, -0.058]
-            let origin = seatPoint - simd_quatf.y(yaw).act(mount * catScale)
+            // On a measured seat point her standing origin goes on it, as on a visit: her seated body then sits a
+            // little ahead, toward the open side, and standing up she stays clear of the back.
+            let origin = home.heading == nil ? Self.standing(toSitAt: seatPoint, yaw: yaw) : seatPoint
             bed.isEnabled = true
             bed.position = [seatPoint.x, 0.014, seatPoint.z]
             walker?.homeNestle = home.item == "base-donutbed" ? HomeCatAnchors.bedNestle : 0

@@ -10,12 +10,14 @@ public struct CatSpotPlan: Equatable, Sendable {
   /// Where she sits on a seat, with her origin's height above the floor's top in metres (`CatSeats.seat`); nil for
   /// a post, which she stands beside.
   public let top: (point: Occupancy.Point, height: Double)?
+  /// Her heading on the seat (0 faces -z), facing its open side; nil where she faces the room's way.
+  public let heading: Double?
 
   public static func == (a: CatSpotPlan, b: CatSpotPlan) -> Bool {
     a.use == b.use && a.item == b.item && a.approach.x == b.approach.x
       && a.approach.z == b.approach.z
       && a.top?.point.x == b.top?.point.x && a.top?.point.z == b.top?.point.z
-      && a.top?.height == b.top?.height
+      && a.top?.height == b.top?.height && a.heading == b.heading
   }
 }
 
@@ -36,10 +38,24 @@ extension DecorLayout {
           to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
       else { continue }
       seen.insert(use)
-      let top: (Occupancy.Point, Double)? = CatSeats.seat(on: item).map { ((span.x, span.z), $0) }
-      plans.append(CatSpotPlan(use: use, item: item.id, approach: approach, top: top))
+      let spot = seatSpot(of: placement, item: item, span: span, in: room)
+      let top: (Occupancy.Point, Double)? = CatSeats.seat(on: item).map { (spot.point, $0) }
+      plans.append(
+        CatSpotPlan(
+          use: use, item: item.id, approach: approach, top: top,
+          heading: top == nil ? nil : spot.heading))
     }
     return plans.sorted { $0.use.rawValue < $1.use.rawValue }
+  }
+
+  /// Where her seated body goes on a piece and her heading there (`CatSeats.spot`), about the middle of the piece
+  /// as it is drawn, slid flush to a wall or a neighbour.
+  func seatSpot(
+    of placement: Placement, item: DecorItem, span: Span, in room: DecorRoom
+  ) -> (point: Occupancy.Point, heading: Double?) {
+    let flush = flushShift(of: placement, in: room)
+    let middle = (x: span.x + flush.dx, z: span.z + flush.dz)
+    return CatSeats.spot(on: item, at: placement, middle: middle)
   }
 
   /// How far off a piece she stands facing it with her head clear of it.

@@ -4,9 +4,10 @@ import simd
 
 // cat-motion seats
 // For every piece she sits or lies on, the top of its model under her seat point, against the surface the app seats
-// her on: shop pieces stood in the middle of the room unturned, at the middle of their floor space, against
-// `CatSeats`; the room's own bed, window seat and tree where they stand, against `HomeCatAnchors`. Exits 1 when one
-// is more than `CatSeats.tolerance` off or missing, so a new or remodelled piece is measured before she floats.
+// her on: shop pieces stood in the middle of the room unturned, at their seat point (`CatSeats.points`, else the
+// middle of their floor space), against `CatSeats`; the room's own bed, window seat and tree where they stand,
+// against `HomeCatAnchors`. Then each sofa's seat point and heading (`SeatPoints`). Exits 1 when one is off or
+// missing, so a new or remodelled piece is measured before she floats.
 enum Seats {
   /// Half her seated body's length (13.5 cm in the room). The median of the tops within it is the surface she sits
   /// on: in a dished seat (a beanbag) the point alone would sink her body into the rising sides, and the highest top
@@ -25,8 +26,9 @@ enum Seats {
       let placement = Placement(item: item.id, surface: .floor, u: 0, v: 0, eighthTurns: 0)
       let triangles = try itemTriangles(item: item.id, placement: placement)
       let used = CatSeats.surface(of: item.id).map { Float($0) }
-      failed = !check(item.id, measured: surface(at: .zero, in: triangles), used: used) || failed
-      print(spread(at: .zero, in: triangles))
+      let at = CatSeats.point(of: item.id).map { SIMD2(Float($0.x), Float($0.z)) } ?? .zero
+      failed = !check(item.id, measured: surface(at: at, in: triangles), used: used) || failed
+      print(spread(at: at, in: triangles))
     }
     let room = DecorLayout()
     let gap = Float(CatSeats.gap)
@@ -46,6 +48,8 @@ enum Seats {
       failed = !check(piece.id, measured: measured, used: piece.used) || failed
       print(spread(at: SIMD2(piece.at.x, piece.at.z), in: triangles))
     }
+    print("")
+    failed = !(try SeatPoints.check()) || failed
     exit(failed ? 1 : 0)
   }
 
