@@ -348,6 +348,7 @@ public struct RowIcon: View {
       .frame(width: size, height: size)
       .background { face }
       .accessibilityHidden(true)
+      .preference(key: RowIconPreference.self, value: true)
   }
 
   private var glyph: Color {

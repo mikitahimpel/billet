@@ -6,7 +6,8 @@ import Wire
 
 /// What a feature module may read of Home: facts, never `HomeState`, so a module never reaches into the app.
 struct ModuleContext {
-    let partner: String
+    /// The partner's name when this phone has it; copy says "your partner" otherwise.
+    let partner: String?
     let paired: Bool
     let events: EventReporter
     /// Opens the way to invite a partner, for a module that needs one.

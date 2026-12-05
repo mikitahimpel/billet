@@ -27,6 +27,34 @@ public enum QuizCopy {
     }
   }
 
+  /// A question's picture, after its topic; an unknown topic gets the quiz's own bubble.
+  public static func emoji(topic: String) -> String {
+    switch topic {
+    case "little-things": "💌"
+    case "home": "🏡"
+    case "plans": "🗓️"
+    case "weekends": "☀️"
+    case "evenings": "🌙"
+    case "future": "🌱"
+    case "trips": "🧳"
+    default: "💬"
+    }
+  }
+
+  public static let savedTitle = "Your answers are saved"
+
+  public static func savedLine(paired: Bool, partner: String) -> String {
+    paired
+      ? "When \(partner) answers, you'll both see them side by side."
+      : "Invite your partner to compare. Once they answer, you'll both see your answers side by side."
+  }
+
+  public static let youAnswered = "You: answered"
+
+  public static func partnerNotYet(_ partner: String) -> String {
+    "\(sentence(startingWith: partner)): not yet"
+  }
+
   public static func cardButton(_ phase: QuizPhase) -> String {
     switch phase {
     case .notStarted: "Start"
