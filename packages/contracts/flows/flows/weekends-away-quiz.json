@@ -1,0 +1,380 @@
+{
+  "schema": 1,
+  "slug": "weekends-away",
+  "locale": "en",
+  "theme": "warm",
+  "steps": [
+    {
+      "_tag": "Intro",
+      "id": "intro",
+      "title": "Where would you two go?",
+      "body": "Ten questions about trips for two, from packing to the last evening. Answer on your own, then send the same questions to {partner}. It shows where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality.",
+      "next": {
+        "_tag": "Go",
+        "to": "trip-length"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "trip-length",
+      "topic": "trips",
+      "question": "How long is the perfect trip away together?",
+      "options": [
+        {
+          "id": "one-night",
+          "label": "One night"
+        },
+        {
+          "id": "weekend",
+          "label": "A long weekend"
+        },
+        {
+          "id": "week",
+          "label": "A whole week"
+        },
+        {
+          "id": "longer",
+          "label": "Longer than a week"
+        }
+      ],
+      "prompt": "Pick a date for a trip as long as the other one chose.",
+      "talk": "What was the best trip you two have taken so far, and how long was it?",
+      "next": {
+        "_tag": "Go",
+        "to": "trip-where"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "trip-where",
+      "topic": "trips",
+      "question": "Where would you rather wake up on a weekend away?",
+      "options": [
+        {
+          "id": "city",
+          "label": "In a city"
+        },
+        {
+          "id": "sea",
+          "label": "By the sea"
+        },
+        {
+          "id": "hills",
+          "label": "In the hills or a forest"
+        },
+        {
+          "id": "village",
+          "label": "In a small village"
+        },
+        {
+          "id": "near",
+          "label": "Somewhere close to home"
+        }
+      ],
+      "prompt": "Look up one place of the kind the other one chose.",
+      "talk": "What makes a place feel like a holiday to you?",
+      "next": {
+        "_tag": "Go",
+        "to": "packing"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "packing",
+      "topic": "plans",
+      "question": "When do you pack?",
+      "low": "The morning we leave",
+      "high": "Days before",
+      "points": 5,
+      "prompt": "Pack together for the next trip, at a time you both agree on.",
+      "talk": "What do you always forget, and what do you always bring?",
+      "next": {
+        "_tag": "Go",
+        "to": "trip-plan"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "trip-plan",
+      "topic": "plans",
+      "question": "How much of a trip do you like planned before you go?",
+      "low": "Nothing",
+      "high": "Every day",
+      "points": 5,
+      "prompt": "Plan one day of your next trip in full, and leave one day open.",
+      "talk": "What's the best thing that happened on a trip that nobody planned?",
+      "next": {
+        "_tag": "Go",
+        "to": "day-away"
+      }
+    },
+    {
+      "_tag": "MultiChoice",
+      "id": "day-away",
+      "topic": "weekends",
+      "question": "A day away. Pick up to three things you'd want to do.",
+      "options": [
+        {
+          "id": "wander",
+          "label": "Walk around with no plan"
+        },
+        {
+          "id": "food",
+          "label": "Find somewhere good to eat"
+        },
+        {
+          "id": "sights",
+          "label": "See the famous sights"
+        },
+        {
+          "id": "water",
+          "label": "Swim or sit by water"
+        },
+        {
+          "id": "rest",
+          "label": "Rest and read"
+        },
+        {
+          "id": "shops",
+          "label": "Look around small shops"
+        },
+        {
+          "id": "hike",
+          "label": "A long hike"
+        }
+      ],
+      "min": 1,
+      "max": 3,
+      "prompt": "On your next day away, do one thing from each of your lists.",
+      "talk": "Which part of a day away do you remember longest?",
+      "next": {
+        "_tag": "Go",
+        "to": "first-morning"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "first-morning",
+      "topic": "weekends",
+      "question": "The first morning away. What do you do?",
+      "options": [
+        {
+          "id": "sleep-in",
+          "label": "Sleep in"
+        },
+        {
+          "id": "breakfast",
+          "label": "A long breakfast out"
+        },
+        {
+          "id": "early",
+          "label": "Get out early and explore"
+        },
+        {
+          "id": "slow",
+          "label": "Stay in and take it slow"
+        }
+      ],
+      "prompt": "Start one morning away the way the other one would.",
+      "talk": "What does a good first morning away look like to you?",
+      "next": {
+        "_tag": "Go",
+        "to": "getting-there"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "getting-there",
+      "topic": "trips",
+      "question": "How would you rather travel there?",
+      "options": [
+        {
+          "id": "train",
+          "label": "By train"
+        },
+        {
+          "id": "car",
+          "label": "By car"
+        },
+        {
+          "id": "plane",
+          "label": "By plane"
+        },
+        {
+          "id": "bike",
+          "label": "By bike or on foot"
+        },
+        {
+          "id": "quickest",
+          "label": "Whatever is quickest"
+        }
+      ],
+      "prompt": "Make the journey part of the trip once: go the way the other one likes.",
+      "talk": "Is the journey part of the trip for you, or just the way there?",
+      "next": {
+        "_tag": "Go",
+        "to": "same-place"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "same-place",
+      "topic": "trips",
+      "question": "Back to a place you loved, or somewhere new each time?",
+      "low": "The same place",
+      "high": "Somewhere new",
+      "points": 5,
+      "prompt": "Make a short list together: one place to go back to, one new place.",
+      "talk": "Which place would you happily go back to every year?",
+      "next": {
+        "_tag": "Go",
+        "to": "trip-photos"
+      }
+    },
+    {
+      "_tag": "Scale",
+      "id": "trip-photos",
+      "topic": "weekends",
+      "question": "How many photos do you take on a trip?",
+      "low": "Hardly any",
+      "high": "Lots",
+      "points": 5,
+      "prompt": "On your next trip, pick five photos together to keep.",
+      "talk": "Which photo from a trip together do you still look at?",
+      "next": {
+        "_tag": "Go",
+        "to": "last-evening"
+      }
+    },
+    {
+      "_tag": "SingleChoice",
+      "id": "last-evening",
+      "topic": "plans",
+      "question": "The last evening of a trip. How do you spend it?",
+      "options": [
+        {
+          "id": "dinner",
+          "label": "A special dinner out"
+        },
+        {
+          "id": "walk",
+          "label": "A last walk around"
+        },
+        {
+          "id": "early",
+          "label": "Packing and an early night"
+        },
+        {
+          "id": "ordinary",
+          "label": "Like any other evening"
+        }
+      ],
+      "prompt": "Plan the last evening of your next trip together, ahead of time.",
+      "talk": "How do you feel on the last evening of a trip?",
+      "next": {
+        "_tag": "Go",
+        "to": "age"
+      }
+    },
+    {
+      "_tag": "AgeCheck",
+      "id": "age",
+      "title": "Last one: how old are you?",
+      "next": {
+        "_tag": "Go",
+        "to": "result"
+      }
+    },
+    {
+      "_tag": "Result",
+      "id": "result",
+      "title": "Your answers",
+      "sections": [
+        {
+          "_tag": "Answers",
+          "title": "What you said",
+          "topics": ["trips", "plans", "weekends"]
+        },
+        {
+          "_tag": "Text",
+          "title": "What comes next",
+          "body": "Once {partner} answers the same questions, you'll both see how many answers match, theme by theme."
+        }
+      ],
+      "next": {
+        "_tag": "Go",
+        "to": "paywall"
+      }
+    },
+    {
+      "_tag": "Paywall",
+      "id": "paywall",
+      "offer": "plus-with-report",
+      "title": "The full report, with Ourio Plus",
+      "benefits": [
+        "Every question with both your answers side by side",
+        "How many answers match in each theme",
+        "Something to talk about and try where your answers differ",
+        "Ourio Plus in the app, for both of you"
+      ],
+      "paid": "success",
+      "skip": {
+        "label": "Not now: get the free app",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "Success",
+      "id": "success",
+      "title": "You have Ourio Plus",
+      "body": "Keep your claim code. Open Ourio on your iPhone and Plus and your report are there.",
+      "next": {
+        "_tag": "Go",
+        "to": "invite"
+      }
+    },
+    {
+      "_tag": "InvitePartner",
+      "id": "invite",
+      "title": "Send it to {partner}",
+      "body": "{partner} answers the same questions with this link. Then you both see where you match.",
+      "next": {
+        "_tag": "Go",
+        "to": "get-the-app"
+      }
+    },
+    {
+      "_tag": "GetTheApp",
+      "id": "get-the-app",
+      "title": "Get Ourio",
+      "body": "Ourio is a little home for the two of you, with a cat who lives there. Your quiz waits in the Us tab."
+    }
+  ],
+  "first": "intro",
+  "scoring": {
+    "multiChoiceShared": 1,
+    "scaleWithin": 1
+  },
+  "ageRule": "from-16",
+  "disclaimer": "For fun, not science. The quiz shows where your answers match; it doesn't measure a relationship or anyone's personality.",
+  "readings": [
+    {
+      "topic": "trips",
+      "all": "You picture the same kind of trip.",
+      "some": "Your ideal trips overlap in part.",
+      "none": "You picture different trips. Worth a look."
+    },
+    {
+      "topic": "plans",
+      "all": "You get ready for a trip the same way.",
+      "some": "You plan trips alike in some ways.",
+      "none": "You plan trips in different ways. Worth a look."
+    },
+    {
+      "topic": "weekends",
+      "all": "You spend days away the same way.",
+      "some": "Your days away overlap in part.",
+      "none": "You spend days away differently. Worth a look."
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { Flow } from "../src/flow.ts";
@@ -40,6 +41,30 @@ describe("the quiz catalog", () => {
     );
     expect(quizPackOf("couples")).toBe(couples);
     expect(quizPackOf("nope")).toBeUndefined();
+  });
+
+  it("holds five packs of ten questions, each a flow with no problems", () => {
+    expect(quizPacks.map((pack) => pack.slug)).toEqual([
+      "couples",
+      "weekends-away",
+      "home-together",
+      "plans-ahead",
+      "little-things",
+    ]);
+    for (const slug of ["weekends-away", "home-together", "plans-ahead", "little-things"]) {
+      const json: unknown = JSON.parse(
+        readFileSync(new URL(`../flows/${slug}-quiz.json`, import.meta.url), "utf8"),
+      );
+      expect(validateFlow(Schema.decodeUnknownSync(Flow)(json))).toEqual([]);
+      expect(quizPackOf(slug)?.questions).toHaveLength(10);
+    }
+    expect(packSummaries(quizPacks).map((summary) => summary.access)).toEqual([
+      "free",
+      "plus",
+      "plus",
+      "plus",
+      "plus",
+    ]);
   });
 
   it("lets anyone answer the first pack and asks Plus for every later one", () => {

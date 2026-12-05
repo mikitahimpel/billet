@@ -10,6 +10,8 @@ public enum QuizTopics {
     case "home": "Home"
     case "plans": "Plans"
     case "little-things": "Little things"
+    case "trips": "Trips"
+    case "future": "The years ahead"
     default: QuizCopy.sentence(startingWith: topic.replacingOccurrences(of: "-", with: " "))
     }
   }

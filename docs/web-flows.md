@@ -119,6 +119,7 @@ app reads only the answers, the short comparison and the report, which have thei
 | `quiz-pack` | `QuizPack`, `PairQuiz`, `SideBySide`, `Reading`: the quiz as the app asks and reads it ([plus-pair.md](plus-pair.md#packs)) |
 | `quiz-catalog` | `quizPacks`, the app's packs in order; the first is the couples quiz |
 | `couples-quiz.json` | the first flow, with a `talk` line per question and its `readings` |
+| `weekends-away-quiz.json`, `home-together-quiz.json`, `plans-ahead-quiz.json`, `little-things-quiz.json` | the app's Plus packs, written as flows so the same checks hold; the web publishes none of them yet |
 
 - **Steps:** `Intro`, `Info`, the questions `SingleChoice`, `MultiChoice` and `Scale`,
   `AgeCheck`, `InvitePartner`, `Result`, `Paywall`, `Success` and `GetTheApp`, the end of every path. Each
@@ -144,7 +145,8 @@ app reads only the answers, the short comparison and the report, which have thei
   `ScaleAtLeast {step, value}`, joined by `All`/`Any`. Its question must be the step itself or one
   asked before it, and the option or point must exist. Nothing branches on time, device or
   anything outside the run.
-- **Topics** are a closed list (`evenings`, `weekends`, `home`, `plans`, `little-things`); the
+- **Topics** are a closed list (`evenings`, `weekends`, `home`, `plans`, `little-things`, `trips`,
+  `future`); the
   Schema refuses any other, and `ageRule` can only be `from-16` ([Age](#age)).
 - **Scoring** is deterministic and explainable. Two answers to a question match when:
   - single choice: the same option;

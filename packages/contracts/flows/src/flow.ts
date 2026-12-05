@@ -32,7 +32,15 @@ export type FlowSlug = typeof FlowSlug.Type;
  * What a question may be about. Nothing about sex, health, religion, politics, orientation, money
  * or violence: the quiz is a couple activity, never a measure of a person (docs/web-flows.md).
  */
-export const Topic = Schema.Literals(["evenings", "weekends", "home", "plans", "little-things"]);
+export const Topic = Schema.Literals([
+  "evenings",
+  "weekends",
+  "home",
+  "plans",
+  "little-things",
+  "trips",
+  "future",
+]);
 export type Topic = typeof Topic.Type;
 
 /** A look the site already has; the editor offers names, never colours. */
