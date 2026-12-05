@@ -6,7 +6,7 @@ import SwiftUI
 struct UsQuizSheet: View {
     let state: HomeState
     let model: QuizModel
-    let partner: String
+    let partner: String?
 
     @Environment(PlusModel.self) private var plus: PlusModel?
 

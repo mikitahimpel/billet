@@ -122,13 +122,15 @@ public struct CardArt: View {
 
 public struct GroupedSection<Content: View, Footer: View>: View {
   let header: String?
-  let inset: CGFloat
+  let inset: CGFloat?
   let content: Content
   let footer: Footer
+  @State private var rowsHaveIcons = false
 
-  /// - Parameter inset: Where the hairlines start; 0 for rows without an icon.
+  /// - Parameter inset: Where the hairlines start. Nil starts them under the rows' words: past the
+  ///   icon when a `Row` in the section has one, else at the words' own leading edge.
   public init(
-    header: String? = nil, inset: CGFloat = RowMetrics.iconInset,
+    header: String? = nil, inset: CGFloat? = nil,
     @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer
   ) {
     self.header = header
@@ -150,13 +152,14 @@ public struct GroupedSection<Content: View, Footer: View>: View {
         Group(subviews: content) { rows in
           ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
             if index > 0 {
-              Hairline(inset: inset)
+              Hairline(inset: hairlineInset)
             }
             row
           }
         }
       }
       .cardSurface()
+      .onPreferenceChange(RowIconPreference.self) { rowsHaveIcons = $0 }
       footer
         .font(.ourioCaption)
         .foregroundStyle(Ink.textSecondary)
@@ -166,9 +169,24 @@ public struct GroupedSection<Content: View, Footer: View>: View {
   }
 }
 
+extension GroupedSection {
+  private var hairlineInset: CGFloat {
+    inset ?? (rowsHaveIcons ? RowMetrics.iconInset : Space.l)
+  }
+}
+
+/// Whether any `Row` in a section leads with an icon; it passes through the buttons rows sit in.
+struct RowIconPreference: PreferenceKey {
+  static let defaultValue = false
+
+  static func reduce(value: inout Bool, nextValue: () -> Bool) {
+    value = value || nextValue()
+  }
+}
+
 extension GroupedSection where Footer == Text? {
   public init(
-    header: String? = nil, footer: String? = nil, inset: CGFloat = RowMetrics.iconInset,
+    header: String? = nil, footer: String? = nil, inset: CGFloat? = nil,
     @ViewBuilder content: () -> Content
   ) {
     self.init(header: header, inset: inset, content: content) { footer.map { Text($0) } }
@@ -249,6 +267,7 @@ public struct Row<Trailing: View>: View {
     .padding(.vertical, Space.s + 2)
     .frame(maxWidth: .infinity, minHeight: Size.row, alignment: .leading)
     .contentShape(.rect)
+    .preference(key: RowIconPreference.self, value: symbol != nil)
   }
 
   private func icon(_ symbol: String) -> some View {
@@ -329,6 +348,7 @@ public struct RowIcon: View {
       .frame(width: size, height: size)
       .background { face }
       .accessibilityHidden(true)
+      .preference(key: RowIconPreference.self, value: true)
   }
 
   private var glyph: Color {
