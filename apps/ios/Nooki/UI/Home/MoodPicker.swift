@@ -70,7 +70,7 @@ private struct MoodChip: View {
         .buttonStyle(PressScaleStyle())
         .accessibilityLabel(mood.title.capitalized)
         .accessibilityAddTraits(picked ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: picked)
+        .haptic(.selection, trigger: picked)
     }
 }
 

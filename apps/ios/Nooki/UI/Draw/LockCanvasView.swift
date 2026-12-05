@@ -67,8 +67,8 @@ struct LockCanvasView: View {
         .statusBarHidden()
         .animation(Motion.spring(0.3), value: choosingInk)
         .animation(Motion.fade(0.25), value: model.isPartnerDrawing)
-        .sensoryFeedback(.success, trigger: sent)
-        .sensoryFeedback(.selection, trigger: model.ink)
+        .haptic(.success, trigger: sent)
+        .haptic(.selection, trigger: model.ink)
         .onAppear {
             model.appeared()
             #if DEBUG

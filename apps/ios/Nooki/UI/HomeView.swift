@@ -263,12 +263,14 @@ struct HomeView: View {
     private func presenting(_ content: some View) -> some View {
         content
         .sheet(isPresented: caseOpen) {
-            CaseSheet(store: state.story, cat: state.petName, partner: state.profile.name(of: state.otherPartner))
+            CaseSheet(
+                store: state.story, cat: state.petName, partner: state.partnerWords,
+                portrait: state.thumbnail("Hero-\(state.coatName)", 512))
         }
         .task(id: storyKey) { followStory() }
         .sheet(isPresented: schoolOpen) {
             SchoolSheet(
-                store: state.school, cat: state.petName, partner: state.profile.name(of: state.otherPartner),
+                store: state.school, cat: state.petName, partner: state.partnerWords,
                 viewer: state.profile.couple.pair?.users[state.profile.couple.viewer])
         }
         .task(id: schoolKey) { followSchool() }

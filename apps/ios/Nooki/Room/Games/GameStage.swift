@@ -7,6 +7,7 @@ import RealityKit
 import SwiftUI
 import UIKit
 import UsInterface
+import Design
 
 /// One finger on the game: where it is on screen, and its ray into the room's pivot space.
 struct GameTouch {
@@ -92,6 +93,11 @@ struct GameMeter: Equatable {
 @MainActor
 @Observable
 final class GameDeck {
+    /// The Settings switch: the tuned taps below play only while it is on.
+    @ObservationIgnored let haptics: Haptics
+
+    init(haptics: Haptics) { self.haptics = haptics }
+
     var hint: String?
     /// Hidden with nil.
     var bar: GameMeter?
@@ -134,9 +140,22 @@ final class GameDeck {
         return cheers
     }
 
-    func tap(_ intensity: CGFloat = 0.6) { light.impactOccurred(intensity: intensity) }
-    func stroke() { soft.impactOccurred(intensity: 0.5) }
-    func thump() { firm.impactOccurred() }
+    // A game's touch is tuned to the finger (a brush stroke is softer than a tap), so these keep their own
+    // impacts instead of `Haptic`'s five; they still follow the switch.
+    func tap(_ intensity: CGFloat = 0.6) {
+        guard haptics.isEnabled else { return }
+        light.impactOccurred(intensity: intensity)
+    }
+
+    func stroke() {
+        guard haptics.isEnabled else { return }
+        soft.impactOccurred(intensity: 0.5)
+    }
+
+    func thump() {
+        guard haptics.isEnabled else { return }
+        firm.impactOccurred()
+    }
 }
 
 /// Where each room has the games played: a patch of open floor near the camera, the cat's seat there, and how big

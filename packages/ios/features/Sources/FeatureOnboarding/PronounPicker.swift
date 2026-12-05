@@ -18,7 +18,7 @@ import SwiftUI
         ChipRow(spacing: Space.s) { options }
         VStack(spacing: Space.s) { options }
       }
-      .sensoryFeedback(.selection, trigger: selection)
+      .haptic(.selection, trigger: selection)
     }
 
     private var options: some View {
