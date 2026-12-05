@@ -22,8 +22,9 @@ struct TierBoardFitTests {
 
   @Test func largerTextLeavesLessRoomAndMoreTilesToALine() {
     let lanes = [0, 0, 0, 0, 0]
-    let regular = fit(room: 640).columns(lanes: lanes, trayLine: true)
-    let large = fit(room: 640, overhead: 220).columns(lanes: lanes, trayLine: true)
+    let regular = fit(room: 660).columns(lanes: lanes, trayLine: true)
+    let large = fit(room: 660, overhead: 220).columns(lanes: lanes, trayLine: true)
+    #expect(regular == 4)
     #expect(large > regular)
   }
 

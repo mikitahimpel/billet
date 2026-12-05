@@ -35,7 +35,7 @@
       }
       .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { natural = $0 }
-      .frame(maxHeight: .infinity, alignment: .top)
+      .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
       .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { room = $0 }
       .onChange(of: natural) { refit() }
       .onChange(of: room) { refit() }
