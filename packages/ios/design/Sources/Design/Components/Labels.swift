@@ -39,15 +39,18 @@ public struct EmptyState<Actions: View>: View {
     VStack(spacing: Space.s + 2) {
       markView
         .padding(.bottom, Space.xs)
+      // The words keep every line; a short page shares out its height among the art and actions.
       Text(title)
         .font(.ourioTitle)
         .foregroundStyle(Ink.text)
         .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
       if let text {
         Text(text)
           .font(.ourioCallout)
           .foregroundStyle(Ink.textSecondary)
           .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
       actions
     }

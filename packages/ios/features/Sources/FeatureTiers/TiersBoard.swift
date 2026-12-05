@@ -227,7 +227,9 @@
       drag?.location = value.location
       drag?.target = lane(at: value.location)
       drag?.index = drag?.target.flatMap { target in
-        insertionIndex(in: target, at: value.location, moving: card.id)
+        let index = insertionIndex(in: target, at: value.location, moving: card.id)
+        // The tray shows only its first line, so a card put back lands where it can be seen.
+        return target == nil ? min(index, columns - 1) : index
       }
     }
 

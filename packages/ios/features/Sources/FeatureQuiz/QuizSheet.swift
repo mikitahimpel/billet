@@ -141,7 +141,10 @@
         Text(label)
           .font(.ourioCaption)
           .foregroundStyle(Ink.textSecondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
       }
+      .frame(maxWidth: .infinity)
     }
   }
 
