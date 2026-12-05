@@ -28,16 +28,21 @@ export class TiersAccess extends Context.Service<
       pair: TiersPair | undefined,
       appVersion: string,
     ) => Effect.Effect<TiersPlus, TiersUnavailable>;
+    /** Whether `key` is a photo the pair uploaded and still has. */
+    readonly ownsMedia: (pairId: PairId, key: string) => Effect.Effect<boolean, TiersUnavailable>;
   }
 >()("@billet/backend-tiers/TiersAccess") {
   static readonly fixed = (options: {
     readonly pairs: ReadonlyMap<UserId, TiersPair>;
     readonly open: boolean;
     readonly plus: TiersPlus;
+    /** The media keys every pair owns. */
+    readonly media?: ReadonlyArray<string>;
   }) =>
     Layer.succeed(TiersAccess, {
       pairOf: (userId) => Effect.succeed(options.pairs.get(userId)),
       open: () => Effect.succeed(options.open),
       plusFor: (_userId, pair) => Effect.succeed(pair === undefined ? "closed" : options.plus),
+      ownsMedia: (_pairId, key) => Effect.succeed(options.media?.includes(key) ?? false),
     });
 }

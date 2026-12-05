@@ -18,6 +18,25 @@ export const tierGames = sqliteTable("tier_games", {
   // 1 for the pair's one free game.
   free: integer("free").notNull(),
   guessCards: text("guess_cards").notNull(),
+  // The list both make together (Plus): `Ranking` JSON, null until made. `together_version` rises
+  // with every save, so a save from an older one is refused.
+  together: text("together"),
+  togetherVersion: integer("together_version").notNull().default(0),
+  togetherBy: text("together_by"),
+  togetherAt: integer("together_at"),
+});
+
+// A theme the pair made (Plus): `TierCard[]` JSON, photos as the pair's media keys. Deleted with
+// its pair; a game started from it keeps its own copy.
+export const tierThemes = sqliteTable("tier_themes", {
+  id: text("id").primaryKey(),
+  pairId: text("pair_id").notNull(),
+  title: text("title").notNull(),
+  emoji: text("emoji").notNull(),
+  cards: text("cards").notNull(),
+  madeBy: text("made_by").notNull(),
+  madeAt: integer("made_at").notNull(),
+  version: integer("version").notNull(),
 });
 
 // One partner's list in one game: `Ranking` and `Guesses` JSON. Goes with its game, and with

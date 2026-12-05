@@ -27,6 +27,10 @@ import Wire
         "getTierGame": TiersRoute(.get, TiersRoutes.getTierGamePrefix + "*"),
         "saveTierList": TiersRoutes.saveTierList,
         "dropTierGame": TiersRoutes.dropTierGame,
+        "getTierLibrary": TiersRoutes.getTierLibrary,
+        "saveOwnTheme": TiersRoutes.saveOwnTheme,
+        "deleteOwnTheme": TiersRoutes.deleteOwnTheme,
+        "saveTogether": TiersRoutes.saveTogether,
       ])
   }
 
@@ -40,7 +44,7 @@ import Wire
         detail: detail, required: body.contains("required: true"),
         value: body.contains("value: true"))
     }
-    #expect(contract.count == 5)
+    #expect(contract.count == 7)
     #expect(
       contract == Dictionary(uniqueKeysWithValues: TiersEvents.all.map { ($0.rawValue, $0.rule) }))
   }

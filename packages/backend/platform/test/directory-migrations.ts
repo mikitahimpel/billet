@@ -4,6 +4,7 @@ import { splitSqlStatements } from "@alchemy.run/sql/SqlFile";
 import type { MigrationRecord, SqlExecutor } from "@alchemy.run/sql/Migrations/Format";
 import { MigrationError } from "@alchemy.run/sql/Migrations/Format";
 import { Effect } from "effect";
+import { featureModules } from "../src/feature-modules.ts";
 import { flagConfigCacheUrl } from "../src/flag-config-repository-live.ts";
 
 const files = import.meta.glob<string>("../migrations/directory/*/migration.sql", {
@@ -67,8 +68,11 @@ export const applyDirectoryMigrations = async (before?: string) =>
 /** Migrates, then empties every table, in an order the foreign keys allow. */
 export const resetDirectory = async () => {
   await applyDirectoryMigrations();
+  // Module tables first: they point at users. A module's own tables come from its registration.
+  const moduleTables = featureModules.flatMap(({ tables }) => tables.map(({ name }) => name));
   await env.DB.batch(
     [
+      ...moduleTables,
       "pair_events",
       "economy_days",
       "economy_pair_days",

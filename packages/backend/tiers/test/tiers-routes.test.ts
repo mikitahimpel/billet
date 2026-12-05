@@ -6,8 +6,10 @@ import { AuthService, type Principal } from "@billet/backend-auth/auth-service";
 import { PartnerPush } from "@billet/backend-modules/partner-push";
 import { DeviceId, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
+import { TierLibrary } from "@billet/contracts-tiers/tier-library";
 import { themeOf } from "@billet/contracts-tiers/tier-themes";
 import { TierGame, TiersHome } from "@billet/contracts-tiers/tiers-api";
+import { tiersContract } from "@billet/contracts-tiers/tiers-contract";
 import { TiersAccess, type TiersPair } from "../src/tiers-access.ts";
 import { TierGameIds } from "../src/tiers-ids.ts";
 import { TiersRoutes } from "../src/tiers-routes.ts";
@@ -51,15 +53,15 @@ const pairs: ReadonlyMap<UserId, TiersPair> = new Map([
 let dispose: (() => Promise<void>) | undefined;
 afterEach(() => dispose?.());
 
-const serve = (open: boolean) => {
-  const tables = Effect.runSync(Ref.make<TiersTables>({ games: [], lists: [] }));
+const serve = (open: boolean, plus: "offered" | "active" = "offered") => {
+  const tables = Effect.runSync(Ref.make<TiersTables>({ games: [], lists: [], themes: [] }));
   const web = HttpRouter.toWebHandler(
     TiersRoutes.pipe(
       Layer.provide(Layer.mergeAll(FakeAuth, TiersService.layer)),
       Layer.provide(
         Layer.mergeAll(
           inMemoryTiersRepository(tables),
-          TiersAccess.fixed({ pairs, open, plus: "offered" }),
+          TiersAccess.fixed({ pairs, open, plus }),
           TierGameIds.counting,
           PartnerPush.silent,
         ),
@@ -83,7 +85,11 @@ const ranking = Object.fromEntries(themeOf("dinners")!.cards.map(({ id }) => [id
 describe("tier lists routes", () => {
   it("are a 404 while closed, and a 401 without a session", async () => {
     const call = serve(false);
-    expect((await call("GET", "/v1/tiers", "leo")).status).toBe(404);
+    for (const route of Object.values(tiersContract.routes)) {
+      const path = route.path.replace("*", "game-1");
+      const body = route.method === "GET" ? undefined : {};
+      expect((await call(route.method, path, "leo", body)).status).toBe(404);
+    }
     expect((await call("GET", "/v1/tiers", "nobody")).status).toBe(401);
   });
 
@@ -122,5 +128,41 @@ describe("tier lists routes", () => {
     ).toBe(400);
     expect((await call("GET", "/v1/tiers/games/nope", "leo")).status).toBe(404);
     expect((await call("POST", "/v1/tiers/games", "leo", { theme: "nope" })).status).toBe(404);
+  });
+
+  it("serve the card library, and keep own themes and the shared list behind Plus", async () => {
+    const offered = serve(true);
+    const library = await offered("GET", "/v1/tiers/library", "leo");
+    expect(library.status).toBe(200);
+    expect(Schema.decodeUnknownSync(TierLibrary)(await library.json()).categories).toHaveLength(6);
+
+    const theme = {
+      id: null,
+      title: "Brunch",
+      emoji: "🥞",
+      cards: ["eggs", "toast", "juice", "waffles"].map((id) => ({ id, word: id })),
+      from: "library",
+    };
+    expect((await offered("POST", "/v1/tiers/themes", "leo", theme)).status).toBe(403);
+    const tooFew = { ...theme, cards: theme.cards.slice(1) };
+    expect((await offered("POST", "/v1/tiers/themes", "leo", tooFew)).status).toBe(400);
+
+    const call = serve(true, "active");
+    const made = await call("POST", "/v1/tiers/themes", "leo", theme);
+    const own = Schema.decodeUnknownSync(TiersHome)(await made.json()).own ?? [];
+    expect(own.map(({ title }) => title)).toEqual(["Brunch"]);
+    const deleted = await call("POST", "/v1/tiers/themes/delete", "mia", { theme: own[0]!.id });
+    expect(Schema.decodeUnknownSync(TiersHome)(await deleted.json()).own).toEqual([]);
+
+    const started = await call("POST", "/v1/tiers/games", "leo", { theme: "dinners" });
+    const { id } = Schema.decodeUnknownSync(TierGame)(await started.json());
+    const together = { game: id, ranking, version: 0 };
+    expect((await call("POST", "/v1/tiers/together", "leo", together)).status).toBe(409);
+    for (const who of ["leo", "mia"]) {
+      await call("POST", "/v1/tiers/lists", who, { game: id, ranking, guesses: [] });
+    }
+    const saved = await call("POST", "/v1/tiers/together", "mia", together);
+    expect(Schema.decodeUnknownSync(TierGame)(await saved.json()).together?.version).toBe(1);
+    expect((await call("POST", "/v1/tiers/together", "leo", together)).status).toBe(409);
   });
 });

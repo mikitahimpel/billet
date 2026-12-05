@@ -12,6 +12,10 @@ export const tiersContract = {
     getTierGame: { method: "GET", path: "/v1/tiers/games/*" },
     saveTierList: { method: "POST", path: "/v1/tiers/lists" },
     dropTierGame: { method: "POST", path: "/v1/tiers/drop" },
+    getTierLibrary: { method: "GET", path: "/v1/tiers/library" },
+    saveOwnTheme: { method: "POST", path: "/v1/tiers/themes" },
+    deleteOwnTheme: { method: "POST", path: "/v1/tiers/themes/delete" },
+    saveTogether: { method: "POST", path: "/v1/tiers/together" },
   },
   /** Never a card's word, a row or a guess. */
   events: {
@@ -28,5 +32,9 @@ export const tiersContract = {
       rule: { detail: "none" },
       label: "Saw both tier lists side by side",
     },
+    /** The first save of a shared list. */
+    TiersTogetherMade: { rule: { detail: "none" }, label: "Made one tier list together" },
+    /** detail: `template` or `library`. */
+    TiersThemeMade: { rule: { detail: "id", required: true }, label: "Made an own tier theme" },
   },
 } as const;

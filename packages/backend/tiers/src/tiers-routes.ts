@@ -4,8 +4,12 @@ import { AuthService } from "@billet/backend-auth/auth-service";
 import { principalOf, respondFailures, type RouteFailure } from "@billet/backend-auth/auth-routes";
 import { ApiError } from "@billet/contracts-http-api/api-error";
 import { clientInfoOf } from "@billet/contracts-http-api/client-info";
+import { TierLibrary } from "@billet/contracts-tiers/tier-library";
 import {
+  DeleteOwnThemeRequest,
+  SaveOwnThemeRequest,
   SaveTierListRequest,
+  SaveTogetherRequest,
   StartTierGameRequest,
   TierGame,
   TierGameId,
@@ -25,6 +29,10 @@ import { TiersService } from "./tiers-service.ts";
 const respondError = HttpServerResponse.schemaJson(ApiError);
 const respondHome = HttpServerResponse.schemaJson(TiersHome);
 const respondGame = HttpServerResponse.schemaJson(TierGame);
+const respondLibrary = HttpServerResponse.schemaJson(TierLibrary);
+
+/** The library ships with the code, so a day's caching only spares the bytes. */
+const libraryCache = { "cache-control": "private, max-age=86400" };
 
 /** Lists are personal and change with every save. */
 const noStore = { "cache-control": "no-store" };
@@ -115,6 +123,41 @@ export const TiersRoutes = HttpRouter.use((router) =>
         const who = yield* caller;
         const { game } = yield* HttpServerRequest.schemaBodyJson(TierGameRequest);
         return yield* respondHome(yield* tiers.drop(who, game), { headers: noStore });
+      }).pipe(respondTiersFailures),
+    );
+    yield* router.add(
+      routes.getTierLibrary.method,
+      routes.getTierLibrary.path,
+      Effect.gen(function* () {
+        yield* caller;
+        return yield* respondLibrary(tiers.library, { headers: libraryCache });
+      }).pipe(respondTiersFailures),
+    );
+    yield* router.add(
+      routes.saveOwnTheme.method,
+      routes.saveOwnTheme.path,
+      Effect.gen(function* () {
+        const who = yield* caller;
+        const request = yield* HttpServerRequest.schemaBodyJson(SaveOwnThemeRequest);
+        return yield* respondHome(yield* tiers.saveTheme(who, request), { headers: noStore });
+      }).pipe(respondTiersFailures),
+    );
+    yield* router.add(
+      routes.deleteOwnTheme.method,
+      routes.deleteOwnTheme.path,
+      Effect.gen(function* () {
+        const who = yield* caller;
+        const request = yield* HttpServerRequest.schemaBodyJson(DeleteOwnThemeRequest);
+        return yield* respondHome(yield* tiers.deleteTheme(who, request), { headers: noStore });
+      }).pipe(respondTiersFailures),
+    );
+    yield* router.add(
+      routes.saveTogether.method,
+      routes.saveTogether.path,
+      Effect.gen(function* () {
+        const who = yield* caller;
+        const request = yield* HttpServerRequest.schemaBodyJson(SaveTogetherRequest);
+        return yield* respondGame(yield* tiers.saveTogether(who, request), { headers: noStore });
       }).pipe(respondTiersFailures),
     );
   }),

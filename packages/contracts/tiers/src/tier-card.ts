@@ -15,6 +15,11 @@ export type CardId = typeof CardId.Type;
 
 export const maxCardWordLength = 24;
 
+/** An own theme's name, as its cards' words. */
+export const maxThemeTitleLength = 24;
+export const minOwnThemeCards = 4;
+export const maxOwnThemeCards = 20;
+
 /** What a card says. Our words or the pair's own; the server never reads them. */
 export const CardWord = Schema.String.check(
   Schema.isMinLength(1),

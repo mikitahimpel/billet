@@ -1,5 +1,15 @@
 import { Schema } from "effect";
-import { CardEmoji, CardId, Guesses, Ranking, TierCard, TierRow } from "./tier-card.ts";
+import {
+  CardEmoji,
+  CardId,
+  Guesses,
+  maxOwnThemeCards,
+  maxThemeTitleLength,
+  minOwnThemeCards,
+  Ranking,
+  TierCard,
+  TierRow,
+} from "./tier-card.ts";
 import { PackAccess, ThemePackId, ThemeSlug } from "./tier-themes.ts";
 
 /**
@@ -35,6 +45,16 @@ export type TierGameState = typeof TierGameState.Type;
 
 export const TierProgress = Schema.Literals(["none", "ranked"]);
 export type TierProgress = typeof TierProgress.Type;
+
+/** The one list both make together, once the game is open (Plus). */
+export const TogetherList = Schema.Struct({
+  ranking: Ranking,
+  /** Raised by every save; a save from an older version is refused. */
+  version: Schema.Int,
+  movedBy: Side,
+  movedAt: Schema.Int,
+});
+export type TogetherList = typeof TogetherList.Type;
 
 /** The theme as the game started with it; a later change to the theme doesn't reach the game. */
 export const GameTheme = Schema.Struct({
@@ -80,6 +100,8 @@ export const TierGame = Schema.Struct({
   mine: Schema.NullOr(MyList),
   partner: TierProgress,
   result: Schema.NullOr(TierResult),
+  /** Absent from servers before release 2; null until one is made. */
+  together: Schema.optionalKey(Schema.NullOr(TogetherList)),
 });
 export type TierGame = typeof TierGame.Type;
 
@@ -109,9 +131,35 @@ export const PackEntry = Schema.Struct({
 });
 export type PackEntry = typeof PackEntry.Type;
 
+/** `own-` and a UUID: fits a theme slug, so `StartTierGameRequest` takes either. */
+export const OwnThemeId = Schema.String.check(
+  Schema.isPattern(/^own-[a-z0-9-]+$/),
+  Schema.isMaxLength(40),
+);
+export type OwnThemeId = typeof OwnThemeId.Type;
+
+export const ThemeTitle = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(maxThemeTitleLength),
+);
+
+/** A theme the pair made; either partner may change or delete it. Games keep their own copy. */
+export const OwnTheme = Schema.Struct({
+  id: OwnThemeId,
+  title: ThemeTitle,
+  emoji: CardEmoji,
+  cards: Schema.Array(TierCard),
+  madeBy: Side,
+  madeAt: Schema.Int,
+  version: Schema.Int,
+});
+export type OwnTheme = typeof OwnTheme.Type;
+
 /** `GET /v1/tiers`. `past` is every finished game, newest first. */
 export const TiersHome = Schema.Struct({
   packs: Schema.Array(PackEntry),
+  /** The pair's own themes, newest first. Absent from servers before release 2. */
+  own: Schema.optionalKey(Schema.Array(OwnTheme)),
   current: Schema.NullOr(TierGame),
   past: Schema.Array(TierGameSummary),
   paired: Schema.Boolean,
@@ -131,6 +179,42 @@ export const SaveTierListRequest = Schema.Struct({
   guesses: Guesses,
 });
 export type SaveTierListRequest = typeof SaveTierListRequest.Type;
+
+/** How an own theme was begun: from a ready theme, or from the card library. */
+export const ThemeMadeFrom = Schema.Literals(["template", "library"]);
+export type ThemeMadeFrom = typeof ThemeMadeFrom.Type;
+
+/**
+ * `POST /v1/tiers/themes`, Plus: a new own theme (`id` null) or a change to one. 4 to 20 cards
+ * with distinct ids; a photo must be one of the pair's uploads (`POST /v1/media`). Answers
+ * `TiersHome`.
+ */
+export const SaveOwnThemeRequest = Schema.Struct({
+  id: Schema.NullOr(OwnThemeId),
+  title: ThemeTitle,
+  emoji: CardEmoji,
+  cards: Schema.Array(TierCard).check(
+    Schema.isMinLength(minOwnThemeCards),
+    Schema.isMaxLength(maxOwnThemeCards),
+  ),
+  from: ThemeMadeFrom,
+});
+export type SaveOwnThemeRequest = typeof SaveOwnThemeRequest.Type;
+
+/** `POST /v1/tiers/themes/delete`: games started from it keep their cards. Answers `TiersHome`. */
+export const DeleteOwnThemeRequest = Schema.Struct({ theme: OwnThemeId });
+export type DeleteOwnThemeRequest = typeof DeleteOwnThemeRequest.Type;
+
+/**
+ * `POST /v1/tiers/together`, Plus, once the game is open: the shared list. `version` is the one
+ * the phone last read (0 for the first save); an older one is a 409. Answers `TierGame`.
+ */
+export const SaveTogetherRequest = Schema.Struct({
+  game: TierGameId,
+  ranking: Ranking,
+  version: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+export type SaveTogetherRequest = typeof SaveTogetherRequest.Type;
 
 /** `POST /v1/tiers/drop`: the one who started it drops a game that is not open yet. */
 export const TierGameRequest = Schema.Struct({ game: TierGameId });
