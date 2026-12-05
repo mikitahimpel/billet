@@ -28,6 +28,8 @@ struct Backend {
     var webClaim: WebClaimClient = .closed
     /// The couple quiz; closed, it never shows.
     var quiz: QuizClient = .closed
+    /// What the feature modules' clients are made from; none, and no module shows.
+    var modules: ModuleHTTP?
 
     static let infoKey = "BilletAPIHost"
     /// The Keychain service of the session token and the account key; the same as billet's first app, so a phone
@@ -58,6 +60,7 @@ struct Backend {
             baseURL: baseURL, api: api, accounts: accounts, keys: keys,
             onboarding: .live(http: http, token: token), catEvents: .live(http: http, token: token),
             streak: .live(http: http, token: token, you: { (try? accounts.load())?.record.userID }), purchases: .live(http: http, caller: .session(token)),
-            webClaim: .live(http: http, token: token), quiz: .live(http: http, token: token))
+            webClaim: .live(http: http, token: token), quiz: .live(http: http, token: token),
+            modules: ModuleHTTP(http: http, token: token))
     }
 }

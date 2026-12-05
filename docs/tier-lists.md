@@ -45,7 +45,7 @@ Us tab → Tier lists card
   ├─ partner started ─► Rank ─► Guess ─► Side by side (if the partner is done) or Waiting
   ├─ both done ─► Side by side ─► (Plus) Make one together
   └─ Past games ─► any finished game, side by side
-New game ─► (no Plus, free game used) ─► Plus sheet, place `tiers`
+New game ─► (no Plus, free game used) ─► Plus sheet, placement `games`
 ```
 
 A pair has at most one open game. The one who started it can drop it while the partner has not
@@ -72,11 +72,12 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
 | State | Title | Line | Button |
 | --- | --- | --- | --- |
 | No game, free game left | Tier lists | Rank twelve things on your own, then see both lists side by side. | Start |
-| No game, free game used, no Plus | Tier lists | Your free game is kept below. New games come with Ourio Plus. | See Ourio Plus |
+| No game, free game used, no Plus | Tier lists | Your free game is kept here. New games come with Ourio Plus. | Open (the sheet: past games and "See Ourio Plus") |
 | No game, Plus | Tier lists | Pick a theme and rank it, each on your own. | New game |
-| I'm ranking or not started | Tier lists | [Mia] started [Dinners]. Your turn. | Rank |
+| [Mia] started, I haven't ranked | Tier lists | [Mia] started [Dinners]. Your turn. | Rank |
+| I started, I haven't ranked | Tier lists | You started [Dinners]. Your turn to rank. | Rank |
 | Mine done | Tier lists | Waiting for [Mia]'s list. | See my list |
-| Both done | Tier lists | [Dinners]: same row for 5 of 12. | Open |
+| Both done (no game going on, Plus) | Tier lists | [Dinners]: same row for 5 of 12. | Open |
 | Not paired | Tier lists | Rank things together. Invite your partner to play. | Invite |
 
 ### Pick a theme
@@ -187,7 +188,7 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
 
 ### Past games
 
-Under the card: "Past games", newest first, each "Dinners · 12 March · same row for 5 of 12",
+In the sheet, under the game going on and "New game": "Past games", newest first, each "Dinners · 12 March · same row for 5 of 12",
 opening side by side. All of them, free and Plus, stay for both.
 
 ## Themes
@@ -291,7 +292,7 @@ Plus is checked on the server (`PlusGate` and the pair's subscription), never on
 | `TiersOpenedSideBySide` | none | How many games are seen side by side? |
 | `TiersTogetherMade` | none | Is "make one together" used? (Plus) |
 | `TiersThemeMade` | `template` or `library` | How do people make their own themes? (Plus) |
-| `PaywallShown` | place `tiers` | existing event, new place |
+| `PaywallShown` | placement `games` | existing event, the placement every feature module shares |
 
 Admin area "Tier lists" with these labels. Never a card's word, a row or a guess.
 

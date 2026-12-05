@@ -63,7 +63,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
 | `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
 | `PushOpened` | the same | | Which notifications bring people in? |
-| `PaywallShown` | where the Plus sheet came up: `home`, `settings`, `shop` or `report` (the couple quiz) | | Is Plus seen, and from where? |
+| `PaywallShown` | where the Plus sheet came up: `home`, `settings`, `shop`, `report` (the couple quiz) or `games` (a feature module's sheet, such as tier lists) | | Is Plus seen, and from where? |
 | `PaywallSkipped` | the same place | | How often is the offer closed with no purchase started? Sent when the sheet closes while it offers Plus and Buy was not tapped. |
 | `PurchaseStarted`, `PurchaseCompleted` | the plan: `monthly` or `yearly` | | How many who start buying Plus finish? Completed once the App Store took it, even before the server bound it. |
 | `PurchaseFailed` | `cancelled`, `pending` (Ask to Buy, a bank check), `unverified` or `failed` | | Why don't they? Never the error's text. |

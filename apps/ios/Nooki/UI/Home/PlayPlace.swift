@@ -1,6 +1,7 @@
 import BilletKit
 import Design
 import FeatureMischief
+import FeatureShop
 import FeatureStory
 import FeatureUs
 import Foundation
@@ -96,16 +97,53 @@ enum PlayGame: Hashable, Identifiable {
     }
 }
 
+/// A line's way in: one of the place's own games, or a feature module's sheet (docs/modules.md).
+enum PlayEntry: Hashable {
+    case game(PlayGame)
+    case module(String)
+
+    /// The line's identifier for UI tests: `play-sudoku`, `play-tier-lists`.
+    var identifier: String {
+        switch self {
+        case .game(let game): "play-\(game)"
+        case .module(let key): "play-\(key)"
+        }
+    }
+}
+
 /// One game on the place's sheet: what it is, what is going on in it, and what the partner did there that can be
 /// seen. Sudoku for two and A way up report no moves: their frames reach only a game screen that is open.
 struct PlayLine: Identifiable {
-    let game: PlayGame
+    let entry: PlayEntry
+    let title: String
     let detail: String
+    let symbol: String
+    let tint: Color
     /// What is going on now, nil when nothing is.
     let going: String?
     let news: PlayPlaceMachine.News?
 
-    var id: PlayGame { game }
+    var id: PlayEntry { entry }
+
+    init(game: PlayGame, detail: String, going: String?, news: PlayPlaceMachine.News?) {
+        entry = .game(game)
+        title = game.title
+        symbol = game.symbol
+        tint = game.tint
+        self.detail = detail
+        self.going = going
+        self.news = news
+    }
+
+    init(module key: String, _ line: ModulePlayLine) {
+        entry = .module(key)
+        title = line.title
+        symbol = line.symbol
+        tint = line.tint
+        detail = line.detail
+        going = line.going
+        news = line.news
+    }
 }
 
 /// The games this phone has, each by its own flag, in the order the sheet lists them.
@@ -128,7 +166,16 @@ struct PlayBoard {
         if state.mischiefOn { lines.append(hideAndSeek) }
         lines.append(drawGuess)
         if let book = state.story.state.book { lines.append(mystery(book)) }
+        lines += moduleLines
         return lines
+    }
+
+    private var moduleLines: [PlayLine] {
+        guard let session else { return [] }
+        let context = ModuleContext.home(state, session: session, plus: nil)
+        return session.modules(events: state.events).compactMap { module in
+            module.playLine(context).map { PlayLine(module: module.key, $0) }
+        }
     }
 
     var news: [PlayPlaceMachine.News] { lines.compactMap(\.news) }
@@ -217,7 +264,7 @@ struct PlayTogetherSheet: View {
     let lines: [PlayLine]
     let opening: PlayOpening
     let partner: String
-    let start: (PlayGame) -> Void
+    let start: (PlayEntry) -> Void
 
     private var going: [PlayLine] { lines.filter { $0.going != nil } }
 
@@ -238,21 +285,21 @@ struct PlayTogetherSheet: View {
                 } else {
                     GroupedSection(header: "Going on", inset: StatusRow.inset) {
                         ForEach(going) { line in
-                            StatusRow(line.game.title, state: line.going ?? "", symbol: line.game.symbol,
-                                      tint: line.game.tint, emphasis: isNew(line) ? .raised : .quiet,
-                                      action: "Open") { start(line.game) }
+                            StatusRow(line.title, state: line.going ?? "", symbol: line.symbol,
+                                      tint: line.tint, emphasis: isNew(line) ? .raised : .quiet,
+                                      action: "Open") { start(line.entry) }
                         }
                     }
                 }
                 GroupedSection(header: "Games") {
                     ForEach(lines) { line in
-                        Button { start(line.game) } label: {
-                            Row(line.game.title, detail: line.detail, symbol: line.game.symbol, tint: line.game.tint) {
+                        Button { start(line.entry) } label: {
+                            Row(line.title, detail: line.detail, symbol: line.symbol, tint: line.tint) {
                                 RowChevron()
                             }
                         }
                         .buttonStyle(RowButtonStyle())
-                        .accessibilityIdentifier("play-\(line.game)")
+                        .accessibilityIdentifier(line.entry.identifier)
                     }
                 }
             }
@@ -273,9 +320,13 @@ struct PlayPresenting: ViewModifier {
     @Binding var opening: PlayOpening?
 
     @Environment(ServerSession.self) private var session: ServerSession?
-    @State private var chosen: PlayGame?
+    @Environment(PlusModel.self) private var plus: PlusModel?
+    @State private var chosen: PlayEntry?
     @State private var screen: PlayScreen?
     @State private var hideAndSeek = false
+    @State private var openModule: OpenModule?
+    /// The module whose sheet is up, kept past the sheet item so it hears that its sheet went down.
+    @State private var shownModule: String?
 
     private struct PlayScreen: Identifiable {
         let game: UsGame
@@ -295,13 +346,37 @@ struct PlayPresenting: ViewModifier {
             }
             .sheet(item: $screen) { screen in UsGameScreen(state: state, game: screen.game) }
             .sheet(isPresented: $hideAndSeek) { MischiefSheet(state: state) }
+            .sheet(item: $openModule, onDismiss: moduleClosed) { open in
+                if let module = module(open.key) {
+                    module.sheet(.home(state, session: session, plus: plus))
+                }
+            }
+    }
+
+    private func moduleClosed() {
+        module(shownModule)?.closed()
+        shownModule = nil
+    }
+
+    private func module(_ key: String?) -> (any AppModule)? {
+        session?.modules(events: state.events).first { $0.key == key }
     }
 
     /// A sheet cannot present over the one that is leaving, so the game opens once this one is down.
     private func closed() {
         store.send(.closed)
-        guard let game = chosen else { return }
+        guard let entry = chosen else { return }
         chosen = nil
+        let game: PlayGame
+        switch entry {
+        case .module(let key):
+            module(key)?.opened()
+            shownModule = key
+            openModule = OpenModule(key: key)
+            return
+        case .game(let chosenGame):
+            game = chosenGame
+        }
         switch game {
         case .sudoku: screen = PlayScreen(game: .sudoku)
         case .shelf: screen = PlayScreen(game: .shelf)
