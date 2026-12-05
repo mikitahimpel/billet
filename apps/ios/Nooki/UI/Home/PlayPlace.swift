@@ -370,6 +370,7 @@ struct PlayPresenting: ViewModifier {
         let game: PlayGame
         switch entry {
         case .module(let key):
+            module(key)?.opened()
             shownModule = key
             openModule = OpenModule(key: key)
             return

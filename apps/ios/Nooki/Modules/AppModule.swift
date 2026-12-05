@@ -9,6 +9,8 @@ struct ModuleContext {
     let partner: String
     let paired: Bool
     let events: EventReporter
+    /// Opens the way to invite a partner, for a module that needs one.
+    let invite: () -> Void
     /// The app's Ourio Plus sheet, for a module's "See Ourio Plus"; empty where Plus can't be offered.
     let plusSheet: () -> AnyView
 }
@@ -44,6 +46,8 @@ protocol AppModule: AnyObject {
     func sheet(_ context: ModuleContext) -> AnyView
     /// The Us tab came on screen, or the pair changed: read again.
     func appeared()
+    /// Its sheet is about to open, from its card or its play line.
+    func opened()
     /// Its sheet went down.
     func closed()
 }
