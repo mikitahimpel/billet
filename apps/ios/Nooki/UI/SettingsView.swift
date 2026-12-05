@@ -222,10 +222,17 @@ private struct AccountRow: View {
 }
 
 /// Where the To watch list's posters, details and streaming services come from, as TMDB's and JustWatch's terms ask,
-/// and the Places to go list's flags (MIT, which asks for its notice) and map.
+/// and the Places to go list's flags (MIT, which asks for its notice) and map. A pair gets its titles from TMDB or
+/// Wikidata as the server decides, so both are credited until TMDB is retired (docs/titles-source.md).
 private struct DataCreditsView: View {
     var body: some View {
         Page {
+            GroupedSection(header: "Wikidata",
+                           footer: "Film and show titles, years and genres from Wikidata, under CC0.") {
+                Link(destination: URL(string: "https://www.wikidata.org")!) {
+                    Row("Wikidata", symbol: "books.vertical.fill", tint: UsTint.lilac.color) { RowChevron() }
+                }
+            }
             GroupedSection(header: "TMDB",
                          footer: "This product uses the TMDB API but is not endorsed or certified by TMDB.") {
                 Link(destination: URL(string: "https://www.themoviedb.org")!) {

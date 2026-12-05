@@ -119,7 +119,25 @@
       .padding(.bottom, Space.xl)
     }
 
+    @ViewBuilder
     private func card(_ card: PickCard) -> some View {
+      if card.media?.posterPath == nil {
+        drawnCard(card)
+      } else {
+        posterCard(card)
+      }
+    }
+
+    /// Our own title card, with the title and the caption printed on it.
+    private func drawnCard(_ card: PickCard) -> some View {
+      TitleArt(title: card.name, caption: caption(card), kind: card.media?.wireKind, scale: .card)
+        .aspectRatio(2 / 3, contentMode: .fit)
+        .corners(.card)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(card.name), \(caption(card))")
+    }
+
+    private func posterCard(_ card: PickCard) -> some View {
       PosterImage(path: card.media?.posterPath, title: card.name, size: .card, showsTitle: false)
         .aspectRatio(2 / 3, contentMode: .fit)
         .overlay {
@@ -152,6 +170,9 @@
         if let runtime = info.summary.runtime { parts.append(TitleCaption.minutes(runtime)) }
         if let seasons = info.summary.seasons {
           parts.append(seasons == 1 ? "1 season" : "\(seasons) seasons")
+        }
+        if let genre = info.genres.first, info.summary.posterPath == nil {
+          parts.append(TitleCaption.card(year: nil, genre: genre, kind: nil))
         }
         if let service = info.watch.stream.first { parts.append(service.name) }
       } else if let media = card.media {
@@ -295,7 +316,7 @@
           Text("You both want to watch")
             .font(.ourioCallout)
             .foregroundStyle(Ink.secondary)
-          PosterImage(path: match.posterPath, title: match.name, size: .card)
+          PosterImage(path: match.posterPath, title: match.name, size: .grid)
             .frame(width: 150, height: 225)
             .corners(.inner)
             .padding(.vertical, Space.s)

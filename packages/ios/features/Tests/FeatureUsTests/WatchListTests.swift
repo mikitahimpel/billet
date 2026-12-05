@@ -77,6 +77,30 @@ import Wire
     #expect(TitleCaption.minutes(120) == "2 h")
   }
 
+  @Test func aDrawnCardSaysTheYearAndTheFirstGenreOrTheKind() {
+    #expect(TitleCaption.card(year: 2016, genre: "drama film", kind: .movie) == "2016 · Drama film")
+    #expect(TitleCaption.card(year: 2022, genre: nil, kind: .tv) == "2022 · Show")
+    #expect(TitleCaption.card(year: nil, genre: nil, kind: nil) == "")
+  }
+
+  #if canImport(UIKit)
+    @Test func aTitleKeepsItsTintAndNeverTakesBlush() {
+      #expect(TitleArt.tint(for: "Arrival") == TitleArt.tint(for: "Arrival"))
+      #expect(!TitleArt.tints.contains(.blush))
+      let titles = ["Arrival", "Dune", "Past Lives", "Severance", "The Bear", "Anora", "Silo"]
+      #expect(Set(titles.map(TitleArt.tint(for:))).count > 1)
+    }
+
+    @Test func whereToWatchShowsOnlyWhenTheSourceKnowsSomething() {
+      #expect(!MovieCard.knowsWhereToWatch(WatchOptions(country: "PT")))
+      #expect(
+        MovieCard.knowsWhereToWatch(
+          WatchOptions(country: "PT", stream: [WatchProvider(id: 8, name: "Netflix")])))
+      #expect(
+        MovieCard.knowsWhereToWatch(WatchOptions(country: "PT", link: "https://example.org/watch")))
+    }
+  #endif
+
   @Test func theLanguageIsOneTMDBReads() {
     #expect(TitleSource.language(of: Locale(identifier: "pt_BR"), country: "BR") == "pt-BR")
     #expect(TitleSource.language(of: Locale(identifier: "es_419"), country: "419") == "es")

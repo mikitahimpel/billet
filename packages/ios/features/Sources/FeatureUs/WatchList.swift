@@ -153,8 +153,11 @@
           Button {
             open(item)
           } label: {
-            PosterTile(item: item, both: bothWant(item), profile: state.profile)
-              .opacity(watched ? 0.6 : 1)
+            PosterTile(
+              item: item, both: bothWant(item), profile: state.profile,
+              info: item.media.flatMap(details.details)
+            )
+            .opacity(watched ? 0.6 : 1)
           }
           .buttonStyle(PressScaleStyle())
         }
@@ -222,46 +225,48 @@
     let item: ListItem
     let both: Bool
     let profile: CoupleStore
+    let info: TitleDetails?
 
     var body: some View {
-      PosterImage(path: item.media?.posterPath, title: item.text, size: .grid)
-        .aspectRatio(2 / 3, contentMode: .fit)
-        .corners(.inner)
-        .overlay(alignment: .topLeading) {
-          Group {
-            if both {
-              Chip("♥ both", style: .honey)
-            } else {
-              Monogram(partner: item.author, profile: profile, size: 22)
-            }
+      PosterImage(
+        path: item.media?.posterPath, title: item.text, size: .grid,
+        caption: TitleCaption.card(
+          year: item.media?.year ?? info?.summary.year, genre: info?.genres.first,
+          kind: item.media?.wireKind),
+        kind: item.media?.wireKind
+      )
+      .aspectRatio(2 / 3, contentMode: .fit)
+      .corners(.inner)
+      .overlay(alignment: .topLeading) {
+        Group {
+          if both {
+            Chip("♥ both", style: .honey)
+          } else {
+            Monogram(partner: item.author, profile: profile, size: 22)
           }
-          .padding(Space.s)
         }
-        .perfShadow(color: .black.opacity(0.18), radius: 6, y: 3)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(both ? "\(item.text), you both want it" : item.text)
-        .accessibilityAddTraits(.isButton)
+        .padding(Space.s)
+      }
+      .perfShadow(color: .black.opacity(0.18), radius: 6, y: 3)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(both ? "\(item.text), you both want it" : item.text)
+      .accessibilityAddTraits(.isButton)
     }
   }
 
-  /// A TMDB image over a warm placeholder that names the title, so a missing or slow poster still reads.
+  /// A TMDB image over our own drawn title card, so a missing or slow poster still reads. With no path, as from
+  /// the free source, only the card shows.
   struct PosterImage: View {
     let path: String?
     let title: String
     let size: TmdbImage.Size
     var showsTitle = true
+    /// "2016 · Drama film", under the title on the drawn card.
+    var caption: String?
+    var kind: ListMediaKind?
 
     var body: some View {
-      LinearGradient(colors: Self.colors(title), startPoint: .top, endPoint: .bottom)
-        .overlay(alignment: .bottomLeading) {
-          if showsTitle {
-            Text(title)
-              .font(.ourioCaption.weight(.semibold))
-              .foregroundStyle(.white)
-              .lineLimit(3)
-              .padding(Space.s)
-          }
-        }
+      TitleArt(title: title, caption: caption, kind: kind, scale: scale, showsText: showsTitle)
         .overlay {
           if let url = TmdbImage.url(path, size) {
             AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) {
@@ -273,14 +278,12 @@
         .clipped()
     }
 
-    /// One of a few warm pairs, the same for a title every time.
-    private static func colors(_ title: String) -> [Color] {
-      let pairs: [(UInt32, UInt32)] = [
-        (0x6E4630, 0x2A1A12), (0x3C4778, 0x2A1A12), (0x7A3B47, 0x2A1A12),
-        (0x4E6B4A, 0x2A1A12), (0x8A5A2B, 0x2A1A12),
-      ]
-      let pair = pairs[Int(title.unicodeScalars.reduce(0) { $0 &+ $1.value } % UInt32(pairs.count))]
-      return [Color(hex: pair.0), Color(hex: pair.1)]
+    private var scale: TitleArt.Scale {
+      switch size {
+      case .small: .thumbnail
+      case .grid: .tile
+      case .card: .card
+      }
     }
   }
 #endif

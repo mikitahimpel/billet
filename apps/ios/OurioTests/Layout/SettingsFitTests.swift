@@ -63,7 +63,7 @@ import Wire
         let layout = HostedLayout(
             NavigationStack { SettingsView(state: state, erase: {}) }.environment(session), phone: screen.phone)
         layout.settle(1)
-        let button = layout.element(id: "signInWithApple")
+        let button = layout.waitForElement(id: "signInWithApple")
         #expect(button != nil, "Apple's button is on the page: \(session.appleLink.state)")
         let page = try #require(layout.scrollViews.max { $0.bounds.height < $1.bounds.height }, "no page")
         #expect(page.contentSize.width <= page.bounds.width + 1,
@@ -102,7 +102,7 @@ import Wire
         }
         let layout = HostedLayout(Page { AppleAccountSection(model: model) }, phone: screen.phone)
         layout.settle(1)
-        let button = try #require(layout.element(id: "signInWithApple"), "no button").frame
+        let button = try #require(layout.waitForElement(id: "signInWithApple"), "no button").frame
         let gutters = Space.gutter...(layout.bounds.width - Space.gutter)
         #expect(button.minX >= gutters.lowerBound - 1 && button.maxX <= gutters.upperBound + 1,
                 "the button spans \(button.minX)...\(button.maxX) on a \(layout.bounds.width) wide screen")

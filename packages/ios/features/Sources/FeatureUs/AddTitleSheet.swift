@@ -122,9 +122,12 @@
         add(title)
       } label: {
         HStack(spacing: Space.m) {
-          PosterImage(path: title.posterPath, title: title.title, size: .small, showsTitle: false)
-            .frame(width: Size.control, height: 64)
-            .corners(.inner)
+          PosterImage(
+            path: title.posterPath, title: title.title, size: .small, showsTitle: false,
+            kind: title.kind
+          )
+          .frame(width: Size.control, height: 64)
+          .corners(.inner)
           VStack(alignment: .leading, spacing: 2) {
             Text(title.title)
               .font(.ourioHeadline)

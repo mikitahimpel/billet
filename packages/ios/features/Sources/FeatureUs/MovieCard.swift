@@ -16,7 +16,14 @@
 
     @Environment(\.usServer) private var session
     @Environment(\.dismiss) private var dismiss
-    @State private var failed = false
+    @State private var missing: MissingDetails?
+
+    /// Why a card that has a title shows no details.
+    enum MissingDetails {
+      case unreachable
+      /// The source doesn't know the title, as a saved title the free source lacks: no error, just no details.
+      case unknown
+    }
 
     private var item: ListItem? { state.us.list(listID)?.items.first { $0.id == itemID } }
 
@@ -39,7 +46,7 @@
       do throws(TransportError) {
         details.store(try await source.details(media.wireKind, media.tmdb), for: media)
       } catch {
-        failed = true
+        missing = error == .api(.notFound) ? .unknown : .unreachable
       }
     }
 
@@ -55,13 +62,19 @@
                   .font(.ourioBody)
                   .foregroundStyle(Ink.textSecondary)
               }
-              whereToWatch(info.watch)
+              // The free source knows no services; an empty section would say the title streams nowhere.
+              if Self.knowsWhereToWatch(info.watch) {
+                whereToWatch(info.watch)
+              }
             } else if item.media != nil {
-              if failed {
+              switch missing {
+              case .unreachable:
                 Text("The details aren't reachable right now.")
                   .font(.ourioCallout)
                   .foregroundStyle(Ink.textSecondary)
-              } else {
+              case .unknown:
+                EmptyView()
+              case nil:
                 ProgressView().frame(maxWidth: .infinity)
               }
             }
@@ -82,7 +95,8 @@
       let path = item.media?.posterPath ?? info?.summary.posterPath
       return VStack(alignment: .leading, spacing: 0) {
         PosterImage(
-          path: info?.backdropPath ?? path, title: item.text, size: .card, showsTitle: false
+          path: info?.backdropPath ?? path, title: item.text, size: .card, showsTitle: false,
+          kind: item.media?.wireKind
         )
         .frame(height: 250)
         .frame(maxWidth: .infinity)
@@ -91,12 +105,18 @@
             colors: [.clear, Ink.screen.opacity(0.9)], startPoint: .center, endPoint: .bottom)
         }
         .overlay(alignment: .bottomLeading) {
-          PosterImage(path: path, title: item.text, size: .card)
-            .frame(width: 96, height: 142)
-            .corners(.inner)
-            .perfShadow(color: .black.opacity(0.25), radius: 8, y: 4)
-            .padding(.leading, Space.gutter)
-            .offset(y: 40)
+          PosterImage(
+            path: path, title: item.text, size: .grid,
+            caption: TitleCaption.card(
+              year: item.media?.year ?? info?.summary.year, genre: info?.genres.first,
+              kind: item.media?.wireKind),
+            kind: item.media?.wireKind
+          )
+          .frame(width: 96, height: 142)
+          .corners(.inner)
+          .perfShadow(color: .black.opacity(0.25), radius: 8, y: 4)
+          .padding(.leading, Space.gutter)
+          .offset(y: 40)
         }
         VStack(alignment: .leading, spacing: 2) {
           Text(item.text)
@@ -121,6 +141,10 @@
       guard let media = item.media else { return nil }
       return [media.year.map(String.init), TitleCaption.kind(media.wireKind)].compactMap { $0 }
         .joined(separator: " · ")
+    }
+
+    static func knowsWhereToWatch(_ watch: WatchOptions) -> Bool {
+      !watch.stream.isEmpty || !watch.rentOrBuy.isEmpty || watch.link != nil
     }
 
     @ViewBuilder

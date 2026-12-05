@@ -141,6 +141,21 @@ final class HostedLayout {
     }
 
     func element(id: String) -> Element? { elements().first { $0.identifier == id } }
+
+    /// A UIKit view inside a tall page (Apple's sign-in button in Settings) can get its SwiftUI identifier a moment
+    /// after the page's own elements, later still on a busy CI runner.
+    static let identifierWait: TimeInterval = 5
+
+    /// The element once it has its identifier, or nil when it still has none after ``identifierWait``.
+    func waitForElement(id: String) -> Element? {
+        let deadline = Date.now + Self.identifierWait
+        var found = element(id: id)
+        while found == nil && Date.now < deadline {
+            settle(0.25)
+            found = element(id: id)
+        }
+        return found
+    }
     func element(label: String) -> Element? { elements().first { $0.label == label } }
 
     private static func string(_ object: NSObject, _ key: String) -> String {
