@@ -535,7 +535,7 @@ final class DioramaScene: CatRoom {
                 seatPoint = bed.map(HomeCatAnchors.bedSeat)
                 yaw = Self.restYaw + bed.yaw
             } else {
-                seatPoint = [Float(home.seat.x), 0.014 + Float(home.height) + 0.05, Float(home.seat.z)]
+                seatPoint = [Float(home.seat.x), DecorStage.floorY + Float(home.height), Float(home.seat.z)]
                 yaw = Self.restYaw + Float(home.placement.angle)
             }
             // Where the standing splat's origin goes for the seated one to sit on the cushion, `mount` behind it.
@@ -543,6 +543,7 @@ final class DioramaScene: CatRoom {
             let origin = seatPoint - simd_quatf.y(yaw).act(mount * catScale)
             bed.isEnabled = true
             bed.position = [seatPoint.x, 0.014, seatPoint.z]
+            walker?.homeNestle = home.item == "base-donutbed" ? HomeCatAnchors.bedNestle : 0
             walker?.rehome(at: origin, yaw: yaw, main: treeVisit)
         } else {
             bed.isEnabled = false

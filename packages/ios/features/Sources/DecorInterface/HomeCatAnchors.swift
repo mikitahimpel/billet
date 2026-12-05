@@ -8,11 +8,16 @@ public enum HomeCatAnchors {
   /// How far her seat in the donut bed is above the dish's floor. The dish inside the ring is 49 mm up and
   /// about 11 cm across, less than she is long standing (13 cm from hind to fore paws), so at the dish's floor
   /// every pose she stands in puts her paws 40 mm into the ring (90 mm up). Lifted 30 mm she stands with her
-  /// paws on the ring's inner slope, only her tail lying into the ring, and sits and sleeps down inside it; any
-  /// higher and she sits on top of the bed rather than in it.
+  /// paws on the ring's inner slope, only her tail lying into the ring. Her sitting and lying bodies do not
+  /// stay up there, level with the ring's top: they settle down onto the dish (`bedNestle`).
   public static let bedLift: Float = 0.03
-  /// Where she sits in the donut bed: over the dish, a little ahead of its middle.
+  /// Where she stands in the donut bed: over the dish, a little ahead of its middle.
   public static let bedSeat: SIMD3<Float> = bedCenter + [0, 0.05 + bedLift, 0.01]
+  /// The dish's floor inside the ring, above the floor's top (`tools/cat-motion/run.sh tops base-donutbed`).
+  public static let bedDish: Float = 0.049
+  /// How far her sitting and lying bodies settle below `bedSeat` once she rests: down onto the dish, her origin
+  /// `CatSeats.gap` above it as on any surface, so she sits in the bed and not on its ring.
+  public static let bedNestle: Float = bedSeat.y - (bedCenter.y + bedDish + Float(CatSeats.gap))
   /// Her origin on the window seat: on its cushion, whose top is 285 mm above the floor's top, as high above it
   /// as she stands above the floor (9 mm), so her paws rest on it rather than in it.
   public static let windowSeatTop: SIMD3<Float> = [-0.38, 0.308, 0.01]

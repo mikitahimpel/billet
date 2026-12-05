@@ -61,6 +61,9 @@ if label == "fit" {
   exit(0)
 }
 
+if label == "seats" {
+  try Seats.main()
+}
 if label == "tops" {
   try Tops.main(Array(arguments.dropFirst()))
   exit(0)

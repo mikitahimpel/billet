@@ -7,7 +7,8 @@ public struct CatSpotPlan: Equatable, Sendable {
   public let item: String
   /// On the floor, outside the piece and its margin, reachable from her bed.
   public let approach: Occupancy.Point
-  /// Where she sits on a seat, with its height in metres; nil for a post, which she stands beside.
+  /// Where she sits on a seat, with her origin's height above the floor's top in metres (`CatSeats.seat`); nil for
+  /// a post, which she stands beside.
   public let top: (point: Occupancy.Point, height: Double)?
 
   public static func == (a: CatSpotPlan, b: CatSpotPlan) -> Bool {
@@ -35,12 +36,7 @@ extension DecorLayout {
           to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
       else { continue }
       seen.insert(use)
-      let top: (Occupancy.Point, Double)? =
-        switch use {
-        case .post: nil
-        case .sofa, .windowSeat, .catBed: ((span.x, span.z), item.height * 0.9)
-        case .crate: ((span.x, span.z), item.height * 0.6)
-        }
+      let top: (Occupancy.Point, Double)? = CatSeats.seat(on: item).map { ((span.x, span.z), $0) }
       plans.append(CatSpotPlan(use: use, item: item.id, approach: approach, top: top))
     }
     return plans.sorted { $0.use.rawValue < $1.use.rawValue }
