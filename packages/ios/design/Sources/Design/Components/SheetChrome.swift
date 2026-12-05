@@ -13,9 +13,9 @@ extension View {
   }
 
   /// On a `BilletSheet`'s content: a "More" menu in the bar for the sheet's rare actions (a new
-  /// board, start over), so they stay out of the bottom action slot. It sits on the leading side,
-  /// after a back, so close keeps the trailing corner and the title stays centred between them. A
-  /// destructive item opens a `destructiveConfirmation`.
+  /// board, start over), so they stay out of the bottom action slot. It is its own button on the
+  /// trailing side beside close, so a back keeps the leading corner alone and the title stays
+  /// centred. A destructive item opens a `destructiveConfirmation`.
   /// - Parameter isVisible: False on a step with nothing to offer; the content keeps its identity.
   public func sheetMenu<Items: View>(
     isVisible: Bool = true, @ViewBuilder _ items: () -> Items
@@ -69,9 +69,9 @@ private struct SheetMenu<Items: View>: ViewModifier {
 
   private static var placement: ToolbarItemPlacement {
     #if os(iOS)
-      .topBarLeading
+      .topBarTrailing
     #else
-      .navigation
+      .primaryAction
     #endif
   }
 
