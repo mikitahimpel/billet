@@ -68,6 +68,7 @@
             Color.clear.aspectRatio(RankMetrics.tileAspect, contentMode: .fit)
           }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridWidth = $0 }
       }
       .fixedSize(horizontal: false, vertical: true)
       .padding(Space.xs)
@@ -88,6 +89,20 @@
       Array(
         repeating: GridItem(.flexible(), spacing: RankMetrics.tileSpacing),
         count: columns)
+    }
+
+    /// The tiles to a line that let every lane and the tray fit the sheet. It holds still while a
+    /// card is lifted, so the tiles don't move under the finger.
+    private func refit() {
+      guard drag == nil, gridWidth > 0, room > 0, natural > 0 else { return }
+      let lanes = TierRow.allCases.map { board.cards(in: $0).count }
+      let trayLine = !board.unplaced.isEmpty
+      let tilesOnly = TierBoardFit(
+        gridWidth: gridWidth, room: room, overhead: 0, spacing: RankMetrics.tileSpacing,
+        aspect: RankMetrics.tileAspect)
+      var fit = tilesOnly
+      fit.overhead = natural - tilesOnly.height(columns: columns, lanes: lanes, trayLine: trayLine)
+      columns = fit.columns(lanes: lanes, trayLine: trayLine)
     }
 
     // MARK: Tray
