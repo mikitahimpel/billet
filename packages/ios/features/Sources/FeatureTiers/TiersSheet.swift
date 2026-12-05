@@ -11,6 +11,7 @@
     let partner: String
     let plusSheet: () -> AnyView
     @State private var showsPlus = false
+    @State private var confirmingDrop = false
 
     public init(model: TiersModel, partner: String?, plusSheet: @escaping () -> AnyView) {
       self.model = model
@@ -19,10 +20,89 @@
     }
 
     public var body: some View {
-      BilletSheet(TiersCopy.title) {
-        content
+      sheet
+        .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
+    }
+
+    /// The board pages hold still: a scroll under them would take a card's drag for itself.
+    @ViewBuilder private var sheet: some View {
+      if let action = boardAction {
+        BilletSheet(action.barTitle, subtitle: action.barSubtitle, scrolls: false) {
+          chromed
+        } primary: {
+          PrimaryButton(action.title, action: action.send)
+            .disabled(!action.isEnabled)
+            .accessibilityIdentifier(action.identifier)
+        }
+      } else {
+        BilletSheet(TiersCopy.title, alignment: isWaiting ? .center : .top) {
+          chromed
+        }
       }
-      .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
+    }
+
+    /// The bar's back chevron and "More" menu over whatever page is up.
+    private var chromed: some View {
+      content
+        .sheetBack(TiersCopy.backTitle, action: goesBack ? { model.send(.backTapped) } : nil)
+        .sheetMenu(isVisible: droppable) {
+          Button(TiersCopy.dropGame, role: .destructive) { confirmingDrop = true }
+        }
+        .destructiveConfirmation(
+          TiersCopy.dropTitle, message: TiersCopy.dropMessage, action: TiersCopy.dropGame,
+          isPresented: $confirmingDrop
+        ) {
+          model.send(.dropTapped)
+        }
+    }
+
+    private var shown: TiersShown? {
+      switch model.state {
+      case .shown(let shown), .sending(let shown): shown
+      case .idle, .loading, .closed, .failed: nil
+      }
+    }
+
+    private var boardAction: BoardAction? {
+      guard let shown else { return nil }
+      let sending: Bool
+      switch model.state {
+      case .sending: sending = true
+      case .idle, .loading, .closed, .failed, .shown: sending = false
+      }
+      switch shown.screen {
+      case .ranking(let game, let board):
+        return BoardAction(
+          barTitle: "\(game.theme.emoji) \(game.theme.title)",
+          barSubtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
+          title: sending ? TiersCopy.saving : TiersCopy.done,
+          isEnabled: board.isComplete && !sending, identifier: "tiersRankDone"
+        ) { model.send(.rankingDone) }
+      case .together(_, let board, _):
+        return BoardAction(
+          barTitle: TiersCopy.togetherTitle,
+          barSubtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
+          title: TiersCopy.saveTogether, isEnabled: board.isComplete && !sending,
+          identifier: "tiersTogetherSave"
+        ) { model.send(.togetherSaveTapped) }
+      case .overview, .themes, .templates, .makeTheme, .guessing, .waiting, .sideBySide:
+        return nil
+      }
+    }
+
+    private var isWaiting: Bool {
+      guard let shown, case .waiting = shown.screen else { return false }
+      return true
+    }
+
+    private var goesBack: Bool {
+      guard let shown else { return false }
+      return shown.screen != .overview
+    }
+
+    private var droppable: Bool {
+      guard let shown else { return false }
+      return TiersMachine.droppable(shown) != nil
     }
 
     @ViewBuilder private var content: some View {
@@ -54,31 +134,38 @@
           TiersTemplates(model: model, library: shown.library)
         case .makeTheme(let draft):
           TiersThemeEditor(model: model, draft: draft, library: shown.library, sending: sending)
-        case .ranking(let game, let board):
-          TiersRankPage(
-            model: model, game: game, board: board,
-            droppable: TiersMachine.droppable(shown) != nil, sending: sending)
+        case .ranking(_, let board):
+          TiersRankPage(model: model, board: board)
         case .guessing(let game, _, let guesses):
           TiersGuessPage(
             model: model, game: game, guesses: guesses, partner: partner, sending: sending)
         case .waiting(let game):
-          TiersWaitingPage(
-            model: model, game: game, partner: partner,
-            droppable: TiersMachine.droppable(shown) != nil)
+          TiersWaitingPage(model: model, game: game, partner: partner)
         case .sideBySide(let game):
           TiersSideBySide(
             model: model, game: game, home: shown.home, partner: partner,
             openPlus: { showsPlus = true })
         case .together(let game, let board, _):
-          TiersTogetherPage(
-            model: model, game: game, board: board, partner: partner, sending: sending)
+          TiersTogetherPage(model: model, game: game, board: board, partner: partner)
         }
       }
       .disabled(sending)
     }
   }
 
-  /// The game going on, a new game or the Plus offer, and every finished game.
+  /// A board page's bar, which names what is ranked so the board keeps the rest of the height, and
+  /// its one action for the sheet's bottom slot.
+  private struct BoardAction {
+    let barTitle: String
+    let barSubtitle: String
+    let title: String
+    let isEnabled: Bool
+    let identifier: String
+    let send: () -> Void
+  }
+
+  /// The game going on, or how tier lists work and the themes to start one with in a tap; what the
+  /// pair's plan allows, their own themes, and every finished game.
   struct TiersOverview: View {
     let model: TiersModel
     let shown: TiersShown
@@ -89,51 +176,202 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.l) {
-        if let game = home.current {
-          ContentCard(
-            "\(game.theme.emoji) \(game.theme.title)",
-            subtitle: TiersCopy.card(home, partner: partner).line
-          ) {
-            PrimaryButton(game.mine == nil ? "Rank" : "See my list", fullWidth: false) {
-              model.send(game.mine == nil ? .rankTapped : .opened)
-            }
-          }
-          if TiersMachine.droppable(shown) != nil {
-            SecondaryButton(TiersCopy.dropGame) { model.send(.dropTapped) }
-          }
+        if home.current == nil {
+          TiersHowItWorks(partner: partner)
         }
-        newGame
-        if !home.past.isEmpty {
-          GroupedSection(header: TiersCopy.pastGames) {
-            ForEach(home.past) { game in
-              Button {
-                model.send(.pastTapped(game.id))
-              } label: {
-                Row("\(game.emoji) \(TiersCopy.past(game))") { RowChevron() }
-              }
-              .buttonStyle(RowButtonStyle())
-            }
+        current
+        plan
+        if home.current == nil, home.newGame != .unpaired {
+          TiersThemeGrid(model: model, home: home, openPlus: openPlus)
+        }
+        past
+      }
+    }
+
+    @ViewBuilder private var current: some View {
+      if let game = home.current {
+        ContentCard(
+          "\(game.theme.emoji) \(game.theme.title)",
+          subtitle: TiersCopy.card(home, partner: partner).line
+        ) {
+          PrimaryButton(game.mine == nil ? "Rank" : "See my list", fullWidth: false) {
+            model.send(game.mine == nil ? .rankTapped : .opened)
           }
         }
       }
     }
 
-    @ViewBuilder private var newGame: some View {
+    /// What this pair may start now, said plainly.
+    @ViewBuilder private var plan: some View {
       switch home.newGame {
-      case .free, .plus:
-        PrimaryButton(TiersCopy.newGame) { model.send(.newGameTapped) }
-          .accessibilityIdentifier("tiersNewGame")
+      case .free:
+        planLine(TiersCopy.freePlan)
+      case .plus:
+        planLine(TiersCopy.plusThemes)
       case .locked:
         if home.plus == .offered {
-          Text(TiersCopy.plusLine)
-            .font(.ourioBody)
-            .foregroundStyle(Ink.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+          planLine(TiersCopy.plusPlan)
           PrimaryButton(TiersCopy.seePlus, action: openPlus)
         }
       case .busy, .unpaired:
         EmptyView()
       }
+    }
+
+    private func planLine(_ text: String) -> some View {
+      Text(text)
+        .font(.ourioCallout)
+        .foregroundStyle(Ink.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var past: some View {
+      if !home.past.isEmpty {
+        GroupedSection(header: TiersCopy.pastGames) {
+          ForEach(home.past) { game in
+            Button {
+              model.send(.pastTapped(game.id))
+            } label: {
+              Row("\(game.emoji) \(TiersCopy.past(game))") { RowChevron() }
+            }
+            .buttonStyle(RowButtonStyle())
+            .accessibilityIdentifier("tiersPast-\(game.id)")
+          }
+        }
+      }
+    }
+  }
+
+  /// One line on how a game goes, over two lists in miniature: one picture of the result.
+  struct TiersHowItWorks: View {
+    let partner: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The two lists beside the words, so the card stays low; stacked once the words grow large.
+    private var layout: AnyLayout {
+      typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.m))
+        : AnyLayout(HStackLayout(alignment: .center, spacing: Space.l))
+    }
+
+    var body: some View {
+      Card {
+        layout {
+          HStack(alignment: .top, spacing: Space.s) {
+            side(TiersCopy.you, lanes: Self.mine)
+            side(TiersCopy.sentenceName(partner), lanes: Self.theirs)
+          }
+          VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(TiersCopy.howTitle)
+              .font(.ourioHeadline)
+              .foregroundStyle(Ink.text)
+            Text(TiersCopy.howLine(partner: partner))
+              .font(.ourioCaption)
+              .foregroundStyle(Ink.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+      }
+      .accessibilityElement(children: .combine)
+    }
+
+    private func side(_ name: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
+      VStack(spacing: Space.xs) {
+        RankBoardThumbnail(lanes)
+        Text(name)
+          .font(.ourioMicro)
+          .foregroundStyle(Ink.textSecondary)
+      }
+    }
+
+    static let mine: [RankBoardThumbnail.Lane] = [
+      .init("S", tint: TierTint.color(.s), emoji: ["🍕", "🍣"]),
+      .init("A", tint: TierTint.color(.a), emoji: ["🌮"]),
+      .init("B", tint: TierTint.color(.b), emoji: ["🥗"]),
+      .init("C", tint: TierTint.color(.c), emoji: ["🍜"]),
+    ]
+
+    private static let theirs: [RankBoardThumbnail.Lane] = [
+      .init("S", tint: TierTint.color(.s), emoji: ["🍕"]),
+      .init("A", tint: TierTint.color(.a), emoji: ["🍜", "🌮"]),
+      .init("B", tint: TierTint.color(.b), emoji: ["🍣"]),
+      .init("C", tint: TierTint.color(.c), emoji: ["🥗"]),
+    ]
+  }
+
+  /// The ready themes as picture cards, a tap on one starts a game; a theme the plan doesn't open
+  /// wears "Plus" and opens the Plus sheet. Then the pair's own themes and the way to make one.
+  struct TiersThemeGrid: View {
+    let model: TiersModel
+    let home: TiersHome
+    let openPlus: () -> Void
+
+    private var themes: [ThemeEntry] { home.packs.flatMap(\.themes) }
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: Space.m) {
+        SectionHeader(TiersCopy.themesTitle)
+        ItemGrid {
+          ForEach(themes) { theme in
+            TiersThemeTile(theme: theme, needsPlus: !home.canStart(theme.slug)) {
+              tapped(theme.slug)
+            }
+            .accessibilityIdentifier("tiersTheme-\(theme.slug)")
+          }
+        }
+        TiersOwnThemesEntry(model: model, home: home, openPlus: openPlus)
+      }
+    }
+
+    private func tapped(_ slug: String) {
+      if home.canStart(slug) {
+        model.send(.themeChosen(slug))
+      } else {
+        openPlus()
+      }
+    }
+  }
+
+  /// A theme to start a game with in a tap: its picture on a low band, so several fit one screen,
+  /// over its name and how many cards it has.
+  struct TiersThemeTile: View {
+    let theme: ThemeEntry
+    let needsPlus: Bool
+    let open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: Space.s) {
+          RankEmoji(theme.emoji)
+            .frame(maxWidth: .infinity)
+            .frame(height: Size.button)
+            .wellSurface()
+            .overlay(alignment: .topTrailing) {
+              if needsPlus {
+                Chip("Plus", style: .honey)
+                  .padding(Space.xs)
+              }
+            }
+          VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(theme.title)
+              .font(.ourioHeadline)
+              .foregroundStyle(Ink.text)
+              // At accessibility sizes one line holds a few letters of a name.
+              .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            Text(TiersCopy.cardCount(theme.cards))
+              .font(.ourioCaption)
+              .foregroundStyle(Ink.textSecondary)
+          }
+        }
+        .padding(CardMetrics.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .cardSurface()
+        .contentShape(.rect)
+      }
+      .buttonStyle(PressScaleStyle())
+      .accessibilityElement(children: .combine)
+      .accessibilityHint(needsPlus ? TiersCopy.opensPlus : TiersCopy.startsAGame)
     }
   }
 
@@ -155,7 +393,6 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
-        PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
         Text(TiersCopy.pickTitle)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
@@ -188,9 +425,24 @@
             }
           }
         }
-        ownThemes
-        makeYourOwn
+        TiersOwnThemesEntry(model: model, home: home, openPlus: openPlus)
       }
+    }
+
+    private func header(_ pack: PackEntry) -> String {
+      home.newGame == .free && pack.access == .starter ? TiersCopy.freeHeader : pack.title
+    }
+  }
+
+  /// The pair's own themes, and the way to make one (Plus).
+  struct TiersOwnThemesEntry: View {
+    let model: TiersModel
+    let home: TiersHome
+    let openPlus: () -> Void
+
+    var body: some View {
+      ownThemes
+      makeYourOwn
     }
 
     /// The pair's own themes: a tap starts a game (Plus); "Change theme" opens the editor.
@@ -263,9 +515,6 @@
       .buttonStyle(RowButtonStyle())
     }
 
-    private func header(_ pack: PackEntry) -> String {
-      home.newGame == .free && pack.access == .starter ? TiersCopy.freeHeader : pack.title
-    }
   }
 
   /// My list is in; the partner's isn't yet.
@@ -273,26 +522,53 @@
     let model: TiersModel
     let game: TierGame
     let partner: String
-    let droppable: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        Text(TiersCopy.waitingTitle)
-          .font(.ourioTitle)
-          .foregroundStyle(Ink.text)
+      EmptyState(title: TiersCopy.waitingTitle) {
+        TiersWaitingArt(partner: partner)
+      } actions: {
+        // In the actions' column, which keeps its order and spacing, so the line can keep every
+        // word under the taller art instead of cutting off.
         Text(TiersCopy.waitingLine(partner: partner))
-          .font(.ourioBody)
+          .font(.ourioCallout)
           .foregroundStyle(Ink.textSecondary)
+          .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
-        PrimaryButton("Done") { dismiss() }
+        PrimaryButton(TiersCopy.done) { dismiss() }
         if game.state == .ranking {
-          SecondaryButton(TiersCopy.changeList) { model.send(.changeListTapped) }
-        }
-        if droppable {
-          SecondaryButton(TiersCopy.dropGame) { model.send(.dropTapped) }
+          SecondaryButton(TiersCopy.changeList, style: .quiet) { model.send(.changeListTapped) }
         }
       }
+    }
+  }
+
+  /// Both people's state as two small boards: mine full, the partner's still empty.
+  struct TiersWaitingArt: View {
+    let partner: String
+
+    var body: some View {
+      HStack(alignment: .top, spacing: Space.xl) {
+        side(TiersCopy.yourListIn, lanes: TiersHowItWorks.mine)
+        side(TiersCopy.stillRanking(partner: partner), lanes: Self.empty)
+      }
+      .accessibilityElement(children: .combine)
+    }
+
+    private func side(_ label: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
+      VStack(spacing: Space.xs) {
+        RankBoardThumbnail(lanes)
+        Text(label)
+          .font(.ourioMicro)
+          .foregroundStyle(Ink.textSecondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity)
+    }
+
+    private static let empty: [RankBoardThumbnail.Lane] = [TierRow.s, .a, .b, .c].map {
+      .init($0.letter, tint: TierTint.color($0), emoji: [])
     }
   }
 #endif

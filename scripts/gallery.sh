@@ -47,8 +47,11 @@ lockq=~/.billet-manager/bin/lockq-wait
 holding=1
 
 (cd apps/ios && xcodegen generate --quiet)
+# The tests find the references through BILLET_REPO: with the shared compilation cache their
+# `#filePath` can name another checkout, and drawings would be recorded there.
 xcode() {
-  perl -e 'alarm shift; exec @ARGV' 900 xcodebuild "$@" -quiet -project apps/ios/Billet.xcodeproj \
+  TEST_RUNNER_BILLET_REPO=$PWD perl -e 'alarm shift; exec @ARGV' 900 xcodebuild "$@" -quiet \
+    -project apps/ios/Billet.xcodeproj \
     -scheme Billet -destination "id=$udid" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO
 }
 status=0
@@ -56,6 +59,10 @@ xcode build-for-testing
 xcode test-without-building -only-testing:OurioTests/GalleryTests || status=$?
 
 if [[ ${1:-} == --record ]]; then
+  if [[ ! -d $gallery/Recorded ]] && ((status != 0)); then
+    echo "gallery: the run failed and recorded nothing in $gallery/Recorded; see the test output" >&2
+    exit "$status"
+  fi
   mkdir -p "$gallery/References"
   for png in "$gallery"/Recorded/*.png; do
     [[ -e $png ]] || continue

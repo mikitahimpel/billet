@@ -17,6 +17,25 @@ import Testing
     #expect(board.unplaced.map(\.id) == TiersFixtures.cards)
   }
 
+  @Test func aDropAtAPlaceGoesBeforeTheCardThereAndPastTheEndGoesLast() {
+    var board = TierBoard(cards: cards)
+    board.place("pizza", in: .s)
+    board.place("ramen", in: .s)
+    board.place("tacos", in: .s, at: 0)
+    #expect(board.cards(in: .s).map(\.id) == ["tacos", "pizza", "ramen"])
+    board.place("pizza", in: .s, at: 99)
+    #expect(board.cards(in: .s).map(\.id) == ["tacos", "ramen", "pizza"])
+    board.place("pizza", in: .s, at: 1)
+    #expect(board.cards(in: .s).map(\.id) == ["tacos", "pizza", "ramen"])
+  }
+
+  @Test func aCardBackInTheTrayTakesItsPlaceInTheTheme() {
+    var board = TierBoard(cards: cards)
+    board.place(cards[0].id, in: .a, at: 0)
+    board.place(cards[0].id, in: nil)
+    #expect(board.unplaced.map(\.id) == TiersFixtures.cards)
+  }
+
   @Test func aTapPicksACardAndATapOnARowPlacesIt() {
     var board = TierBoard(cards: cards)
     board.tapRow(.a)

@@ -12,6 +12,7 @@
     let partner: String
     let plusSheet: () -> AnyView
     @State private var showsPlus = false
+    @State private var choice: QuizAnswer?
     @Environment(\.dismiss) private var dismiss
 
     public init(model: QuizModel, partner: String?, plusSheet: @escaping () -> AnyView) {
@@ -21,15 +22,54 @@
     }
 
     public var body: some View {
-      BilletSheet(QuizCopy.title) {
-        VStack(alignment: .leading, spacing: Space.l) {
-          content
-          Text(QuizCopy.disclaimer)
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textTertiary)
+      sheet
+        .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
+    }
+
+    /// Each page with its actions pinned at the sheet's bottom edge: a question, the intro, the
+    /// saved page (centred); anything else scrolls with its own buttons.
+    @ViewBuilder private var sheet: some View {
+      switch model.state {
+      case .answering(let loaded, let draft):
+        let quiz = loaded.pack.quiz
+        let question =
+          quiz.questions.indices.contains(draft.index) ? quiz.questions[draft.index] : nil
+        BilletSheet(QuizCopy.title) {
+          QuizQuestionPage(quiz: quiz, draft: draft, failure: loaded.failure, choice: $choice)
+            .sheetBack(action: { model.send(draft.index > 0 ? .backTapped : .cancelTapped) })
+        } primary: {
+          let isLast = draft.index == quiz.questions.count - 1
+          PrimaryButton(isLast ? "Send my answers" : "Continue") { model.send(.answered(choice)) }
+            .disabled(!(question.map { QuizChoices.isComplete(choice, kind: $0.kind) } ?? false))
+        } secondary: {
+          SecondaryButton("Skip this one", style: .quiet) { model.send(.answered(nil)) }
+        }
+      case .loaded(let loaded) where loaded.phase == .notStarted || loaded.phase == .partnerDone:
+        BilletSheet(QuizCopy.title) {
+          intro
+        } primary: {
+          PrimaryButton("Start") { model.send(.startTapped) }
+        } secondary: {
+          SecondaryButton("Not now", style: .quiet) { dismiss() }
+        }
+      case .loaded(let loaded) where loaded.phase == .waiting:
+        BilletSheet(QuizCopy.title, alignment: .center) {
+          saved(loaded.pack)
+        } primary: {
+          PrimaryButton("Done") { dismiss() }
+        } secondary: {
+          SecondaryButton("Change my answers", style: .quiet) { model.send(.startTapped) }
+        }
+      case .idle, .loading, .restarting, .closed, .failed, .loaded, .saving:
+        BilletSheet(QuizCopy.title) {
+          VStack(alignment: .leading, spacing: Space.l) {
+            content
+            Text(QuizCopy.disclaimer)
+              .font(.ourioCaption)
+              .foregroundStyle(Ink.textTertiary)
+          }
         }
       }
-      .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
     }
 
     @ViewBuilder private var content: some View {
@@ -41,26 +81,14 @@
       case .failed:
         ErrorState { model.send(.appeared) }
       case .loaded(let loaded):
-        page(loaded)
-      case .answering(let loaded, let draft):
-        QuizQuestionPage(
-          model: model, quiz: loaded.pack.quiz, draft: draft, failure: loaded.failure)
-      case .saving:
-        LoadingState("Saving your answers")
-      }
-    }
-
-    @ViewBuilder private func page(_ loaded: QuizLoaded) -> some View {
-      switch loaded.phase {
-      case .notStarted, .partnerDone:
-        intro
-      case .waiting:
-        saved(loaded.pack)
-      case .compared:
         QuizResults(
           pack: loaded.pack, partner: partner, failure: loaded.failure,
           openPlus: { showsPlus = true }, answerAgain: { model.send(.answerAgainTapped) },
           opened: model.opened)
+      case .answering:
+        EmptyView()
+      case .saving:
+        LoadingState("Saving your answers")
       }
     }
 
@@ -75,38 +103,58 @@
         .font(.ourioBody)
         .foregroundStyle(Ink.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-        PrimaryButton("Start") { model.send(.startTapped) }
-        SecondaryButton("Not now") { dismiss() }
+        Text(QuizCopy.disclaimer)
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textTertiary)
       }
     }
 
     private func saved(_ pack: QuizPackResponse) -> some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        Text("Your answers are saved")
-          .font(.ourioTitle)
-          .foregroundStyle(Ink.text)
-        Text(
-          pack.paired
-            ? "When \(partner) answers, you'll both see them side by side."
-            : "Invite your partner to compare. Once they answer, you'll both see your answers side by side."
-        )
-        .font(.ourioBody)
-        .foregroundStyle(Ink.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-        PrimaryButton("Done") { dismiss() }
-        SecondaryButton("Change my answers") { model.send(.startTapped) }
+      EmptyState(
+        title: QuizCopy.savedTitle, text: QuizCopy.savedLine(paired: pack.paired, partner: partner)
+      ) {
+        QuizBothStates(partner: partner, paired: pack.paired)
+      } actions: {
+        EmptyView()
       }
     }
   }
 
-  /// One question at a time: its options as rows, "Continue" once something is chosen, and
-  /// "Skip this one". A skipped question isn't compared.
+  /// Where each of the two stands: my answers in, the partner's still to come.
+  struct QuizBothStates: View {
+    let partner: String
+    let paired: Bool
+
+    var body: some View {
+      HStack(alignment: .top, spacing: Space.xl) {
+        side(QuizCopy.youAnswered, symbol: "checkmark.bubble.fill", tint: .sage)
+        if paired {
+          side(QuizCopy.partnerNotYet(partner), symbol: "ellipsis.bubble.fill", tint: .blushPink)
+        }
+      }
+      .accessibilityElement(children: .combine)
+    }
+
+    private func side(_ label: String, symbol: String, tint: Color) -> some View {
+      VStack(spacing: Space.xs) {
+        RowIcon(symbol: symbol, tint: tint, size: Size.cardMark, style: .clay)
+        Text(label)
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity)
+    }
+  }
+
+  /// One question at a time: its picture, the question, its options as rows or a scale. The
+  /// sheet holds "Continue" and "Skip this one"; a skipped question isn't compared.
   struct QuizQuestionPage: View {
-    let model: QuizModel
     let quiz: PairQuiz
     let draft: QuizDraft
     let failure: QuizFailure?
-    @State private var choice: QuizAnswer?
+    @Binding var choice: QuizAnswer?
 
     private var question: QuizQuestion? {
       quiz.questions.indices.contains(draft.index) ? quiz.questions[draft.index] : nil
@@ -115,8 +163,10 @@
     var body: some View {
       if let question {
         VStack(alignment: .leading, spacing: Space.m) {
-          HStack {
-            PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
+          HStack(alignment: .top) {
+            Text(QuizCopy.emoji(topic: question.topic))
+              .font(.ourioLargeTitle)
+              .accessibilityHidden(true)
             Spacer()
             Text(QuizCopy.progress(draft.index, of: quiz.questions.count))
               .font(.ourioCaption)
@@ -132,28 +182,18 @@
               .font(.ourioCaption)
               .foregroundStyle(Ink.textSecondary)
           }
-          GroupedSection {
-            ForEach(QuizChoices.rows(question), id: \.id) { row in
-              Button {
-                choice = QuizChoices.toggled(choice, row: row, kind: question.kind)
-              } label: {
-                Row(row.label) {
-                  if QuizChoices.isChosen(row, in: choice) {
-                    Image(systemName: "checkmark")
-                      .foregroundStyle(Ink.accentText)
-                      .accessibilityLabel("Chosen")
-                  }
-                }
-              }
-              .buttonStyle(RowButtonStyle())
+          if case .scale(let low, let high, let points) = question.kind {
+            ScalePicker(
+              question.question, points: points, low: low, high: high, value: scaleValue
+            ) { point in
+              choice = .scale(value: point)
             }
+          } else {
+            choiceRows(question)
           }
           if failure == .unavailable {
             ErrorLine("Couldn't send your answers. Try again.")
           }
-          PrimaryButton(isLast ? "Send my answers" : "Continue") { model.send(.answered(choice)) }
-            .disabled(!QuizChoices.isComplete(choice, kind: question.kind))
-          SecondaryButton("Skip this one") { model.send(.answered(nil)) }
         }
         // A new identity per question, so the choice starts from that question's kept answer.
         .id(draft.index)
@@ -161,6 +201,28 @@
       }
     }
 
-    private var isLast: Bool { draft.index == quiz.questions.count - 1 }
+    private var scaleValue: Int? {
+      if case .scale(let value) = choice { return value }
+      return nil
+    }
+
+    private func choiceRows(_ question: QuizQuestion) -> some View {
+      GroupedSection {
+        ForEach(QuizChoices.rows(question), id: \.id) { row in
+          Button {
+            choice = QuizChoices.toggled(choice, row: row, kind: question.kind)
+          } label: {
+            Row(row.label) {
+              if QuizChoices.isChosen(row, in: choice) {
+                Image(systemName: "checkmark")
+                  .foregroundStyle(Ink.accentText)
+                  .accessibilityLabel("Chosen")
+              }
+            }
+          }
+          .buttonStyle(RowButtonStyle())
+        }
+      }
+    }
   }
 #endif
