@@ -12,6 +12,9 @@
     let board: TierBoard
 
     @State private var drag: BoardDrag?
+    /// Set while a finger is down on a card; the system clears it when it takes the touch away
+    /// (a sheet or a scroll), which `onEnded` never reports.
+    @GestureState private var touching: String?
     @State private var lanes: [TierRow?: CGRect] = [:]
     @State private var tiles: [String: CGRect] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,6 +36,12 @@
       .interactiveDismissDisabled(board.placedCount > 0 || drag != nil)
       .sensoryFeedback(.selection, trigger: drag?.card)
       .sensoryFeedback(.selection, trigger: drag?.target)
+      .onChange(of: touching) { _, now in
+        guard now == nil else { return }
+        // The gesture state may clear before `onEnded` runs; a drop that did end has cleared
+        // `drag` by the next turn of the main actor.
+        Task { @MainActor in cancelLostDrag() }
+      }
     }
 
     // MARK: Lanes
@@ -115,37 +124,37 @@
     // MARK: Tiles
 
     @ViewBuilder private func tileSlot(_ slot: BoardSlot, row: TierRow?) -> some View {
-      if slot.isGap {
+      switch slot.kind {
+      case .card:
+        tile(slot.card, row: row, mode: board.picked == slot.card.id ? .picked : .resting)
+      case .origin:
+        tile(slot.card, row: row, mode: .placeholder)
+      case .gap:
         TiersTile(model: model, card: slot.card, row: row, mode: .placeholder)
           .accessibilityHidden(true)
-      } else {
-        tile(slot.card, row: row)
       }
     }
 
-    private func tile(_ card: TierCard, row: TierRow?) -> some View {
-      TiersTile(
-        model: model, card: card, row: row,
-        mode: board.picked == card.id ? .picked : .resting
-      )
-      .onGeometryChange(for: CGRect.self) {
-        $0.frame(in: .named(Self.space))
-      } action: {
-        tiles[card.id] = $0
-      }
-      .onTapGesture { model.send(.board(.pick(card.id))) }
-      .modifier(DragAttachment(inTray: row == nil, gesture: dragGesture(card, from: row)))
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(TiersCopy.cardLabel(card, row: row))
-      .accessibilityAddTraits(board.picked == card.id ? [.isButton, .isSelected] : .isButton)
-      .accessibilityAction { model.send(.board(.pick(card.id))) }
-      .accessibilityActions {
-        ForEach(TierRow.allCases, id: \.self) { target in
-          Button(TiersCopy.moveTo(target)) { model.send(.board(.place(card.id, target))) }
+    private func tile(_ card: TierCard, row: TierRow?, mode: RankTileMode) -> some View {
+      TiersTile(model: model, card: card, row: row, mode: mode)
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .named(Self.space))
+        } action: {
+          tiles[card.id] = $0
         }
-        Button(TiersCopy.notPlaced) { model.send(.board(.place(card.id, nil))) }
-      }
-      .accessibilityIdentifier("tiersCard-\(card.id)")
+        .onTapGesture { model.send(.board(.pick(card.id))) }
+        .modifier(DragAttachment(inTray: row == nil, gesture: dragGesture(card, from: row)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TiersCopy.cardLabel(card, row: row))
+        .accessibilityAddTraits(board.picked == card.id ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.send(.board(.pick(card.id))) }
+        .accessibilityActions {
+          ForEach(TierRow.allCases, id: \.self) { target in
+            Button(TiersCopy.moveTo(target)) { model.send(.board(.place(card.id, target))) }
+          }
+          Button(TiersCopy.notPlaced) { model.send(.board(.place(card.id, nil))) }
+        }
+        .accessibilityIdentifier("tiersCard-\(card.id)")
     }
 
     @ViewBuilder private var liftedTile: some View {
@@ -164,6 +173,9 @@
 
     private func dragGesture(_ card: TierCard, from row: TierRow?) -> some Gesture {
       DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.space))
+        .updating($touching) { _, touching, _ in
+          touching = card.id
+        }
         .onChanged { value in
           moved(card, from: row, value: value)
         }
@@ -192,6 +204,14 @@
           let index = current.index ?? (target.map { board.cards(in: $0) } ?? board.unplaced).count
           model.send(.board(.drop(card.id, target, index: index)))
         }
+        drag = nil
+      }
+    }
+
+    /// The touch went to the system mid-drag: the card goes back where it came from.
+    private func cancelLostDrag() {
+      guard drag != nil else { return }
+      withAnimation(settle) {
         drag = nil
       }
     }
@@ -225,18 +245,31 @@
       return target == row
     }
 
-    /// A lane's cards as drawn now: the lifted card out of its lane, and a gap where it will land.
+    /// A lane's cards as drawn now. The lifted card's own tile stays in its lane as a faint
+    /// outline, because its view holds the drag: were it removed, the system would cancel the
+    /// gesture with no end. Over its own lane the outline moves to where the card will land; over
+    /// another lane a gap opens there.
     private func shownCards(in row: TierRow?) -> [BoardSlot] {
       let cards = row.map { board.cards(in: $0) } ?? board.unplaced
-      guard let drag, let lifted = board.cards.first(where: { $0.id == drag.card }) else {
-        return cards.map { BoardSlot(card: $0, isGap: false) }
+      guard let drag, let lifted = cards.first(where: { $0.id == drag.card }) ?? liftedElsewhere
+      else {
+        return cards.map { BoardSlot(card: $0, kind: .card) }
       }
-      var slots = cards.filter { $0.id != drag.card }.map { BoardSlot(card: $0, isGap: false) }
-      if let target = drag.target, target == row {
-        let gap = BoardSlot(card: lifted, isGap: true)
+      let isHome = cards.contains { $0.id == drag.card }
+      let isTarget = drag.target.map { $0 == row } ?? false
+      var slots = cards.map { BoardSlot(card: $0, kind: $0.id == drag.card ? .origin : .card) }
+      if isHome && isTarget, let from = slots.firstIndex(where: { $0.kind == .origin }) {
+        let origin = slots.remove(at: from)
+        slots.insert(origin, at: min(drag.index ?? slots.count, slots.count))
+      } else if isTarget {
+        let gap = BoardSlot(card: lifted, kind: .gap)
         slots.insert(gap, at: min(drag.index ?? slots.count, slots.count))
       }
       return slots
+    }
+
+    private var liftedElsewhere: TierCard? {
+      drag.flatMap { drag in board.cards.first { $0.id == drag.card } }
     }
   }
 
@@ -250,12 +283,19 @@
     var index: Int?
   }
 
-  /// A card in a lane, or the gap that waits for the lifted card.
+  /// A card in a lane, the lifted card's own outline, or the gap that waits for it in another lane.
   private struct BoardSlot: Identifiable {
-    let card: TierCard
-    let isGap: Bool
+    enum Kind { case card, origin, gap }
 
-    var id: String { isGap ? "gap" : card.id }
+    let card: TierCard
+    let kind: Kind
+
+    var id: String {
+      switch kind {
+      case .card, .origin: card.id
+      case .gap: "gap"
+      }
+    }
   }
 
   /// In the tray the drag runs beside the tray's scrolling; in a lane it alone has the touch.
