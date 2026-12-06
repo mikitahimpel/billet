@@ -224,12 +224,6 @@ jobs:
           # build it held xcodebuild's first project load for up to 6 minutes; after the build the build time is its own.
           xcrun simctl bootstatus "$udid" -b > "$RUNNER_TEMP/simulator-boot.log" 2>&1 || true
           booted=$(date +%s)
-          # Pull requests skip the UI tests, which are the ones that wait for the app to settle after each launch.
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            .github/scripts/warm-simulator.sh "$udid" \
-              "$RUNNER_TEMP/app-tests/Build/Products/Debug-iphonesimulator/Billet.app"
-          fi
-          warmed=$(date +%s)
           # Each test may run 3 min (5 at most); progress streams into the job log, the full log goes to the file.
           # Diagnostics after the tests (logs, spindumps) took minutes and nobody reads them on a green run.
           if ! xcodebuild test-without-building -project apps/ios/Billet.xcodeproj -scheme Billet -destination "id=$udid" \
@@ -245,7 +239,7 @@ jobs:
           # A running Simulator keeps the runner's CPUs busy, and Warmbuild's post step starts Xcode tools to read the
           # result bundle.
           xcrun simctl shutdown "$udid" 2>/dev/null || true
-          timing="Simulator boot $((booted - started)) s, warm-up $((warmed - booted)) s, tests $((tested - warmed)) s"
+          timing="Simulator boot $((booted - started)) s, tests $((tested - booted)) s"
           echo "App tests: $timing"
           echo "$timing" >> "$GITHUB_STEP_SUMMARY"
           grep -E 'error:|✘|✔ Test run|Test .*(passed|failed)|\*\* TEST (SUCCEEDED|FAILED)' \
