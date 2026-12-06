@@ -4,7 +4,9 @@ import MetricKit
 
 /// Receives MetricKit's daily payloads, the only numbers that include the GPU's time on a phone away from a Mac.
 /// The system delivers them on a background queue about once a day, for the day before.
-final class MetricsReceiver: NSObject, MXMetricManagerSubscriber, @unchecked Sendable {
+/// `nonisolated`: in this target classes default to the main actor, and MetricKit calling a main-actor `didReceive`
+/// on its own queue traps at run time in every build.
+nonisolated final class MetricsReceiver: NSObject, MXMetricManagerSubscriber, @unchecked Sendable {
     static let key = "labs.perf.metrics"
     private static let file = "metrickit-latest.json"
 
