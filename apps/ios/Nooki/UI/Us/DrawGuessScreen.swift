@@ -46,10 +46,8 @@ struct DrawGuessScreen: View {
     var body: some View {
         BilletSheet("Draw & guess", scrolls: false) {
             VStack(spacing: 0) {
-                if let subtitle {
-                    SheetSubtitle(text: subtitle)
-                        .padding(.horizontal, Space.gutter)
-                }
+                SheetSubtitle(text: subtitle, loading: model.phase == .loading)
+                    .padding(.horizontal, Space.gutter)
                 content
                     .frame(maxHeight: .infinity)
             }

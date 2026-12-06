@@ -26,15 +26,15 @@
     @ViewBuilder private var shelf: some View {
       switch model.shelf {
       case .loading:
-        Card {
-          HStack(spacing: Space.m) {
-            ProgressView().tint(Ink.accentText)
-            Text("Opening the store…")
-              .font(.ourioCallout)
-              .foregroundStyle(Ink.textSecondary)
-          }
-          .frame(maxWidth: .infinity, minHeight: Size.button)
+        // The packs the store will answer with, at their size, until it does (rule 20).
+        let packs = Self.standIns
+        ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
+          PackCard(
+            pack: pack, tier: min(index, Self.piles.count - 1), badge: badge(for: index, of: packs),
+            buying: false, locked: true, isFit: false, buy: {})
         }
+        .loadingPlaceholder()
+        .accessibilityIdentifier("packsLoading")
       case .ready(let packs):
         ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
           PackCard(
@@ -57,6 +57,13 @@
         }
         .accessibilityIdentifier("storeUnavailable")
       }
+    }
+
+    /// The reference packs, priced as the catalog writes them, drawn as bars while the store opens.
+    static let standIns = StampPackCatalog.standard.packs.map {
+      StampPack(
+        id: $0.id, stamps: $0.stamps, displayName: $0.displayName, description: $0.description,
+        displayPrice: $0.price)
     }
 
     /// Coins per row of the pile, bottom row first.

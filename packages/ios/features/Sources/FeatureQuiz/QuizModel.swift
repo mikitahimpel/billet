@@ -6,20 +6,29 @@ import Transport
 import Wire
 
 /// The couple quiz for the Us card and its sheet. It asks the server for the catalog and the first
-/// pack; a 404 keeps the quiz closed and nothing of it shows.
+/// pack; a 404 keeps the quiz closed and nothing of it shows. `memory` keeps what the card last
+/// showed, so the next launch draws it from the first frame.
 @MainActor
 @Observable
 public final class QuizModel {
   private let store: Store<QuizMachine>
   @ObservationIgnored private let events: EventReporter
+  @ObservationIgnored private let memory: CardMemory
+  /// Read once: what the card showed when the server last answered, before this launch.
+  @ObservationIgnored private let recall: CardRecall?
 
   public var state: QuizMachine.State { store.state }
 
-  public init(client: QuizClient, events: EventReporter = .none) {
+  public init(client: QuizClient, events: EventReporter = .none, memory: CardMemory = .none) {
     self.events = events
+    self.memory = memory
+    recall = memory.load()
     store = Store<QuizMachine>(initial: .initial) { output in
       switch output {
-      case .load: return await Self.load(client)
+      case .load:
+        let event = await Self.load(client)
+        if event == .closed { memory.save(.hidden) }
+        return event
       case .save(let request):
         do throws(TransportError) {
           let pack = try await client.save(request)
@@ -43,6 +52,19 @@ public final class QuizModel {
       events(.quizStarted, detail: loaded.pack.quiz.slug)
     }
     store.send(event)
+  }
+
+  /// What the card draws now; `live` is its words once the server has answered.
+  public func face(live: CardWords?) -> CardFace {
+    let closed = state == .closed
+    let failed = state == .failed
+    return CardFace.decide(live: live, closed: closed, failed: failed, recall: recall)
+  }
+
+  /// Keeps the card's words for the next launch.
+  public func remember(_ face: CardFace) {
+    guard let recall = face.recall else { return }
+    memory.save(recall)
   }
 
   /// A part of the results came on screen.

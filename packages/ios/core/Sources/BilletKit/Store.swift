@@ -9,17 +9,24 @@ public final class Store<M: Machine> {
   public private(set) var state: M.State
 
   private let run: @Sendable (M.Output) async -> M.Event?
+  @ObservationIgnored private let changed: (@MainActor (M.State) -> Void)?
   @ObservationIgnored private var running: [Int: Task<Void, Never>] = [:]
   @ObservationIgnored private var nextRunID = 0
 
-  public init(initial: M.State, run: @escaping @Sendable (M.Output) async -> M.Event?) {
+  /// `changed` hears every state a transition lands on, before its outputs start.
+  public init(
+    initial: M.State, changed: (@MainActor (M.State) -> Void)? = nil,
+    run: @escaping @Sendable (M.Output) async -> M.Event?
+  ) {
     self.state = initial
+    self.changed = changed
     self.run = run
   }
 
   public func send(_ event: M.Event) {
     let (next, outputs) = M.transition(state, event)
     state = next
+    changed?(next)
     outputs.forEach(start)
   }
 

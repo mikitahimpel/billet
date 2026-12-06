@@ -42,7 +42,11 @@ public struct PosterCard<Art: View>: View {
           Text(status)
             .font(.ourioCallout.weight(emphasis ? .semibold : .medium))
             .foregroundStyle(emphasis ? Ink.accentText : Ink.textSecondary)
+            // A fixed number of lines: a status that changes with the game never changes the shelf's height.
+            .lineLimit(statusLines, reservesSpace: true)
             .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.opacity)
+            .animation(Motion.fade(), value: status)
         }
         .padding([.horizontal, .bottom], CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -52,6 +56,10 @@ public struct PosterCard<Art: View>: View {
     }
     .buttonStyle(PressScaleStyle())
     .accessibilityElement(children: .combine)
+  }
+
+  private var statusLines: Int {
+    typeSize.isAccessibilitySize ? PosterMetrics.statusLinesLargeText : PosterMetrics.statusLines
   }
 
   private var ribbon: some View {
@@ -71,6 +79,10 @@ public struct PosterCard<Art: View>: View {
 }
 
 enum PosterMetrics {
+  /// The status's slot on a three-fifths-wide poster: the games' longest lines fit in two.
+  static let statusLines = 2
+  /// Full width at accessibility sizes, the larger words take up to three.
+  static let statusLinesLargeText = 3
   /// How far the ribbon reaches up over the art.
   static let ribbonOverlap: CGFloat = Space.gutter
   static let lip: CGFloat = 3

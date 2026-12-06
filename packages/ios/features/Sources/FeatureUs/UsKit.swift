@@ -6,18 +6,31 @@
   import Design
   import UsInterface
 
+  /// A line under a sheet's title. It keeps its line while `text` is nil, as bars while `loading`,
+  /// so the page under it never moves when the line arrives (docs/design-system.md, rule 20).
   public struct SheetSubtitle: View {
-    let text: String
+    let text: String?
+    let loading: Bool
 
-    public init(text: String) {
+    public init(text: String?, loading: Bool = false) {
       self.text = text
+      self.loading = loading
     }
 
+    /// Words of a usual length, drawn as bars while loading.
+    private static let standIn = "Where the two of you are"
+
     public var body: some View {
-      Text(text)
+      let empty = text == nil && !loading
+      Text(text ?? Self.standIn)
         .font(.ourioCaption)
         .foregroundStyle(Ink.textSecondary)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentTransition(.opacity)
+        .opacity(empty ? 0 : 1)
+        .loadingPlaceholder(loading && text == nil)
+        .accessibilityHidden(empty)
+        .animation(Motion.fade(), value: text)
     }
   }
 
