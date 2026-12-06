@@ -165,8 +165,7 @@ struct HomeView: View {
             state.decor.send(.plus(hasPlus))
         }
         // The wall's rows follow what the server last said, so they don't change once Plus loads.
-        .onChange(of: plus?.hasPlusLastKnown ?? Self.plusLastKnown.load()?.hasPlus ?? false, initial: true) {
-            _, hasPlus in
+        .onChange(of: wallHasPlus, initial: true) { _, hasPlus in
             state.moments.wallSlots = MomentWall.slots(hasPlus: hasPlus)
         }
         .onChange(of: state.room, initial: true) { _, kind in
@@ -655,6 +654,12 @@ struct HomeView: View {
 
     /// What the server last said of the pair's Plus, for the rows and the wall before it answers again.
     private static let plusLastKnown = LastKnown<PlusGlance>.stored(in: .standard, key: "plus.lastKnown")
+
+    /// Its own property for the Release type-checker, like `plusWelcomeStore`.
+    private var wallHasPlus: Bool {
+        if let plus { return plus.hasPlusLastKnown }
+        return Self.plusLastKnown.load()?.hasPlus ?? false
+    }
 
     private func loadPlus() {
         guard plus == nil, let session else { return }
