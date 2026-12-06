@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import DecorInterface
@@ -28,7 +29,10 @@ import Testing
     #expect(plans.count == 1)
     let plan = try #require(plans.first)
     #expect(plan.use == .sofa && plan.item == "armchair")
-    #expect(plan.top?.point.x == DecorGrid.metres(-2))
+    let seatPoint = try #require(CatSeats.point(of: "armchair"))
+    let flush = roomy([sofa]).flushShift(of: sofa)
+    #expect(abs((plan.top?.point.x ?? 0) - (DecorGrid.metres(-2) + flush.dx + seatPoint.x)) < 1e-9)
+    #expect(plan.heading == seatPoint.heading)
     #expect((plan.top?.height ?? 0) > 0.1)
     let occupancy = roomy([sofa]).occupancy()
     #expect(!occupancy.isBlocked(at: plan.approach))
@@ -51,6 +55,89 @@ import Testing
         abs(plan.approach.x - span.x) - span.halfX, abs(plan.approach.z - span.z) - span.halfZ)
       #expect(gap >= Occupancy.noseReach)
     }
+  }
+
+  /// With room in front of a seat's open side she jumps up from there, never over its back, and
+  /// faces out of it.
+  @Test func sheJumpsUpOntoASeatFromInFrontOfIt() throws {
+    let sofa = Placement(item: "armchair-round", surface: .floor, u: -2, v: 6)
+    let room = roomy([sofa])
+    let plan = try #require(room.catSpots().first { $0.item == "armchair-round" })
+    let shop = try #require(DecorItem.item(shopID: "armchair-round"))
+    let span = try #require(DecorLayout.span(of: sofa, item: shop))
+    let facing = try #require(CatSeats.point(of: "armchair-round")?.heading)
+    #expect(DecorLayout.isAhead(plan.approach, of: span, facing: facing))
+    #expect(plan.heading == facing)
+  }
+
+  /// A beanbag turned to face the nightstand has free floor only behind it, so on a visit she keeps
+  /// the seat she had before seat points: the middle of its floor space, facing the room's way, at
+  /// its old height, jumping up from the old cell.
+  @Test func reachedFromBehindSheKeepsItsMiddle() throws {
+    let bag = Placement(item: "beanbag", surface: .floor, u: -2, v: 6, eighthTurns: 4)
+    let room = layout([bag])
+    let shop = try #require(DecorItem.item(shopID: "beanbag"))
+    let span = try #require(DecorLayout.span(of: bag, item: shop))
+    let occupancy = room.occupancy()
+    let facing = try #require(CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading)
+    #expect(room.isReachedFromBehind(span, facing: facing, in: occupancy, room: .home))
+    let middleSeat = 0.117 + 0.045 + 0.009
+    let plan = try #require(room.catSpots().first { $0.item == "beanbag" })
+    let old = try #require(
+      DecorLayout.approach(
+        to: span, in: occupancy, from: DecorRoom.home.spawn, gaps: [DecorLayout.headClear]))
+    #expect(plan.approach.x == old.x && plan.approach.z == old.z)
+    #expect(plan.top?.point.x == span.x && plan.top?.point.z == span.z)
+    #expect(abs((plan.top?.height ?? 0) - middleSeat) < 1e-9)
+    #expect(plan.heading == nil)
+  }
+
+  /// As her home, wherever a beanbag stands and however it is turned: reached only from behind, she
+  /// keeps its middle at its old height facing the room's way; otherwise its seat point and heading.
+  @Test func asHerHomeReachedFromBehindSheKeepsItsMiddle() throws {
+    let shop = try #require(DecorItem.item(shopID: "beanbag"))
+    let middleHome = 0.117 + 0.045 + 0.009
+    var fromBehind = 0
+    for turn in 0..<8 {
+      for u in -6...2 {
+        for v in 2...7 {
+          let bag = Placement(item: "beanbag", surface: .floor, u: u, v: v, eighthTurns: turn)
+          let room = layout([bag]).storing("base-donutbed")
+          guard room.verdict(bag) == .fits, let home = room.catHome(), home.item == "beanbag",
+            let span = DecorLayout.span(of: bag, item: shop),
+            let facing = CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading
+          else { continue }
+          let behind = room.isReachedFromBehind(
+            span, facing: facing, in: room.occupancy(), room: .home)
+          if behind {
+            fromBehind += 1
+            #expect(home.seat.x == span.x && home.seat.z == span.z, "\(u),\(v) \(turn)")
+            #expect(abs(home.height - middleHome) < 1e-9, "\(u),\(v) \(turn)")
+          }
+          #expect((home.heading == nil) == behind, "\(u),\(v) \(turn)")
+        }
+      }
+    }
+    #expect(fromBehind > 0)
+  }
+
+  /// Where lying down facing out of a seat would put her head in a neighbour, she lies along its
+  /// open side, turned toward the side she jumped up from, never toward its back.
+  @Test func facingANeighbourSheLiesAlongTheOpenSide() throws {
+    let bag = Placement(item: "beanbag", surface: .floor, u: -2, v: 6, eighthTurns: 4)
+    let room = layout([bag])
+    let shop = try #require(DecorItem.item(shopID: "beanbag"))
+    let span = try #require(DecorLayout.span(of: bag, item: shop))
+    let spot = room.seatSpot(of: bag, item: shop, span: span, in: .home)
+    let facing = try #require(spot.heading)
+    let occupancy = room.occupancy()
+    #expect(DecorLayout.isShut(ahead: facing, of: spot.point, on: span, in: occupancy))
+    let left = (x: -cos(facing), z: sin(facing))
+    let side = (x: span.x + left.x * 0.4, z: span.z + left.z * 0.4)
+    let heading = DecorLayout.heading(
+      facing, at: spot.point, on: span, in: occupancy, from: side)
+    #expect(!DecorLayout.isShut(ahead: heading, of: spot.point, on: span, in: occupancy))
+    #expect(abs(remainder(heading - facing, .pi)) > 1)
   }
 
   @Test func aPostIsStoodBesideAndNotClimbed() {
@@ -91,15 +178,18 @@ import Testing
 }
 
 @Suite struct DecorCatSpotsInRoomTests {
-  /// Every seat and approach the cat is sent to stays inside the room, above the floor, and is a number.
+  /// Every seat and approach the cat is sent to stays inside the room, above the floor, and is a
+  /// number, wherever inside the room a seat stands.
   @Test func everyPlacementOfEverySeatGivesSpotsInsideTheRoom() {
     let seats = ["armchair", "windowseat", "scratchpost", "catbed", "box", "beanbag", "cattree"]
     let reach = Double(Occupancy.reach + 1) * DecorGrid.step
     for item in seats {
       for u in stride(from: -Occupancy.reach, through: Occupancy.reach, by: 3) {
         for v in stride(from: -Occupancy.reach, through: Occupancy.reach, by: 3) {
-          let layout = DecorLayout(
-            placements: [Placement(item: item, surface: .floor, u: u, v: v)], stored: [])
+          let placement = Placement(item: item, surface: .floor, u: u, v: v)
+          let layout = DecorLayout(placements: [placement], stored: [])
+          // A piece past the wall puts her seat point on it past the wall too; the room never takes one.
+          guard layout.verdict(placement) != .outsideRoom else { continue }
           let occupancy = layout.occupancy()
           for plan in layout.catSpots() {
             var points = [plan.approach]

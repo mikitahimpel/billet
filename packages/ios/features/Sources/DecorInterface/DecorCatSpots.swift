@@ -10,12 +10,14 @@ public struct CatSpotPlan: Equatable, Sendable {
   /// Where she sits on a seat, with her origin's height above the floor's top in metres (`CatSeats.seat`); nil for
   /// a post, which she stands beside.
   public let top: (point: Occupancy.Point, height: Double)?
+  /// Her heading on the seat (0 faces -z), facing its open side; nil where she faces the room's way.
+  public let heading: Double?
 
   public static func == (a: CatSpotPlan, b: CatSpotPlan) -> Bool {
     a.use == b.use && a.item == b.item && a.approach.x == b.approach.x
       && a.approach.z == b.approach.z
       && a.top?.point.x == b.top?.point.x && a.top?.point.z == b.top?.point.z
-      && a.top?.height == b.top?.height
+      && a.top?.height == b.top?.height && a.heading == b.heading
   }
 }
 
@@ -31,15 +33,101 @@ extension DecorLayout {
     {
       guard placement.surface == .floor, let item = DecorItem.item(shopID: placement.item),
         let use = item.cat, !seen.contains(use),
-        let span = Self.span(of: placement, item: item),
-        let approach = Self.approach(
-          to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
+        let span = Self.span(of: placement, item: item)
       else { continue }
+      let spot = seatSpot(of: placement, item: item, span: span, in: room)
+      guard
+        let seatApproach = Self.approach(
+          to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear], facing: spot.heading)
+      else { continue }
+      let approach: Occupancy.Point
+      let top: (Occupancy.Point, Double)?
+      let heading: Double?
+      if let facing = spot.heading, Self.isBehind(seatApproach, of: span, facing: facing) {
+        guard
+          let middleApproach = Self.approach(
+            to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
+        else { continue }
+        approach = middleApproach
+        top = CatSeats.middleSeat(on: item).map { ((span.x, span.z), $0) }
+        heading = nil
+      } else {
+        approach = seatApproach
+        top = CatSeats.seat(on: item).map { (spot.point, $0) }
+        heading = spot.heading.map {
+          Self.heading($0, at: spot.point, on: span, in: occupancy, from: seatApproach)
+        }
+      }
       seen.insert(use)
-      let top: (Occupancy.Point, Double)? = CatSeats.seat(on: item).map { ((span.x, span.z), $0) }
-      plans.append(CatSpotPlan(use: use, item: item.id, approach: approach, top: top))
+      plans.append(
+        CatSpotPlan(
+          use: use, item: item.id, approach: approach, top: top,
+          heading: top == nil ? nil : heading))
     }
     return plans.sorted { $0.use.rawValue < $1.use.rawValue }
+  }
+
+  /// Where her seated body goes on a piece and her heading there (`CatSeats.spot`), about the middle of the piece
+  /// as it is drawn, slid flush to a wall or a neighbour.
+  func seatSpot(
+    of placement: Placement, item: DecorItem, span: Span, in room: DecorRoom
+  ) -> (point: Occupancy.Point, heading: Double?) {
+    let flush = flushShift(of: placement, in: room)
+    let middle = (x: span.x + flush.dx, z: span.z + flush.dz)
+    return CatSeats.spot(on: item, at: placement, middle: middle)
+  }
+
+  /// Whether the cell she jumps up from stands behind a seat whose open side faces `facing`: then
+  /// she keeps the middle of the piece (`CatSeats.middleSeat`), as onto the seat point she would
+  /// jump through its back.
+  static func isBehind(_ approach: Occupancy.Point, of span: Span, facing: Double) -> Bool {
+    isAhead(approach, of: span, facing: facing + .pi)
+  }
+
+  /// Whether a seat whose open side faces `facing` is reached only from behind.
+  func isReachedFromBehind(
+    _ span: Span, facing: Double, in occupancy: Occupancy, room: DecorRoom
+  ) -> Bool {
+    let approach = Self.approach(
+      to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear], facing: facing)
+    return approach.map { Self.isBehind($0, of: span, facing: facing) } ?? false
+  }
+
+  /// How far ahead of her origin her head reaches lying on a seat: on a beanbag turned to face the
+  /// nightstand, lying down she reached 0.16 to 0.19 m ahead (`tools/cat-motion/run.sh sweep`).
+  static let lyingReach = 0.2
+
+  /// Her heading at `seat` on a seat whose open side faces `facing`: that, unless lying down there
+  /// would put her head in a wall or another piece. Then a quarter turn, toward the side she jumped
+  /// up from first, so she lies along the open side; never toward the back.
+  static func heading(
+    _ facing: Double, at seat: Occupancy.Point, on span: Span, in occupancy: Occupancy,
+    from approach: Occupancy.Point
+  ) -> Double {
+    let quarter = Double.pi / 2
+    let toApproach = atan2(-(approach.x - span.x), -(approach.z - span.z))
+    let towardApproach = remainder(toApproach - facing, 2 * .pi) > 0 ? quarter : -quarter
+    let headings = [facing, facing + towardApproach, facing - towardApproach]
+    return headings.first { !isShut(ahead: $0, of: seat, on: span, in: occupancy) } ?? facing
+  }
+
+  /// Whether a wall or a piece other than her seat stands within `lyingReach` ahead of `seat`. The
+  /// room is walled on its -x and -z sides only.
+  static func isShut(
+    ahead heading: Double, of seat: Occupancy.Point, on span: Span, in occupancy: Occupancy
+  ) -> Bool {
+    let head = (x: seat.x - sin(heading) * lyingReach, z: seat.z - cos(heading) * lyingReach)
+    let isWalled = head.x < -Occupancy.wall || head.z < -Occupancy.wall
+    return isWalled || occupancy.crossesPiece(from: seat, to: head, otherThan: span)
+  }
+
+  /// Whether `point` stands beyond the side of `span` that heading `facing` looks out of. Heading 0
+  /// faces -z, as the walker's does.
+  static func isAhead(_ point: Occupancy.Point, of span: Span, facing: Double) -> Bool {
+    let ahead = (x: -sin(facing), z: -cos(facing))
+    let along = (point.x - span.x) * ahead.x + (point.z - span.z) * ahead.z
+    let edge = abs(ahead.x) * span.halfX + abs(ahead.z) * span.halfZ
+    return along > edge
   }
 
   /// How far off a piece she stands facing it with her head clear of it.
@@ -50,10 +138,11 @@ extension DecorLayout {
   /// The free cell beside `span` she can walk to from `spawn`, with nothing else standing between it and the
   /// piece, the first of `gaps` off it that has one: by default far enough off that facing the piece her head is
   /// clear of it, else a hand's width off it. Square to a side's middle, then square to a side further along it,
-  /// before off a corner, which is a long way to jump from; then nearest first.
+  /// before off a corner, which is a long way to jump from; then nearest first. On a seat whose open
+  /// side faces `facing`, from in front of that side first, so she never jumps up over its back.
   static func approach(
     to span: Span, in occupancy: Occupancy, from spawn: Occupancy.Point,
-    gaps: [Double] = [headClear, handsWidth]
+    gaps: [Double] = [headClear, handsWidth], facing: Double? = nil
   ) -> Occupancy.Point? {
     for gap in gaps {
       // Counted in whole cells outward, so the grid never brings her nearer than the gap.
@@ -67,7 +156,12 @@ extension DecorLayout {
         (span.x - dx, span.z - dz),
       ]
       let along = Self.along(span, dx: dx, dz: dz)
-      for around in [sides, along, corners] {
+      var groups = [sides, along, corners]
+      if let facing {
+        let ahead = (sides + along).filter { isAhead($0, of: span, facing: facing) }
+        groups.insert(ahead, at: 0)
+      }
+      for around in groups {
         let onGrid: [Occupancy.Point] = around.map {
           (DecorGrid.metres(DecorGrid.cell($0.x)), DecorGrid.metres(DecorGrid.cell($0.z)))
         }

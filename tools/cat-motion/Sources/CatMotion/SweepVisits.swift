@@ -40,8 +40,10 @@ struct HomeVisits {
       yaw = restYaw + frame.yaw
     } else {
       seat = [Float(home.seat.x), floorTop + Float(home.height), Float(home.seat.z)]
-      yaw = restYaw + Float(home.placement.angle)
+      yaw = home.heading.map(Float.init) ?? restYaw + Float(home.placement.angle)
     }
+    // DioramaScene.arrange: on a measured seat point her standing origin goes on it.
+    if home.heading != nil, home.item != "base-donutbed" { return (seat, yaw) }
     return (seat - simd_quatf(angle: yaw, axis: [0, 1, 0]).act(mount * catScale), yaw)
   }
 
@@ -106,6 +108,7 @@ struct HomeVisits {
       var yaw = Float.pi * 0.75
       if let top = plan.top {
         path.append(.init(at: floored(top.point, floorTop + Float(top.height)), move: .jump))
+        if let heading = plan.heading { yaw = Float(heading) }
       } else if let placement = layout.placement(of: plan.item) {
         let dx = DecorGrid.metres(placement.u) - plan.approach.x
         let dz = DecorGrid.metres(placement.v) - plan.approach.z

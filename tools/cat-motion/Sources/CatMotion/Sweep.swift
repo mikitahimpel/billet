@@ -40,6 +40,14 @@ enum Sweep {
       let names = only.split(separator: ";").map(String.init)
       layouts = layouts.filter { layout in names.contains { layout.name.contains($0) } }
     }
+    if arguments.contains("--list") {
+      // Each layout's name, and the pieces she has a place on in it, for --only and --show.
+      for layout in layouts {
+        let spots = layout.layout.catSpots().map { "\($0.use.rawValue): \($0.item)" }
+        print("\(layout.name) | \(spots.joined(separator: ", "))")
+      }
+      return
+    }
     let cache = SolidCache()
     if !arguments.contains("--collect") {
       let part = value(after: "--part", in: arguments)?.split(separator: "/").compactMap { Int($0) }

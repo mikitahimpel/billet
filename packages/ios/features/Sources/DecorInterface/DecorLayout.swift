@@ -416,9 +416,11 @@ public struct DecorLayout: Codable, Equatable, Sendable {
   public struct CatHome: Equatable, Sendable {
     public let item: String
     public let placement: Placement
-    /// Where she sits, on the piece's top.
+    /// Where her seated body goes on the piece's top (`CatSeats.spot`).
     public let seat: Occupancy.Point
-    /// How high her origin sits above the floor's top there, in metres (`CatSeats.home`); zero for the room's own
+    /// Her heading there (0 faces -z), facing the piece's open side; nil where she faces the room's way.
+    public let heading: Double?
+    /// How high her origin sits above the floor's top there, in metres (`CatSeats.seat`); zero for the room's own
     /// bed, which the scene knows.
     public let height: Double
     public let spawn: Occupancy.Point
@@ -438,9 +440,23 @@ public struct DecorLayout: Codable, Equatable, Sendable {
       let span = Self.span(of: placement, item: item)
     else { return nil }
     let own = item.isBase
+    var seat: Occupancy.Point = (span.x, span.z)
+    var heading: Double?
+    var height: Double = 0
+    if !own {
+      (seat, heading) = seatSpot(of: placement, item: item, span: span, in: room)
+      height = CatSeats.seat(on: item) ?? item.height
+    }
+    if let facing = heading,
+      isReachedFromBehind(span, facing: facing, in: occupancy(in: room), room: room)
+    {
+      seat = (span.x, span.z)
+      heading = nil
+      height = CatSeats.middleHome(on: item) ?? item.height
+    }
     return CatHome(
-      item: item.id, placement: placement, seat: (span.x, span.z),
-      height: own ? 0 : CatSeats.home(on: item) ?? item.height, spawn: spawn(in: room))
+      item: item.id, placement: placement, seat: seat, heading: heading, height: height,
+      spawn: spawn(in: room))
   }
 
   private func restSpawn(in room: DecorRoom) -> Occupancy.Point? {
