@@ -1,3 +1,4 @@
+import BilletKit
 import FeatureCanvas
 import FeatureInbox
 import FeatureShop
@@ -82,7 +83,7 @@ final class ServerSession {
     @ObservationIgnored private let backend: Backend
     @ObservationIgnored let payments: (any Payments)?
 
-    /// Where `CatLife` reads when this phone entered the partner's code.
+    /// Where `CatLife` reads when this phone entered the partner's code, and where the Us cards keep their words.
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
 
@@ -144,7 +145,7 @@ final class ServerSession {
     /// One quiz for the session, so the Us card and its sheet share what was answered.
     func quiz(events: EventReporter) -> QuizModel {
         if let quizModel { return quizModel }
-        let model = QuizModel(client: backend.quiz, events: events)
+        let model = QuizModel(client: backend.quiz, events: events, memory: cardMemory("quiz"))
         quizModel = model
         return model
     }
@@ -152,9 +153,16 @@ final class ServerSession {
     /// One model per feature module for the session, so its card, its play line and its sheet share one state.
     func modules(events: EventReporter) -> [any AppModule] {
         if let moduleModels { return moduleModels }
-        let made = backend.modules.map { http in AppModules.all.map { $0.make(http, events) } } ?? []
+        let made = backend.modules.map { http in
+            AppModules.all.map { $0.make(http, events, cardMemory($0.key)) }
+        } ?? []
         moduleModels = made
         return made
+    }
+
+    /// Where a Us card keeps what it last showed, so the tab draws it from the first frame.
+    private func cardMemory(_ card: String) -> CardMemory {
+        .stored(in: defaults, key: "usCard.\(card)")
     }
     #if DEBUG || LABS_YES
     var purchases: PurchasesClient { backend.purchases }

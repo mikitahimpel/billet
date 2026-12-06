@@ -1,3 +1,4 @@
+import BilletKit
 import Design
 import FeatureTiers
 import RoomInterface
@@ -9,8 +10,9 @@ import Transport
 /// place, and its sheet. Closed to this phone, the server answers 404 and none of it shows.
 @MainActor
 final class TiersModule: AppModule {
-    static let entry = AppModuleEntry(key: "tier-lists", events: TiersEvents.all) { http, events in
-        TiersModule(model: TiersModel(client: .live(http: http.http, token: http.token), events: events))
+    static let entry = AppModuleEntry(key: "tier-lists", events: TiersEvents.all) { http, events, memory in
+        TiersModule(model: TiersModel(
+            client: .live(http: http.http, token: http.token), events: events, memory: memory))
     }
 
     let key = "tier-lists"

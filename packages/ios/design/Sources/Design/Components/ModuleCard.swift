@@ -2,25 +2,29 @@ import SwiftUI
 
 /// A feature's card on the Us tab: its art in a well, its name, where things stand, and the step it
 /// opens to as a small capsule. The whole card is the button, pressed like the tiles above it.
-/// `yourTurn` turns the capsule honey when the partner is waiting on this phone.
+/// `yourTurn` turns the capsule honey when the partner is waiting on this phone. `loading` draws the
+/// status and the capsule in the loading style while the card's data is out; the card's height is
+/// the same in every state, so the tab never moves when the data arrives.
 public struct ModuleCard<Art: View>: View {
   let title: String
   let status: String
   let step: String
   let yourTurn: Bool
+  let loading: Bool
   let open: () -> Void
   let art: Art
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   public init(
-    _ title: String, status: String, step: String, yourTurn: Bool = false,
+    _ title: String, status: String, step: String, yourTurn: Bool = false, loading: Bool = false,
     open: @escaping () -> Void, @ViewBuilder art: () -> Art
   ) {
     self.title = title
     self.status = status
     self.step = step
     self.yourTurn = yourTurn
+    self.loading = loading
     self.open = open
     self.art = art()
   }
@@ -34,10 +38,19 @@ public struct ModuleCard<Art: View>: View {
         .contentShape(.rect(cornerRadius: Radius.card))
     }
     .buttonStyle(PressScaleStyle())
+    .disabled(loading)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(title), \(status)")
-    .accessibilityHint(step)
+    .accessibilityLabel(loading ? "\(title), loading" : "\(title), \(status)")
+    .accessibilityHint(loading ? "" : step)
     .accessibilityAddTraits(.isButton)
+  }
+
+  /// The card while its feature's first answer is out: the title and art it will have, the words
+  /// as bars of the size they will take.
+  public static func placeholder(_ title: String, @ViewBuilder art: () -> Art) -> ModuleCard {
+    ModuleCard(
+      title, status: ModuleCardMetrics.placeholderStatus, step: ModuleCardMetrics.placeholderStep,
+      loading: true, open: {}, art: art)
   }
 
   @ViewBuilder private var layout: some View {
@@ -66,21 +79,33 @@ public struct ModuleCard<Art: View>: View {
       Text(title)
         .font(.ourioHeadline)
         .foregroundStyle(Ink.text)
+      // Two lines always, so a one-line status and a two-line one give the card the same height.
       Text(status)
         .font(.ourioCaption)
         .foregroundStyle(Ink.textSecondary)
-        .lineLimit(2)
+        .lineLimit(ModuleCardMetrics.statusLines, reservesSpace: true)
         .fixedSize(horizontal: false, vertical: true)
+        .contentTransition(.opacity)
+        .loadingPlaceholder(loading)
       Chip(step, style: yourTurn ? .honey : .quiet)
         .padding(.top, Space.xxs)
+        .loadingPlaceholder(loading)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .animation(Motion.fade(), value: status)
+    .animation(Motion.fade(), value: step)
+    .animation(Motion.fade(), value: loading)
   }
 }
 
 public enum ModuleCardMetrics {
   /// The art well: the size of two tile marks, so a picture reads at a glance beside two lines.
   public static let art: CGFloat = Size.tileMark * 2
+  /// The status's slot: the longest line a module writes fits in two at the larger text sizes.
+  public static let statusLines = 2
+  /// Stand-in words of a usual length, drawn as bars by the placeholder.
+  static let placeholderStatus = "Where the two of you stand on this one."
+  static let placeholderStep = "Open it"
 }
 
 /// A board in miniature for a card's art: a few lanes, each a letter on its colour and a couple of
@@ -144,6 +169,11 @@ public struct RankBoardThumbnail: View {
         "Couple quiz", status: "Sam answered. Your turn.", step: "Answer", yourTurn: true,
         open: {}
       ) {
+        RowIcon(
+          symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: Size.cardMark,
+          style: .clay)
+      }
+      ModuleCard.placeholder("Couple quiz") {
         RowIcon(
           symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: Size.cardMark,
           style: .clay)

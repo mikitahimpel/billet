@@ -163,6 +163,10 @@ struct HomeView: View {
         .onChange(of: state.shop.owned, initial: true) { _, owned in state.decor.send(.owned(owned)) }
         .onChange(of: plus?.hasPlus == true, initial: true) { _, hasPlus in
             state.decor.send(.plus(hasPlus))
+        }
+        // The wall's rows follow what the server last said, so they don't change once Plus loads.
+        .onChange(of: plus?.hasPlusLastKnown ?? Self.plusLastKnown.load()?.hasPlus ?? false, initial: true) {
+            _, hasPlus in
             state.moments.wallSlots = MomentWall.slots(hasPlus: hasPlus)
         }
         .onChange(of: state.room, initial: true) { _, kind in
@@ -649,11 +653,15 @@ struct HomeView: View {
             ?? .directory(URL.applicationSupportDirectory.appending(path: "Plus")),
         now: { .now })
 
+    /// What the server last said of the pair's Plus, for the rows and the wall before it answers again.
+    private static let plusLastKnown = LastKnown<PlusGlance>.stored(in: .standard, key: "plus.lastKnown")
+
     private func loadPlus() {
         guard plus == nil, let session else { return }
         let shop = state.shop
         plus = PlusModel(
-            payments: session.payments, client: session.plus, labs: Self.isLabsBuild, events: state.events
+            payments: session.payments, client: session.plus, labs: Self.isLabsBuild, events: state.events,
+            lastKnown: Self.plusLastKnown
         ) {
             shop.received($0)
         }

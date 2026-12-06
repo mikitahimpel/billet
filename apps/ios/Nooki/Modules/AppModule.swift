@@ -1,3 +1,4 @@
+import BilletKit
 import Design
 import RoomInterface
 import SwiftUI
@@ -58,5 +59,6 @@ protocol AppModule: AnyObject {
 struct AppModuleEntry {
     let key: String
     let events: [EventName]
-    let make: @MainActor (ModuleHTTP, EventReporter) -> any AppModule
+    /// `CardMemory` keeps what its Us card last showed, under its own key.
+    let make: @MainActor (ModuleHTTP, EventReporter, CardMemory) -> any AppModule
 }

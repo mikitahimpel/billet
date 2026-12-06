@@ -17,15 +17,24 @@ public final class TiersModel {
   public private(set) var photos: [String: Data] = [:]
   @ObservationIgnored private var reading: Set<String> = []
 
+  @ObservationIgnored private let memory: CardMemory
+  /// Read once: what the card showed when the server last answered, before this launch.
+  @ObservationIgnored private let recall: CardRecall?
+
   public var state: TiersMachine.State { store.state }
 
-  public init(client: TiersClient, events: EventReporter = .none) {
+  /// `memory` keeps what the card last showed, so the next launch draws it from the first frame.
+  public init(client: TiersClient, events: EventReporter = .none, memory: CardMemory = .none) {
     self.events = events
     self.client = client
+    self.memory = memory
+    recall = memory.load()
     store = Store<TiersMachine>(initial: .initial) { output in
       switch output {
       case .load:
-        return await Self.load(client)
+        let event = await Self.load(client)
+        if event == .closed { memory.save(.hidden) }
+        return event
       case .start(let slug):
         do throws(TransportError) {
           let game = try await client.start(slug)
@@ -132,6 +141,19 @@ public final class TiersModel {
 
   public func settled() async {
     await store.settled()
+  }
+
+  /// What the card draws now; `live` is its words once the server has answered.
+  public func face(live: CardWords?) -> CardFace {
+    let closed = state == .closed
+    let failed = state == .failed
+    return CardFace.decide(live: live, closed: closed, failed: failed, recall: recall)
+  }
+
+  /// Keeps the card's words for the next launch.
+  public func remember(_ face: CardFace) {
+    guard let recall = face.recall else { return }
+    memory.save(recall)
   }
 
   private nonisolated static func load(_ client: TiersClient) async -> TiersMachine.Event {
