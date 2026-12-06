@@ -86,7 +86,7 @@ struct CatContactShadow {
         format.opaque = false
         format.scale = 1
         return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            let shade = UIColor(red: 0.16, green: 0.1, blue: 0.07, alpha: 1)
+            let shade = UIColor(hex: 0x29190F)
             let colors = [
                 shade.withAlphaComponent(CGFloat(opacity)).cgColor,
                 shade.withAlphaComponent(CGFloat(opacity) * 0.55).cgColor,
