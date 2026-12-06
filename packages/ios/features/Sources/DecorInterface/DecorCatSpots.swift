@@ -51,6 +51,7 @@ extension DecorLayout {
           else { continue }
           approach = behind
           top = CatSeats.middleSeat(on: item).map { ((span.x, span.z), $0) }
+          heading = nil
         }
       } else {
         guard
@@ -59,6 +60,7 @@ extension DecorLayout {
         else { continue }
         approach = around
         top = CatSeats.seat(on: item).map { (spot.point, $0) }
+        heading = nil
       }
       seen.insert(use)
       plans.append(
