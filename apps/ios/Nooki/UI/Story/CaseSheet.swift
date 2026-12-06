@@ -103,15 +103,18 @@ private func fill(_ text: String, _ cat: String, _ partner: PartnerWords) -> Str
     partner.filling("{partner}", in: Episode.filled(text, cat: cat, partner: "{partner}"))
 }
 
+/// Always laid out and shown only after a failed send, so its coming does not re-centre a waiting clue
+/// or push the suspects.
 private struct SendingNote: View {
     let sending: CaseMachine.Sending
 
     var body: some View {
-        if sending == .failed {
-            Text("The room didn't answer. Nothing is lost; try again whenever.")
-                .font(.ourioCaption)
-                .foregroundStyle(Ink.textSecondary)
-        }
+        Text("The room didn't answer. Nothing is lost; try again whenever.")
+            .font(.ourioCaption)
+            .foregroundStyle(Ink.textSecondary)
+            .opacity(sending == .failed ? 1 : 0)
+            .accessibilityHidden(sending != .failed)
+            .animation(Motion.fade(Motion.quick), value: sending)
     }
 }
 

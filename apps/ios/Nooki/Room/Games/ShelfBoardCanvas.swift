@@ -132,24 +132,30 @@ struct ShelfBoardCanvas: View {
     }
 }
 
-/// One thing's outline, small, turned as it is held.
+/// One thing's outline, small, turned as it is held, filling a square `side` wide.
 struct ShelfShapeGlyph: View {
     let shape: ShelfShape
     let tint: Color
+    var side = Size.cardMark
+
+    /// The gap between two squares of the shape, as a share of a square.
+    private static let gap = 0.12
 
     var body: some View {
         Canvas { context, size in
-            let cell = min(size.width, size.height) / 5
+            let span = CGFloat(max(shape.width, shape.height, 1))
+            let cell = min(size.width, size.height) / span
             let left = (size.width - CGFloat(shape.width) * cell) / 2
             let top = (size.height - CGFloat(shape.height) * cell) / 2
+            let inset = cell * Self.gap / 2
             var path = Path()
             for at in shape.cells {
                 path.addRect(CGRect(x: left + CGFloat(at.x) * cell, y: top + CGFloat(at.y) * cell,
-                                    width: cell, height: cell).insetBy(dx: 1, dy: 1))
+                                    width: cell, height: cell).insetBy(dx: inset, dy: inset))
             }
             context.fill(path, with: .color(tint))
         }
-        .frame(width: Size.cardMark, height: Size.cardMark)
+        .frame(width: side, height: side)
         .accessibilityHidden(true)
     }
 }

@@ -26,9 +26,16 @@ struct ShelfScreen: View {
         _store = State(initialValue: .shelf(client, feel: feel))
     }
 
-    /// The tall shelf takes at most this share of the visible height, so the things to place stay
-    /// in view under it on an SE.
+    /// The tall shelf takes at least this share of the visible height. On an SE that is all it gets, so
+    /// the things to place stay in view under it.
     private static let boardShare = 0.5
+    /// Room the rest of a turn takes at the default text size: the cat's line over the shelf, the things,
+    /// Turn and Ask, and the partner's line under it. A taller phone gives the shelf whatever is left.
+    @ScaledMetric(relativeTo: .callout) private var besideBoard: CGFloat = 340
+    /// Chip cells narrower than this fall to fewer columns; "Photo frame" with its picture fits one.
+    @ScaledMetric(relativeTo: .callout) private var chipWidth: CGFloat = 112
+    /// The held thing's shape inside Turn, the size of the pill's own symbols.
+    @ScaledMetric(relativeTo: .callout) private var turnGlyph: CGFloat = 22
 
     private var cat: String { CatProfile.name() }
     private var partner: PartnerWords { state.partnerWords }
@@ -44,6 +51,7 @@ struct ShelfScreen: View {
             EmptyView()
         }
         .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
+        .haptic(trigger: store.state) { old, new in Self.haptic(from: old, to: new) }
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -58,6 +66,14 @@ struct ShelfScreen: View {
         case .refused: .wrong
         case .done: .success
         }
+    }
+
+    /// A thing picked up from the tray or turned in the hand is a selection. Putting it down lets go of it,
+    /// which `Feel.put` already plays.
+    private static func haptic(from old: ShelfMachine.State, to new: ShelfMachine.State) -> Haptic? {
+        guard case .playing(let before) = old, case .playing(let after) = new else { return nil }
+        guard let held = after.held, held != before.held else { return nil }
+        return .selection
     }
 
     private var alignment: SheetAlignment {
@@ -121,12 +137,12 @@ struct ShelfScreen: View {
             if let last = intro.last {
                 CatLine(state: state, line: "\(cat) climbed all the way up and is asleep in the nook.")
                 ShelfBoardCanvas(board: last, isMine: { _ in true }, climbing: true) { _ in }
-                    .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
+                    .containerRelativeFrame(.vertical) { length, _ in boardHeight(length) }
                     .frame(maxWidth: .infinity)
             } else {
                 PuzzleIntroArt(state: state)
                 CatLine(state: state, line: "\(cat) wants to nap in the nook at the top of the shelf. Put all your "
-                    + "things on it, and leave a way up from the door.", avatar: false)
+                    + "things on it, and leave a way up from the door.", avatar: false, keepsRoom: false)
             }
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
@@ -159,15 +175,13 @@ struct ShelfScreen: View {
             ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, hint: hint(play)) {
                 store.send(.tapped($0))
             }
-            .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
+            .containerRelativeFrame(.vertical) { length, _ in boardHeight(length) }
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("shelfBoard")
+            controls(play)
             tray(play)
             if !play.theirs.isEmpty, !together {
-                Text(theirsLine(play))
-                    .font(.ourioCaption)
-                    .foregroundStyle(Ink.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                theirsLine(play)
             }
             if play.sync.unsent {
                 Text("Saved on this phone. It goes over to \(partner.subject) once you're online.")
@@ -177,12 +191,47 @@ struct ShelfScreen: View {
         }
     }
 
+    /// The shelf's height for a visible height of `length`: whatever the rest of a turn leaves, and never
+    /// less than `boardShare` of it.
+    private func boardHeight(_ length: CGFloat) -> CGFloat {
+        max(length * Self.boardShare, length - besideBoard)
+    }
+
     private func isMine(_ piece: ShelfPiece, _ play: ShelfMachine.Play) -> Bool {
         play.hand.map { piece.owner == $0 } ?? (piece.owner == .first)
     }
 
     private func hint(_ play: ShelfMachine.Play) -> Int? {
         if case .pointing(let piece) = play.cat { piece } else { nil }
+    }
+
+    /// Turn and Ask, right under the shelf and always both there, so neither moves when a thing is picked
+    /// or put down. Turn shows the held thing's shape as it will land.
+    private func controls(_ play: ShelfMachine.Play) -> some View {
+        HStack(spacing: Space.m) {
+            Button {
+                store.send(.turned)
+            } label: {
+                Label {
+                    Text("Turn")
+                } icon: {
+                    if let piece = play.heldPiece, let held = play.held {
+                        ShelfShapeGlyph(shape: piece.shape.turned(held.turns), tint: isMine(piece, play)
+                            ? ShelfBoardCanvas.mine : ShelfBoardCanvas.theirs, side: turnGlyph)
+                    } else {
+                        Image(systemName: "rotate.right")
+                    }
+                }
+            }
+            .buttonStyle(PillButtonStyle())
+            .disabled(play.held == nil)
+            .accessibilityIdentifier("shelfTurn")
+            Spacer(minLength: 0)
+            PillButton("Ask \(cat)", symbol: "pawprint.fill") { store.send(.askedCat) }
+                .accessibilityIdentifier("shelfAsk")
+        }
+        // Turn and Ask share one row; past xxLarge they would be cut.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     @ViewBuilder private func tray(_ play: ShelfMachine.Play) -> some View {
@@ -194,37 +243,40 @@ struct ShelfScreen: View {
             Text(together ? "Things to place" : "Your things")
                 .font(.ourioHeadline)
                 .foregroundStyle(Ink.text)
-            FlowRow {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: Space.s)], spacing: Space.s) {
                 ForEach(play.tray) { piece in
                     FilterChip(piece.thing.title, symbol: piece.thing.symbol,
-                               isSelected: play.held?.id == piece.id) {
+                               isSelected: play.held?.id == piece.id, fullWidth: true) {
                         store.send(.picked(piece.id))
                     }
                     .accessibilityIdentifier("shelfPiece\(piece.id)")
                 }
             }
         }
-        HStack(spacing: Space.m) {
-            if let piece = play.heldPiece, let held = play.held {
-                ShelfShapeGlyph(shape: piece.shape.turned(held.turns), tint: isMine(piece, play)
-                    ? ShelfBoardCanvas.mine : ShelfBoardCanvas.theirs)
-                PillButton("Turn", symbol: "rotate.right") { store.send(.turned) }
-                    .accessibilityIdentifier("shelfTurn")
-            }
-            Spacer(minLength: 0)
-            PillButton("Ask \(cat)", symbol: "pawprint.fill") { store.send(.askedCat) }
-                .accessibilityIdentifier("shelfAsk")
-        }
-        // The held shape, Turn and Ask share one row; past xxLarge they would be cut.
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func theirsLine(_ play: ShelfMachine.Play) -> String {
+    /// One line in the partner's colour: how many of theirs are still off the shelf, and what they hold.
+    /// The names are read out, not printed: a list of six things wrapped under the tray.
+    private func theirsLine(_ play: ShelfMachine.Play) -> some View {
         let names = play.theirs.map(\.thing.title).formatted(.list(type: .and))
-        if let holding = play.partnerHolds.flatMap(play.level.piece) {
-            return "\(partner.sentenceStart) is holding the \(holding.thing.title.lowercased()). Still theirs to place: \(names)."
+        let holding = play.partnerHolds.flatMap(play.level.piece)
+        let count = play.theirs.count
+        let left = "\(count) still \(partner.possessive) to place"
+        let text = holding.map { "\(left) · holding the \($0.thing.title.lowercased())" } ?? left
+        return Label {
+            Text(text)
+                .lineLimit(1)
+                .minimumScaleFactor(CatLine.shrinkFloor)
+        } icon: {
+            Image(systemName: "circle.fill")
+                .foregroundStyle(ShelfBoardCanvas.theirs)
+                .imageScale(.small)
         }
-        return "Still \(partner.possessive) to place: \(names)."
+        .font(.ourioCaption)
+        .foregroundStyle(Ink.textSecondary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Still \(partner.possessive) to place: \(names).")
+        .accessibilityIdentifier("shelfTheirs")
     }
 
     private func line(_ play: ShelfMachine.Play) -> String {
@@ -258,7 +310,7 @@ struct ShelfScreen: View {
         VStack(alignment: .leading, spacing: Space.m) {
             CatLine(state: state, line: "Packed, and there's a way up. \(cat) climbs to the nook and falls asleep.")
             ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, climbing: true) { _ in }
-                .containerRelativeFrame(.vertical) { length, _ in length * Self.boardShare }
+                .containerRelativeFrame(.vertical) { length, _ in boardHeight(length) }
                 .frame(maxWidth: .infinity)
         }
     }

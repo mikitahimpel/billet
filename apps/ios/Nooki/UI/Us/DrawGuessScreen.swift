@@ -19,8 +19,22 @@ struct DrawGuessScreen: View {
     @State private var ownWord = ""
     @State private var givingUp = false
     @State private var tapped = 0
+    @State private var takenBack = 0
 
     private var partner: PartnerWords { state.partnerWords }
+
+    /// The guess and the own word's rule keep their lines of room, so the letters and Draw it under them
+    /// stay put when the text changes; a longer one shrinks this far first.
+    private static let shrinkFloor = 0.75
+    /// "Use letters a to z and single spaces, up to 12 letters" takes two lines on an SE.
+    private static let ruleLines = 2
+
+    /// The last letter that solves the riddle ends the guess with a success.
+    private func solvedHaptic(from old: DrawGuessModel.Phase, to new: DrawGuessModel.Phase) -> Haptic? {
+        guard old == .guess, new == .ended, let riddle = model.finished else { return nil }
+        if case .solved = riddle.state { return .success }
+        return nil
+    }
 
     private struct Word: Identifiable {
         let text: String
@@ -50,7 +64,9 @@ struct DrawGuessScreen: View {
             }
         }
         .haptic(.confirm, trigger: tapped)
+        .haptic(.selection, trigger: takenBack)
         .haptic(.wrong, trigger: model.misses)
+        .haptic(trigger: model.phase) { old, new in solvedHaptic(from: old, to: new) }
         .task { await model.load() }
         .fullScreenCover(item: $drawing) { picked in
             let word = picked.text
@@ -110,21 +126,20 @@ struct DrawGuessScreen: View {
                                        : "\(riddle.tries) \(riddle.tries == 1 ? "try" : "tries") so far")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Self.shrinkFloor)
                     .contentTransition(.numericText())
                     .animation(Motion.spring(), value: riddle.tries)
-                RiddleBlanks(shape: riddle.shape, slots: model.slots) { slot in model.takeBack(slot) }
-                    .disabled(model.busy)
+                RiddleBlanks(shape: riddle.shape, slots: model.slots) { slot in
+                    takenBack += 1
+                    model.takeBack(slot)
+                }
+                .disabled(model.busy)
                 RiddleTiles(tiles: model.tiles, count: riddle.tiles.count, misses: model.misses) { tile in
                     tapped += 1
                     Task { await model.place(tile.index) }
                 }
                 .disabled(model.busy)
-                if model.unsent {
-                    Text("That didn't reach \(partner.possessive) room. Try again.")
-                        .font(.ourioCaption)
-                        .foregroundStyle(Ink.accentText)
-                        .multilineTextAlignment(.center)
-                }
                 HStack(spacing: Space.m) {
                     Button { Task { await model.hint() } } label: {
                         HStack(spacing: Space.s) {
@@ -141,6 +156,13 @@ struct DrawGuessScreen: View {
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textTertiary)
                     .multilineTextAlignment(.center)
+                // Last, so it comes and goes without moving the letters or the hint.
+                if model.unsent {
+                    Text("That didn't reach \(partner.possessive) room. Try again.")
+                        .font(.ourioCaption)
+                        .foregroundStyle(Ink.accentText)
+                        .multilineTextAlignment(.center)
+                }
             }
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.l)
@@ -226,6 +248,8 @@ struct DrawGuessScreen: View {
                     Text(ownWord.isEmpty || typed != nil ? "Letters a to z, up to 12" : "Use letters a to z and single spaces, up to 12 letters")
                         .font(.ourioCaption)
                         .foregroundStyle(ownWord.isEmpty || typed != nil ? Ink.textTertiary : Ink.accentText)
+                        .lineLimit(Self.ruleLines, reservesSpace: true)
+                        .minimumScaleFactor(Self.shrinkFloor)
                     Button("Draw it") { if let typed { drawing = Word(text: typed) } }
                         .buttonStyle(SecondaryButtonStyle())
                         .disabled(typed == nil)

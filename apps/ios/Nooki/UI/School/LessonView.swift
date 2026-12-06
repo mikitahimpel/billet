@@ -12,6 +12,12 @@ struct LessonView: View {
 
     private var run: LessonMachine.Run { lesson.run }
 
+    /// The cue bar over its button. Every outcome of a round takes at least this much room, so the sheet
+    /// keeps its height and Next lands where Now! was.
+    @ScaledMetric(relativeTo: .body) private var stageHeight: CGFloat = Size.pill + Space.m + Size.button
+    /// "Round 3 of 5. 2 of 3 good ones." stays one line; at large text it shrinks this far first.
+    private static let shrinkFloor = 0.75
+
     var body: some View {
         content
             .haptic(trigger: lesson) { _, lesson in Self.haptic(lesson) }
@@ -31,7 +37,17 @@ struct LessonView: View {
             SectionHeader("\(run.plan.trick.title), star \(run.plan.star)", symbol: "graduationcap")
             Text("Round \(run.round + 1) of \(run.plan.rounds.count). \(run.hits) of \(run.plan.needed) good ones.")
                 .font(.ourioCallout)
+                .monospacedDigit()
                 .foregroundStyle(Ink.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(Self.shrinkFloor)
+            stage
+                .frame(maxWidth: .infinity, minHeight: stageHeight, alignment: .topLeading)
+        }
+    }
+
+    @ViewBuilder private var stage: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
             switch lesson {
             case .cue(let run):
                 CueBar(round: run.current, taps: run.taps.count, store: store)
@@ -40,6 +56,11 @@ struct LessonView: View {
                 Text(hit ? "Yes! \(cat) did it." : "\(cat) had other plans.")
                     .font(.ourioValue)
                     .foregroundStyle(Ink.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Self.shrinkFloor)
+                    .frame(minHeight: Size.pill, alignment: .leading)
+                PrimaryButton("Next", symbol: "arrow.forward") { store.send(.lesson(.next)) }
+                    .accessibilityIdentifier("schoolNext")
             case .passed:
                 HStack(spacing: Space.m) {
                     Image(systemName: "star.fill")
