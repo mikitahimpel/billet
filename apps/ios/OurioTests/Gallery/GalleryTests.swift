@@ -115,7 +115,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
     /// A parcel just opened on a pair that owns nothing; the server is never asked.
     @MainActor private static func parcel(picked: ParcelOffer?) -> Loaded {
         let client = PlusClient(
-            read: { throw .network("gallery") }, open: { _ in throw .network("gallery") })
+            read: { () throws(TransportError) in throw TransportError.network("gallery") },
+            open: { _ throws(TransportError) in throw TransportError.network("gallery") })
         let model = PlusModel(payments: nil, client: client) { _ in }
         model.send(ParcelMachine.Event.parcelTapped(Parcel(id: "gallery", arrived: "2026-12-01")))
         if let picked { model.send(ParcelMachine.Event.offerPicked(picked)) }
