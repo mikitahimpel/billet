@@ -158,6 +158,19 @@
             PlusPerks(petName: petName, listsReading: listsReading)
           }
         }
+      } primary: {
+        if let shelf, let offer = shelf.selected {
+          SubscribeButton(model: model, offer: offer)
+        }
+      } secondary: {
+        if let shelf, let status = OfferView.status(model.state, shelf: shelf) {
+          Text(status)
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.text)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("plusStatus")
+        }
       }
       .accessibilityIdentifier("plusSheet")
       .onAppear { model.shown(from: placement) }
@@ -168,6 +181,16 @@
           set: { if !$0 { choosing = false } })
       ) {
         ParcelChooser(model: model, shop: shop, petName: petName)
+      }
+    }
+
+    /// The plans on sale while the sheet offers Plus; nil once the pair has it or nothing is offered.
+    private var shelf: PlusMachine.Shelf? {
+      switch model.state {
+      case .offered(let shelf), .buying(let shelf), .waiting(let shelf), .delivering(let shelf),
+        .restoring(let shelf):
+        shelf.offers.isEmpty ? nil : shelf
+      case .idle, .loading, .notOffered, .unavailable, .mine, .partners: nil
       }
     }
 
@@ -337,18 +360,13 @@
     }
   }
 
+  /// The plans to pick from and their terms. The button that buys the picked one is pinned at the
+  /// sheet's bottom edge (`SubscribeButton`), with `status` above it.
   private struct OfferView: View {
     let model: PlusModel
     let shelf: PlusMachine.Shelf
 
-    private var busy: Bool {
-      switch model.state {
-      case .buying, .restoring: true
-      case .idle, .loading, .notOffered, .unavailable, .offered, .waiting, .delivering, .mine,
-        .partners:
-        false
-      }
-    }
+    private var busy: Bool { model.state.isBusy }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.section) {
@@ -364,33 +382,12 @@
             }
           }
 
-          VStack(alignment: .leading, spacing: Space.s) {
-            if let offer = shelf.selected {
-              Button {
-                model.send(PlusMachine.Event.buyTapped)
-              } label: {
-                if case .buying = model.state {
-                  ProgressView().tint(Ink.heroInk)
-                } else {
-                  Text(PlusTerms.button(offer))
-                }
-              }
-              .buttonStyle(PrimaryButtonStyle())
-              .disabled(busy)
-              .accessibilityIdentifier("subscribe")
-              Text(PlusTerms.terms(offer, today: .now))
-                .font(.ourioCallout)
-                .foregroundStyle(Ink.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("plusTerms")
-            }
-            if let status {
-              Text(status)
-                .font(.ourioCallout)
-                .foregroundStyle(Ink.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("plusStatus")
-            }
+          if let offer = shelf.selected {
+            Text(PlusTerms.terms(offer, today: .now))
+              .font(.ourioCallout)
+              .foregroundStyle(Ink.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("plusTerms")
           }
         }
 
@@ -407,12 +404,11 @@
       }
     }
 
-    private var status: String? {
-      switch model.state {
+    static func status(_ state: PlusMachine.State, shelf: PlusMachine.Shelf) -> String? {
+      switch state {
       case .waiting: "Waiting for a parent to say yes. Nothing to do here."
       case .delivering: "Paid. Plus starts as soon as Ourio reaches its server."
-      case .offered(let shelf):
-        shelf.failure.map(Self.message)
+      case .offered: shelf.failure.map(message)
       case .idle, .loading, .notOffered, .unavailable, .buying, .restoring, .mine, .partners: nil
       }
     }
@@ -570,11 +566,12 @@
   }
 
   /// One parcel's choice: any piece the pair hasn't got, up to the ceiling's price.
-  struct ParcelChooser: View {
+  public struct ParcelChooser: View {
     let model: PlusModel
     let shop: ShopModel
     let petName: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The colour each collection piece shows, by piece id; its first colour until one is tapped.
     @State private var colours: [String: String] = [:]
 
@@ -588,66 +585,99 @@
       }
     }
 
-    var body: some View {
-      BilletSheet("Choose one thing", subtitle: "It's a gift: no coins needed.", size: .large) {
-        VStack(alignment: .leading, spacing: Space.section) {
-          switch model.parcel {
-          case .opened(let offer):
-            EmptyState(
-              symbol: "gift.fill", title: "It's yours",
-              text: "\(name(of: offer)) is in your room's closet, for the two of you.")
-            PrimaryButton("Done") {
-              model.send(ParcelMachine.Event.closeTapped)
-              dismiss()
-            }
-          case .closed, .choosing, .picked, .opening, .failed:
-            if !collection.isEmpty {
-              SectionHeader("The Plus collection")
-              ItemGrid {
-                ForEach(collection) { piece in
-                  collectionCard(piece)
-                }
-              }
-              SectionHeader("From the Shop")
-            }
-            ItemGrid {
-              ForEach(items) { item in
-                ItemCard(
-                  item.name, subtitle: nil, opens: "Chooses \(item.name)",
-                  open: { model.send(ParcelMachine.Event.offerPicked(.item(RoomItemId(item.id)))) }
-                ) {
-                  art(item)
-                } footer: {
-                  if picked == .item(RoomItemId(item.id)) {
-                    Chip("Chosen", symbol: "checkmark", style: .honey)
-                  }
-                }
-              }
-            }
-            if let failure { Text(failure).font(.ourioCallout).foregroundStyle(Ink.textSecondary) }
-            if let picked {
-              Button {
-                model.send(ParcelMachine.Event.confirmTapped)
-              } label: {
-                if case .opening = model.parcel {
-                  ProgressView().tint(Ink.heroInk)
-                } else {
-                  Text("Choose \(name(of: picked))")
-                }
-              }
-              .buttonStyle(PrimaryButtonStyle())
-              .disabled(model.parcel.isOpening)
-              .accessibilityIdentifier("confirmParcel")
-            }
-            SecondaryButton("Not now") {
-              model.send(ParcelMachine.Event.closeTapped)
-              dismiss()
-            }
-            .disabled(model.parcel.isOpening)
+    public init(model: PlusModel, shop: ShopModel, petName: String) {
+      self.model = model
+      self.shop = shop
+      self.petName = petName
+    }
+
+    public var body: some View {
+      BilletSheet(
+        "Choose one thing", subtitle: "It's a gift: no coins needed.", size: .large,
+        alignment: isOpened ? .center : .top
+      ) {
+        content
+      } primary: {
+        primary
+      } secondary: {
+        if !isOpened {
+          SecondaryButton("Not now", style: .quiet) {
+            model.send(ParcelMachine.Event.closeTapped)
+            dismiss()
           }
+          .disabled(model.parcel.isOpening)
         }
       }
       .interactiveDismissDisabled(model.parcel.isOpening)
+    }
+
+    @ViewBuilder private var content: some View {
+      switch model.parcel {
+      case .opened(let offer):
+        EmptyState(
+          symbol: "gift.fill", title: "It's yours",
+          text: "\(name(of: offer)) is in your room's closet, for the two of you.")
+      case .closed, .choosing, .picked, .opening, .failed:
+        VStack(alignment: .leading, spacing: Space.section) {
+          if !collection.isEmpty {
+            SectionHeader("The Plus collection")
+            ItemGrid {
+              ForEach(collection) { piece in
+                collectionCard(piece)
+              }
+            }
+            SectionHeader("From the Shop")
+          }
+          ItemGrid {
+            ForEach(items) { item in
+              shopCard(item)
+            }
+          }
+          if let failure { Text(failure).font(.ourioCallout).foregroundStyle(Ink.textSecondary) }
+        }
+      }
+    }
+
+    /// Pinned under the list: disabled until one thing is chosen, then it names that thing.
+    @ViewBuilder private var primary: some View {
+      if isOpened {
+        PrimaryButton("Done") {
+          model.send(ParcelMachine.Event.closeTapped)
+          dismiss()
+        }
+      } else {
+        Button {
+          model.send(ParcelMachine.Event.confirmTapped)
+        } label: {
+          if model.parcel.isOpening {
+            ProgressView().tint(Ink.heroInk)
+          } else if let picked {
+            Text("Choose \(name(of: picked))").lineLimit(1)
+          } else {
+            Text("Choose one")
+          }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(picked == nil || model.parcel.isOpening)
+        .accessibilityIdentifier("confirmParcel")
+      }
+    }
+
+    private var isOpened: Bool {
+      if case .opened = model.parcel { true } else { false }
+    }
+
+    private func shopCard(_ item: ShopItem) -> some View {
+      let offer = ParcelOffer.item(RoomItemId(item.id))
+      let choose = { model.send(ParcelMachine.Event.offerPicked(offer)) }
+      return ItemCard(
+        item.name, subtitle: nil, opens: "Chooses \(item.name)", open: choose,
+        selected: picked == offer
+      ) {
+        art(item)
+      } footer: {
+        EmptyView()
+      }
     }
 
     private var picked: ParcelOffer? {
@@ -676,22 +706,20 @@
       let choose = { model.send(ParcelMachine.Event.offerPicked(offer)) }
       let title =
         piece.colours.count > 1 ? "\(piece.name), \(shown.name.lowercased())" : piece.name
-      return ItemCard(title, subtitle: piece.blurb, opens: "Chooses \(piece.name)", open: choose) {
+      return ItemCard(
+        title, subtitle: piece.blurb, opens: "Chooses \(piece.name)", open: choose,
+        selected: picked == offer
+      ) {
         thumbnail("Item_\(shown.id)")
       } leadingBadge: {
         Chip("Plus", symbol: "sparkles", style: .honey)
       } trailingBadge: {
         EmptyView()
       } footer: {
-        VStack(alignment: .leading, spacing: Space.xs) {
-          if open.count > 1 {
-            ColourPicker(colours: open, selected: shown.id) { id in
-              colours[piece.id] = id
-              model.send(ParcelMachine.Event.offerPicked(.item(RoomItemId(id))))
-            }
-          }
-          if picked == offer {
-            Chip("Chosen", symbol: "checkmark", style: .honey)
+        if open.count > 1 {
+          ColourPicker(colours: open, selected: shown.id) { id in
+            colours[piece.id] = id
+            model.send(ParcelMachine.Event.offerPicked(.item(RoomItemId(id))))
           }
         }
       }
@@ -712,7 +740,9 @@
 
     private func thumbnail(_ name: String) -> some View {
       Group {
-        if let image = Thumbnails.image(name, maxPixels: 512) {
+        let pixels =
+          typeSize.isAccessibilitySize ? Thumbnails.wideTilePixels : Thumbnails.gridTilePixels
+        if let image = Thumbnails.image(name, maxPixels: pixels) {
           Image(uiImage: image).resizable().scaledToFit().padding(Space.s)
         } else {
           Image(systemName: "cube.box")
@@ -723,33 +753,58 @@
     }
   }
 
-  /// A collection piece's colours as small pictures of it, the chosen one ringed.
+  /// A collection piece's colours as small round pictures of it, the chosen one ringed in honey.
+  /// They wrap onto a second line rather than push the card wider than its grid column.
   private struct ColourPicker: View {
     let colours: [PlusCollectionPiece.Colour]
     let selected: String
     let pick: (String) -> Void
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
+    /// A swatch is 36 pt, up to about 54 at the largest text sizes: 162 px at 3x.
+    private static let swatchPixels = 192
 
     var body: some View {
-      HStack(spacing: Space.xs) {
+      FlowRow(spacing: Space.xs) {
         ForEach(colours) { colour in
-          Button {
+          SwatchButton(colour.name, isOn: colour.id == selected) {
             pick(colour.id)
-          } label: {
-            Group {
-              if let image = Thumbnails.image("Item_\(colour.id)", maxPixels: 128) {
-                Image(uiImage: image).resizable().scaledToFit()
-              }
+          } picture: {
+            if let image = Thumbnails.image("Item_\(colour.id)", maxPixels: Self.swatchPixels) {
+              Image(uiImage: image).resizable().scaledToFit()
             }
-            .frame(width: side, height: side)
-            .wellSurface(.control)
-            .frame(minWidth: Size.control, minHeight: Size.control)
-            .contentShape(.rect)
           }
-          .buttonStyle(ToggleButtonStyle(isOn: colour.id == selected, tint: .honey))
-          .accessibilityLabel(colour.name)
-          .accessibilityAddTraits(colour.id == selected ? .isSelected : [])
         }
+      }
+    }
+  }
+
+  /// Buys the plan picked on the sheet; its label carries the price the store gives.
+  private struct SubscribeButton: View {
+    let model: PlusModel
+    let offer: PlusOffer
+
+    var body: some View {
+      Button {
+        model.send(PlusMachine.Event.buyTapped)
+      } label: {
+        if case .buying = model.state {
+          ProgressView().tint(Ink.heroInk)
+        } else {
+          Text(PlusTerms.button(offer))
+        }
+      }
+      .buttonStyle(PrimaryButtonStyle())
+      .disabled(model.state.isBusy)
+      .accessibilityIdentifier("subscribe")
+    }
+  }
+
+  extension PlusMachine.State {
+    var isBusy: Bool {
+      switch self {
+      case .buying, .restoring: true
+      case .idle, .loading, .notOffered, .unavailable, .offered, .waiting, .delivering, .mine,
+        .partners:
+        false
       }
     }
   }

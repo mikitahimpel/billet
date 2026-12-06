@@ -12,6 +12,7 @@
     var onTap: () -> Void
 
     @State private var shortTaps = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var owned: Bool { state.shop.owned.contains(item.id) }
     private var standing: ShopPriceFace.Standing {
@@ -55,7 +56,9 @@
 
     private var art: some View {
       RarityFrame(rarity: item.rarity) {
-        if let image = Thumbnails.image(item.thumbnail, maxPixels: 512) {
+        let pixels =
+          typeSize.isAccessibilitySize ? Thumbnails.wideTilePixels : Thumbnails.gridTilePixels
+        if let image = Thumbnails.image(item.thumbnail, maxPixels: pixels) {
           // The thumbnail carries its own soft shadow; nothing is drawn under it.
           // An owned piece's art steps back; its name stays in full ink.
           Image(uiImage: image).resizable().scaledToFit()
