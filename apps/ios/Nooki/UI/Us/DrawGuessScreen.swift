@@ -28,6 +28,8 @@ struct DrawGuessScreen: View {
     private static let shrinkFloor = 0.75
     /// "Use letters a to z and single spaces, up to 12 letters" takes two lines on an SE.
     private static let ruleLines = 2
+    /// "Your partner drew you a riddle" takes two lines on an SE at the largest text.
+    private static let guessLines = 2
 
     /// The last letter that solves the riddle ends the guess with a success.
     private func solvedHaptic(from old: DrawGuessModel.Phase, to new: DrawGuessModel.Phase) -> Haptic? {
@@ -126,7 +128,8 @@ struct DrawGuessScreen: View {
                                        : "\(riddle.tries) \(riddle.tries == 1 ? "try" : "tries") so far")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(Self.guessLines, reservesSpace: true)
                     .minimumScaleFactor(Self.shrinkFloor)
                     .contentTransition(.numericText())
                     .animation(Motion.spring(), value: riddle.tries)
