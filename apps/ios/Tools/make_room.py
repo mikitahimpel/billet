@@ -180,11 +180,12 @@ def window_seat():
     rbox((0.024, 0.034, 0.4), (-0.322, 0.238, 0.0), wood, bevel=0.008)
     for z in (-0.15, 0.15):
         rbox((0.07, 0.05, 0.022), (-0.465, 0.226, z), wood, bevel=0.01)
-    # Her cushion: plump, piped round the edge, two buttons pulling the top in.
+    # Her cushion: plump, piped round the edge, two buttons pulling the top in. Its back stays 3 mm clear of the
+    # round window's frame (`window`), whose ring comes down to the sill's height; its front stays on the sill.
     cushion = mat(BLANKET, rough=1, sheen=0.6)
-    rbox((0.15, 0.026, 0.19), (-0.4, 0.286, 0.0), cushion, bevel=0.012)
+    rbox((0.13, 0.026, 0.19), (-0.382, 0.286, 0.0), cushion, bevel=0.012)
     for z in (-0.045, 0.045):
-        rball(0.006, (-0.4, 0.299, z), mat(0xC8633F, rough=0.7), scale=(1, 0.5, 1), detail=(12, 6))
+        rball(0.006, (-0.382, 0.299, z), mat(0xC8633F, rough=0.7), scale=(1, 0.5, 1), detail=(12, 6))
     # A succulent in a little pot at the back end, a candle jar at the front end.
     pot((-0.44, 0.273, -0.16), 0.019, 0.025, 0.036, mat(POT, rough=0.7))
     rosette((-0.44, 0.305, -0.16), 0.03, mat(LEAF, rough=0.6), mat(LEAF_PALE, rough=0.6))

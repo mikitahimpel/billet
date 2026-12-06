@@ -48,6 +48,8 @@ class CatRoom {
     private var squashGate = ChangeGate<SIMD3<Float>>()
     private var catModel = Entity()
     private(set) var walker: CatWalker?
+    private var contactShadow: CatContactShadow?
+    private var flatsUnder: (at: SIMD2<Float>, flats: [FlatSurface])?
     /// Her sitting and standing bodies dissolve into each other instead of one replacing the other in a frame.
     var softSwap = false {
         didSet { walker?.dissolve = softSwap ? 0.2 : 0 }
@@ -250,6 +252,7 @@ class CatRoom {
         director?.update(dt)
         walker?.update(dt)
         keepCatInView(dt)
+        placeContactShadow()
 
         // A quick squash-and-stretch after a tap while her mesh is still loading; posed, she leans into the pet
         // instead, and breathes on her own skeleton.
@@ -306,6 +309,7 @@ class CatRoom {
             // survive for long (GPU execution error 4, then "Connection to SimMetalHost was lost"); the tests that
             // pass it drive Decorate, which needs the furniture drawn and touchable, not her.
             if UserDefaults.standard.bool(forKey: "uitestNoCat") { catGroup.isEnabled = false }
+            addContactShadow(scale: scale)
             defer { catBuilt() }
             director = CatDirector(walker: walker, spots: catSpots, source: Self.catLife, analytics: Self.catAnalytics,
                                    cameraDirection: { [unowned self] in cameraDirection })
@@ -314,6 +318,35 @@ class CatRoom {
             if subscription != nil { adoptCat() }
             OurioPerf.catPlaced()
         }
+    }
+
+    /// Only under her splats: her meshes cast RealityKit's grounding shadow. `-catContactShadow YES` lays it under
+    /// her meshes too, for the Simulator, which draws no splats, to show it.
+    private func addContactShadow(scale: Float) {
+        contactShadow?.entity.removeFromParent()
+        contactShadow = nil
+        let forced = UserDefaults.standard.bool(forKey: "catContactShadow")
+        guard SplatLoader.isSupported || forced, let shadow = CatContactShadow(scale: scale) else { return }
+        if let iblReceiver { shadow.entity.components.set(iblReceiver) }
+        pivot.addChild(shadow.entity)
+        contactShadow = shadow
+    }
+
+    /// The rugs under her are looked up again only once she has moved off where they were last looked up.
+    private static let flatsReach: Float = 0.01
+
+    private func placeContactShadow() {
+        guard var shadow = contactShadow, let walker else { return }
+        let shown = catGroup.isEnabled && catGroup.parent != nil
+        if shadow.entity.isEnabled != shown { shadow.entity.isEnabled = shown }
+        guard shown else { return }
+        let at = walker.at
+        let flat = SIMD2(at.x, at.z)
+        let isNear = flatsUnder.map { simd_distance($0.at, flat) < Self.flatsReach } ?? false
+        if !isNear { flatsUnder = (flat, flatSurfaces()) }
+        let placement = CatContactShadow.placement(at: at, ground: walker.ground, flats: flatsUnder?.flats ?? [])
+        shadow.update(at: at, heading: walker.heading, placement: placement)
+        contactShadow = shadow
     }
 
     /// Reloads her for the next room built, after her coat changed.

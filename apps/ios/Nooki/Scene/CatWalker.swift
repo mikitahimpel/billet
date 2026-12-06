@@ -234,6 +234,8 @@ final class CatWalker {
     /// Room units of floor in the legs queued for this trip so far.
     private var walked: Float = 0
     private var free = false
+    /// In a jump's flight, the height in the room of the origin she would have on the surface beneath her.
+    private var flightGround: Float?
     private var wiggle: Float = 0
     private var tread = SIMD2<Float>.zero
     private var frame: BodyFrame
@@ -348,6 +350,13 @@ final class CatWalker {
     var heading: Float { yaw }
     /// Where she stands in the room.
     var at: SIMD3<Float> { group.position }
+    /// The height in the room her origin would have on what she stands or rests on: in her bed, its dish below the
+    /// ring her paws stand on; in a jump, the surface she leaves until she is nearly over the one she lands on.
+    var ground: Float {
+        if let flightGround { return flightGround }
+        let atHome = simd_distance(group.position, home) < Self.homeReach
+        return group.position.y - (atHome ? homeNestle : 0)
+    }
 
     func pet() {
         behavior.pet()
@@ -732,6 +741,7 @@ final class CatWalker {
         stepping = false
         lingering = false
         free = false
+        flightGround = nil
         gaze = 0
         lead = 0
         if !steps.isEmpty {
@@ -1340,6 +1350,10 @@ final class CatWalker {
         posture = .blend(from, to, ease(min(max((t - t0) / (t1 - t0), 0), 1)))
     }
 
+    /// The share of a jump's flight over which the surface beneath her changes from the one she leaves to the one
+    /// she lands on: she clears the edge between them about two thirds of the way.
+    private static let overEdge: ClosedRange<Float> = 0.45...0.75
+
     /// A cat's jump: she sizes it up and gathers her weight back over her hind legs, wiggles her rump treading with her
     /// hind paws, goes still, springs off her hind legs with the fore paws already up, reaches forward in the air, lands
     /// on her fore paws first, lets the hind paws follow, and lets both sets of legs take the weight before standing up.
@@ -1410,6 +1424,9 @@ final class CatWalker {
             let drop = up > 0 ? u : u * u
             at.y = from.y + (to.y - from.y) * drop + 4 * arc * u * (1 - u)
             group.position = at
+            let edge = Self.overEdge
+            let over = min(max((u - edge.lowerBound) / (edge.upperBound - edge.lowerBound), 0), 1)
+            flightGround = from.y + (to.y - from.y) * over * over * (3 - 2 * over)
             keyframes([(0, launch), (0.3, flight), (0.75, reachDown), (1, contact)], u)
         }
 
