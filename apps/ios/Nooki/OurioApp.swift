@@ -36,8 +36,10 @@ struct OurioApp: App {
     init() {
         LaunchSignposts.event("app init")
         #if DEBUG || LABS_YES
-        // First, so a build that crashes soon after launch still keeps the report of the crash before.
-        Self.diagnostics.start()
+        // First, so a build that crashes soon after launch still keeps the report of the crash before. Off the main
+        // thread: MetricKit hands over past reports synchronously, from another process, in the middle of launch.
+        let diagnostics = Self.diagnostics
+        Task.detached(priority: .utility) { diagnostics.start() }
         #endif
         #if LABS_YES
         // Metal reads it when it first draws; Labs > Performance switches it, and it starts off.
