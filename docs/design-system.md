@@ -77,6 +77,14 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 19. **The other partner is named by `PartnerWords`.** Copy reads "Ilya's half" or "your partner's half", never
     "Partner's half": `Couple.words(for:)` gives `subject`, `sentenceStart`, `possessive` and
     `sentenceStartPossessive`. "Partner" alone is the avatar's label, not a word for a sentence.
+20. **No late layout shifts.** What a screen loads after it opens never moves what is already drawn. Every card
+    is there from the first frame at its final height: while its data is out it draws in `.loadingPlaceholder()`
+    (the package's one redaction, no spinner that changes size). Text whose length changes with the data sits in a
+    slot of fixed lines (`.lineLimit(n, reservesSpace: true)`, as `ModuleCard` does for its status), and images
+    have a fixed frame. A card gated by the server or a flag decides before the first frame from what this phone
+    last knew (`CardMemory` for a module card, the cached `RemoteFlags`), never after a round trip. A change that
+    can't be avoided animates inside the card's own frame and never pushes its siblings. `UsShiftTests`
+    (`OurioTests/Layout`) holds the Us tab to this.
 
 ## Which component, when
 

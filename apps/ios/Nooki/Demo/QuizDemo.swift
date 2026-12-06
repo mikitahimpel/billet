@@ -1,4 +1,5 @@
 #if DEBUG
+import BilletKit
 import FeatureQuiz
 import FeatureTiers
 import Foundation
@@ -100,11 +101,39 @@ nonisolated enum QuizDemo {
 }
 
 /// The Us tab's game cards without a server: with `-uitestUs paired`, tier lists and the couple quiz show on the
-/// demo clients, as a paired phone sees them. Compiled in Debug builds only.
+/// demo clients, as a paired phone sees them. `-uitestUsDelay <seconds>` makes each first answer that slow, as
+/// a far server is, and the cards keep what they showed for the next launch. Compiled in Debug builds only.
 @MainActor
 enum UsDemo {
     static let isOn = UserDefaults.standard.string(forKey: "uitestUs") == "paired"
-    static let quiz = QuizModel(client: QuizDemo.client(stage: "intro"))
-    static let modules: [any AppModule] = [TiersModule(model: TiersModel(client: TiersDemo.client(stage: "ranking")))]
+    private static let delay = Duration.seconds(UserDefaults.standard.double(forKey: "uitestUsDelay"))
+    static let quiz = QuizModel(
+        client: slowed(QuizDemo.client(stage: "intro")), memory: .stored(in: .standard, key: "usDemo.quiz"))
+    static let modules: [any AppModule] = [
+        TiersModule(model: TiersModel(
+            client: slowed(TiersDemo.client(stage: "ranking")), memory: .stored(in: .standard, key: "usDemo.tiers"))),
+    ]
+
+    private static func slowed(_ client: QuizClient) -> QuizClient {
+        var slow = client
+        let catalog = client.catalog
+        let delay = delay
+        slow.catalog = { () async throws(TransportError) in
+            try? await Task.sleep(for: delay)
+            return try await catalog()
+        }
+        return slow
+    }
+
+    private static func slowed(_ client: TiersClient) -> TiersClient {
+        var slow = client
+        let home = client.home
+        let delay = delay
+        slow.home = { () async throws(TransportError) in
+            try? await Task.sleep(for: delay)
+            return try await home()
+        }
+        return slow
+    }
 }
 #endif

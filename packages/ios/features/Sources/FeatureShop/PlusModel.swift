@@ -35,12 +35,24 @@ public enum PlusPlacement: String, Sendable {
 }
 
 /// What the Shop and Settings rows show.
-public enum PlusEntry: Equatable, Sendable {
+public nonisolated enum PlusEntry: Codable, Equatable, Sendable {
   /// Not offered to this account, or not read yet: no row at all.
   case hidden
   case offer
   case parcels(Int)
   case has
+}
+
+/// What the server last said of the pair's Plus, kept across launches so the rows and the wall
+/// that depend on it are drawn at their size from the first frame (docs/design-system.md, rule 20).
+public nonisolated struct PlusGlance: Codable, Equatable, Sendable {
+  public var entry: PlusEntry
+  public var hasPlus: Bool
+
+  public init(entry: PlusEntry, hasPlus: Bool) {
+    self.entry = entry
+    self.hasPlus = hasPlus
+  }
 }
 
 /// The pair's Ourio Plus: the sheet that sells it and the parcels it brings. Only the server says
@@ -58,19 +70,28 @@ public final class PlusModel {
   /// Buy was tapped since the sheet last came up, so closing it is no skip.
   @ObservationIgnored private var buyTappedSinceShown = false
 
+  /// Read once: what the server said before this launch, shown until it answers again.
+  @ObservationIgnored private let recalled: PlusGlance?
+
   public var state: PlusMachine.State { plusStore.state }
   public var parcel: ParcelMachine.State { parcelStore.state }
 
-  /// `applied` takes the server's shop after a parcel opened.
+  /// `applied` takes the server's shop after a parcel opened. `lastKnown` keeps each answer for
+  /// the next launch.
   public init(
     payments: (any Payments)?, client: PlusClient, labs: Bool = false,
-    events: EventReporter = .none,
+    events: EventReporter = .none, lastKnown: LastKnown<PlusGlance> = .none,
     applied: @escaping @MainActor @Sendable (ShopResponse) -> Void
   ) {
     self.payments = payments
     self.labs = labs
     self.events = events
-    let plus = Store<PlusMachine>(initial: .initial) { output in
+    recalled = lastKnown.load()
+    let keep: @MainActor (PlusMachine.State) -> Void = { state in
+      guard let glance = Self.glance(state) else { return }
+      lastKnown.save(glance)
+    }
+    let plus = Store<PlusMachine>(initial: .initial, changed: keep) { output in
       switch output {
       case .load:
         let plus: PlusResponse
@@ -137,14 +158,30 @@ public final class PlusModel {
     }
   }
 
+  /// Until the server answers, or when it can't be reached, what it said last launch.
   public var entry: PlusEntry {
+    Self.glance(state)?.entry ?? recalled?.entry ?? .hidden
+  }
+
+  /// `hasPlus` for layout only (how many slots the wall has): what the server said last launch
+  /// until it answers. The perks themselves follow `hasPlus`.
+  public var hasPlusLastKnown: Bool {
+    Self.glance(state)?.hasPlus ?? recalled?.hasPlus ?? false
+  }
+
+  /// What the state says for good; nil while it is unread or unreachable.
+  private static func glance(_ state: PlusMachine.State) -> PlusGlance? {
     switch state {
-    case .idle, .loading, .notOffered, .unavailable: .hidden
+    case .idle, .loading, .unavailable: nil
+    case .notOffered: PlusGlance(entry: .hidden, hasPlus: false)
     case .offered(let shelf), .buying(let shelf), .waiting(let shelf), .delivering(let shelf),
       .restoring(let shelf):
-      shelf.plus.parcels.isEmpty ? .offer : .parcels(shelf.plus.parcels.count)
+      PlusGlance(
+        entry: shelf.plus.parcels.isEmpty ? .offer : .parcels(shelf.plus.parcels.count),
+        hasPlus: false)
     case .mine(let plus), .partners(let plus):
-      plus.parcels.isEmpty ? .has : .parcels(plus.parcels.count)
+      PlusGlance(
+        entry: plus.parcels.isEmpty ? .has : .parcels(plus.parcels.count), hasPlus: true)
     }
   }
 
