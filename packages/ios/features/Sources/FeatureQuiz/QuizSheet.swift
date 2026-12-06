@@ -26,6 +26,11 @@
         .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
     }
 
+    private var isRefreshing: Bool {
+      guard case .loading = model.state else { return false }
+      return true
+    }
+
     /// Each page with its actions pinned at the sheet's bottom edge: a question, the intro, the
     /// saved page (centred); anything else scrolls with its own buttons.
     @ViewBuilder private var sheet: some View {
@@ -44,23 +49,39 @@
         } secondary: {
           SecondaryButton("Skip this one", style: .quiet) { model.send(.answered(nil)) }
         }
-      case .loaded(let loaded) where loaded.phase == .notStarted || loaded.phase == .partnerDone:
+      case .idle, .loading, .restarting, .closed, .failed, .loaded, .saving:
+        page(pinned)
+      }
+    }
+
+    /// The loaded quiz a pinned page shows; a read again keeps the page it had (rule 20).
+    private var pinned: QuizLoaded? {
+      switch model.state {
+      case .loaded(let loaded), .loading(let loaded?): loaded
+      case .idle, .loading(nil), .restarting, .closed, .failed, .answering, .saving: nil
+      }
+    }
+
+    @ViewBuilder private func page(_ pinned: QuizLoaded?) -> some View {
+      if let pinned, pinned.phase == .notStarted || pinned.phase == .partnerDone {
         BilletSheet(QuizCopy.title) {
           intro
         } primary: {
           PrimaryButton("Start") { model.send(.startTapped) }
+            .disabled(isRefreshing)
         } secondary: {
           SecondaryButton("Not now", style: .quiet) { dismiss() }
         }
-      case .loaded(let loaded) where loaded.phase == .waiting:
+      } else if let pinned, pinned.phase == .waiting {
         BilletSheet(QuizCopy.title, alignment: .center) {
-          saved(loaded.pack)
+          saved(pinned.pack)
         } primary: {
           PrimaryButton("Done") { dismiss() }
         } secondary: {
           SecondaryButton("Change my answers", style: .quiet) { model.send(.startTapped) }
+            .disabled(isRefreshing)
         }
-      case .idle, .loading, .restarting, .closed, .failed, .loaded, .saving:
+      } else {
         BilletSheet(QuizCopy.title) {
           VStack(alignment: .leading, spacing: Space.l) {
             content
@@ -74,8 +95,12 @@
 
     @ViewBuilder private var content: some View {
       switch model.state {
-      case .idle, .loading, .restarting:
+      case .idle, .loading(nil):
         LoadingState()
+      case .loading(let loaded?), .restarting(let loaded):
+        QuizResults(
+          pack: loaded.pack, partner: partner, failure: loaded.failure,
+          openPlus: { showsPlus = true }, answerAgain: {}, opened: model.opened)
       case .closed:
         EmptyState(symbol: "questionmark.bubble", title: "The quiz isn't here yet")
       case .failed:

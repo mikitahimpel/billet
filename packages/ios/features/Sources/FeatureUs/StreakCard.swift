@@ -77,6 +77,7 @@ public struct StreakHero<Invite: View>: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(copy.spoken)
+        .accessibilityIdentifier("usStreak")
         if copy.status == .restorable {
           Button(action: restore) {
             Label("Restore \(restorable)-day streak", systemImage: "arrow.counterclockwise")
