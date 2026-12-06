@@ -168,6 +168,7 @@ struct LabsSections: View {
                        footer: testToolsFooter) {
             ToggleRow("Show all hints now", symbol: "lightbulb.max.fill", tint: UsTint.sun.color,
                       isOn: $showAllHints)
+            DiagnosticsRow()
             if let session {
                 LabsCoinsRows(shop: state.shop, purchases: session.purchases)
                 if let plus {
@@ -188,8 +189,9 @@ struct LabsSections: View {
     }
 
     private var testToolsFooter: String {
-        var text = "All hints show at once from the next launch. Coins come from the dev server's mock store, into the "
-            + "pair's wallet. Ourio Plus comes from the same store, for this account: a year brings a parcel at once, "
+        var text = "All hints show at once from the next launch. Diagnostics are the crash, hang and slow-launch "
+            + "reports the system kept for this build, at the latest a day after. Coins come from the dev server's "
+            + "mock store, into the pair's wallet. Ourio Plus comes from the same store, for this account: a year brings a parcel at once, "
             + "the free week none until the next payment, and ending it keeps everything chosen or placed."
         if let session, let demo = session.demoPartner { text += " " + demoFooter(paired: demo, hasPartner: session.isPaired) }
         return text
@@ -249,6 +251,28 @@ private extension GameMode {
         case .story: UsTint.sky.color
         case .catSchool: UsTint.honey.color
         }
+    }
+}
+#endif
+
+#if DEBUG || LABS_YES
+/// Shares MetricKit's reports from Documents/Diagnostics (`DiagnosticsRecorder`), newest first.
+private struct DiagnosticsRow: View {
+    @State private var files: [URL] = []
+
+    var body: some View {
+        Group {
+            if files.isEmpty {
+                Row("No diagnostics yet", symbol: "stethoscope", tint: UsTint.sky.color)
+            } else {
+                ShareLink(items: files) {
+                    Row("Share diagnostics", detail: "\(files.count) from MetricKit", symbol: "stethoscope",
+                        tint: UsTint.sky.color)
+                }
+                .buttonStyle(PressScaleStyle())
+            }
+        }
+        .onAppear { files = DiagnosticsRecorder().files() }
     }
 }
 #endif

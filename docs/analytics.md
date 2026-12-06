@@ -122,6 +122,12 @@ Not reported. Whether the app gets crash reports from MetricKit or from Sentry i
 decision still to make; until then there is no crash SDK and no `AppCrashed` event, and only
 Apple's own TestFlight and App Store crash reports exist.
 
+A Labs build (TestFlight) keeps MetricKit's diagnostics on the phone: `DiagnosticsRecorder`
+(`apps/ios/Nooki/Perf/CrashDiagnostics.swift`) writes each crash, hang and slow-launch report as
+JSON with its call stacks into Documents/Diagnostics, the newest 30. The system hands a report over
+at the next launch, or at the latest a day later. Settings › Labs › Test tools › "Share
+diagnostics" shares the files; nothing is sent on its own.
+
 ## Where it is kept
 
 - **`pair_events`** (D1): per person, pair, name and UTC day, a count, with the build and system

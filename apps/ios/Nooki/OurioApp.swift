@@ -28,8 +28,17 @@ struct OurioApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessions = SessionMeter()
 
+    #if DEBUG || LABS_YES
+    /// For the life of the app: MetricKit calls it whenever a report comes.
+    private static let diagnostics = DiagnosticsRecorder()
+    #endif
+
     init() {
         LaunchSignposts.event("app init")
+        #if DEBUG || LABS_YES
+        // First, so a build that crashes soon after launch still keeps the report of the crash before.
+        Self.diagnostics.start()
+        #endif
         #if LABS_YES
         // Metal reads it when it first draws; Labs > Performance switches it, and it starts off.
         if PerfLabMachine.State.saved(in: .standard).isOn(.metalHud) { setenv("MTL_HUD_ENABLED", "1", 1) }
