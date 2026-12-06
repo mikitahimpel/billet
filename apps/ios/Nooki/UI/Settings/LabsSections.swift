@@ -168,6 +168,7 @@ struct LabsSections: View {
                        footer: testToolsFooter) {
             ToggleRow("Show all hints now", symbol: "lightbulb.max.fill", tint: UsTint.sun.color,
                       isOn: $showAllHints)
+            DiagnosticsRow()
             if let session {
                 LabsCoinsRows(shop: state.shop, purchases: session.purchases)
                 if let plus {
@@ -248,6 +249,25 @@ private extension GameMode {
         case .mischief: UsTint.coral.color
         case .story: UsTint.sky.color
         case .catSchool: UsTint.honey.color
+        }
+    }
+}
+#endif
+
+#if DEBUG || LABS_YES
+/// Shares MetricKit's crash, hang and slow-launch reports from Documents/Diagnostics (`DiagnosticsRecorder`), newest
+/// first. Nothing until the system has delivered one, at the latest a day after: the page stays as it is until then.
+private struct DiagnosticsRow: View {
+    /// Read once when Settings builds the row: a change after it appears would lay the whole page out again.
+    private let files = DiagnosticsRecorder().files()
+
+    var body: some View {
+        if !files.isEmpty {
+            ShareLink(items: files) {
+                Row("Share diagnostics", detail: "\(files.count) crash and hang reports", symbol: "stethoscope",
+                    tint: UsTint.sky.color)
+            }
+            .buttonStyle(PressScaleStyle())
         }
     }
 }
