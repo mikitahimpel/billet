@@ -32,12 +32,36 @@ struct RoutineView: View {
                     .foregroundStyle(Ink.textSecondary)
             }
         }
+        .haptic(trigger: routine) { old, new in Self.haptic(from: old, to: new) }
     }
 
+    /// Five picked tricks, "Sit → Paw → Spin → Roll over → High five", fill two lines on an SE.
+    private static let picksLines = 2
+    /// Picks too long for their two lines shrink this far before they are cut.
+    private static let shrinkFloor = 0.75
+
+    /// A pick or an undo is a selection; a take that reaches the partner is a success, one that doesn't a
+    /// miss. Try it and Send are `PrimaryButton`s, which play their own.
+    private static func haptic(from old: RoutineMachine.State, to new: RoutineMachine.State) -> Haptic? {
+        if case .picking(let before) = old, case .picking(let after) = new {
+            return before == after ? nil : .selection
+        }
+        guard case .sending = old else { return nil }
+        switch new {
+        case .sent: return .success
+        case .failed: return .wrong
+        case .picking, .tried, .sending: return nil
+        }
+    }
+
+    /// The picks line keeps two lines of room and Undo is always there, so the tricks under the line and
+    /// beside Undo stay put while they are tapped.
     @ViewBuilder private func picking(_ picks: [SchoolTrick]) -> some View {
         Text(picks.isEmpty ? "Pick three to five tricks, in order." : picks.map(\.title).joined(separator: " → "))
             .font(.ourioCallout)
             .foregroundStyle(picks.isEmpty ? Ink.textSecondary : Ink.text)
+            .lineLimit(Self.picksLines, reservesSpace: true)
+            .minimumScaleFactor(Self.shrinkFloor)
             .accessibilityIdentifier("schoolPicks")
         FlowRow(spacing: Space.s) {
             ForEach(book.known, id: \.self) { trick in
@@ -45,9 +69,8 @@ struct RoutineView: View {
                     .disabled(picks.count >= RoutineTake.length.upperBound)
                     .accessibilityIdentifier("schoolPick-\(trick.rawValue)")
             }
-            if !picks.isEmpty {
-                PillButton("Undo", symbol: "delete.backward") { store.send(.routine(.removeLast)) }
-            }
+            PillButton("Undo", symbol: "delete.backward") { store.send(.routine(.removeLast)) }
+                .disabled(picks.isEmpty)
         }
     }
 }

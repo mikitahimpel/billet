@@ -129,7 +129,7 @@ struct SudokuScreen: View {
             CatLine(state: state, line: choosing.last == nil
                 ? "One board for the two of you. Either can play it any time; when you're both on, you'll see "
                     + "where the other is."
-                : "Solved together. \(cat) has curled up on the finished board.")
+                : "Solved together. \(cat) has curled up on the finished board.", keepsRoom: false)
             GroupedSection(header: "Pick a board", footer: choosing.offline
                 ? "The room is out of reach right now. A board started here goes over to \(partner.subject) once it's back."
                 : "Nothing is timed, and the board waits for you both.") {
@@ -279,35 +279,6 @@ private struct Legend: View {
     }
 }
 
-/// The cat's line beside their portrait.
-struct CatLine: View {
-    let state: HomeState
-    let line: String
-    /// False under `PuzzleIntroArt`, which already shows the cat who speaks.
-    var avatar = true
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Space.s) {
-            if avatar, let hero = state.thumbnail("Hero-\(state.coatName)", 256) {
-                Image(uiImage: hero)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: Size.cardMark, height: Size.cardMark)
-                    .corners(.inner)
-                    .accessibilityHidden(true)
-            }
-            SpeechBubble {
-                Text(line)
-                    .font(.ourioCallout)
-                    .foregroundStyle(Ink.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .contentTransition(.opacity)
-            .animation(Motion.fade(Motion.quick), value: line)
-            .accessibilityIdentifier("puzzleCatLine")
-        }
-    }
-}
 
 extension SudokuLevel {
     var title: String {

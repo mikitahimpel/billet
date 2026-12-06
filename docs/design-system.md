@@ -253,6 +253,11 @@ BilletSheet("Sudoku for two", subtitle: level) {
   corner). Nothing else.
 - The content reads top to bottom: what is going on (the cat's line, the question, the place), then the thing
   to play with. A step that is only words and one action is centred, not left floating at the top.
+- Text that changes in play never moves the board or a control. The cat's line is `CatLine`, which keeps
+  room for three lines (five at accessibility sizes) and shrinks a longer one into it; any other line over
+  controls keeps its room with `.lineLimit(n, reservesSpace: true)`, and a note that comes and goes sits
+  last or keeps its place at zero opacity. Controls that come and go with a state stay and turn disabled.
+  `CatLineRoomTests` checks the shelf under its shortest and longest lines.
 - One primary at the bottom. A secondary is quieter: `.quiet` beside a primary; `.outlined` only when two
   choices weigh the same.
 - Waiting for the partner, loading, nothing yet, solved: `EmptyState` with the cat or the scene, centred.

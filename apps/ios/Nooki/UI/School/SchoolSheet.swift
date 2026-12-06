@@ -49,11 +49,9 @@ struct SchoolSheet: View {
                 .disabled(!desk.book.canBuildRoutine)
                 .accessibilityHint("String the tricks \(cat) knows together and send the take to \(partner.subject)")
                 .accessibilityIdentifier("schoolRoutine")
-        case .lesson(let lesson):
-            if case .judged = lesson {
-                PrimaryButton("Next", symbol: "arrow.forward") { store.send(.lesson(.next)) }
-                    .accessibilityIdentifier("schoolNext")
-            }
+        case .lesson:
+            // Next stands in the lesson's own stage, where Now! was.
+            EmptyView()
         case .routine(let routine):
             RoutineActions(routine: routine, book: desk.book, partner: partner, store: store)
         case .watching:
@@ -153,19 +151,7 @@ private struct TrickRow: View {
                     Spacer()
                     Stars(count: skill?.stars ?? 0)
                 }
-                if let teacher {
-                    Text(teacher)
-                        .font(.ourioCaption)
-                        .foregroundStyle(Ink.textSecondary)
-                }
-                if let answer {
-                    Text(answer.did ? "\(cat) did it!" : "\(cat) did something else. Ask again?")
-                        .font(.ourioCallout.weight(.semibold))
-                        .foregroundStyle(answer.did ? Ink.text : Ink.textSecondary)
-                        .id(answer.turn)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
+                status
                 HStack(spacing: Space.s) {
                     if skill != nil {
                         PillButton("Ask", symbol: "hand.wave") { store.send(.ask(trick, roll: .random(in: 0..<1))) }
@@ -181,7 +167,31 @@ private struct TrickRow: View {
                 }
             }
         }
-        .animation(Motion.spring(0.3), value: answer)
+        .animation(Motion.fade(Motion.quick), value: answer)
+    }
+
+    /// "Did something else" shrinks this far to stay on the status line.
+    private static let shrinkFloor = 0.75
+
+    /// One line under the title: who taught the trick, or what the cat just did when asked. The answer
+    /// takes the teacher's place instead of adding a line, so Ask stays under the thumb for the next ask.
+    @ViewBuilder private var status: some View {
+        if let answer {
+            Text(answer.did ? "\(cat) did it!" : "\(cat) did something else. Ask again?")
+                .font(.ourioCaption.weight(.semibold))
+                .foregroundStyle(answer.did ? Ink.text : Ink.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(Self.shrinkFloor)
+                .id(answer.turn)
+                .transition(.opacity)
+                .accessibilityAddTraits(.updatesFrequently)
+        } else if let teacher {
+            Text(teacher)
+                .font(.ourioCaption)
+                .foregroundStyle(Ink.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(Self.shrinkFloor)
+        }
     }
 }
 

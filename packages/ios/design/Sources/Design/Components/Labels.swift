@@ -224,14 +224,21 @@ public struct FilterChip: View {
   let title: String
   let symbol: String?
   let isSelected: Bool
+  let fullWidth: Bool
   let action: () -> Void
 
+  /// A title too long for a full-width chip's cell shrinks this far before it is cut.
+  static let shrinkFloor = 0.8
+
+  /// `fullWidth` fills its cell, so chips in a grid come out the same width.
   public init(
-    _ title: String, symbol: String? = nil, isSelected: Bool, action: @escaping () -> Void
+    _ title: String, symbol: String? = nil, isSelected: Bool, fullWidth: Bool = false,
+    action: @escaping () -> Void
   ) {
     self.title = title
     self.symbol = symbol
     self.isSelected = isSelected
+    self.fullWidth = fullWidth
     self.action = action
   }
 
@@ -240,11 +247,13 @@ public struct FilterChip: View {
       HStack(spacing: Space.xs + 1) {
         if let symbol { Image(systemName: symbol).imageScale(.small) }
         Text(title)
+          .lineLimit(fullWidth ? 1 : nil)
+          .minimumScaleFactor(fullWidth ? Self.shrinkFloor : 1)
       }
       .font(.ourioCallout)
       .foregroundStyle(isSelected ? Ink.heroInk : Ink.textSecondary)
-      .padding(.horizontal, 14)
-      .frame(minHeight: 34)
+      .padding(.horizontal, fullWidth ? Space.s : 14)
+      .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 34)
       .background(isSelected ? Ink.accentFace : AnyShapeStyle(Ink.surfaceRaised), in: .capsule)
       .frame(minHeight: Size.control)
       .contentShape(.rect)
