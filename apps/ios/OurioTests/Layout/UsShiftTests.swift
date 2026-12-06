@@ -188,7 +188,7 @@ private final class UsTab {
 }
 
 /// Holds the server's answers until the test releases them.
-private final class Gate: Sendable {
+private nonisolated final class Gate: Sendable {
     private let released = Mutex(false)
     private static let poll = Duration.milliseconds(20)
 
@@ -202,7 +202,7 @@ private final class Gate: Sendable {
 }
 
 /// What the quiz and tier lists routes answer, in the server's words.
-private enum ServerAnswers {
+private nonisolated enum ServerAnswers {
     static let question = QuizQuestion(
         id: "tidy", topic: "home", question: "How tidy should home be on a normal day?",
         kind: .scale(low: "Lived in", high: "Spotless", points: 5))

@@ -35,7 +35,7 @@ public enum PlusPlacement: String, Sendable {
 }
 
 /// What the Shop and Settings rows show.
-public enum PlusEntry: Codable, Equatable, Sendable {
+public nonisolated enum PlusEntry: Codable, Equatable, Sendable {
   /// Not offered to this account, or not read yet: no row at all.
   case hidden
   case offer
@@ -45,7 +45,7 @@ public enum PlusEntry: Codable, Equatable, Sendable {
 
 /// What the server last said of the pair's Plus, kept across launches so the rows and the wall
 /// that depend on it are drawn at their size from the first frame (docs/design-system.md, rule 20).
-public struct PlusGlance: Codable, Equatable, Sendable {
+public nonisolated struct PlusGlance: Codable, Equatable, Sendable {
   public var entry: PlusEntry
   public var hasPlus: Bool
 
