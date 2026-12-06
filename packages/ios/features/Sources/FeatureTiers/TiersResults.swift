@@ -13,7 +13,6 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
-        PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
         Text(TiersCopy.guessTitle(partner: partner))
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
@@ -61,7 +60,6 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.l) {
-        PillButton("Back", symbol: "chevron.left") { model.send(.backTapped) }
         if let result = game.result, let mine = game.mine {
           header(result)
           columns(mine.ranking, result)

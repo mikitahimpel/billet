@@ -24,17 +24,31 @@ struct UsGamesSection: View {
     /// The module whose sheet is up, kept past the sheet item so it hears that its sheet went down.
     @State private var shownModule: String?
 
-    private var modules: [any AppModule] { session?.modules(events: state.events) ?? [] }
+    private var modules: [any AppModule] {
+        #if DEBUG
+        if UsDemo.isOn { return UsDemo.modules }
+        #endif
+        return session?.modules(events: state.events) ?? []
+    }
+
+    private var quiz: QuizModel? {
+        #if DEBUG
+        if UsDemo.isOn { return UsDemo.quiz }
+        #endif
+        return session?.quiz(events: state.events)
+    }
     private var moduleContext: ModuleContext { .home(state, session: session, plus: plus) }
+
+    /// The partner's name only when this phone has it, for copy that says "your partner" otherwise.
+    private var knownPartner: String? { state.profile.couple.knownName(of: state.otherPartner) }
 
     private var whoKnows: WhoKnowsModel { session?.whoKnows ?? unpaired }
     private var drawGuess: DrawGuessModel { session?.drawGuess ?? unpairedRiddles }
 
     var body: some View {
-        let partner = state.profile.name(of: state.otherPartner)
         VStack(alignment: .leading, spacing: Space.m) {
-            if let quiz = session?.quiz(events: state.events) {
-                QuizCard(model: quiz, partner: partner) { showsQuiz = true }
+            if let quiz {
+                QuizCard(model: quiz, partner: knownPartner) { showsQuiz = true }
             }
             ForEach(modules, id: \.key) { module in
                 module.usCard(moduleContext) {
@@ -92,9 +106,9 @@ struct UsGamesSection: View {
                 .scrollClipDisabled()
             }
         }
-        .sheet(isPresented: $showsQuiz, onDismiss: { session?.quiz(events: state.events).send(.cancelTapped) }) {
-            if let quiz = session?.quiz(events: state.events) {
-                UsQuizSheet(state: state, model: quiz, partner: partner)
+        .sheet(isPresented: $showsQuiz, onDismiss: { quiz?.send(.cancelTapped) }) {
+            if let quiz {
+                UsQuizSheet(state: state, model: quiz, partner: knownPartner)
             }
         }
         .sheet(item: $openModule, onDismiss: moduleClosed) { open in
@@ -103,7 +117,7 @@ struct UsGamesSection: View {
             }
         }
         .task(id: session?.isPaired) {
-            session?.quiz(events: state.events).send(.appeared)
+            quiz?.send(.appeared)
             for module in modules { module.appeared() }
             await whoKnows.load()
             await drawGuess.load()

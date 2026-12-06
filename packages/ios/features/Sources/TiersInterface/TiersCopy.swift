@@ -57,7 +57,8 @@ public enum TiersCopy {
     switch game.startedBy {
     case .partner:
       return CardText(
-        line: "\(partner) started \(title). Your turn.", button: "Rank", action: .open)
+        line: "\(partner.capitalizedFirst) started \(title). Your turn.", button: "Rank",
+        action: .open)
     case .me:
       return CardText(
         line: "You started \(title). Your turn to rank.", button: "Rank", action: .open)
@@ -90,6 +91,8 @@ public enum TiersCopy {
   }
 
   public static let stillToPlace = "Still to place"
+  public static let allPlaced = "Every card has a row."
+  public static func moreToPlace(_ count: Int) -> String { "\(count) more" }
   public static let placeEvery = "Place every card to finish."
   public static let putHere = "Put here"
   public static let notPlaced = "Not placed"
@@ -129,6 +132,15 @@ public enum TiersCopy {
 
   public static let changeList = "Change my list"
   public static let dropGame = "Drop this game"
+  public static let dropTitle = "Drop this game?"
+  public static let dropMessage = "Both lists go, for the two of you. This can't be undone."
+  public static let done = "Done"
+  public static let saving = "Saving your list"
+  public static let backTitle = "Tier lists"
+  public static let yourListIn = "Your list: in"
+  public static func stillRanking(partner: String) -> String {
+    "\(partner.capitalizedFirst): still ranking"
+  }
 
   // MARK: side by side
 
@@ -164,6 +176,19 @@ public enum TiersCopy {
   public static let newGame = "New game"
   public static let pastGames = "Past games"
   public static let plusLine = "New games come with Ourio Plus."
+  public static let howTitle = "Rank it, then compare"
+  public static func howLine(partner: String) -> String {
+    "You and \(partner) each put the same twelve cards in rows from S to D, on your own. Then you see both lists side by side."
+  }
+  /// The partner's name at the start of a sentence: "Your partner", or their name.
+  public static func sentenceName(_ partner: String) -> String { partner.capitalizedFirst }
+  public static let plusPlan =
+    "You've had your free game. Every theme, new games and your own themes come with Ourio Plus."
+  public static let freePlan = "Your first game is free: pick a starter theme."
+  public static let plusThemes = "Every theme is open to you with Ourio Plus."
+  public static let themesTitle = "Themes"
+  public static let startsAGame = "Starts a game with this theme"
+  public static let opensPlus = "Opens Ourio Plus"
   public static let seePlus = "See Ourio Plus"
 
   /// "Dinners · 12 March · same row for 5 of 12"

@@ -21,12 +21,12 @@ final class TiersModule: AppModule {
     }
 
     func usCard(_ context: ModuleContext, open: @escaping () -> Void) -> AnyView? {
-        AnyView(TiersCard(model: model, partner: context.partner, open: open, invite: context.invite))
+        AnyView(TiersCard(model: model, partner: partner(context), open: open, invite: context.invite))
     }
 
     func playLine(_ context: ModuleContext) -> ModulePlayLine? {
         guard let home = model.state.shown?.home, home.paired else { return nil }
-        let text = TiersCopy.card(home, partner: context.partner)
+        let text = TiersCopy.card(home, partner: partner(context))
         let theirTurn = home.current.map { $0.mine == nil && $0.startedBy == .partner } ?? false
         let news = home.current.flatMap { game in
             theirTurn ? PlayPlaceMachine.News(key: "tiers.\(game.id)", line: text.line) : nil
@@ -50,5 +50,9 @@ final class TiersModule: AppModule {
 
     func closed() {
         model.send(.dismissed)
+    }
+
+    private func partner(_ context: ModuleContext) -> String {
+        context.partner ?? TiersCopy.fallbackPartner
     }
 }
