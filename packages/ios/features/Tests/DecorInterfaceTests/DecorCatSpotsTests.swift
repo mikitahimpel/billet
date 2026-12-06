@@ -70,20 +70,49 @@ import Testing
     #expect(plan.heading == facing)
   }
 
-  /// A beanbag turned to face the nightstand: lying down facing out of it she would put her head in
-  /// the nightstand, so she lies along its open side.
+  /// A beanbag turned to face the nightstand has no free floor in front of its open side, only behind
+  /// it, so on a visit and as her home she keeps the seat she had before seat points: the middle of
+  /// its floor space, facing the room's way, at its old height, jumping up from the old cell.
+  @Test func withNoRoomInFrontOfASeatSheKeepsItsMiddle() throws {
+    let bag = Placement(item: "beanbag", surface: .floor, u: -2, v: 6, eighthTurns: 4)
+    let room = layout([bag])
+    let shop = try #require(DecorItem.item(shopID: "beanbag"))
+    let span = try #require(DecorLayout.span(of: bag, item: shop))
+    let occupancy = room.occupancy()
+    let facing = try #require(CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading)
+    #expect(room.frontApproach(to: span, facing: facing, in: occupancy, room: .home) == nil)
+    let middleSeat = 0.117 + 0.045 + 0.009
+    let plan = try #require(room.catSpots().first { $0.item == "beanbag" })
+    let old = try #require(
+      DecorLayout.approach(
+        to: span, in: occupancy, from: DecorRoom.home.spawn, gaps: [DecorLayout.headClear]))
+    #expect(plan.approach.x == old.x && plan.approach.z == old.z)
+    #expect(plan.top?.point.x == span.x && plan.top?.point.z == span.z)
+    #expect(abs((plan.top?.height ?? 0) - middleSeat) < 1e-9)
+    #expect(plan.heading == nil)
+    let home = try #require(room.storing("base-donutbed").catHome())
+    #expect(home.item == "beanbag")
+    #expect(home.seat.x == span.x && home.seat.z == span.z)
+    #expect(abs(home.height - middleSeat) < 1e-9)
+    #expect(home.heading == nil)
+  }
+
+  /// Where lying down facing out of a seat would put her head in a neighbour, she lies along its
+  /// open side, turned toward the side she jumped up from, never toward its back.
   @Test func facingANeighbourSheLiesAlongTheOpenSide() throws {
     let bag = Placement(item: "beanbag", surface: .floor, u: -2, v: 6, eighthTurns: 4)
     let room = layout([bag])
-    let plan = try #require(room.catSpots().first { $0.item == "beanbag" })
     let shop = try #require(DecorItem.item(shopID: "beanbag"))
     let span = try #require(DecorLayout.span(of: bag, item: shop))
-    let facing = try #require(CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading)
-    let top = try #require(plan.top)
+    let spot = room.seatSpot(of: bag, item: shop, span: span, in: .home)
+    let facing = try #require(spot.heading)
     let occupancy = room.occupancy()
-    #expect(DecorLayout.isShut(ahead: facing, of: top.point, on: span, in: occupancy))
-    let heading = try #require(plan.heading)
-    #expect(!DecorLayout.isShut(ahead: heading, of: top.point, on: span, in: occupancy))
+    #expect(DecorLayout.isShut(ahead: facing, of: spot.point, on: span, in: occupancy))
+    let left = (x: -cos(facing), z: sin(facing))
+    let side = (x: span.x + left.x * 0.4, z: span.z + left.z * 0.4)
+    let heading = DecorLayout.heading(
+      facing, at: spot.point, on: span, in: occupancy, from: side)
+    #expect(!DecorLayout.isShut(ahead: heading, of: spot.point, on: span, in: occupancy))
     #expect(abs(remainder(heading - facing, .pi)) > 1)
   }
 

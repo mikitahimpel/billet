@@ -442,10 +442,18 @@ public struct DecorLayout: Codable, Equatable, Sendable {
     let own = item.isBase
     var seat: Occupancy.Point = (span.x, span.z)
     var heading: Double?
+    var height: Double = 0
     if !own {
       (seat, heading) = seatSpot(of: placement, item: item, span: span, in: room)
+      height = CatSeats.seat(on: item) ?? item.height
     }
-    let height: Double = own ? 0 : CatSeats.seat(on: item) ?? item.height
+    if let facing = heading,
+      frontApproach(to: span, facing: facing, in: occupancy(in: room), room: room) == nil
+    {
+      seat = (span.x, span.z)
+      heading = nil
+      height = CatSeats.middleHome(on: item) ?? item.height
+    }
     return CatHome(
       item: item.id, placement: placement, seat: seat, heading: heading, height: height,
       spawn: spawn(in: room))

@@ -69,6 +69,39 @@ public enum CatSeats {
     return surface + gap
   }
 
+  /// A sofa or window seat with no free floor in front of its open side keeps the seat she had before seat points
+  /// were measured: the middle of its floor space, facing the room's way. From behind or beside it her jump onto
+  /// the seat point passes through the back (60 mm into a beanbag's, `sweep`); onto the middle it does not. There a
+  /// beanbag seats her `middleRise` above the median top round the middle, as lying she reaches up its back, and an
+  /// armchair at `middleShare` of its height, on top of the back rather than in it, `middleHomeLift` higher as her
+  /// home. Measured round the middle by `seats` before the seat points, not checked by it now.
+  static let middleSurfaces: [String: Double] = [
+    "beanbag": 0.117,
+    "beanbag-sage": 0.114,
+    "beanbag-terracotta": 0.121,
+    "windowseat": 0.150,
+  ]
+  static let middleRise = 0.045
+  static let soft: Set<String> = ["beanbag", "beanbag-sage", "beanbag-terracotta"]
+  static let armchairs: Set<String> = ["armchair", "armchair-round"]
+  static let middleShare = 0.9
+  static let middleHomeLift = 0.05
+
+  /// Her origin's height above the floor's top on `item` when she sits at the middle of its floor space.
+  public static func middleSeat(on item: DecorItem) -> Double? {
+    guard turns(item) else { return seat(on: item) }
+    if armchairs.contains(item.id) { return item.height * middleShare }
+    guard let surface = middleSurfaces[item.id] else { return nil }
+    let rise = soft.contains(item.id) ? middleRise : 0
+    return surface + rise + gap
+  }
+
+  /// Her origin's height above the floor's top at the middle of `item` as her home.
+  public static func middleHome(on item: DecorItem) -> Double? {
+    guard let seat = middleSeat(on: item) else { return nil }
+    return armchairs.contains(item.id) ? seat + middleHomeLift : seat
+  }
+
   /// Where her seated body goes on `item` standing at `placement` with its floor space's middle at `middle`, and
   /// her heading there: the seat point turned with the piece, as the room turns its model; the middle and no
   /// heading for a piece without one.

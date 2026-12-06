@@ -36,15 +36,31 @@ extension DecorLayout {
         let span = Self.span(of: placement, item: item)
       else { continue }
       let spot = seatSpot(of: placement, item: item, span: span, in: room)
-      guard
-        let approach = Self.approach(
-          to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear], facing: spot.heading)
-      else { continue }
-      seen.insert(use)
-      let top: (Occupancy.Point, Double)? = CatSeats.seat(on: item).map { (spot.point, $0) }
-      let heading = spot.heading.map {
-        Self.heading($0, at: spot.point, on: span, in: occupancy, from: approach)
+      let approach: Occupancy.Point
+      let top: (Occupancy.Point, Double)?
+      let heading: Double?
+      if let facing = spot.heading {
+        if let front = frontApproach(to: span, facing: facing, in: occupancy, room: room) {
+          approach = front
+          top = CatSeats.seat(on: item).map { (spot.point, $0) }
+          heading = Self.heading(facing, at: spot.point, on: span, in: occupancy, from: front)
+        } else {
+          guard
+            let behind = Self.approach(
+              to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
+          else { continue }
+          approach = behind
+          top = CatSeats.middleSeat(on: item).map { ((span.x, span.z), $0) }
+        }
+      } else {
+        guard
+          let around = Self.approach(
+            to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear])
+        else { continue }
+        approach = around
+        top = CatSeats.seat(on: item).map { (spot.point, $0) }
       }
+      seen.insert(use)
       plans.append(
         CatSpotPlan(
           use: use, item: item.id, approach: approach, top: top,
@@ -61,6 +77,16 @@ extension DecorLayout {
     let flush = flushShift(of: placement, in: room)
     let middle = (x: span.x + flush.dx, z: span.z + flush.dz)
     return CatSeats.spot(on: item, at: placement, middle: middle)
+  }
+
+  /// The free cell in front of the open side of a seat facing `facing` she jumps up from, nil when
+  /// none is: then she keeps the middle of the piece (`CatSeats.middleSeat`).
+  func frontApproach(
+    to span: Span, facing: Double, in occupancy: Occupancy, room: DecorRoom
+  ) -> Occupancy.Point? {
+    let approach = Self.approach(
+      to: span, in: occupancy, from: room.spawn, gaps: [Self.headClear], facing: facing)
+    return approach.flatMap { Self.isAhead($0, of: span, facing: facing) ? $0 : nil }
   }
 
   /// How far ahead of her origin her head reaches lying on a seat: on a beanbag turned to face the
