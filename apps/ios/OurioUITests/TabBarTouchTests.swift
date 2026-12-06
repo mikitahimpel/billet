@@ -171,6 +171,7 @@ final class TabBarTouchTests: XCTestCase {
             let coins = app.buttons["coins"].firstMatch
             let couple = app.buttons["Couple"].firstMatch
             XCTAssertTrue(inbox.waitForExistence(timeout: 10) && coins.exists && couple.exists, "the header should show on \(tab)")
+            waitUntilRound(inbox, on: tab)
             let frames = [inbox.frame, coins.frame, couple.frame].map(\.integral)
             XCTAssertLessThan(inbox.frame.maxX, coins.frame.minX, "the Inbox should be left of the coins on \(tab)")
             XCTAssertLessThanOrEqual(coins.frame.maxX, couple.frame.minX + 1, "the avatars should be right of the coins on \(tab)")
@@ -183,6 +184,23 @@ final class TabBarTouchTests: XCTestCase {
                 first = frames
             }
             snapshot("header-\(tab.lowercased())")
+        }
+    }
+
+    /// Waits for a round glass control to stand alone. The header's glass shapes morph into one while they appear
+    /// (`GlassMetrics.blend` < `gap`: merged in motion, apart at rest), and through the morph the first of them reports
+    /// the whole merged shape as its frame: the Inbox read as (16, 66, 322, 100) on a runner where a 0.2 s fade took
+    /// 5 s (run 47594667953). The assertions after this still check the settled frames.
+    @MainActor
+    private func waitUntilRound(_ control: XCUIElement, on tab: String) {
+        let deadline = Date.now.addingTimeInterval(15)
+        var frame = control.frame
+        while frame.width > frame.height + 1, Date.now < deadline {
+            Thread.sleep(forTimeInterval: 0.5)
+            frame = control.frame
+        }
+        if frame.width > frame.height + 1 {
+            print("The Inbox on \(tab) still reads \(frame) after 15 s")
         }
     }
 
