@@ -80,7 +80,7 @@ import Testing
     let span = try #require(DecorLayout.span(of: bag, item: shop))
     let occupancy = room.occupancy()
     let facing = try #require(CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading)
-    #expect(room.frontApproach(to: span, facing: facing, in: occupancy, room: .home) == nil)
+    #expect(room.isReachedFromBehind(span, facing: facing, in: occupancy, room: .home))
     let middleSeat = 0.117 + 0.045 + 0.009
     let plan = try #require(room.catSpots().first { $0.item == "beanbag" })
     let old = try #require(

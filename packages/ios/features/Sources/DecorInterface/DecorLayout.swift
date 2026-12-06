@@ -448,7 +448,7 @@ public struct DecorLayout: Codable, Equatable, Sendable {
       height = CatSeats.seat(on: item) ?? item.height
     }
     if let facing = heading,
-      frontApproach(to: span, facing: facing, in: occupancy(in: room), room: room) == nil
+      isReachedFromBehind(span, facing: facing, in: occupancy(in: room), room: room)
     {
       seat = (span.x, span.z)
       heading = nil
