@@ -354,6 +354,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ourio.app.uitests
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: OurioUITests.FirstLaunchAllowance
         TEST_TARGET_NAME: Billet
 schemes:
   Billet:
