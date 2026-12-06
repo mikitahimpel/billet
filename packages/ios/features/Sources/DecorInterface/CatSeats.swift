@@ -25,17 +25,18 @@ public enum CatSeats {
     "windowseat": 0.142,
   ]
 
-  /// Where on an unturned sofa or window seat her seated body goes and which way she faces: metres from the middle
-  /// of its floor space, and her heading as the walker turns her (0 faces -z). The cushion is seldom in the middle
-  /// (a back or arms take the rest), and facing the open side keeps her out of them. Read off each model by
-  /// `tools/cat-motion/run.sh seats`.
+  /// Where on an unturned sofa or window seat her standing origin goes and which way she faces: metres from the
+  /// middle of its floor space, and her heading as the walker turns her (0 faces -z). The cushion is seldom in the
+  /// middle (a back or arms take the rest), and facing the open side keeps her out of them. Read off each model by
+  /// `tools/cat-motion/run.sh seats`, with her standing body round the point and her seated body a little ahead of
+  /// it both on the cushion.
   static let points: [String: (x: Double, z: Double, heading: Double)] = [
-    "armchair": (-0.005, 0.053, .pi),
-    "armchair-round": (0.071, -0.001, -.pi / 2),
-    "beanbag": (0.077, 0.001, -.pi / 2),
-    "beanbag-sage": (0.078, -0.001, -.pi / 2),
-    "beanbag-terracotta": (0.077, 0.008, -.pi / 2),
-    "windowseat": (-0.065, 0.056, .pi),
+    "armchair": (-0.002, 0.032, .pi),
+    "armchair-round": (0.043, -0.001, -.pi / 2),
+    "beanbag": (0.050, -0.001, -.pi / 2),
+    "beanbag-sage": (0.051, -0.001, -.pi / 2),
+    "beanbag-terracotta": (0.050, 0.003, -.pi / 2),
+    "windowseat": (-0.064, 0.030, .pi),
   ]
 
   /// The seat point and heading on unturned `item`, nil for a piece without one.
