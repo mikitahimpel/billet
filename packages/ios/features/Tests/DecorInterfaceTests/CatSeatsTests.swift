@@ -45,18 +45,27 @@ import Testing
   }
 
   /// With the room's own bed put away, she makes her home on a bought bed or sofa at its surface and her gap, at
-  /// its seat point and heading.
+  /// its seat point and heading; on one she would jump onto from behind, at its middle as before seat points.
   @Test func herHomeOnABoughtRestIsItsSurface() throws {
     for item in seats where item.isRest {
       let surface = try #require(CatSeats.surface(of: item.id))
-      let layout = DecorLayout(
-        placements: [Placement(item: item.id, surface: .floor, u: -2, v: 6)], stored: []
-      )
-      .storing("base-donutbed")
+      let placement = Placement(item: item.id, surface: .floor, u: -2, v: 6)
+      let layout = DecorLayout(placements: [placement], stored: []).storing("base-donutbed")
       let home = try #require(layout.catHome(), "\(item.id) gives her no home")
       #expect(home.item == item.id)
-      #expect(abs(home.height - (surface + CatSeats.gap)) < 1e-9, "\(item.id)")
-      #expect(home.heading == CatSeats.point(of: item.id)?.heading, "\(item.id)")
+      let span = try #require(DecorLayout.span(of: placement, item: item))
+      let facing = CatSeats.point(of: item.id)?.heading
+      let behind = facing.map {
+        layout.isReachedFromBehind(span, facing: $0, in: layout.occupancy(), room: .home)
+      }
+      if behind == true {
+        let middle = try #require(CatSeats.middleHome(on: item))
+        #expect(abs(home.height - middle) < 1e-9, "\(item.id)")
+        #expect(home.heading == nil, "\(item.id)")
+      } else {
+        #expect(abs(home.height - (surface + CatSeats.gap)) < 1e-9, "\(item.id)")
+        #expect(home.heading == facing, "\(item.id)")
+      }
     }
   }
 

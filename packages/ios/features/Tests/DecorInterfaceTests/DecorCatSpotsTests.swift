@@ -70,10 +70,10 @@ import Testing
     #expect(plan.heading == facing)
   }
 
-  /// A beanbag turned to face the nightstand has no free floor in front of its open side, only behind
-  /// it, so on a visit and as her home she keeps the seat she had before seat points: the middle of
-  /// its floor space, facing the room's way, at its old height, jumping up from the old cell.
-  @Test func withNoRoomInFrontOfASeatSheKeepsItsMiddle() throws {
+  /// A beanbag turned to face the nightstand has free floor only behind it, so on a visit she keeps
+  /// the seat she had before seat points: the middle of its floor space, facing the room's way, at
+  /// its old height, jumping up from the old cell.
+  @Test func reachedFromBehindSheKeepsItsMiddle() throws {
     let bag = Placement(item: "beanbag", surface: .floor, u: -2, v: 6, eighthTurns: 4)
     let room = layout([bag])
     let shop = try #require(DecorItem.item(shopID: "beanbag"))
@@ -90,11 +90,35 @@ import Testing
     #expect(plan.top?.point.x == span.x && plan.top?.point.z == span.z)
     #expect(abs((plan.top?.height ?? 0) - middleSeat) < 1e-9)
     #expect(plan.heading == nil)
-    let home = try #require(room.storing("base-donutbed").catHome())
-    #expect(home.item == "beanbag")
-    #expect(home.seat.x == span.x && home.seat.z == span.z)
-    #expect(abs(home.height - middleSeat) < 1e-9)
-    #expect(home.heading == nil)
+  }
+
+  /// As her home, wherever a beanbag stands and however it is turned: reached only from behind, she
+  /// keeps its middle at its old height facing the room's way; otherwise its seat point and heading.
+  @Test func asHerHomeReachedFromBehindSheKeepsItsMiddle() throws {
+    let shop = try #require(DecorItem.item(shopID: "beanbag"))
+    let middleHome = 0.117 + 0.045 + 0.009
+    var fromBehind = 0
+    for turn in 0..<8 {
+      for u in -6...2 {
+        for v in 2...7 {
+          let bag = Placement(item: "beanbag", surface: .floor, u: u, v: v, eighthTurns: turn)
+          let room = layout([bag]).storing("base-donutbed")
+          guard room.verdict(bag) == .fits, let home = room.catHome(), home.item == "beanbag",
+            let span = DecorLayout.span(of: bag, item: shop),
+            let facing = CatSeats.spot(on: shop, at: bag, middle: (span.x, span.z)).heading
+          else { continue }
+          let behind = room.isReachedFromBehind(
+            span, facing: facing, in: room.occupancy(), room: .home)
+          if behind {
+            fromBehind += 1
+            #expect(home.seat.x == span.x && home.seat.z == span.z, "\(u),\(v) \(turn)")
+            #expect(abs(home.height - middleHome) < 1e-9, "\(u),\(v) \(turn)")
+          }
+          #expect((home.heading == nil) == behind, "\(u),\(v) \(turn)")
+        }
+      }
+    }
+    #expect(fromBehind > 0)
   }
 
   /// Where lying down facing out of a seat would put her head in a neighbour, she lies along its
