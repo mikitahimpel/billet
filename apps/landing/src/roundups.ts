@@ -684,19 +684,26 @@ export const roundups: Roundup[] = [
         bestFor:
           "Something to do between calls, free: drawings on each other's Lock Screen, a shared cat, a daily quiz and a countdown to your next visit.",
       },
-      { app: "Agapé", bestFor: "One thoughtful question a day; its App Store name is Feel Close When Apart." },
+      {
+        app: "Agapé",
+        bestFor: "One thoughtful question a day; its App Store name is Feel Close When Apart.",
+      },
       {
         app: "Paired",
         bestFor: "Daily conversation prompts and guided journeys, if you'll pay for Premium.",
       },
-      { app: "Between", bestFor: "A private chat for the two of you, with a shared calendar and memories." },
+      {
+        app: "Between",
+        bestFor: "A private chat for the two of you, with a shared calendar and memories.",
+      },
       {
         app: "Locket Widget",
         bestFor: "Live photos from your partner on your Home Screen through the day.",
       },
       {
         app: "Couple Joy",
-        bestFor: "Widgets with each other's mood and the distance between you, plus daily questions.",
+        bestFor:
+          "Widgets with each other's mood and the distance between you, plus daily questions.",
       },
       {
         app: "Widgetable",

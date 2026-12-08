@@ -597,7 +597,8 @@ export const alternatives: Alternative[] = [
     title: "Free Paired alternatives: 5 apps like Paired compared",
     description:
       "Free alternatives to Paired: Ourio and Gottman Card Decks are free with nothing to buy; Agapé, Lovewick and Flamme have free tiers. Prices and features side by side.",
-    summary: "Free Paired alternatives compared: Ourio, Gottman Card Decks, Agapé, Lovewick and Flamme.",
+    summary:
+      "Free Paired alternatives compared: Ourio, Gottman Card Decks, Agapé, Lovewick and Flamme.",
     h1: "Free Paired alternatives, side by side.",
     lead: "Two Paired alternatives are free with nothing to buy: Gottman Card Decks for conversation prompts and Ourio for daily questions as a game. The best one depends on what you used Paired for. For one question a day, Agapé (Premium from $19.99 a year) or Lovewick (Plus $29.99 a year). For free research-based prompts, Gottman Card Decks. For quizzes with an AI coach, Flamme. For games, a shared cat and Lock Screen drawings with no subscription, Ourio.",
     theyFit: [
@@ -645,7 +646,8 @@ export const alternatives: Alternative[] = [
     title: "Locket Widget alternatives for couples: 6 apps compared",
     description:
       "Locket Widget alternatives for couples: LiveIn for photos, noteit, Widgetable and Ourio for drawings and notes on your partner's screen, Couple Joy and Cozy Couples for mood.",
-    summary: "Locket Widget alternatives for couples compared: Ourio, noteit, LiveIn, Widgetable, Couple Joy and Cozy Couples.",
+    summary:
+      "Locket Widget alternatives for couples compared: Ourio, noteit, LiveIn, Widgetable, Couple Joy and Cozy Couples.",
     h1: "Locket Widget alternatives for couples.",
     lead: "The best Locket Widget alternative for couples depends on what you want on each other's screen. For photos, LiveIn works like Locket. For drawings and notes, noteit, Widgetable and Ourio; in Ourio they arrive on your partner's Lock Screen, free with no subscription. Couple Joy adds mood and the distance between you; Cozy Couples has mood sharing, love notes and a virtual pet.",
     theyFit: [
