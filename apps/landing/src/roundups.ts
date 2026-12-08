@@ -206,9 +206,9 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "draw-on-each-others-lock-screen",
-    title: "Apps to draw on your friend's Lock Screen (or partner's): 8 compared",
+    title: "What app lets you draw on your friend's Lock Screen? 8 compared",
     description:
-      "8 apps to draw on each other's Lock Screen or Home Screen, for couples and groups of friends: Ourio, Widgetable, UsTwo, Drawing Together, Lovly, noteit and more.",
+      "Widgetable, noteit and UsTwo let you draw on a friend's Lock Screen on iPhone and Android; Ourio does it free for couples. 8 apps, prices and which draw live.",
     summary:
       "Eight apps that put your drawing on a partner's or a friend's Lock Screen, and which ones work for a group.",
     label: "Draw on each other's Lock Screen",
@@ -282,6 +282,16 @@ export const roundups: Roundup[] = [
         question: "Which work on Android?",
         answer:
           "Widgetable, UsTwo and noteit are on Google Play as well as the App Store. We didn't find Ourio, Drawing Together on Lockscreen, Lovly, Skizz or Getwid on Google Play.",
+      },
+      {
+        question: "Can you draw on each other's screen in real time?",
+        answer:
+          "Drawing Together on Lockscreen and UsTwo share a live canvas. In Ourio, if your partner is drawing at the same time, you see their strokes live, and the finished drawing goes to their Lock Screen widget.",
+      },
+      {
+        question: "What app lets you write on each other's Lock Screen?",
+        answer:
+          "Ourio sends notes as well as drawings: type or draw a note, and your partner's Note widget shows it on their Lock Screen. noteit sends notes, pictures and drawings to a partner's or friend's Home Screen.",
       },
     ],
     updated: november28,
@@ -499,14 +509,14 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "couples-games-app",
-    title: "Couple games on your phone: 7 apps to play together",
+    title: "Best couple games apps for iPhone: 7 to play together",
     description:
       "7 apps with games for couples on iPhone: Ourio, Paired, GamePigeon, Couple Game, Plato, Lovewick and Evergreen. Quizzes, drawing games and classics, compared.",
     summary:
       "Seven iPhone apps with games for couples, from daily quizzes to iMessage classics, compared.",
     label: "Couple games on your phone",
-    h1: "Couple games on your phone: 7 apps to play together",
-    lead: "Couple games on a phone come in three kinds: quizzes about each other, like Ourio's Who knows who and Couple Game; classic games you play against each other, like GamePigeon in iMessage and Plato; and conversation cards, like Paired and Lovewick. We compared 7 apps for iPhone. Ourio is the only one with no paid tier.",
+    h1: "The best couple games apps for iPhone: 7 to play together",
+    lead: "The best couple games app depends on the game you want. Couple games on a phone come in three kinds: quizzes about each other, like Ourio's Who knows who and Couple Game; classic games you play against each other, like GamePigeon in iMessage and Plato; and conversation cards, like Paired and Lovewick. We compared 7 apps for iPhone. Ourio is the only one with no paid tier.",
     method:
       "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play; Android says Yes only where we found the app on Google Play. The rest is ordered by kind of game: quizzes about each other first, then classic games, then conversation cards.",
     picks: [
@@ -542,6 +552,16 @@ export const roundups: Roundup[] = [
       },
     ],
     questions: [
+      {
+        question: "What is the best couple games app?",
+        answer:
+          "For guessing how well you know each other, Ourio (free) or Couple Game; for classic two-player games, GamePigeon in iMessage or Plato; for talking rather than scoring, Paired or Lovewick. Ourio is the only one of the 7 with no paid tier.",
+      },
+      {
+        question: "Are there two-player games for couples on iPhone?",
+        answer:
+          "Yes. Ourio's Who knows who and Draw & guess are made for two, one turn each. GamePigeon's 8-Ball, Mini Golf and Word Hunt are two-player in iMessage, and Plato has about 50 multiplayer games in a chat.",
+      },
       {
         question: "What are good games for couples to play on the phone?",
         answer:
