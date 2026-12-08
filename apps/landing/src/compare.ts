@@ -47,6 +47,7 @@ export const november22: Checked = { iso: "2026-11-22", label: "November 22, 202
 export const november28: Checked = { iso: "2026-11-28", label: "November 28, 2026" };
 export const november30: Checked = { iso: "2026-11-30", label: "November 30, 2026" };
 export const december1: Checked = { iso: "2026-12-01", label: "December 1, 2026" };
+export const december8: Checked = { iso: "2026-12-08", label: "December 8, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -593,12 +594,13 @@ export const alternatives: Alternative[] = [
     slug: "paired-alternative",
     app: "Paired",
     others: ["Agapé", "Lovewick", "Flamme", "Gottman Card Decks"],
-    title: "Paired alternatives: Ourio, Agapé, Lovewick, Flamme, Gottman",
+    title: "Free Paired alternatives: 5 apps like Paired compared",
     description:
-      "Paired alternatives side by side: Ourio (free), Agapé, Lovewick, Flamme and Gottman Card Decks, with prices, features and ratings from the App Store.",
-    summary: "Paired alternatives compared: Ourio, Agapé, Lovewick, Flamme and Gottman Card Decks.",
-    h1: "Paired alternatives, free and paid, side by side.",
-    lead: "The best Paired alternative depends on what you used Paired for. For one question a day, Agapé (Premium from $19.99 a year) or Lovewick (Plus $29.99 a year). For free research-based prompts, Gottman Card Decks. For quizzes with an AI coach, Flamme. For games, a shared cat and Lock Screen drawings with no subscription, Ourio.",
+      "Free alternatives to Paired: Ourio and Gottman Card Decks are free with nothing to buy; Agapé, Lovewick and Flamme have free tiers. Prices and features side by side.",
+    summary:
+      "Free Paired alternatives compared: Ourio, Gottman Card Decks, Agapé, Lovewick and Flamme.",
+    h1: "Free Paired alternatives, side by side.",
+    lead: "Two Paired alternatives are free with nothing to buy: Gottman Card Decks for conversation prompts and Ourio for daily questions as a game. The best one depends on what you used Paired for. For one question a day, Agapé (Premium from $19.99 a year) or Lovewick (Plus $29.99 a year). For free research-based prompts, Gottman Card Decks. For quizzes with an AI coach, Flamme. For games, a shared cat and Lock Screen drawings with no subscription, Ourio.",
     theyFit: [
       "You want relationship coaching: Paired has guided journeys and topics to work through.",
       "One of you uses Android. Paired, Agapé, Lovewick, Flamme and Gottman Card Decks run on both; Ourio is iPhone-only for now.",
@@ -640,13 +642,14 @@ export const alternatives: Alternative[] = [
   {
     slug: "locket-widget-alternative",
     app: "Locket Widget",
-    others: ["Cozy Couples", "Widgetable", "Couple Joy"],
-    title: "Locket Widget alternative for couples: drawings on the Lock Screen",
+    others: ["noteit", "LiveIn", "Widgetable", "Couple Joy", "Cozy Couples"],
+    title: "Locket Widget alternatives for couples: 6 apps compared",
     description:
-      "A Locket Widget alternative for couples: Ourio sends drawings and notes to your partner's Lock Screen and Home Screen widgets. Free, no subscription.",
-    summary: "Ourio vs Locket Widget: drawings and notes on your partner's Lock Screen, for two.",
-    h1: "A Locket alternative made for two.",
-    lead: "Locket Widget puts live photos from your best friends on your Home Screen. Ourio is a widget app made for couples: your partner's drawings and notes arrive on your Lock Screen, and widgets show your shared cat, their mood, days together and your next date. Free, with no subscription. Other couple widget apps: Couple Joy and Widgetable have widgets and daily questions; Cozy Couples has mood sharing, love notes and a virtual pet.",
+      "Locket Widget alternatives for couples: LiveIn for photos, noteit, Widgetable and Ourio for drawings and notes on your partner's screen, Couple Joy and Cozy Couples for mood.",
+    summary:
+      "Locket Widget alternatives for couples compared: Ourio, noteit, LiveIn, Widgetable, Couple Joy and Cozy Couples.",
+    h1: "Locket Widget alternatives for couples.",
+    lead: "The best Locket Widget alternative for couples depends on what you want on each other's screen. For photos, LiveIn works like Locket. For drawings and notes, noteit, Widgetable and Ourio; in Ourio they arrive on your partner's Lock Screen, free with no subscription. Couple Joy adds mood and the distance between you; Cozy Couples has mood sharing, love notes and a virtual pet.",
     theyFit: [
       "You want to share photos with a group of close friends, not one partner.",
       "You want a quick camera-first app; Locket is built around snapping a photo.",
@@ -666,7 +669,7 @@ export const alternatives: Alternative[] = [
       {
         question: "What are the alternatives to Locket for couples?",
         answer:
-          "Ourio for drawings and notes on your partner's Lock Screen and a shared cat, Couple Joy for widgets with mood and distance, Widgetable for widgets and pets with friends and a partner, and Cozy Couples for mood, love notes and a virtual pet. Prices are in the table above.",
+          "Ourio for drawings and notes on your partner's Lock Screen and a shared cat, noteit for live notes, pictures and drawings on their Home Screen, LiveIn for photos straight to their Home Screen, Couple Joy for widgets with mood and distance, Widgetable for widgets and pets with friends and a partner, and Cozy Couples for mood, love notes and a virtual pet. Prices are in the table above.",
       },
       {
         question: "Can I send photos to my partner's widget with Ourio?",
