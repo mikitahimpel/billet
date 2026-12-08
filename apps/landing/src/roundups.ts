@@ -1,5 +1,6 @@
 import {
   december1,
+  december8,
   november19,
   november28,
   november30,
@@ -664,5 +665,67 @@ export const roundups: Roundup[] = [
     updated: december1,
     rows: ["widgets", "calendar", "pet", "games"],
     feature: { slug: "calendar-and-countdown", label: "how Ourio counts your days together" },
+  },
+  {
+    slug: "long-distance-couples-apps",
+    title: "Best apps for long distance couples: 8 picks for iPhone",
+    description:
+      "The best apps for long distance couples: Ourio, Agapé, Paired, Couple Joy, Between, Locket Widget, Widgetable and SumOne, with prices and what each does between calls.",
+    summary:
+      "The best apps for long distance couples on iPhone, by what each does between calls, with prices.",
+    label: "Long distance couples apps",
+    h1: "The best apps for long distance couples",
+    lead: "The best app for long distance couples depends on what you miss most: talking, seeing each other's day or doing things together. We compared 8 apps for iPhone: Agapé and Paired for a daily question, Between for a private chat, Locket Widget and Couple Joy for photos and widgets, and Ourio, Widgetable and SumOne for things to do together, like a shared pet. Ourio is the only one with no paid tier.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. Everything else comes from each app's US App Store page and website, on the dates in the table. The rest is ordered by what long-distance couples ask for most: a daily question, then a chat, then photos and widgets, then things to do together.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Something to do between calls, free: drawings on each other's Lock Screen, a shared cat, a daily quiz and a countdown to your next visit.",
+      },
+      { app: "Agapé", bestFor: "One thoughtful question a day; its App Store name is Feel Close When Apart." },
+      {
+        app: "Paired",
+        bestFor: "Daily conversation prompts and guided journeys, if you'll pay for Premium.",
+      },
+      { app: "Between", bestFor: "A private chat for the two of you, with a shared calendar and memories." },
+      {
+        app: "Locket Widget",
+        bestFor: "Live photos from your partner on your Home Screen through the day.",
+      },
+      {
+        app: "Couple Joy",
+        bestFor: "Widgets with each other's mood and the distance between you, plus daily questions.",
+      },
+      {
+        app: "Widgetable",
+        bestFor: "Shared widgets, doodles and a pet you raise together, with friends too.",
+      },
+      { app: "SumOne", bestFor: "A daily question and a pet you raise together." },
+    ],
+    questions: [
+      {
+        question: "What is the best app for long distance couples?",
+        answer:
+          "For something to do together every day, Ourio (free): drawings on each other's Lock Screen, a shared cat and a countdown to your next visit. For one deep question a day, Agapé or Paired. For a private chat, Between. For seeing each other's day in photos, Locket Widget.",
+      },
+      {
+        question: "Is there a free long distance relationship app?",
+        answer:
+          "Ourio is free for both of you with no subscription, no in-app purchases and no ads. The other 7 are free to download with a paid tier: Between Plus from $13.99 a year, Agapé Premium from $19.99 a year, Paired Premium from $39.99 a year.",
+      },
+      {
+        question: "Which long distance apps work on iPhone and Android together?",
+        answer:
+          "Agapé, Paired, Between, Locket Widget, Couple Joy, Widgetable and SumOne run on both. Ourio is iPhone-only for now, so both of you need an iPhone.",
+      },
+      {
+        question: "Which app shows the distance between you?",
+        answer:
+          "Couple Joy has a distance tracker in its widgets. Ourio doesn't show distance; it counts down the days to your next visit.",
+      },
+    ],
+    updated: december8,
   },
 ];

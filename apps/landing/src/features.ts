@@ -1453,6 +1453,7 @@ export const longDistance: Feature = {
     "questions-to-ask-your-partner",
     "long-distance-date-ideas",
     "calendar-and-countdown",
+    "long-distance-couples-apps",
   ],
 };
 
