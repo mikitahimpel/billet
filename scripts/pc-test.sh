@@ -1,14 +1,13 @@
 #!/bin/bash
 # Runs the backend and the pure Swift package tests on the owner's PC (`ssh pc`, Linux) instead of
-# the shared Mac, with no Mac build lock. Docs: docs/testflight-ci.md#tests-on-the-pc.
+# the shared Mac, with no Mac build lock. Docs: AGENTS.md, "Run on the pc".
 #
 #   scripts/pc-test.sh [<worktree-dir>|<git-ref>] [--backend|--swift|--all]
 #
 # With no target it runs the current worktree. A directory is rsynced as it stands, uncommitted
 # changes included; a git ref is exported with `git archive`. Default suite: --all.
-#   --backend  pnpm install --frozen-lockfile, turbo lint typecheck test, format:check
-#   --swift    design rules, import rules, swift-format, `swift test` of the packages that build on
-#              Linux (contracts, core, pet, payments, features; the rest import SwiftUI)
+#   --backend  `nix run .#test-backend` (scripts/checks.sh backend)
+#   --swift    `nix run .#test-swift` (scripts/checks.sh swift)
 #
 # Streams the output; exit 0 when every check passed, 1 when one failed, 2 on bad use or no PC.
 # One backend run and one Swift run at a time on the PC: a second caller of the same suite queues.
@@ -67,26 +66,28 @@ else
 fi
 echo "synced in $(($(date +%s) - started))s"
 
+# Only the flake files, so Nix doesn't copy the worktree into its store. The out link keeps the
+# tools from garbage collection.
+flake="billet-ci/.flake-$name"
+env_link="billet-ci/.pc-env-$name"
+echo "== tools from flake.nix"
+ssh "$host" "mkdir -p '$flake' && cp '$remote/flake.nix' '$remote/flake.lock' '$flake/' \
+  && nix build --quiet 'path:./$flake#pc-env' --out-link '$env_link'" || {
+  echo "pc-test: cannot build the tools from flake.nix on $host" >&2
+  exit 2
+}
+
 # Runs on the PC. Locks keep one backend and one Swift run at a time (11 GB, 12 cores, and the
 # GPU queue in ~/billet-gpu is not ours to starve).
 run_remote() {
-  ssh "$host" bash -s -- "$remote" "$name" "$suite" <<'REMOTE'
+  ssh "$host" bash -s -- "$remote" "$name" "$suite" "$flake" <<'REMOTE'
 set -uo pipefail
 cd "$HOME/$1"
 name=$2
 suite=$3
+flake="path:$HOME/$4"
 status=0
-step() {
-  local label=$1 began=$SECONDS
-  shift
-  echo "== $label"
-  if "$@"; then
-    echo "-- $label: ok ($((SECONDS - began))s)"
-  else
-    echo "-- $label: FAILED ($((SECONDS - began))s)"
-    status=1
-  fi
-}
+
 queue() { # lock-name
   exec 9>"$HOME/billet-ci/.lock-$1"
   flock -n 9 || { echo "== waiting for another $1 run on the PC"; flock 9; }
@@ -94,30 +95,17 @@ queue() { # lock-name
 
 backend() {
   queue backend
-  export CI=1 TMPDIR="/dev/shm/billet-ci-$name"
-  mkdir -p "$TMPDIR"
-  trap 'rm -rf "$TMPDIR"' RETURN
-  step "pnpm install" nice pnpm install --frozen-lockfile --store-dir "$HOME/billet-ci/.pnpm-store"
-  step "turbo lint typecheck test" nice pnpm turbo run lint typecheck test
-  step "format:check" pnpm format:check
+  # On disk the platform suite is twice as slow.
+  local tmp="/dev/shm/billet-ci-$name"
+  mkdir -p "$tmp"
+  CI=1 TMPDIR="$tmp" npm_config_store_dir="$HOME/billet-ci/.pnpm-store" \
+    nix run "$flake#test-backend" || status=1
+  rm -rf "$tmp"
 }
 
 swift_suite() {
   queue swift
-  source "$HOME/swift-toolchains/env.sh"
-  step "design rules" node packages/ios/scripts/check-design.mjs
-  step "design rule fixtures" node --test packages/ios/scripts/design-rules.test.mjs
-  for package in contracts core design features payments pet; do
-    step "swift-format $package" bash -c "cd packages/ios/$package && swift format lint --strict \
-      --recursive --configuration ../../../.swift-format Package.swift Sources \
-      \$([[ -d Tests ]] && echo Tests)"
-  done
-  for package in contracts core pet payments features; do
-    step "swift test $package" bash -c "set -o pipefail; cd packages/ios/$package \
-      && node ../scripts/check-imports.mjs \
-      && nice swift test --explicit-target-dependency-import-check error \
-        -Xswiftc -warnings-as-errors 2>&1 | awk '!/^(✔|◇|↳|\\[|Test Suite|\\t Executed|Build )/ {print substr(\$0, 1, 300)}'"
-  done
+  nix run "$flake#test-swift" || status=1
 }
 
 [[ $suite == --backend || $suite == --all ]] && backend
