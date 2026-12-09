@@ -1462,10 +1462,10 @@ export const freeApp: Feature = {
   slug: "free-couples-app",
   title: "Free couples app with no subscription or in-app purchases",
   description:
-    "Ourio is a free couples app for iPhone: no subscription, no in-app purchases, no ads. Every feature is free for both partners, from the shared cat to widgets.",
+    "Ourio is a free couples app for iPhone: no subscription, no in-app purchases, no ads. Compared with the other free couples apps, Gottman Card Decks, PairCalm and LoveGarden.",
   eyebrow: "Free, no subscription",
   h1: "A couples app that's free. All of it.",
-  lead: "Ourio is a free couples app for iPhone: no subscription, no in-app purchases, no ads and no premium tier. Both partners get every feature, from the shared cat and Lock Screen drawings to daily questions, 150 date ideas and six widgets. Coins for the shop are earned together and can't be bought.",
+  lead: "Ourio is free on iPhone: no subscription, no in-app purchases, no ads and no premium tier, and both partners get every feature. Gottman Card Decks, PairCalm and LoveGarden are free too; below is what each gives you at no cost, and which popular apps charge.",
   hero: { kind: "pair", yours: "invite" },
   sections: [
     {
@@ -1513,11 +1513,60 @@ export const freeApp: Feature = {
         "Many couples apps charge one partner for a plan that unlocks features for both. Ourio has nothing to unlock, so neither of you pays. You need two iPhones on iOS 18 or later.",
       ],
     },
+    {
+      id: "compared",
+      heading: "Free couples apps compared",
+      body: [
+        "Four couples apps list no subscription and no in-app purchases on their US App Store pages. They do different jobs, so here is what each gives you for nothing.",
+      ],
+      table: {
+        caption: "What is free in each free couples app, read December 9, 2026",
+        head: ["App", "What you get free", "Platforms", "Good to know"],
+        rows: [
+          [
+            "Ourio",
+            "Everything: a shared cat, Lock Screen drawings, games, 150 date ideas, planner and widgets",
+            "iPhone, iOS 18 or later",
+            "Nothing is for sale; coins are earned, not bought",
+          ],
+          [
+            "Gottman Card Decks",
+            "22 card decks with more than 1,000 conversation cards",
+            "iPhone and Android",
+            "Cards from the Gottman Institute; the store page describes no partner link or shared space",
+          ],
+          [
+            "PairCalm",
+            "Logging who carries the household and emotional work, gratitude notes, AI date ideas",
+            "iPhone and Android",
+            "Built for sharing the mental load, not for play; very new, 2 ratings",
+          ],
+          [
+            "LoveGarden",
+            "One daily question, guessing games, gratitude and a photo a day, with answers hidden until you both reply",
+            "iPhone, iOS 26 or later",
+            "Very new, no ratings yet; needs the latest iOS",
+          ],
+        ],
+      },
+    },
+    {
+      id: "not-free",
+      heading: "Popular couples apps that charge",
+      body: [
+        "These are free to download but sell a subscription or purchases, so they don't fit a no-subscription, no-purchase search: Paired (Premium from $39.99 a year), Agapé (Premium from $19.99 a year), SumOne ($29.99 a year plus gems), Widgetable ($19.99 a year plus pets and food), Between (ads, Between Plus from $13.99 a year), Couple Joy (Premium $12.99 to $39.99), Cozy Couples (Plus $4.99 to $39.99 plus stars) and FurTwo (a subscription after a free trial, $59.99 a year). Prices as read from their US App Store pages between November 9 and December 9, 2026.",
+      ],
+    },
   ],
   questions: [
     {
       question: "Is there a free couples app with no subscription?",
       answer: "Yes. Ourio is free on iPhone with no subscription, no in-app purchases and no ads.",
+    },
+    {
+      question: "Which couples apps have no subscription and no in-app purchases?",
+      answer:
+        "Ourio, Gottman Card Decks, PairCalm and LoveGarden list no subscription and no in-app purchases on their US App Store pages. Paired, Agapé, Between, SumOne, Couple Joy, Widgetable, Cozy Couples and FurTwo are free to download but charge for a subscription or purchases.",
     },
     {
       question: "Does one of us have to pay for the other?",

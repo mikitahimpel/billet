@@ -48,6 +48,7 @@ export const november28: Checked = { iso: "2026-11-28", label: "November 28, 202
 export const november30: Checked = { iso: "2026-11-30", label: "November 30, 2026" };
 export const december1: Checked = { iso: "2026-12-01", label: "December 1, 2026" };
 export const december8: Checked = { iso: "2026-12-08", label: "December 8, 2026" };
+export const december9: Checked = { iso: "2026-12-09", label: "December 9, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -275,6 +276,27 @@ export const apps: App[] = [
 // page only. Android is true only when we found the app on Google Play.
 export const nearby: App[] = [
   {
+    name: "PairCalm",
+    what: "Logs who carries the household and emotional work, with gratitude notes and AI date ideas for two",
+    price:
+      "Free; the App Store page lists no in-app purchases and the site says no ads, no subscriptions",
+    android: true,
+    rating: "5.0 (2 ratings)",
+    has: ["dates"],
+    sources: ["https://apps.apple.com/us/app/paircalm/id6761573152", "https://www.paircalm.com"],
+    checked: december9,
+  },
+  {
+    name: "LoveGarden",
+    what: "One daily question, guessing games, gratitude and a photo a day, with answers hidden until you both reply",
+    price: "Free; the store page says no subscriptions and no in-app purchases",
+    android: false,
+    rating: "Not enough ratings yet",
+    has: ["questions", "games"],
+    sources: ["https://apps.apple.com/us/app/lovegarden-app-for-couples/id6830162972"],
+    checked: december9,
+  },
+  {
     name: "Getwid",
     what: "Design a widget, a photo, words, a doodle or a countdown, and send it to a friend's Home Screen",
     price: "Free; the store page lists no in-app purchases",
@@ -302,7 +324,7 @@ export const nearby: App[] = [
     rating: "4.8 (1.7k ratings)",
     has: ["questions"],
     sources: ["https://apps.apple.com/us/app/id1292398843", "https://www.gottman.com"],
-    checked: november22,
+    checked: december9,
   },
   {
     name: "Drawing Together on Lockscreen",
