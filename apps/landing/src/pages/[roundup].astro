@@ -28,6 +28,7 @@ const entries = page.picks.map((pick, i) => {
 const topics = [
   { id: "picks", label: "The list at a glance" },
   { id: "table", label: "Side by side" },
+  ...(page.sections ?? []).map((section) => ({ id: section.id, label: section.heading })),
   ...entries.map((entry) => ({ id: entry.id, label: `${entry.rank}. ${entry.app.name}` })),
   { id: "questions", label: "Questions" },
 ];
@@ -75,6 +76,62 @@ const schema = [
       rows={page.rows}
       lead={{ label: "Best for", cells: entries.map((entry) => entry.bestFor) }}
     />
+
+    {
+      (page.sections ?? []).map((section) => (
+        <>
+          <h2 id={section.id}>{section.heading}</h2>
+          {section.body.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+          {section.bullets && (
+            <ul>
+              {section.bullets.map((bullet) => (
+                <li>{bullet}</li>
+              ))}
+            </ul>
+          )}
+          {section.table && (
+            <figure class="tbl-fig">
+              <figcaption id={`${section.id}-caption`}>{section.table.caption}</figcaption>
+              <div class="tbl tbl-wide" role="region" aria-labelledby={`${section.id}-caption`} tabindex="0">
+                <table aria-labelledby={`${section.id}-caption`}>
+                  <thead>
+                    <tr>
+                      {section.table.head.map((cell) => (
+                        <th scope="col">{cell}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {section.table.rows.map(([first, ...rest]) => (
+                      <tr>
+                        <th scope="row">{first}</th>
+                        {rest.map((cell) => (
+                          <td>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </figure>
+          )}
+          {section.see && (
+            <p>
+              See{" "}
+              {section.see.map((link, i) => (
+                <>
+                  {i > 0 && " and "}
+                  <a href={link.href}>{link.label}</a>
+                </>
+              ))}
+              .
+            </p>
+          )}
+        </>
+      ))
+    }
 
     {
       entries.map((entry) => (
