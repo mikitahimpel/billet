@@ -1,16 +1,33 @@
 import {
+  apps,
   december1,
   december8,
   december9,
+  nearby,
   november19,
   november28,
   november30,
+  ourio,
   type Capability,
   type Checked,
 } from "./compare";
 
 // Ranked lists of apps for one need, each a page at the site's root. Facts about the apps come from `apps` in
 // compare.ts; only the verdict ("best for") is written here.
+
+export type RoundupSection = {
+  id: string;
+  heading: string;
+  // The first paragraph answers the heading's question outright.
+  body: string[];
+  bullets?: string[];
+  table?: { caption: string; head: string[]; rows: string[][] };
+  // Pages to read next, as one closing sentence.
+  see?: { href: string; label: string }[];
+};
+
+const known = [ourio, ...apps, ...nearby];
+const price = (name: string) => known.find((app) => app.name === name)!.price;
 
 export type Roundup = {
   slug: string;
@@ -24,6 +41,8 @@ export type Roundup = {
   // How the list was made and who wrote it, said before the list.
   method: string;
   picks: { app: string; bestFor: string }[];
+  // Extra h2 sections after the side-by-side table, for a question the list also answers.
+  sections?: RoundupSection[];
   questions: { question: string; answer: string }[];
   updated: Checked;
   // Feature rows of the table, all by default.
@@ -103,6 +122,94 @@ export const roundups: Roundup[] = [
         question: "Which couples apps work on iPhone and Android together?",
         answer:
           "Paired, Between, Couple Joy, Evergreen, Candle, Agapé, SumOne, Widgetable, Lovewick, Cupla, Flamme and Locket Widget run on both. Ourio is iPhone-only for now.",
+      },
+      {
+        question: "What is the best couple widget app for iPhone?",
+        answer:
+          "Couple Joy for mood, days together and the distance between you; Widgetable for pets and doodles; noteit for handwritten notes and drawings; Locket Widget for live photos. Ourio puts your partner's drawings on your Lock Screen next to a shared cat, mood, days together and countdowns, free. It has no distance widget.",
+      },
+      {
+        question: "What is a cute app to stay connected with my girlfriend?",
+        answer:
+          "Ourio is a cute pick for two iPhones: one shared cat, Mochi, in a room you decorate, and drawings and notes on each other's Lock Screens. Cozy Couples (a pet and a home), Widgetable (shared pets), noteit (handwritten notes) and SumOne (a pet next to a daily question) are cute in their own ways.",
+      },
+    ],
+    sections: [
+      {
+        id: "widgets",
+        heading: "Best couple widget app for iPhone",
+        body: [
+          "For couple widgets, try Couple Joy for mood, days together and the distance between you, Widgetable for pets and doodles, noteit for handwritten notes and drawings, Locket Widget for live photos, or Ourio for your partner's drawings on your Lock Screen next to a shared cat, mood, days together and countdowns, free. Pick by what you want to see on your partner's screen.",
+          "Ourio has no distance widget: it never asks for your location. Locket Widget and Widgetable are made for friends as well as partners.",
+        ],
+        table: {
+          caption: "Couple widget apps for iPhone: what each puts on your screen.",
+          head: ["App", "What it puts on your screen", "Made for", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "Your partner's latest drawing and note on the Lock Screen, plus your shared cat, mood, days together, a list and countdowns",
+              "Two partners",
+              price("Ourio"),
+            ],
+            [
+              "Couple Joy",
+              "Couple widgets with mood and a distance tracker",
+              "Couples",
+              price("Couple Joy"),
+            ],
+            [
+              "Widgetable",
+              "Shared widgets with doodles and pets you raise together",
+              "Friends and couples",
+              price("Widgetable"),
+            ],
+            [
+              "noteit",
+              "Live notes, pics and drawings from your partner or best friend on your Home Screen",
+              "A partner or best friend",
+              price("noteit"),
+            ],
+            [
+              "Locket Widget",
+              "Live photos on your Home Screen",
+              "Friends and partners",
+              price("Locket Widget"),
+            ],
+            [
+              "FurTwo",
+              "Your partner's live doodle on your Home Screen",
+              "Couples",
+              price("FurTwo"),
+            ],
+            [
+              "Cozy Couples",
+              "It has widgets (its release notes mention them), but its description doesn't say what they show",
+              "Couples",
+              price("Cozy Couples"),
+            ],
+          ],
+        },
+        see: [
+          { href: "/best-couple-widget-apps/", label: "the full couple widget list" },
+          { href: "/features/widgets-and-notifications/", label: "Ourio's six widgets" },
+        ],
+      },
+      {
+        id: "cute-app-for-girlfriend",
+        heading: "A cute app to stay connected with your girlfriend",
+        body: [
+          "Ourio is a cute way to stay close to your girlfriend: you share one cat, Mochi, in a cozy room on both iPhones, and you can draw a note that lands on her Lock Screen. It's free, with no subscription. These apps are cute in other ways:",
+        ],
+        bullets: [
+          "Ourio: a shared cat in a room you decorate, plus drawings and notes on each other's Lock Screens. iPhone only.",
+          "Cozy Couples: a cat or dog in a home you decorate, with love notes and mood sharing.",
+          "Widgetable: pets you raise together and doodles on the Home Screen, for couples and friends.",
+          "noteit: handwritten notes and drawings sent to your partner's Home Screen.",
+          "SumOne: a pet you raise by answering a daily question together.",
+          "Locket Widget: live photos from each other on your Home Screens.",
+        ],
+        see: [{ href: "/long-distance-couples-apps/", label: "the long distance list" }],
       },
     ],
     updated: december9,
