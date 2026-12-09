@@ -1,6 +1,7 @@
 import {
   december1,
   december8,
+  december9,
   november19,
   november28,
   november30,
@@ -41,7 +42,7 @@ export const roundups: Roundup[] = [
       "The best couples apps for iPhone in 2026, ranked by what each is best for, with prices.",
     label: "Best couples apps",
     h1: "The best couples apps for iPhone in 2026",
-    lead: "There is no single best couples app: some are built for deep conversations, some for widgets, some for planning. Here are 13 apps for iPhone, each with what it's best for, its price and whether it runs on Android.",
+    lead: "The best couples apps for iPhone in 2026 are Paired for guided conversations, Couple Joy for widgets and mood, SumOne and Widgetable for a shared pet, Agapé for one thoughtful question a day, Between for a private chat and Ourio for a free shared cat with drawings on each other's Lock Screens. The best one depends on what you want to do together. Here are 13, with prices and Android support.",
     method:
       "We make Ourio, so it's first and you should read this as our view. Everything else comes from each app's US App Store page and website. The rest is ordered by what most couples look for first: daily questions and games, then a private space, then widgets, pets and planning.",
     picks: [
@@ -104,17 +105,17 @@ export const roundups: Roundup[] = [
           "Paired, Between, Couple Joy, Evergreen, Candle, Agapé, SumOne, Widgetable, Lovewick, Cupla, Flamme and Locket Widget run on both. Ourio is iPhone-only for now.",
       },
     ],
-    updated: november19,
+    updated: december9,
   },
   {
     slug: "virtual-pet-app-for-couples",
-    title: "Pet apps for couples: 5 virtual pets to raise together",
+    title: "Virtual pet apps for couples: 7 you can raise together",
     description:
-      "Virtual pet apps for couples, compared: raise a pet together in Ourio, Widgetable, SumOne, Pengu or Pokipet. Prices, Android and what each pet does.",
-    summary: "Five apps where two people raise one virtual pet, compared.",
+      "Yes: Ourio, Widgetable, SumOne, FurTwo, Cozy Couples, Pengu and Pokipet let two people raise one virtual pet. Prices, Android and what each pet does.",
+    summary: "Seven apps where two people raise one virtual pet, compared.",
     label: "Pet apps for couples",
     h1: "Virtual pet apps for couples",
-    lead: "Pet apps for couples let two people raise one virtual pet on two phones. A shared pet gives you one small thing to look after together: when one of you feeds it, the other sees. These five compared here differ in what else they do and in what you pay for.",
+    lead: "Yes. Ourio, Widgetable, SumOne and FurTwo all let two people raise one virtual pet on two phones. Ourio's Mochi is a cat in a room you share, with nothing to buy; Widgetable keeps pets in Home Screen widgets and adds friends; SumOne pairs its pet with a daily question; FurTwo gives each partner different care jobs.",
     method:
       "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages and websites.",
     picks: [
@@ -132,6 +133,14 @@ export const roundups: Roundup[] = [
         bestFor: "A pet you raise together next to a daily question for the two of you.",
       },
       {
+        app: "FurTwo",
+        bestFor: "A pet where each partner has different care jobs, so neither can do it alone.",
+      },
+      {
+        app: "Cozy Couples",
+        bestFor: "A cat or dog in a home you decorate, with love notes, mood sharing and games.",
+      },
+      {
         app: "Pengu",
         bestFor: "An AI pet that learns from your conversations, with a partner or a friend.",
       },
@@ -141,12 +150,17 @@ export const roundups: Roundup[] = [
       {
         question: "What is the best virtual pet app for couples?",
         answer:
-          "For a pet made for exactly two people with nothing to buy, Ourio. For a pet in widgets with friends too, Widgetable. For a pet next to a daily question, SumOne. For an AI pet that talks, Pengu.",
+          "For a pet made for exactly two people with nothing to buy, Ourio. For a pet in widgets with friends too, Widgetable. For a pet next to a daily question, SumOne. For split care jobs, FurTwo. For a pet in a decorated home, Cozy Couples. For an AI pet that talks, Pengu.",
+      },
+      {
+        question: "Is there a couples app where we raise a virtual pet together?",
+        answer:
+          "Yes: Ourio, Widgetable, SumOne, FurTwo, Cozy Couples, Pengu and Pokipet. In Ourio the two of you look after one cat, Mochi, on two iPhones; when one of you feeds her, the other sees it.",
       },
       {
         question: "Is there a free shared pet app for couples?",
         answer:
-          "Yes. In Ourio the cat, her food, treats and the room's furniture are free; you buy them with coins you earn by doing things together. The other apps sell passes, subscriptions, coins or food.",
+          "Yes. In Ourio the cat, her food, treats and the room's furniture are free; you buy them with coins you earn by doing things together. The others sell passes, subscriptions, coins or food: FurTwo is a subscription after a free trial, Cozy Couples sells Plus and stars.",
       },
       {
         question: "What happens to the pet if we forget it?",
@@ -154,7 +168,7 @@ export const roundups: Roundup[] = [
           "It depends on the app. In Ourio the cat never gets sick, runs away or dies; her needs go down slowly and nothing is lost if you miss a day.",
       },
     ],
-    updated: november19,
+    updated: december9,
   },
   {
     slug: "best-couple-widget-apps",

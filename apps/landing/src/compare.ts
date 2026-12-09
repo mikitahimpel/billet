@@ -276,6 +276,20 @@ export const apps: App[] = [
 // page only. Android is true only when we found the app on Google Play.
 export const nearby: App[] = [
   {
+    name: "FurTwo",
+    what: "A couples pet where each partner has different care jobs, plus a shared live doodle, daily prompts and games",
+    price:
+      "Free to download with a free trial, then a subscription: $7.99 a week, $9.99 a month or $59.99 a year, one plan for both partners",
+    android: false,
+    rating: "4.4 (89 ratings)",
+    has: ["questions", "games", "widgets", "drawing", "pet"],
+    sources: [
+      "https://apps.apple.com/us/app/furtwo-couples-virtual-pet/id6759111831",
+      "https://furtwo.com",
+    ],
+    checked: december9,
+  },
+  {
     name: "PairCalm",
     what: "Logs who carries the household and emotional work, with gratitude notes and AI date ideas for two",
     price:
