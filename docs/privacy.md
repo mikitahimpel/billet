@@ -52,7 +52,7 @@ Some test builds exchange notes through a temporary test room instead. A test ro
 The app keeps your session, device ID and recent notes on your device to show them. Deleting the app removes these from your device, but not from our backend.
 
 ## Questions and deletion
-You can unpair at any time in Settings, which deletes the room you shared, and delete your account there too: that removes your account and the notes and photos you sent from our backend, and your partner is unpaired. If you linked your Apple ID, the app asks Apple to confirm once more and sends us a one-time code, and we use it to revoke Ourio's access to your Apple ID at Apple before the link is deleted with the rest of the account. To ask about your data, or to have a report deleted, email <SUPPORT_EMAIL>.
+You can unpair at any time in Settings, which deletes the room you shared, and delete your account there too: that removes your account and the notes and photos you sent from our backend, and your partner is unpaired. If you linked your Apple ID, the app asks Apple to confirm once more and sends us a one-time code, and we use it to revoke Ourio's access to your Apple ID at Apple before the link is deleted with the rest of the account. To ask about your data, or to have a report deleted, email support@ourio.app.
 
 ## App Privacy answers for App Store Connect
 
