@@ -21,7 +21,8 @@ private nonisolated func room(_ balance: Int, giftDay: String? = nil) -> ShopRes
 
 @MainActor
 @Suite(.serialized) struct ShopEventsTests {
-  private let walletFile = "Tests/\(UUID().uuidString)-wallet.json"
+  private let directory = FileManager.default.temporaryDirectory.appending(
+    path: "billet-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
   private let heard = Heard()
 
   @MainActor final class Heard {
@@ -31,7 +32,7 @@ private nonisolated func room(_ balance: Int, giftDay: String? = nil) -> ShopRes
   private func shop() -> ShopModel {
     let heard = heard
     let model = ShopModel(
-      wallet: WalletStore(file: walletFile),
+      wallet: WalletStore(directory: directory),
       couple: CoupleStore(
         load: { nil }, save: { _ in }, photoURL: { URL(fileURLWithPath: "/tmp/\($0)") }),
       care: Care(), events: EventReporter { heard.events.append($0) }, catName: { "Mochi" })
@@ -54,7 +55,7 @@ private nonisolated func room(_ balance: Int, giftDay: String? = nil) -> ShopRes
 
   private func cleanUp() {
     SharedFile.flush()
-    try? FileManager.default.removeItem(at: SharedFile.url(walletFile))
+    try? FileManager.default.removeItem(at: directory)
   }
 
   @Test func openingAndLookingAreCounted() throws {

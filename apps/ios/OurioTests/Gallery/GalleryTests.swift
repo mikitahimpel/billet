@@ -4,6 +4,7 @@ import FeatureShop
 import Foundation
 import GamesInterface
 import Payments
+import RoomInterface
 import ShopInterface
 import SwiftUI
 import Testing
@@ -120,7 +121,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         let model = PlusModel(payments: nil, client: client) { _ in }
         model.send(ParcelMachine.Event.parcelTapped(Parcel(id: "gallery", arrived: "2026-12-01")))
         if let picked { model.send(ParcelMachine.Event.offerPicked(picked)) }
-        return .parcel(model, HomeState(stores: .live(events: .none)).shop)
+        return .parcel(model, HomeState(stores: .live(events: .none, directory: scratchFolder())).shop)
     }
 
     @MainActor private func inbox(_ scenario: InboxFixture.Scenario) async -> Loaded {
@@ -133,22 +134,22 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         switch loaded {
         case .inbox(let model):
             NavigationStack {
-                InboxSheet(model: model, state: HomeState(stores: .live(events: .none)), open: { _ in }, opensModel: false,
+                InboxSheet(model: model, state: HomeState(stores: .live(events: .none, directory: scratchFolder())), open: { _ in }, opensModel: false,
                            now: { Self.now })
             }
         case .whoKnows(let model):
-            NavigationStack { WhoKnowsScreen(state: HomeState(stores: .live(events: .none)), model: model) }
+            NavigationStack { WhoKnowsScreen(state: HomeState(stores: .live(events: .none, directory: scratchFolder())), model: model) }
                 // The intro shows until this phone has seen the round; a store of its own keeps it unseen on every run.
                 .defaultAppStorage(Self.freshStorage())
                 // A reveal pops in on appear; drawn without animation it is always at rest.
                 .transaction { $0.animation = nil }
         case .drawGuess(let model):
-            NavigationStack { DrawGuessScreen(state: HomeState(stores: .live(events: .none)), model: model) }
+            NavigationStack { DrawGuessScreen(state: HomeState(stores: .live(events: .none, directory: scratchFolder())), model: model) }
                 // The drawing replays over a few seconds; with Reduce Motion it is drawn whole at once.
                 .environment(\._accessibilityReduceMotion, true)
                 .transaction { $0.animation = nil }
         case .settings:
-            NavigationStack { SettingsView(state: HomeState(stores: .live(events: .none))) {} }
+            NavigationStack { SettingsView(state: HomeState(stores: .live(events: .none, directory: scratchFolder()))) {} }
         case .parcel(let model, let shop):
             ParcelChooser(model: model, shop: shop, petName: "Tofu")
         case .coins(let model):
@@ -201,7 +202,7 @@ nonisolated private struct GalleryStore: Payments {
 
 /// A pair the server sells coins to, in a StoreKit build.
 private final class SellingHost: ShopHost {
-    private let home = HomeState(stores: .live(events: .none))
+    private let home = HomeState(stores: .live(events: .none, directory: scratchFolder()))
 
     var shop: ShopModel { home.shop }
     var shopCategory: ShopCategory {
@@ -214,7 +215,7 @@ private final class SellingHost: ShopHost {
     }
     var petName: String { "Tofu" }
     var remoteFlags: RemoteFlags { RemoteFlags(assignments: ["payments": "on"]) }
-    var coatAvatarName: String { home.coatAvatarName }
+    var coatAvatarName: String { CatCoat.grey.avatar }
     var storeIsMock: Bool { false }
     func isPlaced(_ itemID: String) -> Bool { false }
     func decorate(_ item: String?) {}

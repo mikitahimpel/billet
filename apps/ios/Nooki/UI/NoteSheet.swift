@@ -102,7 +102,7 @@ struct NoteSheet: View {
     }
 
     private func loadDoodle() async {
-        guard let note, let url = NoteStore.doodleURL(for: note) else { return }
+        guard let note, let url = state.notes.doodleURL(for: note) else { return }
         doodle = await Task.detached(priority: .userInitiated) { Downsample.image(at: url, maxPixels: 480) }.value
     }
 }

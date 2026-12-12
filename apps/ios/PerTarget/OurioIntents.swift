@@ -90,7 +90,7 @@ struct SetMoodIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        MoodStore().set(mood.mood, for: CoupleStore().couple.viewer)
+        MoodStore(directory: AppGroup.container).set(mood.mood, for: CoupleStore(directory: AppGroup.container).couple.viewer)
         savedReloadingWidgets()
         return .result()
     }
@@ -104,7 +104,7 @@ struct SendHugIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        MoodStore().set(.missing, for: CoupleStore().couple.viewer)
+        MoodStore(directory: AppGroup.container).set(.missing, for: CoupleStore(directory: AppGroup.container).couple.viewer)
         savedReloadingWidgets()
         return .result()
     }
@@ -130,7 +130,7 @@ struct SetListItemIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         if let list = UUID(uuidString: listID), let item = UUID(uuidString: itemID) {
-            UsStore().setItem(item, in: list, done: done)
+            UsStore(directory: AppGroup.container).setItem(item, in: list, done: done)
             savedReloadingWidgets()
         }
         return .result()
@@ -144,7 +144,7 @@ nonisolated struct SurpriseIdeaIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         var activity = WidgetActivity.load()
-        activity.ideaID = UsStore().randomIdea(filter: DateFilter(), excluding: Set([activity.ideaID].compactMap { $0 }))?.id
+        activity.ideaID = UsStore(directory: AppGroup.container).randomIdea(filter: DateFilter(), excluding: Set([activity.ideaID].compactMap { $0 }))?.id
         activity.save()
         savedReloadingWidgets()
         return .result()

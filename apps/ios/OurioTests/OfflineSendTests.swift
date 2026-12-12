@@ -31,7 +31,7 @@ import Wire
     }
 
     @Test func aNoteThatCouldNotGoStaysUnsentAndGoesOnTheNextTry() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let note = try #require(notes.add(text: "later \(UUID().uuidString.prefix(6))", paper: .sky, author: "M"))
         defer { if let kept = notes.notes.first(where: { $0.id == note.id }) { notes.delete(kept) } }
         let online = Mutex(false)

@@ -43,7 +43,7 @@
     public func sendUnsent() async -> Bool {
       for moment in moments.unsent {
         guard !Task.isCancelled else { return true }
-        let url = MomentStore.imageURL(for: moment)
+        let url = moments.imageURL(for: moment)
         guard let photo = await Task.detached(priority: .utility, operation: { prepare(url) }).value
         else { continue }
         do {

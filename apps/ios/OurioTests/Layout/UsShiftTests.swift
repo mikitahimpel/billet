@@ -136,7 +136,7 @@ private final class UsTab {
         }
         let gate = Gate()
         self.gate = gate
-        state = HomeState(stores: .live(events: .none))
+        state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         session = ServerSession(backend: Self.backend(answer, gate: gate), defaults: defaults)
         // A window without a scene never runs the tab's `.task`, which asks the server: asked here instead.
         session.quiz(events: state.events).send(.appeared)

@@ -37,7 +37,7 @@ struct NotesHistory: View {
                     LazyVGrid(columns: columns, spacing: Space.l + Space.xs) {
                         ForEach(month.notes) { note in
                             Button { opened = PinRoute(id: note.id) } label: {
-                                NoteCard(note: note, author: state.profile.name(of: note.author))
+                                NoteCard(note: note, author: state.profile.name(of: note.author), doodleURL: state.notes.doodleURL(for: note))
                                     .rotationEffect(note.id.polaroidTilt)
                             }
                             .buttonStyle(PressScaleStyle())
@@ -54,6 +54,7 @@ struct NotesHistory: View {
 private struct NoteCard: View {
     let note: Note
     let author: String
+    let doodleURL: URL?
 
     @State private var doodle: UIImage?
     @Environment(ServerSession.self) private var session: ServerSession?
@@ -91,7 +92,7 @@ private struct NoteCard: View {
                     .padding(Space.s)
             }
             .task(id: note.id) {
-                guard let url = NoteStore.doodleURL(for: note) else { return }
+                guard let url = doodleURL else { return }
                 doodle = await Task.detached(priority: .userInitiated) { Downsample.image(at: url, maxPixels: 400) }.value
             }
     }

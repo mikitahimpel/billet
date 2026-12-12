@@ -32,10 +32,10 @@ import Wire
     }
 
     @Test func theComposerKeepsTheChoiceOnTheNote() throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let journal = Journal(
-            moments: MomentStore(), notes: notes,
-            streak: StreakStore(file: "Tests/\(UUID().uuidString)-streak.json"), couple: CoupleStore()) { _ in }
+            moments: MomentStore(directory: scratchFolder()), notes: notes,
+            streak: StreakStore(directory: scratchFolder()), couple: CoupleStore(directory: scratchFolder())) { _ in }
         let model = ComposerModel(kind: .sticky, drawing: false)
         let words = "stamped \(UUID().uuidString.prefix(6))"
         model.text = words
@@ -50,10 +50,10 @@ import Wire
     }
 
     @Test func aStampOrSealNotUnlockedStaysOffTheNote() throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let journal = Journal(
-            moments: MomentStore(), notes: notes,
-            streak: StreakStore(file: "Tests/\(UUID().uuidString)-streak.json"), couple: CoupleStore()) { _ in }
+            moments: MomentStore(directory: scratchFolder()), notes: notes,
+            streak: StreakStore(directory: scratchFolder()), couple: CoupleStore(directory: scratchFolder())) { _ in }
         let model = ComposerModel(kind: .sticky, drawing: false)
         let words = "locked \(UUID().uuidString.prefix(6))"
         model.text = words
@@ -82,7 +82,7 @@ import Wire
     }
 
     @Test func aPlainNoteHasNeither() throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let words = "plain \(UUID().uuidString.prefix(6))"
         let note = try #require(notes.add(text: words, paper: .sky, author: "M"))
         defer { notes.delete(note) }
@@ -90,7 +90,7 @@ import Wire
     }
 
     @Test func aStampAndSealGoToThePartnerWithTheText() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let note = try #require(
             notes.add(text: "sealed \(UUID().uuidString.prefix(6))", paper: .cream, author: "M", stamp: .paw,
                       seal: .night))
@@ -122,7 +122,7 @@ import Wire
     }
 
     @Test func aNoteRefusedForItsStampGoesAgainPlain() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let note = try #require(
             notes.add(text: "refused \(UUID().uuidString.prefix(6))", paper: .cream, author: "M", stamp: .paw,
                       seal: .night))
@@ -156,7 +156,7 @@ import Wire
     }
 
     @Test func thePartnersStampAndSealArriveOnTheirNote() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let suite = "postage-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { UserDefaults().removePersistentDomain(forName: suite) }

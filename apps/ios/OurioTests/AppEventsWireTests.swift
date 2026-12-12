@@ -21,8 +21,8 @@ import Wire
 
     private func care() -> CatCare {
         CatCare(
-            wallet: WalletStore(file: "Tests/\(UUID().uuidString)-wallet.json"),
-            streak: StreakStore(file: "Tests/\(UUID().uuidString)-streak.json"), events: reporter)
+            wallet: WalletStore(directory: scratchFolder()),
+            streak: StreakStore(directory: scratchFolder()), events: reporter)
     }
 
     @Test func aPetInTheAppAndOneFromAWidgetAreCountedApart() {
@@ -47,7 +47,7 @@ import Wire
     }
 
     @Test func theProfileIsCountedEachTimeItOpens() {
-        let state = HomeState(stores: .live(events: reporter))
+        let state = HomeState(stores: .live(events: reporter, directory: scratchFolder()))
         state.showsProfile = true
         state.showsProfile = true
         state.showsProfile = false

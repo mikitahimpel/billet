@@ -434,7 +434,7 @@ struct HomeView: View {
                     AppHeader(state: state, erase: {
                         room.stop()
                         HomeState.eraseAll()
-                        state = HomeState(stores: .live(events: state.events))
+                        state = HomeState(stores: .live(events: state.events, directory: AppGroup.container))
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {

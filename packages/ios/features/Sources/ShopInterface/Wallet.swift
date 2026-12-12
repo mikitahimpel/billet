@@ -38,15 +38,16 @@ public nonisolated struct Wallet: Codable, Hashable, Sendable {
 public final class WalletStore {
   public private(set) var wallet: Wallet
 
-  private let file: String
+  private let file: URL
 
-  public init(file: String = "Shop/wallet.json") {
-    self.file = file
-    wallet = SharedFile.read(Wallet.self, from: file) ?? Wallet()
+  /// `directory` is the app group in the app and its extensions; `file` is relative to it.
+  public init(directory: URL, file: String = "Shop/wallet.json") {
+    self.file = directory.appending(path: file)
+    wallet = SharedFile.read(Wallet.self, at: self.file) ?? Wallet()
   }
 
   public func reload() {
-    if let saved = SharedFile.read(Wallet.self, from: file) { wallet = saved }
+    if let saved = SharedFile.read(Wallet.self, at: file) { wallet = saved }
   }
 
   public func update(_ change: (inout Wallet) -> Void) {

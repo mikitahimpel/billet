@@ -11,12 +11,9 @@ import Wire
 @testable import FeatureUs
 
 @Suite struct PlacesTests {
-    private let path = "Tests/\(UUID().uuidString)-us.json"
+    private let folder = scratchFolder()
 
-    private func cleanUp() {
-        SharedFile.flush()
-        try? FileManager.default.removeItem(at: SharedFile.url(path))
-    }
+    private func cleanUp() { removeScratch(folder) }
 
     private func travel(_ us: UsStore) -> UsList {
         us.addList(kind: .travel, title: "Places to go", icon: ListKind.travel.icon)
@@ -49,7 +46,7 @@ import Wire
 
     @Test func theCountIgnoresDuplicatesPlacesAndWhatIsStillToGo() throws {
         defer { cleanUp() }
-        let us = UsStore(file: path, onEarn: { _ in })
+        let us = UsStore(directory: folder, onEarn: { _ in })
         let list = travel(us)
         us.addItem("Japan", to: list.id, author: "L", details: ListItemDetails(country: "JP"))
         us.addItem("Japan", to: list.id, author: "M", details: ListItemDetails(country: "JP"))
@@ -69,7 +66,7 @@ import Wire
 
     @Test func aPlaceBringsItsCountryAndACountryGoesInOnce() throws {
         defer { cleanUp() }
-        let us = UsStore(file: path, onEarn: { _ in })
+        let us = UsStore(directory: folder, onEarn: { _ in })
         let list = travel(us)
         us.addTravel(country: "JP", place: "Kyoto", to: list.id, author: "L")
         us.addTravel(country: "JP", place: "Osaka", to: list.id, author: "M")
@@ -86,7 +83,7 @@ import Wire
 
     @Test func markingBeenKeepsTheMonthAndPhotosForTheRoom() throws {
         defer { cleanUp() }
-        let us = UsStore(file: path, onEarn: { _ in })
+        let us = UsStore(directory: folder, onEarn: { _ in })
         let list = travel(us)
         us.addTravel(country: "IS", to: list.id, author: "L")
         let item = try #require(us.list(list.id)?.items.first)

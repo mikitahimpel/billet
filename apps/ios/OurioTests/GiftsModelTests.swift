@@ -58,18 +58,17 @@ private nonisolated final class FakeRoom: @unchecked Sendable {
 
 @MainActor
 @Suite struct GiftsModelTests {
-    private let files = (0..<4).map { "Tests/\(UUID().uuidString)-\($0).json" }
+    private let folders = (0..<4).map { _ in scratchFolder() }
     private let users = ["L": "user-l", "M": "user-m"]
 
     private func phone(_ me: String, file: Int) -> (UsStore, GiftsModel) {
-        let us = UsStore(file: files[file * 2])
+        let us = UsStore(directory: folders[file * 2])
         let users = users
         return (us, GiftsModel(us: us) { (me, users) })
     }
 
     private func cleanUp() {
-        SharedFile.flush()
-        for file in files { try? FileManager.default.removeItem(at: SharedFile.url(file)) }
+        folders.forEach(removeScratch)
     }
 
     private func settle(until done: () -> Bool) async {

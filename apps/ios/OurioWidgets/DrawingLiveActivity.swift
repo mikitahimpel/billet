@@ -2,6 +2,7 @@ import ActivityKit
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import ProfileInterface
 import SwiftUI
 import Design
@@ -14,12 +15,12 @@ import WidgetKit
 struct DrawingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DrawingAttributes.self) { context in
-            DrawingActivityBanner(state: context.state, partner: CoupleStore().partnerName)
+            DrawingActivityBanner(state: context.state, partner: CoupleStore(directory: AppGroup.container).partnerName)
                 .activityBackgroundTint(Ink.surface)
                 .activitySystemActionForegroundColor(Ink.text)
                 .widgetURL(DeepLink.draw.url)
         } dynamicIsland: { context in
-            let partner = CoupleStore().partnerName
+            let partner = CoupleStore(directory: AppGroup.container).partnerName
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     PartnerDot(initial: partner, size: 32)

@@ -94,16 +94,17 @@ private func day(_ offset: Int) -> Date { cal.date(byAdding: .day, value: offset
     }
 
     @Test func aPushOlderThanTheSavedStreakIsDropped() {
-        let file = "Tests/\(UUID().uuidString)-streak.json"
+        let folder = scratchFolder()
+        defer { removeScratch(folder) }
         var lit = LoveStreak()
         lit.record(on: day(0))
         lit.record(on: day(1))
-        StreakStore.save(pushed: lit, file: file)
+        StreakStore.save(pushed: lit, directory: folder)
         var turn = LoveStreak()
         turn.record(on: day(0))
         turn.partnerMark(on: day(1))
-        StreakStore.save(pushed: turn, file: file)
-        #expect(StreakStore(file: file).streak == lit)
+        StreakStore.save(pushed: turn, directory: folder)
+        #expect(StreakStore(directory: folder).streak == lit)
     }
 
     @Test func aPushedStreakKeepsThisPhonesUnsentDaysOnTop() {
@@ -153,7 +154,7 @@ private final class FakeStreakRoom {
 
 @MainActor
 @Suite struct SharedStreakTests {
-    private let file = "Tests/\(UUID().uuidString)-streak.json"
+    private let folder = scratchFolder()
 
     /// Lets the store's own sends run.
     private func settle() async {
@@ -162,7 +163,7 @@ private final class FakeStreakRoom {
 
     @Test func aDayHereWaitsForThePartnersInThePairsRoom() async {
         let room = FakeStreakRoom()
-        let store = StreakStore(file: file)
+        let store = StreakStore(directory: folder)
         await store.follow(room.remote)
 
         store.record(at: day(0))
@@ -191,7 +192,7 @@ private final class FakeStreakRoom {
     @Test func thePartnersDayPushedOverTheSocketShowsAtOnceWithTheDaysStillWaitingOnTop() async {
         let room = FakeStreakRoom()
         room.shared.record(on: day(0))
-        let store = StreakStore(file: file)
+        let store = StreakStore(directory: folder)
         await store.follow(room.remote)
         room.online = false
         store.record(at: day(2))
@@ -206,7 +207,7 @@ private final class FakeStreakRoom {
     }
 
     @Test func aPushBeforePairingLeavesThisPhonesOwnStreak() async {
-        let store = StreakStore(file: file)
+        let store = StreakStore(directory: folder)
         await store.follow(nil)
         store.record(at: day(0))
         var pushed = LoveStreak()
@@ -218,7 +219,7 @@ private final class FakeStreakRoom {
     @Test func aDayOfflineCountsHereAndGoesWhenTheRoomIsBack() async {
         let room = FakeStreakRoom()
         room.shared.record(on: day(0))
-        let store = StreakStore(file: file)
+        let store = StreakStore(directory: folder)
         await store.follow(room.remote)
         room.online = false
 
@@ -228,7 +229,7 @@ private final class FakeStreakRoom {
         #expect(store.unsent == [day(1)])
         #expect(store.streak.turn(on: day(1)) == .partners)
         // Kept across a launch.
-        #expect(StreakStore(file: file).unsent == [day(1)])
+        #expect(StreakStore(directory: folder).unsent == [day(1)])
 
         room.online = true
         room.shared.partnerMark(on: day(1))
@@ -242,7 +243,7 @@ private final class FakeStreakRoom {
     @Test func aRestoreIsThePairs() async {
         let room = FakeStreakRoom()
         for d in 0..<5 { room.shared.record(on: day(d)) }
-        let store = StreakStore(file: file)
+        let store = StreakStore(directory: folder)
         await store.follow(room.remote)
 
         #expect(await store.restore())
@@ -256,7 +257,7 @@ private final class FakeStreakRoom {
     }
 
     @Test func unpairedTheStreakStaysOnThisPhone() async {
-        let store = StreakStore(file: file)
+        let store = StreakStore(directory: folder)
         await store.follow(nil)
         for d in 0..<5 { store.record(at: day(d)) }
         #expect(store.unsent.isEmpty)

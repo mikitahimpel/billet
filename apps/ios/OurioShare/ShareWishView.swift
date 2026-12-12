@@ -141,7 +141,7 @@ struct ShareWishView: View {
                             price: price.trimmingCharacters(in: .whitespacesAndNewlines),
                             note: note.trimmingCharacters(in: .whitespacesAndNewlines), mostWanted: mostWanted)
         if let imageData { WishImage.save(imageData, for: wish.id) }
-        UsStore().upsertWish(wish)
+        UsStore(directory: AppGroup.container).upsertWish(wish)
         SharedFile.flush()
         withAnimation(Motion.spring(0.25)) { saved = true }
         Task {

@@ -2,6 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 100,
   "ignorePatterns": [
+    ".claude/**",
     "pnpm-lock.yaml",
     "**/*.md",
     "**/.build/**",

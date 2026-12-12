@@ -10,11 +10,12 @@ import Wire
 @testable import FeatureUs
 
 @Suite struct WatchListTests {
-  private let path = "Tests/\(UUID().uuidString)-us.json"
+  private let directory = FileManager.default.temporaryDirectory.appending(
+    path: "billet-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
 
   private func cleanUp() {
     SharedFile.flush()
-    try? FileManager.default.removeItem(at: SharedFile.url(path))
+    try? FileManager.default.removeItem(at: directory)
   }
 
   private let arrival = ItemMedia(
@@ -22,7 +23,7 @@ import Wire
 
   @Test func aTitleFromSearchKeepsItsPosterAndStartsWithItsAuthorsWant() {
     defer { cleanUp() }
-    let us = UsStore(file: path, onEarn: { _ in })
+    let us = UsStore(directory: directory, onEarn: { _ in })
     let list = us.addList(kind: .watch, title: "To watch", icon: ListKind.watch.icon)
     us.addItem("Arrival", to: list.id, author: "L", media: arrival)
 
@@ -38,7 +39,7 @@ import Wire
 
   @Test func wantTooMakesItBothAndSaysSoOnce() throws {
     defer { cleanUp() }
-    let us = UsStore(file: path, onEarn: { _ in })
+    let us = UsStore(directory: directory, onEarn: { _ in })
     let list = us.addList(kind: .watch, title: "To watch", icon: ListKind.watch.icon)
     us.addItem("Arrival", to: list.id, author: "L", media: arrival)
     let item = try #require(us.list(list.id)?.items.first)
@@ -53,7 +54,7 @@ import Wire
 
   @Test func aTitleAddedAsTextHasNoMediaAndNoWant() {
     defer { cleanUp() }
-    let us = UsStore(file: path, onEarn: { _ in })
+    let us = UsStore(directory: directory, onEarn: { _ in })
     let list = us.addList(kind: .watch, title: "To watch", icon: ListKind.watch.icon)
     us.addItem("Grandma's tape", to: list.id, author: "L")
 
