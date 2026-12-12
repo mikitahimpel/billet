@@ -28,18 +28,18 @@ struct MoodPicker: View {
                     }
                     .accessibilityIdentifier("moodNote")
 
-                PrimaryButton(mood == nil ? "Pick how you feel" : "Share with \(state.profile.name(of: state.otherPartner))") {
-                    guard let mood else { return }
-                    state.setMood(mood, note: note)
-                    dismiss()
-                }
-                .disabled(mood == nil)
-                .accessibilityIdentifier("shareMood")
-
                 if let theirs = state.partnerMoods.latest[state.otherPartner], theirs.isFresh() {
                     PartnerLine(name: state.profile.name(of: state.otherPartner), check: theirs)
                 }
             }
+        } primary: {
+            PrimaryButton(mood == nil ? "Pick how you feel" : "Share with \(state.profile.name(of: state.otherPartner))") {
+                guard let mood else { return }
+                state.setMood(mood, note: note)
+                dismiss()
+            }
+            .disabled(mood == nil)
+            .accessibilityIdentifier("shareMood")
         }
         .accessibilityIdentifier("moodPicker")
         .onAppear {

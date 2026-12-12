@@ -7,7 +7,9 @@ import Payments
 import ShopInterface
 import SwiftUI
 import Testing
+import Transport
 import WidgetBridge
+import Wire
 @testable import Billet
 
 /// Every design component, and the key screens, at the SE and Pro Max sizes and at the largest accessibility text
@@ -57,6 +59,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
     case gameFeed = "game-feed"
     case gameResult = "game-result"
     case coins
+    case parcel
+    case parcelPicked = "parcel-picked"
 
     enum Loaded {
         case inbox(InboxModel)
@@ -66,6 +70,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         /// A mini-game's tray at the end of a meal, or its result.
         case game(finished: Bool)
         case coins(CoinPacksModel)
+        /// A Plus parcel being chosen, from the Plus collection and the Shop.
+        case parcel(PlusModel, ShopModel)
     }
 
     @MainActor func loaded() async -> Loaded {
@@ -101,7 +107,20 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             await model.load()
             await model.buy(model.packs[0])
             return .coins(model)
+        case .parcel: return Self.parcel(picked: nil)
+        case .parcelPicked: return Self.parcel(picked: .item(RoomItemId("floorcushion-sage")))
         }
+    }
+
+    /// A parcel just opened on a pair that owns nothing; the server is never asked.
+    @MainActor private static func parcel(picked: ParcelOffer?) -> Loaded {
+        let client = PlusClient(
+            read: { () throws(TransportError) in throw TransportError.network("gallery") },
+            open: { _ throws(TransportError) in throw TransportError.network("gallery") })
+        let model = PlusModel(payments: nil, client: client) { _ in }
+        model.send(ParcelMachine.Event.parcelTapped(Parcel(id: "gallery", arrived: "2026-12-01")))
+        if let picked { model.send(ParcelMachine.Event.offerPicked(picked)) }
+        return .parcel(model, HomeState(stores: .live(events: .none)).shop)
     }
 
     @MainActor private func inbox(_ scenario: InboxFixture.Scenario) async -> Loaded {
@@ -130,6 +149,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
                 .transaction { $0.animation = nil }
         case .settings:
             NavigationStack { SettingsView(state: HomeState(stores: .live(events: .none))) {} }
+        case .parcel(let model, let shop):
+            ParcelChooser(model: model, shop: shop, petName: "Tofu")
         case .coins(let model):
             CoinsSheet(state: SellingHost(), packs: model)
         case .game(let finished):

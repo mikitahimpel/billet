@@ -5,12 +5,15 @@ import SwiftUI
 /// every tile of a row has the row's height, so the footers line up. With `open`, the art and the
 /// title are one button and the footer stays its own. The art draws its own `Radius.inner` corners
 /// (it is their container shape). `tag` names what kind of thing it is, such as its rarity, with a
-/// dot of that kind's colour; it takes the subtitle's place.
+/// dot of that kind's colour; it takes the subtitle's place. `selected` rings the card in honey: the
+/// one thing chosen in a grid that a button under it confirms. The footer wraps or truncates inside
+/// the card; it never makes the card wider than its column.
 public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: View {
   let title: String
   let subtitle: String?
   let tag: ItemTag?
   let open: (hint: String, action: () -> Void)?
+  let selected: Bool
   let art: Art
   let leading: Leading
   let trailing: Trailing
@@ -20,7 +23,7 @@ public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: 
   /// - Parameter opens: Read by VoiceOver for `open`, as in "Opens Cat tower".
   public init(
     _ title: String, subtitle: String? = nil, tag: ItemTag? = nil, opens: String? = nil,
-    open: (() -> Void)? = nil, @ViewBuilder art: () -> Art,
+    open: (() -> Void)? = nil, selected: Bool = false, @ViewBuilder art: () -> Art,
     @ViewBuilder leadingBadge: () -> Leading, @ViewBuilder trailingBadge: () -> Trailing,
     @ViewBuilder footer: () -> Footer
   ) {
@@ -28,6 +31,7 @@ public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: 
     self.subtitle = subtitle
     self.tag = tag
     self.open = open.map { (opens ?? "Opens \(title)", $0) }
+    self.selected = selected
     self.art = art()
     self.leading = leadingBadge()
     self.trailing = trailingBadge()
@@ -41,15 +45,17 @@ public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: 
           .buttonStyle(PressScaleStyle())
           .accessibilityElement(children: .combine)
           .accessibilityHint(open.hint)
+          .accessibilityAddTraits(selected ? .isSelected : [])
       } else {
         face
       }
       Spacer(minLength: 0)
       footer
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(CardMetrics.padding)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .cardSurface()
+    .cardSurface(state: selected ? .selected : .rest)
   }
 
   private var face: some View {
@@ -117,10 +123,11 @@ public struct ItemTag: Sendable {
 extension ItemCard where Leading == EmptyView, Trailing == EmptyView {
   public init(
     _ title: String, subtitle: String? = nil, tag: ItemTag? = nil, opens: String? = nil,
-    open: (() -> Void)? = nil, @ViewBuilder art: () -> Art, @ViewBuilder footer: () -> Footer
+    open: (() -> Void)? = nil, selected: Bool = false, @ViewBuilder art: () -> Art,
+    @ViewBuilder footer: () -> Footer
   ) {
     self.init(
-      title, subtitle: subtitle, tag: tag, opens: opens, open: open, art: art,
+      title, subtitle: subtitle, tag: tag, opens: opens, open: open, selected: selected, art: art,
       leadingBadge: { EmptyView() }, trailingBadge: { EmptyView() }, footer: footer)
   }
 }

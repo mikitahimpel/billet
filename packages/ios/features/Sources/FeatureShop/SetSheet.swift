@@ -46,9 +46,9 @@
           GroupedSection(inset: 56 + Space.m + Space.l) {
             ForEach(items) { item in row(item) }
           }
-
-          actions
         }
+      } primary: {
+        actions
       }
       .onAppear { state.shop.offerViewed(pieces.id) }
       // A buy the coins don't cover opens the Coins sheet, which can't show over this one.

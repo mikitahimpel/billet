@@ -2,11 +2,16 @@
   import MomentsInterface
   import UIKit
 
-  /// Item tiles are WebP (512 px props, 1024 px others) with generous transparent margins: each place decodes them at the size it draws,
+  /// Item tiles are 1024 px WebP with generous transparent margins: each place decodes them at the size it draws,
   /// and the hero fan also fades their shadows' cut edges and crops them to the artwork before aligning the pieces on the card's
   /// bottom edge.
   @MainActor
   public enum Thumbnails {
+    /// A tile in a two-column grid is under 170 pt wide, 512 px at 3x.
+    public static let gridTilePixels = 512
+    /// A grid drops to one column at accessibility text sizes; a full-width tile at 3x.
+    public static let wideTilePixels = 1024
+
     /// NSCache is safe from any thread; `prefetch` fills it off the main one.
     /// Bounded by decoded bytes: a 512 px tile is about 1 MB, so this holds some twenty of them and the rest are
     /// decoded again when drawn.

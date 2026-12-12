@@ -29,43 +29,26 @@
 
     var body: some View {
       let fits = count(filter)
-      BilletSheet(
-        "Filters", subtitle: fits == 1 ? "1 idea fits" : "\(fits) ideas fit", scrolls: false
-      ) {
-        VStack(spacing: 0) {
-          ScrollView {
-            VStack(alignment: .leading, spacing: Space.section) {
-              group("Quick picks") {
-                HStack(spacing: Space.s) {
-                  ForEach(DatePreset.all) { preset in
-                    FilterChip(preset.title, isSelected: filter == preset.filter) {
-                      withAnimation(Motion.spring(0.2)) { filter = preset.filter }
-                    }
-                  }
+      BilletSheet("Filters", subtitle: fits == 1 ? "1 idea fits" : "\(fits) ideas fit") {
+        VStack(alignment: .leading, spacing: Space.section) {
+          group("Quick picks") {
+            HStack(spacing: Space.s) {
+              ForEach(DatePreset.all) { preset in
+                FilterChip(preset.title, isSelected: filter == preset.filter) {
+                  withAnimation(Motion.spring(0.2)) { filter = preset.filter }
                 }
               }
-              group("Where") {
-                options(DateIdea.Place.allCases.map(DateFilter.Tag.place))
-              }
-              group("Budget") {
-                options(DateIdea.Cost.allCases.map(DateFilter.Tag.cost))
-              }
-              group("Time") {
-                options(DateIdea.Length.allCases.map(DateFilter.Tag.length))
-              }
             }
-            .padding(.horizontal, Space.gutter)
-            .padding(.top, Space.l)
-            .padding(.bottom, Space.section)
           }
-          .ourioScrollEdges()
-          .scrollIndicators(.hidden)
-
-          PrimaryButton(fits == 0 ? "Nothing fits" : "Show \(fits) ideas") { dismiss() }
-            .disabled(fits == 0)
-            .opacity(fits == 0 ? 0.5 : 1)
-            .padding(.horizontal, Space.gutter)
-            .padding(.bottom, Space.m)
+          group("Where") {
+            options(DateIdea.Place.allCases.map(DateFilter.Tag.place))
+          }
+          group("Budget") {
+            options(DateIdea.Cost.allCases.map(DateFilter.Tag.cost))
+          }
+          group("Time") {
+            options(DateIdea.Length.allCases.map(DateFilter.Tag.length))
+          }
         }
         .toolbar {
           if !filter.isEmpty {
@@ -74,6 +57,9 @@
             }
           }
         }
+      } primary: {
+        PrimaryButton(fits == 0 ? "Nothing fits" : "Show \(fits) ideas") { dismiss() }
+          .disabled(fits == 0)
       }
     }
 
