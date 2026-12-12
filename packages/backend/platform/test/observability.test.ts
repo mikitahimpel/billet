@@ -45,6 +45,7 @@ describe("withRequestSpan", () => {
     );
     const response = await withRequestSpan(
       request,
+      {},
       async () => new Response("ok", { status: 200 }),
     );
     restore();
@@ -73,7 +74,11 @@ describe("withRequestSpan", () => {
 
   it("makes up a short request id when there is no cf-ray, which redaction keeps", async () => {
     const { lines, restore } = capture();
-    await withRequestSpan(new Request("https://billet.test/v1/notes"), async () => new Response());
+    await withRequestSpan(
+      new Request("https://billet.test/v1/notes"),
+      {},
+      async () => new Response(),
+    );
     restore();
     const attributes = lines[0]?.["attributes"] as Record<string, unknown> | undefined;
     expect(attributes?.["request.id"]).toMatch(/^[0-9a-f]{16}$/);
@@ -84,7 +89,7 @@ describe("withRequestSpan", () => {
     const request = new Request("https://billet.test/v1/notes", {
       headers: { "cf-ray": "8d2f0a1b2c3d4e5f-LHR" },
     });
-    const response = await withRequestSpan(request, async () => {
+    const response = await withRequestSpan(request, {}, async () => {
       throw new TypeError("note body quokka and token s3cret");
     });
     restore();

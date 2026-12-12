@@ -1,8 +1,7 @@
-import { AgeBand } from "@billet/backend-flags/experiments";
-import { FlagConfig } from "@billet/backend-flags/flag-config";
 import { Result, Schema } from "effect";
 import { SchemaParser } from "effect";
 import { type Problem, problemsOf } from "../ui/schema-problems.ts";
+import { AgeBand, FlagConfig } from "@billet/contracts-domain/flag-config";
 
 /** What the person typed, kept as text so a half-typed number or version is never lost. */
 export const FlagForm = Schema.Struct({

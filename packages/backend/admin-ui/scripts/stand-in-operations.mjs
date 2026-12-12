@@ -286,7 +286,7 @@ export const answer = async (request, response, url, stand) => {
     stand.setFlags(stand.flags().map((c) => (c.key === item.key ? saved : c)));
     return respond(200, saved);
   }
-  if (url.pathname === "/admin/api/history" && !url.searchParams.has("key")) {
+  if (url.pathname === "/admin/api/flag-history" && !url.searchParams.has("key")) {
     const changes = stand
       .flags()
       .flatMap((item, index) =>
@@ -342,7 +342,7 @@ export const answer = async (request, response, url, stand) => {
     response.end();
     return true;
   }
-  if (url.pathname === "/admin/api/status/history") {
+  if (url.pathname === "/admin/api/status-history") {
     const limit = Number(url.searchParams.get("limit") ?? "50");
     return respond(200, { changes: options.empty ? [] : statusChanges.slice(0, limit) });
   }
