@@ -16,8 +16,7 @@ final class UITourTests: XCTestCase {
                                 "-uitestNeeds", "0.5"]
         app.launch()
         XCTAssertTrue(app.buttons["World"].waitForExistence(timeout: 60))
-        // The launch splash covers everything for up to 6 s.
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
         shot("01-world")
 
         if tap(app.buttons["Add"]) {

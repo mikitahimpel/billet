@@ -36,6 +36,8 @@ on:
 env:
   # The Debug builds' compilation cache (project.yml) is for a Mac's worktrees; a runner starts empty.
   BILLET_COMPILATION_CACHE: "NO"
+  # xcodebuild buffers its output into a pipe, so the timelines stamped lines minutes after they happened.
+  NSUnbufferedIO: "YES"
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -102,7 +104,8 @@ jobs:
   app:
     if: inputs.shots == ''
     runs-on: xcode-27
-    timeout-minutes: 65
+    # The App tests step's cap, plus a build (4 to 6 minutes with Warmbuild's cache) and the uploads after it.
+    timeout-minutes: 75
     permissions:
       contents: read
       # Warmbuild signs in with the job's OIDC token. Pushes to main fill the cache, everything else only reads.
@@ -144,6 +147,9 @@ jobs:
             exit 1
           fi
           echo "TEST_SIMULATOR=$udid" >> "$GITHUB_ENV"
+          # What the runner has, to size parallel testing by.
+          echo "Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB"
+          xcrun simctl list devices | grep "$udid"
           # TEST_RUNNER_ variables reach the tests without the prefix. They are part of Warmbuild's test cache key,
           # so they are set for the whole job. Tests that need a Simulator that can draw skip themselves on
           # GITHUB_ACTIONS.
@@ -205,9 +211,10 @@ jobs:
 
       - name: App tests (Simulator)
         if: steps.warmbuild.outputs.tests != 'none' && steps.tests.outputs.tests != 'none'
-        # A hung UI test must not hold a runner for an hour; each test is also capped below. The UI tests on main
-        # take 10 to 17 minutes (a busy runner once took 39.5 of 40), so the cap sits well above a slow but healthy run.
-        timeout-minutes: 45
+        # Each test is capped below, so a hung one ends on its own. On main this step took 21 to 38 minutes in
+        # December 2026 (a pull request's, without the UI tests, 8 to 20), and a slow runner that was still passing
+        # needed about 51 (run 48984192150); the cap sits above that.
+        timeout-minutes: 58
         run: |
           udid="$TEST_SIMULATOR"
           echo "Testing on $udid"
