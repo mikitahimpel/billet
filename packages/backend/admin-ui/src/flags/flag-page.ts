@@ -1,6 +1,5 @@
 import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import type { FlagConfig } from "@billet/backend-flags/flag-config";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -15,6 +14,7 @@ import { splitShares, stateOf } from "./flag-list.ts";
 import { FlagHistory, type FlagItem, ListFlags, ReloadPanel } from "./flags-api.ts";
 import { toneOf } from "./flags-page.ts";
 import { pageTitle } from "../ui/page-title.ts";
+import { type FlagConfig } from "@billet/contracts-domain/flag-config";
 
 export const FlagPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });
 

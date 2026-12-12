@@ -1,6 +1,5 @@
 import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { TrendInterval, TrendMetric, TrendRange } from "@billet/backend-admin/admin-trends";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
@@ -31,6 +30,7 @@ import {
 } from "./trend-view.ts";
 import { GetTrends, type TrendsAnswer } from "./trends-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
+import { TrendInterval, TrendMetric, TrendRange } from "@billet/contracts-admin-api/trends";
 
 const TrendsRoute = AdminRoute.subset(["Trends"]);
 type TrendsRoute = typeof TrendsRoute.Type;

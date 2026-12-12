@@ -1,0 +1,100 @@
+import { Schema, SchemaTransformation } from "effect";
+import { ClientEventName, ServerEventName } from "@billet/contracts-domain/metrics";
+import { ExperimentKeyText } from "./share.ts";
+
+/** Every name `pair_events` can hold. `AccountDeleted` goes to Analytics Engine only. */
+export const funnelEventNames: ReadonlyArray<string> = [
+  ...ServerEventName.literals.filter((name) => name !== "AccountDeleted"),
+  ...ClientEventName.literals,
+];
+
+export const EventName = Schema.String.check(
+  Schema.makeFilter((name) => funnelEventNames.includes(name) || `${name} is not an event`),
+);
+
+export const FunnelWindow = Schema.Literals(["day", "1d", "7d"]);
+export type FunnelWindow = typeof FunnelWindow.Type;
+
+export const FunnelUnit = Schema.Literals(["pair", "person"]);
+export type FunnelUnit = typeof FunnelUnit.Type;
+
+export const FunnelRange = Schema.Literals(["7", "30", "90", "all"]);
+export type FunnelRange = typeof FunnelRange.Type;
+
+export const FunnelSteps = Schema.Array(EventName).check(
+  Schema.makeFilter(
+    (steps) =>
+      (steps.length >= 2 && steps.length <= 6 && new Set(steps).size === steps.length) ||
+      "a funnel has 2 to 6 different steps",
+  ),
+);
+
+/** `NoteSent,NoteOpened` in a query string. */
+export const FunnelStepsFromCommas = Schema.String.pipe(
+  Schema.decodeTo(
+    FunnelSteps,
+    SchemaTransformation.transform({
+      decode: (text: string): ReadonlyArray<string> => text.split(","),
+      encode: (steps: ReadonlyArray<string>) => steps.join(","),
+    }),
+  ),
+);
+
+export const FunnelDefinition = Schema.Struct({
+  steps: FunnelSteps,
+  window: FunnelWindow,
+  unit: FunnelUnit,
+});
+export type FunnelDefinition = typeof FunnelDefinition.Type;
+
+export const FunnelQuery = {
+  steps: FunnelStepsFromCommas,
+  window: FunnelWindow,
+  unit: FunnelUnit,
+  range: Schema.optional(FunnelRange),
+  split: Schema.optional(ExperimentKeyText),
+};
+
+/** Counts are null when they rest on fewer than 5 pairs or people. */
+export const FunnelStep = Schema.Struct({
+  name: Schema.String,
+  count: Schema.NullOr(Schema.Number),
+  fromPrevious: Schema.NullOr(
+    Schema.Struct({ share: Schema.Number, low: Schema.Number, high: Schema.Number }),
+  ),
+  fromFirst: Schema.NullOr(Schema.Number),
+  /** Milliseconds. */
+  medianFromPrevious: Schema.NullOr(Schema.Number),
+});
+
+export const FunnelGroup = Schema.Struct({
+  variant: Schema.NullOr(Schema.String),
+  entered: Schema.NullOr(Schema.Number),
+  steps: Schema.Array(FunnelStep),
+});
+
+export const FunnelResult = Schema.Struct({
+  today: Schema.String,
+  definition: FunnelDefinition,
+  range: FunnelRange,
+  from: Schema.NullOr(Schema.String),
+  split: Schema.NullOr(Schema.String),
+  groups: Schema.Array(FunnelGroup),
+  experiments: Schema.Array(Schema.String),
+}).annotate({ identifier: "FunnelResult" });
+export type FunnelResult = typeof FunnelResult.Type;
+
+export const SavedFunnel = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  definition: FunnelDefinition,
+  createdAt: Schema.Number,
+  createdBy: Schema.String,
+});
+export type SavedFunnel = typeof SavedFunnel.Type;
+
+/** With the names a step may be. */
+export const SavedFunnels = Schema.Struct({
+  funnels: Schema.Array(SavedFunnel),
+  events: Schema.Array(Schema.String),
+}).annotate({ identifier: "SavedFunnels" });

@@ -151,7 +151,7 @@ them:
 
 ```sh
 PROTON_PASS_AGENT_REASON="read economy" pp run --env-file .env.pass.agents -- \
-  scripts/admin-read.sh 'economy?range=30&hold=14'
+  pnpm -s admin operations economy --range 30 --hold 14
 ```
 
 For the last `range` days (default 30) it gives, per UTC day and per source:
