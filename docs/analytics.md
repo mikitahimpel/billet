@@ -82,8 +82,6 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `PartnerLeft` (server) | the same | | The same moment, for the partner left behind: what do they do next? |
 | `AccountDeleted` (server) | none | | How many leave? Written to Analytics Engine only: the account's own counts are deleted with it. |
 
-The opening's cinematic is covered by `OpeningWatched` and `OpeningSkipped`.
-
 An id is a name the app ships (letters, digits and hyphens, at most 40), never something a person
 typed. The server skips, and does not count, an event with a detail on a name that takes none, a
 missing detail where one is needed, a word outside a closed list, a value anywhere but a price, an
@@ -118,11 +116,22 @@ first report against all accounts and pairs. The analytics switch drops these re
 
 ## Declared, not sent
 
-These names are in the contract and counted when they come, but no build sends them today:
-`OpeningWatched`, `OpeningSkipped`, `CatCalled`, `CatChosen`, `TemperamentShown`,
-`RoomCustomised`, `StreakOpened`, `StreakMilestoneSeen`, `SignInPromptShown`,
-`SignInPromptAnswered`, and `NoteOpened` with `widget` (only `app` is sent). Their senders were in
-an `AppEvent` enum (`packages/ios/pet/Sources/Pet/AppEvents.swift`) that nothing calls.
+These names are in the contract and counted when they come, but the app has no moment for them
+today, so no build sends them. Each is sent once the thing it names is in the app:
+
+| Name | Why nothing sends it |
+| --- | --- |
+| `CatCalled` | A double tap on the floor is routed as a call (`CatTouchRouter`), but the room does not act on it. |
+| `StreakOpened` | The streak is a card on Us; there is no flame or sheet to open. |
+| `StreakMilestoneSeen` | No milestone is celebrated. (The first-streak Plus card is an offer, not shown to Plus pairs.) |
+| `SignInPromptShown`, `SignInPromptAnswered` | The prompt (`SaveAccountCard`) is not in the app; Sign in with Apple is a row in Settings. |
+| `OpeningWatched`, `OpeningSkipped` | There is no opening cinematic, only the launch splash. |
+| `WhatYouGetShown` | The onboarding has no page of what is free and what is Plus. |
+| `RoomCustomised` | Walls, floor and window can't be changed. |
+| `NoteOpened` with `widget` | No widget opens a note (`app` is sent). |
+
+`CatChosen` is sent when the onboarding's coat is continued with (a skip chooses nothing), and
+`TemperamentShown` once each time the cat's sheet shows her temperament.
 
 ## Crashes
 
@@ -157,9 +166,12 @@ oldest are dropped, so a phone that is offline for long loses its oldest events,
 speed. They are sent 20 to a request a few seconds after one is recorded, when the app comes to the
 front and when it goes to the background. Features record through one `EventReporter`
 (`packages/ios/core/Sources/Transport/EventReporter.swift`) given to their stores in `init`; an event
-that breaks its name's rule is dropped on the phone and never sent. A request the server
-refuses with 400 is dropped rather than retried; any other failure keeps the events for next time.
-Sign-out forgets them.
+that breaks its name's rule is dropped on the phone and never sent. Each event is given its random
+`id` when it is queued (one saved by an older build gets one on launch), and keeps it through every
+retry. A request the server refuses with 400 (a malformed body: the server skips a bad event on
+its own) is dropped rather than retried; any other failure keeps the events for next time. Once a
+batch is answered, exactly its events are removed, by id: events recorded while it was in flight
+stay, even when the queue was trimmed to 100 meanwhile. Sign-out forgets them.
 
 Only the real client reports: `/v1/events` needs a session, so demo builds, which have no account,
 send nothing.

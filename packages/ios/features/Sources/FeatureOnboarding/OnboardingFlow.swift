@@ -334,6 +334,7 @@ public final class OnboardingFlow {
       advance()
     case .catCoat:
       wear(coat)
+      count(ClientEvent(.catChosen, detail: coat.rawValue))
       record(answer ?? .skipped)
       advance()
     case .catName:
@@ -420,8 +421,9 @@ public final class OnboardingFlow {
     count(ClientEvent(name, detail: detail))
   }
 
+  /// The id makes a batch retried after a lost answer count once on the server.
   private func count(_ event: ClientEvent) {
-    events.append(event)
+    events.append(event.identified(UUID()))
     Task { await send() }
   }
 

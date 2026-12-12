@@ -1,3 +1,4 @@
+import Foundation
 import Wire
 
 /// Where features count what people do, from the closed list in `docs/analytics.md`. Recording
@@ -31,8 +32,9 @@ public struct EventReporter: Sendable {
 
 /// The phone's waiting events (docs/analytics.md#on-the-phone): at most ``capacity``, the oldest
 /// dropped past that; sent ``ReportEventsRequest/maxEvents`` to a request a few seconds after the
-/// last one was recorded and whenever ``flush()`` is called. A batch the server refuses as invalid
-/// is dropped; any other failure keeps it for the next flush.
+/// last one was recorded and whenever ``flush()`` is called. Each event is given an id when it is
+/// queued, so the server counts a batch sent again after a lost answer once. A request the server
+/// refuses as malformed is dropped; any other failure keeps its events for the next flush.
 @MainActor
 public final class EventQueue {
   public static let capacity = 100
@@ -49,7 +51,8 @@ public final class EventQueue {
     send: @escaping @Sendable ([ClientEvent]) async throws(TransportError) -> Void,
     save: @escaping @MainActor ([ClientEvent]) -> Void
   ) {
-    pending = Array(saved.filter { $0.problem == nil }.suffix(Self.capacity))
+    let kept = saved.filter { $0.problem == nil }.suffix(Self.capacity)
+    pending = kept.map(Self.identified)
     self.delay = delay
     self.send = send
     self.save = save
@@ -63,8 +66,9 @@ public final class EventQueue {
   /// phone.
   public func record(_ event: ClientEvent) {
     guard event.problem == nil else { return }
-    pending.append(event)
-    if pending.count > Self.capacity { pending.removeFirst(pending.count - Self.capacity) }
+    pending.append(Self.identified(event))
+    let overflow = pending.count - Self.capacity
+    if overflow > 0 { pending.removeFirst(overflow) }
     save(pending)
     guard scheduled == nil else { return }
     let delay = delay
@@ -79,15 +83,13 @@ public final class EventQueue {
     guard !sending else { return }
     sending = true
     defer { sending = false }
-    while !pending.isEmpty {
-      let batch = Array(pending.prefix(ReportEventsRequest.maxEvents))
+    while let batch = nextBatch() {
       do throws(TransportError) {
         try await send(batch)
       } catch {
         guard Self.isRefusal(error) else { return }
       }
-      pending.removeFirst(min(batch.count, pending.count))
-      save(pending)
+      remove(batch)
     }
   }
 
@@ -97,6 +99,22 @@ public final class EventQueue {
     scheduled = nil
     pending = []
     save(pending)
+  }
+
+  private func nextBatch() -> [ClientEvent]? {
+    pending.isEmpty ? nil : Array(pending.prefix(ReportEventsRequest.maxEvents))
+  }
+
+  /// By id: while the batch was in flight, `record` may have trimmed some of it and added more.
+  private func remove(_ batch: [ClientEvent]) {
+    let sent = Set(batch.compactMap(\.id))
+    pending.removeAll { event in event.id.map(sent.contains) ?? false }
+    save(pending)
+  }
+
+  /// Saved by a build that gave no ids, or recorded by a feature.
+  private static func identified(_ event: ClientEvent) -> ClientEvent {
+    event.id == nil ? event.identified(UUID()) : event
   }
 
   private static func isRefusal(_ error: TransportError) -> Bool {
