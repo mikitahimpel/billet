@@ -12,14 +12,15 @@ import {
   type TransportRequest,
 } from "@sentry/core";
 import { nodeStackLineParser, ServerRuntimeClient } from "@sentry/core/server";
-import { Cause, Context, Effect, ErrorReporter, Layer, Option } from "effect";
+import { Cause, Context, Effect, ErrorReporter, Layer, Option, Tracer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
 /**
  * Crash reports to Sentry (docs/observability.md#crash-reports), as an Effect layer: a crash in a
  * traced request or Durable Object call, or an unhandled failure, becomes one Sentry event. The
- * client is made on the first report and posts through Effect's `HttpClient`. Without
- * `SENTRY_WORKER_DSN` the layer is the default reporter, which does nothing.
+ * client is made on the first report and posts through Effect's `HttpClient`; the entry point
+ * waits for `flush` before it ends, so nothing is left in flight when the invocation stops.
+ * Without `SENTRY_WORKER_DSN` the layer is the default reporter, which does nothing.
  */
 
 export interface CrashReportsEnv {
@@ -31,17 +32,20 @@ export interface CrashReportsEnv {
 export type CrashLabels = Readonly<Record<string, string>>;
 
 export interface CrashReporter {
+  /** Starts sending the report; `flush` waits for it. */
   readonly report: (cause: Cause.Cause<unknown>, labels: CrashLabels) => Effect.Effect<void>;
+  /** Waits for queued reports to be sent; returns at once when nothing crashed. */
+  readonly flush: Effect.Effect<void>;
 }
 
-const noCrashReports: CrashReporter = { report: () => Effect.void };
+const noCrashReports: CrashReporter = { report: () => Effect.void, flush: Effect.void };
 
 export const CrashReports = Context.Reference<CrashReporter>(
   "@billet/backend-platform/CrashReports",
   { defaultValue: () => noCrashReports },
 );
 
-/** How long a report may hold its request or call while it is sent. */
+/** How long a crashed request or call may wait for its report to be sent. */
 const sendTimeoutMs = 2_000;
 
 /** The thrown value, or a stand-in named after a typed failure's tag; its message is dropped. */
@@ -83,6 +87,9 @@ export interface CrashReportsConfig {
   readonly environment: string;
 }
 
+/** `alchemy dev` names its stage after the developer; Sentry gets `local` for it. */
+const deployedStages: ReadonlySet<string> = new Set(["dev", "prod"]);
+
 /** Undefined when the stage has no DSN, or one Sentry cannot read. */
 export const crashReportsConfig = (env: CrashReportsEnv): CrashReportsConfig | undefined => {
   const dsn = env.SENTRY_WORKER_DSN?.trim() ?? "";
@@ -92,7 +99,7 @@ export const crashReportsConfig = (env: CrashReportsEnv): CrashReportsConfig | u
   return {
     dsn,
     endpoint: getEnvelopeEndpointWithUrlEncodedAuth(components),
-    environment: env.STAGE || "local",
+    environment: env.STAGE !== undefined && deployedStages.has(env.STAGE) ? env.STAGE : "local",
   };
 };
 
@@ -150,34 +157,34 @@ const makeClient = (
   return client;
 };
 
-/** Joins a report to its `trace` line in Workers Logs and to the span that crashed. */
-const currentTrace = Effect.currentSpan.pipe(
-  Effect.option,
-  Effect.map(Option.map((span) => ({ traceId: span.traceId, spanId: span.spanId }))),
-);
-
-const sentryReporter = (client: Effect.Effect<ServerRuntimeClient>): CrashReporter => ({
-  report: (cause, labels) =>
-    Cause.hasInterruptsOnly(cause)
-      ? Effect.void
-      : Effect.gen(function* () {
-          const sentry = yield* client;
-          const trace = yield* currentTrace;
-          const scope = new SentryScope();
-          scope.setTags(labels);
-          if (Option.isSome(trace)) {
-            const { traceId, spanId } = trace.value;
-            scope.setTags({ trace_id: traceId });
-            scope.setPropagationContext({ traceId, parentSpanId: spanId, sampleRand: 1 });
-          }
-          sentry.captureException(crashError(cause), undefined, scope);
-          yield* Effect.promise(() => sentry.flush(sendTimeoutMs));
-        }),
-});
+/** The span attributes a report keeps: the route template and Cloudflare's ray id. */
+const spanLabels: ReadonlyArray<readonly [attribute: string, label: string]> = [
+  ["http.route", "route"],
+  ["request.id", "request_id"],
+];
 
 /**
- * The reporter for `config`, and Effect's `unhandled failure` reporter, which sends in the
- * background: the fiber that failed is already gone.
+ * Joins a report to the span that crashed: its trace (and the `trace` line in Workers Logs) and
+ * the fixed labels it carries. Nothing else of the span goes in.
+ */
+const spanScope = (span: Option.Option<Tracer.AnySpan>, labels: CrashLabels): SentryScope => {
+  const scope = new SentryScope();
+  scope.setTags(labels);
+  if (Option.isNone(span)) return scope;
+  const { traceId, spanId } = span.value;
+  scope.setTags({ trace_id: traceId });
+  scope.setPropagationContext({ traceId, parentSpanId: spanId, sampleRand: 1 });
+  if (span.value._tag !== "Span") return scope;
+  for (const [attribute, label] of spanLabels) {
+    const value = span.value.attributes.get(attribute);
+    if (typeof value === "string" && labels[label] === undefined) scope.setTag(label, value);
+  }
+  return scope;
+};
+
+/**
+ * The reporter for `config`, and Effect's `unhandled failure` reporter beside the log line's: a
+ * defect the router turns into a 500 arrives there, labelled from the failed fiber's span.
  */
 export const sentryCrashReports = (
   config: CrashReportsConfig,
@@ -185,11 +192,33 @@ export const sentryCrashReports = (
   Layer.unwrap(
     Effect.gen(function* () {
       const context = yield* Effect.context<HttpClient.HttpClient>();
-      const client = yield* Effect.cached(Effect.sync(() => makeClient(config, context)));
-      const reporter = sentryReporter(client);
-      const unhandled = ErrorReporter.make(({ cause }) => {
-        Effect.runFork(reporter.report(cause, { where: "unhandled failure" }));
-      });
+      // Made on the first crash, so a request that does not crash builds no client.
+      let client: ServerRuntimeClient | undefined;
+      const capture = (
+        cause: Cause.Cause<unknown>,
+        span: Option.Option<Tracer.AnySpan>,
+        labels: CrashLabels,
+      ): void => {
+        if (Cause.hasInterruptsOnly(cause)) return;
+        client ??= makeClient(config, context);
+        client.captureException(crashError(cause), undefined, spanScope(span, labels));
+      };
+      const reporter: CrashReporter = {
+        report: (cause, labels) =>
+          Effect.option(Effect.currentSpan).pipe(
+            Effect.map((span) => capture(cause, span, labels)),
+          ),
+        flush: Effect.suspend(() => {
+          const sending = client;
+          if (sending === undefined) return Effect.void;
+          return Effect.promise(() => sending.flush(sendTimeoutMs));
+        }),
+      };
+      const unhandled = ErrorReporter.make(({ cause, fiber }) =>
+        capture(cause, Context.getOption(fiber.context, Tracer.ParentSpan), {
+          where: "unhandled failure",
+        }),
+      );
       return Layer.mergeAll(
         Layer.succeed(CrashReports, reporter),
         ErrorReporter.layer([unhandled], { mergeWithExisting: true }),

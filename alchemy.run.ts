@@ -136,31 +136,34 @@ export default Alchemy.Stack(
     }
     // Crash reports (docs/observability.md#crash-reports). Without SENTRY_WORKER_DSN the Worker
     // reports nothing. SENTRY_AUTH_TOKEN (an organization token, which names the org) lets the
-    // build stamp debug ids into the bundle and upload its source maps to the `worker` project;
-    // without it the bundle has no debug ids and nothing is uploaded.
+    // deploy of `dev` or `prod` stamp debug ids into the bundle and upload its source maps to the
+    // `worker` project; without it the bundle has no debug ids and nothing is uploaded.
+    // `alchemy dev` never uploads: the plugin fails on its second build in rolldown's watch mode.
     // GitHub Actions passes a secret that is not set as an empty string.
     const nonEmpty = Option.filter(
       (value: Redacted.Redacted<string>) => Redacted.value(value) !== "",
     );
     const sentryDsn = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_WORKER_DSN")));
     const sentryAuthToken = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_AUTH_TOKEN")));
-    const sourceMapUpload = Option.isSome(sentryAuthToken)
-      ? {
-          build: {
-            input: {
-              plugins: [
-                sentryRollupPlugin({
-                  authToken: Redacted.value(sentryAuthToken.value),
-                  project: "worker",
-                  telemetry: false,
-                  // Debug ids tie each stack to its map; no release is made or injected.
-                  release: { create: false, inject: false },
-                }),
-              ],
+    const deploysBundle = stage === "dev" || stage === "prod";
+    const sourceMapUpload =
+      deploysBundle && Option.isSome(sentryAuthToken)
+        ? {
+            build: {
+              input: {
+                plugins: [
+                  sentryRollupPlugin({
+                    authToken: Redacted.value(sentryAuthToken.value),
+                    project: "worker",
+                    telemetry: false,
+                    // Debug ids tie each stack to its map; no release is made or injected.
+                    release: { create: false, inject: false },
+                  }),
+                ],
+              },
             },
-          },
-        }
-      : {};
+          }
+        : {};
     const observability = {
       enabled: true,
       headSamplingRate: samplingRate,

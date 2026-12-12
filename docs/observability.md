@@ -137,9 +137,10 @@ failures are in the logs only. Everything else, typed failures included, stays i
   every entry point (`withRequestSpan`, `traced`, the admin and socket routes, PairRoom's runtime)
   provides it.
 - The Sentry client (`@sentry/core`'s `ServerRuntimeClient`, no Sentry Worker wrappers) is made on
-  the first report and posts through Effect's `HttpClient`. A crash in a request or call is sent
-  before that request or call ends (at most 2 s, only when it crashed); an `unhandled failure` is
-  sent from a background fiber, since the fiber that failed is gone.
+  the first report and posts through Effect's `HttpClient`. `withRequestSpan` and `traced` wait
+  for the send in `Effect.ensuring` before they return (at most 2 s, and only when something
+  crashed), so a Worker that stops after its response loses no report. A defect the router turns
+  into a 500 reaches Sentry as an `unhandled failure`, labelled from the failed fiber's span.
 - `SENTRY_WORKER_DSN` (a secret binding, read only in `platform`) turns it on. Without it the layer
   is empty and the reporter does nothing. The Sentry environment is the stage (`dev`, `prod`;
   `local` under `alchemy dev`).
@@ -153,9 +154,11 @@ tracing, and `scrubEvent` drops those fields again before sending. A typed failu
 named by its `_tag` alone. `test/crash-reports.test.ts` crashes a request that carries a token,
 cookie, email, IP and note text, and checks that none of it is in the envelope sent.
 
-Source maps: when a deploy has `SENTRY_AUTH_TOKEN`, `alchemy.run.ts` adds Sentry's rollup plugin
-to the Worker's build. It writes debug ids into the bundle and its maps and uploads the maps to
-the project `worker`, so stacks come back symbolicated. Without the token the build is unchanged.
+Source maps: when a deploy of `dev` or `prod` has `SENTRY_AUTH_TOKEN`, `alchemy.run.ts` adds
+Sentry's rollup plugin to the Worker's build. It writes debug ids into the bundle and its maps and
+uploads the maps to the project `worker`, so stacks come back symbolicated. Without the token the
+build is unchanged. `alchemy dev` never adds it (the plugin fails on rolldown's second build in
+watch mode), so local reports show the bundle's own frames.
 Both values come from the item `Sentry` in the stage's vault (`.env.pass`, `.env.pass.release`);
 the deploy workflow passes them when the `prod` environment has them and warns when it does not.
 

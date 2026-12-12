@@ -77,6 +77,12 @@ const reportCrash = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, la
   yield* reporter.report(cause, labels);
 });
 
+/** A Worker may stop once its response is out; reports queued by then are sent first. */
+const flushCrashReports = Effect.gen(function* () {
+  const reporter = yield* CrashReports;
+  yield* reporter.flush;
+});
+
 /** Cloudflare's ray id; otherwise 16 random hex digits, short enough not to look like a token. */
 export const requestIdOf = (request: Request): string =>
   request.headers.get("cf-ray") ?? crypto.randomUUID().replaceAll("-", "").slice(0, 16);
@@ -122,6 +128,7 @@ export const withRequestSpan = (
       }),
       Effect.annotateLogs({ requestId }),
       Effect.catchCause(() => Effect.succeed(new Response(null, { status: 500 }))),
+      Effect.ensuring(flushCrashReports),
       Effect.provide(observability(env)),
     ),
   );
@@ -145,6 +152,7 @@ export const traced = <A>(
         ),
       ),
       Effect.withSpan(name, { root: true, attributes }),
+      Effect.ensuring(flushCrashReports),
       Effect.provide(observability(env)),
     ),
   );

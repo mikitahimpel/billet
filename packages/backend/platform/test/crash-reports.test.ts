@@ -76,6 +76,10 @@ describe("crash reports", () => {
       environment: "prod",
     });
     expect(crashReportsConfig({ SENTRY_WORKER_DSN: dsn })?.environment).toBe("local");
+    // `alchemy dev` names the stage after the developer.
+    expect(crashReportsConfig({ SENTRY_WORKER_DSN: dsn, STAGE: "dev_ana" })?.environment).toBe(
+      "local",
+    );
   });
 
   it("send a crash with its type, labels and span, and none of its message", async () => {
@@ -89,6 +93,7 @@ describe("crash reports", () => {
           where: "request crashed",
           route: "POST /v1/notes",
         });
+        yield* reporter.flush;
         return span.traceId;
       }).pipe(
         Effect.withSpan("http.request"),
@@ -107,13 +112,47 @@ describe("crash reports", () => {
     for (const text of personal) expect(event.body).not.toContain(text);
   });
 
+  it("send an unhandled failure labelled from its span's route and ray id only", async () => {
+    const { sent, layer } = envelopeClient();
+    const config = crashReportsConfig({ SENTRY_WORKER_DSN: dsn, STAGE: "prod" })!;
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* Effect.exit(
+          Effect.die(new TypeError("quokka")).pipe(
+            Effect.withErrorReporting,
+            Effect.withSpan("http.request", {
+              attributes: {
+                "http.route": "GET /v1/flags",
+                "request.id": "8d2f0a1b2c3d4e5f-LHR",
+                "pair.ref": "s3cret-pair",
+              },
+            }),
+          ),
+        );
+        const reporter = yield* CrashReports;
+        yield* reporter.flush;
+      }).pipe(Effect.provide(sentryCrashReports(config).pipe(Layer.provide(layer)))),
+    );
+
+    const events = eventEnvelopes(sent);
+    expect(events).toHaveLength(1);
+    const event = events[0]!;
+    expect(event.body).toContain('"where":"unhandled failure"');
+    expect(event.body).toContain('"route":"GET /v1/flags"');
+    expect(event.body).toContain('"request_id":"8d2f0a1b2c3d4e5f-LHR"');
+    expect(event.body).not.toContain("pair");
+    for (const text of personal) expect(event.body).not.toContain(text);
+  });
+
   it("send nothing for an interruption", async () => {
     const { sent, layer } = envelopeClient();
     const config = crashReportsConfig({ SENTRY_WORKER_DSN: dsn })!;
     await Effect.runPromise(
-      Effect.flatMap(CrashReports, (reporter) => reporter.report(Cause.interrupt(), {})).pipe(
-        Effect.provide(sentryCrashReports(config).pipe(Layer.provide(layer))),
-      ),
+      Effect.gen(function* () {
+        const reporter = yield* CrashReports;
+        yield* reporter.report(Cause.interrupt(), {});
+        yield* reporter.flush;
+      }).pipe(Effect.provide(sentryCrashReports(config).pipe(Layer.provide(layer)))),
     );
     expect(sent).toHaveLength(0);
   });
