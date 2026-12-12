@@ -69,6 +69,7 @@
     "@billet/backend-shop": "workspace:*",
     "@billet/backend-tiers": "workspace:*",
     "@billet/backend-titles": "workspace:*",
+    "@billet/contracts-admin-api": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-flows": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",

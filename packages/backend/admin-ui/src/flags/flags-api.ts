@@ -54,7 +54,7 @@ export class FlagHistory extends Query.Service<FlagHistory>()("admin/FlagHistory
       return ({ key }) =>
         getJson(
           client,
-          `/admin/api/history?key=${encodeURIComponent(key)}&limit=${HISTORY_LIMIT}`,
+          `/admin/api/flag-history?key=${encodeURIComponent(key)}&limit=${HISTORY_LIMIT}`,
           ChangeList,
         ).pipe(Effect.map(({ changes }) => changes));
     }),

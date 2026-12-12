@@ -263,7 +263,7 @@ panel's **Shop** page edits them; the app reads the active ones from `GET /v1/sh
   409 and the page asks you to reload. Every create, edit, activation, deactivation and reorder is
   a row in `shop_item_changes` with the Access email, the time and the item before and after, shown
   on the item's page. Writes need the panel's origin, like every other write.
-- **Agents** read `GET /admin/api/agent/shop-items` and `shop-history[?limit=<1-500>]`.
+- **Agents** read the items and the history (`pnpm admin shop items`, `shop history [--limit <1-500>]`).
 
 ### Sand3D items
 
@@ -436,44 +436,59 @@ does not match the application (step 3).
 
 ## Agent API
 
-Agents (Claude Code sessions working on billet) read the same data the panel shows, as JSON, with
-a Cloudflare Access **service token**. They can't change anything.
+Every read the panel makes outside its own `me`, events and reports is one HTTP API, defined once
+in `@billet/contracts-admin-api` (`packages/contracts/admin-api`): `AdminReadApi`, an Effect
+`HttpApi` with the query, path and answer Schemas of each route. The Worker implements it
+(`admin-read-api-live.ts` in `backend-admin`) and serves it twice:
 
-| Route (`GET /admin/api/agent/...`) | Same as the panel's |
-| --- | --- |
-| `overview[?days=7\|30\|90]` | Overview (30 days by default) |
-| `retention[?variant=<key>=<variant>&version=<build>]` | Retention |
-| `funnel?steps=…&window=…&unit=…[&range=…&split=…]` | Funnels: one funnel |
-| `funnels` | Funnels: the saved ones, and the event names a step may be |
-| `trends?event=…&metric=…&interval=…&range=…&split=…[&key=…]` | Trends |
-| `features[?split=…]` | Feature usage |
-| `experiments` | Experiments, with per-variant results |
-| `flags` | Flags: configuration, version, who changed it last |
-| `flag-history[?key=<key>&limit=<1-500>]` | the history of changes (default 100) |
-| `shop-items` | Shop: every item with its state and audit fields |
-| `shop-history[?limit=<1-500>]` | Shop: the audit log (default 100) |
-| `pairs/<pair id>` | Pairs: one pair by id only, at the panel's detail |
-| `status` | Maintenance: the current service status, version, who set it |
-| `status-history[?limit=<1-200>]` | Maintenance: the changes, newest first (default 50) |
-| `purchases[?limit=<1-1000>]` | Purchases: purchases, coin ledger and App Store notifications, newest first (default 200) |
-| `economy[?range=<1-90>&hold=<1-365>]` | Economy: coins by day and source, balance spread, hoarding and cap hit rate over `range` days (30 by default; `hold` is N days of earnings, 14 by default) |
+- under `/admin/api` to a person (the panel);
+- under `/admin/api/agent` to a Cloudflare Access **service token** (agents), and nothing else.
 
-- The answers carry the same fields as the panel's, so the Overview's `range` and `stats` and an
-  experiment's `results.verdict` are there too. Routes and access are as before.
-- The Worker serves these only to a token whose `common_name` is set and whose audience is the
-  agent application's AUD. Only `GET`; every write route, the page and the panel's own API answer
-  `403` to a service token. Changes stay with the owner's email.
-- Each read is logged (Workers logs) as `admin agent read` with the token's `common_name` (its
-  client id, not the secret) and the path.
-- `scripts/admin-read.sh <route>` sends the `CF-Access-Client-Id` / `CF-Access-Client-Secret`
-  headers and prints the JSON. The credentials come from `.env.pass.agents`; the API host from a
-  local file that is never committed (`~/.config/billet/admin.env`, a line
-  `BILLET_ADMIN_HOST=<host>`, or `BILLET_ADMIN_HOST` in the environment):
+Both are read-only. Every write route, the page and the panel's own API answer `403` to a service
+token; changes stay with the owner's email. Each agent read is logged (Workers logs) as
+`admin agent read` with the token's `common_name` (its client id, not the secret) and the path.
+
+An answer is encoded with the contract's Schema, so a field the Worker computes but the contract
+doesn't name is not sent; the handler's types fail to compile when they no longer fit. A missing
+value is left out of the JSON rather than sent as `null`. Errors are `NotFound` (404),
+`Unavailable` (503, a storage read failed; the cause is only in the log) and the 400 HttpApi sends
+for a query that doesn't decode.
+
+### The CLI
+
+`pnpm admin` (`apps/admin-cli`) is `billet-admin`, built with `effect/cli` on the same contract:
+one command per route, grouped as the contract groups them, with each route's description as its
+help. `pnpm admin --help` and `pnpm admin <group> --help` list what there is; an agent starts there.
 
 ```sh
-PROTON_PASS_AGENT_REASON="read experiment results" pp run --env-file .env.pass.agents -- \
-  scripts/admin-read.sh experiments
+pnpm -s admin analytics overview --days 7
+pnpm -s admin analytics funnel --steps PairClaimed,NoteSent --window 7d
+pnpm -s admin experiments experiments
+pnpm -s admin pairs pair <pair id>
 ```
+
+| Group | Commands |
+| --- | --- |
+| `analytics` | `overview`, `retention`, `funnel`, `funnels`, `trends`, `features` |
+| `experiments` | `experiments` (with results and verdict), `flags`, `flag-history` |
+| `pairs` | `pair <pair id>` |
+| `operations` | `status`, `status-history`, `purchases`, `economy`, `onboarding` |
+| `shop` | `items`, `history` |
+
+It prints the answer as JSON. The host comes from `BILLET_ADMIN_HOST`, or that line in
+`~/.config/billet/admin.env` (never committed). Who it reads as:
+
+- **An agent:** with `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in the environment it
+  sends the service token and reads `/admin/api/agent`:
+
+  ```sh
+  PROTON_PASS_AGENT_REASON="read experiment results" pp run --env-file .env.pass.agents -- \
+    pnpm -s admin experiments experiments
+  ```
+
+- **The owner:** without them it asks `cloudflared` (in the repo's `nix develop`) for the token of
+  your Access login and reads `/admin/api`, as the panel does. Sign in once per Access session:
+  `cloudflared access login https://<host>/admin`.
 
 ### Owner steps for the agent API (once)
 

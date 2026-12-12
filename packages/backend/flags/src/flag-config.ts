@@ -17,7 +17,6 @@ export const StoredFlagConfig = Schema.Struct({
 });
 export type StoredFlagConfig = typeof StoredFlagConfig.Type;
 
-
 /** A variant forced on one pair, for testing on the owner's own phones. */
 export const PairOverride = Schema.Struct({
   pairId: PairId,

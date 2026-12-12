@@ -230,7 +230,7 @@ describe("the admin panel's maintenance section", () => {
     expect(saved.status).toBe(200);
     expect(await saved.json()).toMatchObject({ version: 1, updatedBy: "owner@example.com" });
     expect(await (await api(routes.getStatus.path)).json()).toEqual({ status: maintenance });
-    const history = await admin("/admin/api/status/history", { token: await signAccess() });
+    const history = await admin("/admin/api/status-history", { token: await signAccess() });
     expect(await history.json()).toEqual({
       changes: [
         expect.objectContaining({ version: 1, by: "owner@example.com", status: maintenance }),

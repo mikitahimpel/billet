@@ -49,7 +49,7 @@ The demo rooms (`/demo`) are not gated: the demo build shows the maintenance scr
 ## Using it
 
 Admin panel → Maintenance: switch it on, write the message, set "until", set the minimum build or
-a notice, save. Agents can read it (`scripts/admin-read.sh status`, `status-history`) but not
+a notice, save. Agents can read it (`pnpm admin operations status`, `status-history`) but not
 change it.
 
 Tests: `packages/backend/platform/test/maintenance.test.ts` (served while D1 is down, 503 on

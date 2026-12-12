@@ -1,6 +1,5 @@
 import { Context, Layer, Schema } from "effect";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
-import { PairId } from "@billet/contracts-domain/pair-id";
 import {
   type ExperimentKind,
   ExperimentStatus,

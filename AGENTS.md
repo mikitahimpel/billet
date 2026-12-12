@@ -131,8 +131,8 @@ app, `design`, a View or RealityKit needs the Mac or CI.
 - Secrets in Proton Pass; commit only `pass://` references in `.env.pass`, run with
   `pp run --env-file .env.pass -- <command>`.
 - Admin data, read-only: `PROTON_PASS_AGENT_REASON="<why>" pp run --env-file .env.pass.agents --
-  scripts/admin-read.sh <route>` ([docs/admin.md](docs/admin.md#agent-api)). Never change Access
-  credentials.
+  pnpm -s admin <group> <command>`; `pnpm admin --help` lists them
+  ([docs/admin.md](docs/admin.md#agent-api)). Never change Access credentials.
 
 ## Never
 

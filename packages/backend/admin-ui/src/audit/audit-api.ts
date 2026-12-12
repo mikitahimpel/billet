@@ -24,7 +24,7 @@ export class ListAudit extends Query.Service<ListAudit>()("admin/ListAudit", {
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       return () =>
-        getJson(client, `/admin/api/history?limit=${FLAG_CHANGES_LIMIT}`, ChangeList).pipe(
+        getJson(client, `/admin/api/flag-history?limit=${FLAG_CHANGES_LIMIT}`, ChangeList).pipe(
           Effect.map(({ changes }) => changes),
         );
     }),

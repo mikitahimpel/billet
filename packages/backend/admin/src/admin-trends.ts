@@ -1,34 +1,12 @@
-import { Schema } from "effect";
 import { ClientEventName } from "@billet/contracts-domain/metrics";
 import { addDays, type FlagRow } from "@billet/backend-metrics/funnel";
-import { funnelEventNames } from "./admin-funnel.ts";
+import { funnelEventNames } from "@billet/contracts-admin-api/funnel";
+import type { TrendMetric, TrendQuery } from "@billet/contracts-admin-api/trends";
 import { minimumGroup, weekOf, type BuildEventRow } from "./admin-retention.ts";
 
 /**
  * Analytics Engine has no person, variant or server-recorded name, so those always come from D1.
  */
-
-export const TrendMetric = Schema.Literals(["count", "people", "pairs", "perPair"]);
-export type TrendMetric = typeof TrendMetric.Type;
-export const TrendInterval = Schema.Literals(["day", "week"]);
-export type TrendInterval = typeof TrendInterval.Type;
-export const TrendRange = Schema.Literals(["30", "90", "180", "365"]);
-export type TrendRange = typeof TrendRange.Type;
-export const TrendSplit = Schema.Literals(["none", "variant", "version", "os"]);
-export type TrendSplit = typeof TrendSplit.Type;
-
-export const TrendEvent = Schema.String.check(
-  Schema.makeFilter((name) => funnelEventNames.includes(name) || `${name} is not an event`),
-);
-
-export interface TrendQuery {
-  readonly event: string;
-  readonly metric: TrendMetric;
-  readonly interval: TrendInterval;
-  readonly range: TrendRange;
-  readonly split: TrendSplit;
-  readonly key?: string | undefined;
-}
 
 /** How many days Analytics Engine keeps. */
 export const analyticsEngineDays = 90;

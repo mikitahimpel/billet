@@ -2,12 +2,13 @@ import { env } from "cloudflare:workers";
 import { Effect, Layer, Scope } from "effect";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AdminData } from "@billet/backend-admin/admin-data";
-import { buildFunnel, type FunnelDefinition } from "@billet/backend-admin/admin-funnel";
+import { buildFunnel } from "@billet/backend-admin/admin-funnel";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
 import { makeSeed, seedStatements } from "@billet/backend-admin/seed-data";
 import { AdminDataLive } from "../src/admin-data-live.ts";
 import { FunnelStoreLive } from "../src/funnel-store-live.ts";
 import { resetDirectory } from "./directory-migrations.ts";
+import { type FunnelDefinition } from "@billet/contracts-admin-api/funnel";
 
 const today = "2026-11-04";
 const day = 86_400_000;

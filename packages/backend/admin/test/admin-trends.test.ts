@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildTrends,
-  engineCanAnswer,
-  engineSql,
-  type EngineRow,
-  type TrendQuery,
-} from "../src/admin-trends.ts";
+import { buildTrends, engineCanAnswer, engineSql, type EngineRow } from "../src/admin-trends.ts";
 import type { BuildEventRow } from "../src/admin-retention.ts";
+import { type TrendQuery } from "@billet/contracts-admin-api/trends";
 
 const today = "2026-11-04";
 
