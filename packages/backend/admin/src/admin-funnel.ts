@@ -1,43 +1,14 @@
-import { Schema } from "effect";
-import { ClientEventName, ServerEventName } from "@billet/contracts-domain/metrics";
+import type {
+  FunnelDefinition,
+  FunnelRange,
+  FunnelWindow,
+} from "@billet/contracts-admin-api/funnel";
 import { addDays, type FlagRow, wilson } from "@billet/backend-metrics/funnel";
 import { minimumGroup, type BuildEventRow } from "./admin-retention.ts";
 
 /**
  * Rows keep only a day's first and last moment, so a step may be placed late, never early.
  */
-
-/** Every name `pair_events` can hold. `AccountDeleted` goes to Analytics Engine only. */
-export const funnelEventNames: ReadonlyArray<string> = [
-  ...ServerEventName.literals.filter((name) => name !== "AccountDeleted"),
-  ...ClientEventName.literals,
-];
-
-export const FunnelWindow = Schema.Literals(["day", "1d", "7d"]);
-export type FunnelWindow = typeof FunnelWindow.Type;
-
-export const FunnelUnit = Schema.Literals(["pair", "person"]);
-export type FunnelUnit = typeof FunnelUnit.Type;
-
-export const FunnelRange = Schema.Literals(["7", "30", "90", "all"]);
-export type FunnelRange = typeof FunnelRange.Type;
-
-const StepName = Schema.String.check(
-  Schema.makeFilter((name) => funnelEventNames.includes(name) || `${name} is not an event`),
-);
-
-export const FunnelDefinition = Schema.Struct({
-  steps: Schema.Array(StepName).check(
-    Schema.makeFilter(
-      (steps) =>
-        (steps.length >= 2 && steps.length <= 6 && new Set(steps).size === steps.length) ||
-        "a funnel has 2 to 6 different steps",
-    ),
-  ),
-  window: FunnelWindow,
-  unit: FunnelUnit,
-});
-export type FunnelDefinition = typeof FunnelDefinition.Type;
 
 /** A count, or null when it rests on fewer than `minimumGroup` pairs or people. */
 export interface FunnelStep {

@@ -2,12 +2,13 @@ import { env } from "cloudflare:workers";
 import { Effect, Layer, Option, Scope } from "effect";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AdminData } from "@billet/backend-admin/admin-data";
-import { buildTrends, type TrendQuery } from "@billet/backend-admin/admin-trends";
+import { buildTrends } from "@billet/backend-admin/admin-trends";
 import { AnalyticsEngineReader } from "@billet/backend-admin/analytics-engine-reader";
 import { makeSeed, seedStatements } from "@billet/backend-admin/seed-data";
 import { AdminDataLive } from "../src/admin-data-live.ts";
 import { AnalyticsEngineReaderLive } from "../src/analytics-engine-reader-live.ts";
 import { resetDirectory } from "./directory-migrations.ts";
+import { type TrendQuery } from "@billet/contracts-admin-api/trends";
 
 const today = "2026-11-04";
 

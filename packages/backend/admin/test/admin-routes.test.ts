@@ -17,6 +17,8 @@ import { AdminData } from "../src/admin-data.ts";
 import { makeSeed } from "../src/seed-data.ts";
 import type { DetailRow } from "../src/admin-top-details.ts";
 import { OnboardingCatalogue, seedCatalogue } from "@billet/backend-onboarding/catalogue";
+import { panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
+import { AdminReadRoutes } from "../src/admin-read-api-live.ts";
 import { adminApi, AdminRoutes, CurrentAdmin, PanelEnvironment } from "../src/admin-routes.ts";
 import { AppStatusStore } from "../src/app-status-store.ts";
 import { makeInMemoryAppStatusStore } from "./in-memory-app-status-store.ts";
@@ -71,9 +73,26 @@ const funnels = makeInMemoryFunnelStore();
 // One layer, so the handlers of every owner see the same items.
 const shopStore = InMemoryShopStore();
 
+const api = {
+  ...adminApi,
+  overview: `${panelApiPrefix}/overview`,
+  retention: `${panelApiPrefix}/retention`,
+  funnel: `${panelApiPrefix}/funnel`,
+  trends: `${panelApiPrefix}/trends`,
+  features: `${panelApiPrefix}/features`,
+  flags: `${panelApiPrefix}/flags`,
+  experiments: `${panelApiPrefix}/experiments`,
+  history: `${panelApiPrefix}/flag-history`,
+  statusHistory: `${panelApiPrefix}/status-history`,
+  purchases: `${panelApiPrefix}/purchases`,
+  economy: `${panelApiPrefix}/economy`,
+  onboarding: `${panelApiPrefix}/onboarding`,
+  shopHistory: `${panelApiPrefix}/shop-history`,
+};
+
 const handlerFor = (email: string) =>
   HttpRouter.toWebHandler(
-    AdminRoutes.pipe(
+    Layer.mergeAll(AdminRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
       Layer.provide(
         Layer.mergeAll(
           FlagsService.layer,
@@ -222,14 +241,14 @@ beforeEach(() => {
 
 describe("the admin API", () => {
   it("says who is signed in through Access", async () => {
-    expect(await call(adminApi.me)).toEqual({
+    expect(await call(api.me)).toEqual({
       status: 200,
       body: { email: "owner@example.com", environment: "dev" },
     });
   });
 
   it("lists every registry entry with its live configuration, never edited yet", async () => {
-    const { status, body } = await call(adminApi.flags);
+    const { status, body } = await call(api.flags);
     expect(status).toBe(200);
     expect(
       body.items.map((item: { key: string; version: number }) => [item.key, item.version]),
@@ -246,7 +265,7 @@ describe("the admin API", () => {
   });
 
   it("saves an edit under the Access identity, with a version and a history line", async () => {
-    const before = (await call(adminApi.flags)).body.items[1].config;
+    const before = (await call(api.flags)).body.items[1].config;
     const config = { ...before, weights: { "amber-lantern": 1, candle: 1 }, status: "running" };
     const saved = await call("/admin/api/flags/room-lighting", "PUT", {
       config,
@@ -255,7 +274,7 @@ describe("the admin API", () => {
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({ version: 1, updatedBy: "owner@example.com", config });
 
-    const history = await call(`${adminApi.history}?key=room-lighting`);
+    const history = await call(`${api.history}?key=room-lighting`);
     expect(history.body.changes).toHaveLength(1);
     expect(history.body.changes[0]).toMatchObject({
       key: "room-lighting",
@@ -267,14 +286,14 @@ describe("the admin API", () => {
   });
 
   it("answers 409 for a save from a stale version, and changes nothing", async () => {
-    const config = (await call(adminApi.flags)).body.items[1].config;
+    const config = (await call(api.flags)).body.items[1].config;
     await call("/admin/api/flags/room-lighting", "PUT", { config, expectedVersion: 0 });
     const stale = await call("/admin/api/flags/room-lighting", "PUT", {
       config: { ...config, exposure: 5 },
       expectedVersion: 0,
     });
     expect(stale).toEqual({ status: 409, body: { error: "conflict", current: 1 } });
-    expect((await call(adminApi.flags)).body.items[1].config.exposure).toBe(100);
+    expect((await call(api.flags)).body.items[1].config.exposure).toBe(100);
   });
 
   it.each([
@@ -284,7 +303,7 @@ describe("the admin API", () => {
     ["a bad version bound", { targeting: { minAppVersion: "latest" } }],
     ["a paired-since without a time zone", { targeting: { pairedSince: "2026-11-05T09:30" } }],
   ])("refuses %s with 400", async (_, change) => {
-    const config = (await call(adminApi.flags)).body.items[1].config;
+    const config = (await call(api.flags)).body.items[1].config;
     const response = await call("/admin/api/flags/room-lighting", "PUT", {
       config: { ...config, ...change },
       expectedVersion: 0,
@@ -295,18 +314,18 @@ describe("the admin API", () => {
   });
 
   it("saves a paired-since rule, so only pairs formed after it enter", async () => {
-    const config = (await call(adminApi.flags)).body.items[1].config;
+    const config = (await call(api.flags)).body.items[1].config;
     const targeting = { pairedSince: "2026-11-05T09:30Z" };
     const saved = await call("/admin/api/flags/room-lighting", "PUT", {
       config: { ...config, targeting },
       expectedVersion: 0,
     });
     expect(saved.status).toBe(200);
-    expect((await call(adminApi.flags)).body.items[1].config.targeting).toEqual(targeting);
+    expect((await call(api.flags)).body.items[1].config.targeting).toEqual(targeting);
   });
 
   it("answers 404 for a key the registry does not have", async () => {
-    const config = (await call(adminApi.flags)).body.items[1].config;
+    const config = (await call(api.flags)).body.items[1].config;
     expect(
       (await call("/admin/api/flags/no-such-flag", "PUT", { config, expectedVersion: 0 })).status,
     ).toBe(404);
@@ -320,7 +339,7 @@ describe("the admin API", () => {
     expect((await act("unkill", 2)).body.config.killed).toBe(false);
     expect((await act("stop", 3)).body.config.status).toBe("stopped");
     expect((await act("explode", 4)).status).toBe(400);
-    const history = (await call(adminApi.history)).body.changes;
+    const history = (await call(api.history)).body.changes;
     expect(history.map(({ action }: { action: string }) => action)).toEqual([
       "stop",
       "unkill",
@@ -330,7 +349,7 @@ describe("the admin API", () => {
   });
 
   it("shows per-variant results with a 95% interval for an experiment with pairs", async () => {
-    const response = await call(adminApi.experiments);
+    const response = await call(api.experiments);
     expect(response.status).toBe(200);
     expect(response.body.items[0]).toMatchObject({ key: "home-direction", results: null });
   });
@@ -342,7 +361,7 @@ describe("the admin API", () => {
       { pairId: "p1", userId: "u2", name: "PairClaimed", day: today, count: 1, firstAt: 2 },
       { pairId: "p1", userId: "u2", name: "NoteSent", day: today, count: 4, firstAt: 3 },
     );
-    const { status, body } = await call(adminApi.overview);
+    const { status, body } = await call(api.overview);
     expect(status).toBe(200);
     expect(body.totals).toEqual({ users: 3, pairs: 1, notes: 4 });
     expect(body.daily).toHaveLength(30);
@@ -363,27 +382,27 @@ describe("the admin API", () => {
 
   it("serves the retention grid, filtered, and refuses a malformed filter", async () => {
     events.push(...makeSeed({ today, weeks: 4 }).events);
-    const { status, body } = await call(adminApi.retention);
+    const { status, body } = await call(api.retention);
     expect(status).toBe(200);
     expect(body.days).toEqual([1, 3, 7, 14, 30, 60]);
     expect(body.rows.at(-1).week).toBe("all");
     expect(body.options.appVersions.length).toBeGreaterThan(0);
     const filtered = await call(
-      `${adminApi.retention}?variant=home-layout%3Dimmersive&version=1.0.0%2B10`,
+      `${api.retention}?variant=home-layout%3Dimmersive&version=1.0.0%2B10`,
     );
     expect(filtered.status).toBe(200);
     expect(filtered.body.filter).toEqual({
       variant: "home-layout=immersive",
       appVersion: "1.0.0+10",
     });
-    expect((await call(`${adminApi.retention}?variant=Home+Layout`)).status).toBe(400);
-    expect((await call(`${adminApi.retention}?version=my%20phone`)).status).toBe(400);
+    expect((await call(`${api.retention}?variant=Home+Layout`)).status).toBe(400);
+    expect((await call(`${api.retention}?version=my%20phone`)).status).toBe(400);
   });
 
   it("builds a funnel, refuses a bad one, and saves, lists and removes funnels", async () => {
     events.push(...makeSeed({ today, weeks: 4 }).events);
     const built = await call(
-      `${adminApi.funnel}?steps=PairClaimed,NoteSent&window=7d&unit=pair&range=all&split=home-layout`,
+      `${api.funnel}?steps=PairClaimed,NoteSent&window=7d&unit=pair&range=all&split=home-layout`,
     );
     expect(built.status).toBe(200);
     expect(built.body.definition).toEqual({
@@ -399,36 +418,36 @@ describe("the admin API", () => {
       "steps=PairClaimed,NoteSent&window=7d&unit=couple",
       "steps=PairClaimed,NoteSent&window=7d&unit=pair&split=Not%20A%20Key",
     ]) {
-      expect((await call(`${adminApi.funnel}?${bad}`)).status).toBe(400);
+      expect((await call(`${api.funnel}?${bad}`)).status).toBe(400);
     }
 
     const definition = { steps: ["AppOpened", "NoteSent"], window: "day", unit: "person" };
-    const saved = await call(adminApi.funnels, "POST", { name: "Open to note", definition });
+    const saved = await call(api.funnels, "POST", { name: "Open to note", definition });
     expect(saved.status).toBe(201);
     expect(saved.body).toMatchObject({ name: "Open to note", createdBy: "owner@example.com" });
-    const listed = (await call(adminApi.funnels)).body;
+    const listed = (await call(api.funnels)).body;
     expect(listed.funnels).toEqual([saved.body]);
     expect(listed.events).toContain("PairClaimed");
     expect(listed.events).not.toContain("AccountDeleted");
-    expect((await call(adminApi.funnels, "POST", { name: "", definition })).status).toBe(400);
+    expect((await call(api.funnels, "POST", { name: "", definition })).status).toBe(400);
     expect(
       (
-        await call(adminApi.funnels, "POST", {
+        await call(api.funnels, "POST", {
           name: "x",
           definition: { ...definition, steps: [] },
         })
       ).status,
     ).toBe(400);
-    const path = adminApi.savedFunnel.replace(":id", saved.body.id);
+    const path = api.savedFunnel.replace(":id", saved.body.id);
     expect((await call(path, "DELETE")).status).toBe(204);
     expect((await call(path, "DELETE")).status).toBe(404);
-    expect((await call(adminApi.funnels)).body.funnels).toEqual([]);
+    expect((await call(api.funnels)).body.funnels).toEqual([]);
   });
 
   it("serves trends from D1 when there is no Analytics Engine, and refuses a bad query", async () => {
     events.push(...makeSeed({ today, weeks: 4 }).events);
     const ok = await call(
-      `${adminApi.trends}?event=AppOpened&metric=count&interval=week&range=90&split=version`,
+      `${api.trends}?event=AppOpened&metric=count&interval=week&range=90&split=version`,
     );
     expect(ok.status).toBe(200);
     expect(ok.body.engine).toBe("unavailable");
@@ -440,7 +459,7 @@ describe("the admin API", () => {
       "event=AppOpened&metric=count&interval=day&range=31&split=none",
       "event=AppOpened&metric=count&interval=day&range=30&split=country",
     ]) {
-      expect((await call(`${adminApi.trends}?${bad}`)).status).toBe(400);
+      expect((await call(`${api.trends}?${bad}`)).status).toBe(400);
     }
   });
 
@@ -456,7 +475,7 @@ describe("the admin API", () => {
         variant: renamed[flag.variant] ?? flag.variant,
       })),
     );
-    const { body } = await call(adminApi.experiments);
+    const { body } = await call(api.experiments);
     const results = body.items.find(
       (item: { key: string }) => item.key === "home-direction",
     ).results;
@@ -477,7 +496,7 @@ describe("the admin API", () => {
     const seed = makeSeed({ today, weeks: 4 });
     events.push(...seed.events);
     flagRows.push(...seed.flags);
-    const ok = await call(`${adminApi.features}?split=home-layout`);
+    const ok = await call(`${api.features}?split=home-layout`);
     expect(ok.status).toBe(200);
     expect(ok.body.groups.map((group: { variant: string | null }) => group.variant)).toEqual([
       null,
@@ -485,7 +504,7 @@ describe("the admin API", () => {
       "immersive",
     ]);
     expect(ok.body.rows.length).toBeGreaterThan(10);
-    expect((await call(`${adminApi.features}?split=Not%20A%20Key`)).status).toBe(400);
+    expect((await call(`${api.features}?split=Not%20A%20Key`)).status).toBe(400);
   });
 
   it("builds the overview over 7 or 90 days, and refuses any other range", async () => {
@@ -494,13 +513,13 @@ describe("the admin API", () => {
       { pairId: "p1", userId: "u2", name: "PairClaimed", day: today, count: 1, firstAt: 2 },
       { pairId: "p1", userId: "u2", name: "NoteSent", day: today, count: 4, firstAt: 3 },
     );
-    const week = await call(`${adminApi.overview}?days=7`);
+    const week = await call(`${api.overview}?days=7`);
     expect(week.status).toBe(200);
     expect(week.body.daily).toHaveLength(7);
     expect(week.body.range).toMatchObject({ days: 7, to: today });
     expect(week.body.stats.newPairs).toMatchObject({ current: 1, previous: 0 });
-    expect((await call(`${adminApi.overview}?days=90`)).body.stats.dau.series).toHaveLength(90);
-    expect((await call(`${adminApi.overview}?days=8`)).status).toBe(400);
+    expect((await call(`${api.overview}?days=90`)).body.stats.dau.series).toHaveLength(90);
+    expect((await call(`${api.overview}?days=8`)).status).toBe(400);
   });
 
   it("counts each event in the app over the range", async () => {
@@ -509,14 +528,14 @@ describe("the admin API", () => {
       { pairId: "p1", userId: "u2", name: "PairClaimed", day: today, count: 1, firstAt: 2 },
       { pairId: "p1", userId: "u2", name: "NoteSent", day: today, count: 4, firstAt: 3 },
     );
-    const { status, body } = await call(`${adminApi.appEvents}?days=7`);
+    const { status, body } = await call(`${api.appEvents}?days=7`);
     expect(status).toBe(200);
     expect(body.days).toHaveLength(7);
     const noteSent = body.events.find(({ name }: { name: string }) => name === "NoteSent");
     expect(noteSent).toMatchObject({ source: "server", total: 4, pairs7d: 1, lastDay: today });
     const widget = body.events.find(({ name }: { name: string }) => name === "WidgetAdded");
     expect(widget).toMatchObject({ total: 0, firstDay: null, lastDay: null });
-    expect((await call(`${adminApi.appEvents}?days=1`)).status).toBe(400);
+    expect((await call(`${api.appEvents}?days=1`)).status).toBe(400);
   });
 
   it("ranks the most chosen things over the range, with coins spent on bought ones", async () => {
@@ -526,7 +545,7 @@ describe("the admin API", () => {
       { name: "CatChosen", detail: "hero", day: "2020-01-01", count: 50, total: 0 },
       { name: "ShopItemBought", detail: "lamp", day: today, count: 2, total: 60 },
     );
-    const { body } = await call(`${adminApi.appEvents}?days=7`);
+    const { body } = await call(`${api.appEvents}?days=7`);
     const top = (name: string) =>
       body.top.find((entry: { name: string }) => entry.name === name).items;
     expect(top("CatChosen")).toEqual([
@@ -597,7 +616,7 @@ describe("the admin API", () => {
       });
       expect((await call(path, "DELETE")).status).toBe(204);
       expect((await call("/admin/api/pairs/pair-1")).body.overrides).toEqual([]);
-      const actions = (await call(adminApi.history)).body.changes.map(
+      const actions = (await call(api.history)).body.changes.map(
         ({ action, pairId }: { action: string; pairId: string }) => [action, pairId],
       );
       expect(actions).toEqual([
@@ -628,7 +647,7 @@ describe("the maintenance section", () => {
   };
 
   it("starts normal and never set", async () => {
-    expect(await call(adminApi.status)).toEqual({
+    expect(await call(api.status)).toEqual({
       status: 200,
       body: {
         status: { maintenance: { active: false } },
@@ -640,22 +659,22 @@ describe("the maintenance section", () => {
   });
 
   it("saves the status whole, with the email, and keeps it in the history", async () => {
-    const saved = await call(adminApi.status, "PUT", { status: maintenance, expectedVersion: 0 });
+    const saved = await call(api.status, "PUT", { status: maintenance, expectedVersion: 0 });
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({
       status: maintenance,
       version: 1,
       updatedBy: "owner@example.com",
     });
-    const history = await call(adminApi.statusHistory);
+    const history = await call(api.statusHistory);
     expect(history.body.changes).toEqual([
       expect.objectContaining({ version: 1, by: "owner@example.com", status: maintenance }),
     ]);
   });
 
   it("refuses a save from a stale version with 409", async () => {
-    await call(adminApi.status, "PUT", { status: maintenance, expectedVersion: 0 });
-    const stale = await call(adminApi.status, "PUT", { status: maintenance, expectedVersion: 0 });
+    await call(api.status, "PUT", { status: maintenance, expectedVersion: 0 });
+    const stale = await call(api.status, "PUT", { status: maintenance, expectedVersion: 0 });
     expect(stale).toEqual({ status: 409, body: { error: "conflict", current: 1 } });
   });
 
@@ -664,26 +683,26 @@ describe("the maintenance section", () => {
     ["a free-text minVersion", { maintenance: { active: false }, minVersion: "newest" }],
     ["an empty message", { maintenance: { active: true, message: { key: "m", text: "" } } }],
   ])("refuses %s with 400", async (_, status) => {
-    expect((await call(adminApi.status, "PUT", { status, expectedVersion: 0 })).status).toBe(400);
+    expect((await call(api.status, "PUT", { status, expectedVersion: 0 })).status).toBe(400);
   });
 });
 
 describe("purchases", () => {
   it("lists purchases, flagged ones marked, read-only", async () => {
-    const listed = await call(adminApi.purchases);
+    const listed = await call(api.purchases);
     expect(listed.status).toBe(200);
     expect(listed.body.purchases).toEqual([
       expect.objectContaining({ ownerId: "pair-1", status: "refunded", flagged: true }),
     ]);
     expect(listed.body).toMatchObject({ ledger: [], notifications: [] });
-    expect((await call(`${adminApi.purchases}?limit=0`)).status).toBe(400);
-    expect((await call(adminApi.purchases, "POST", {})).status).toBe(404);
+    expect((await call(`${api.purchases}?limit=0`)).status).toBe(400);
+    expect((await call(api.purchases, "POST", {})).status).toBe(404);
   });
 });
 
 describe("economy", () => {
   it("answers the range's days and totals, read-only, with the range and hold checked", async () => {
-    const report = await call(`${adminApi.economy}?range=7&hold=10`);
+    const report = await call(`${api.economy}?range=7&hold=10`);
     expect(report.status).toBe(200);
     expect(report.body.days).toHaveLength(7);
     expect(report.body).toMatchObject({
@@ -692,27 +711,27 @@ describe("economy", () => {
       totals: { minted: 40, spent: 60, refunded: 0 },
       balance: { pairs: 0, median: null },
     });
-    expect((await call(`${adminApi.economy}?range=0`)).status).toBe(400);
-    expect((await call(`${adminApi.economy}?hold=400`)).status).toBe(400);
-    expect((await call(adminApi.economy, "POST", {})).status).toBe(404);
+    expect((await call(`${api.economy}?range=0`)).status).toBe(400);
+    expect((await call(`${api.economy}?hold=400`)).status).toBe(400);
+    expect((await call(api.economy, "POST", {})).status).toBe(404);
   });
 });
 
 describe("reports", () => {
   it("lists partner reports with the note they are about, read-only", async () => {
-    const listed = await call(adminApi.reports);
+    const listed = await call(api.reports);
     expect(listed.status).toBe(200);
     expect(listed.body).toMatchObject({
       total: 1,
       reports: [{ id: "report-1", reason: "inappropriate", noteId: "note-1", details: null }],
     });
-    expect((await call(adminApi.reports, "POST", {})).status).toBe(404);
+    expect((await call(api.reports, "POST", {})).status).toBe(404);
   });
 });
 
 describe("onboarding", () => {
   it("counts answers and skips per step, the app's own steps last, read-only", async () => {
-    const listed = await call(adminApi.onboarding);
+    const listed = await call(api.onboarding);
     expect(listed.status).toBe(200);
     expect(listed.body).toMatchObject({ version: seedCatalogue.version, accounts: 2, retired: [] });
     const steps = listed.body.steps as ReadonlyArray<{ id: string; native: boolean }>;
@@ -730,7 +749,7 @@ describe("onboarding", () => {
       native: true,
       options: [{ id: "grey", label: "grey", count: 1 }],
     });
-    expect((await call(adminApi.onboarding, "POST", {})).status).toBe(404);
+    expect((await call(api.onboarding, "POST", {})).status).toBe(404);
   });
 });
 
@@ -748,27 +767,27 @@ describe("the shop catalog", () => {
   });
 
   it("lists the seeded items with their state", async () => {
-    const { status, body } = await call(adminApi.shopItems);
+    const { status, body } = await call(api.shopItems);
     expect(status).toBe(200);
     expect(body.items).toHaveLength(18);
     expect(body.items[0]).toMatchObject({ active: true, version: 1, updatedBy: "migration" });
   });
 
   it("creates an item under the Access email, refuses a reused id and a bad sale", async () => {
-    const made = await call(adminApi.shopItems, "POST", { item: item("paper-moon"), active: true });
+    const made = await call(api.shopItems, "POST", { item: item("paper-moon"), active: true });
     expect(made.status).toBe(201);
     expect(made.body).toMatchObject({ version: 1, createdBy: "owner@example.com" });
     expect(
-      (await call(adminApi.shopItems, "POST", { item: item("paper-moon"), active: true })).status,
+      (await call(api.shopItems, "POST", { item: item("paper-moon"), active: true })).status,
     ).toBe(409);
     const badSale = item("paper-sun", { sale: { price: 250, from: 1, until: 2 } });
-    const refused = await call(adminApi.shopItems, "POST", { item: badSale, active: true });
+    const refused = await call(api.shopItems, "POST", { item: badSale, active: true });
     expect(refused.status).toBe(400);
     expect(refused.body.message).toMatch(/sale/i);
   });
 
   it("saves with the version read, keeps each save in the history, and refuses a stale one", async () => {
-    const path = adminApi.shopItem.replace(":id", "paper-moon");
+    const path = api.shopItem.replace(":id", "paper-moon");
     const saved = await call(path, "PUT", {
       item: item("paper-moon", { price: 150 }),
       active: false,
@@ -783,7 +802,7 @@ describe("the shop catalog", () => {
     });
     expect(stale.status).toBe(409);
     expect(stale.body.current).toBe(2);
-    const { body } = await call(adminApi.shopHistory);
+    const { body } = await call(api.shopHistory);
     expect(body.changes[0]).toMatchObject({
       itemId: "paper-moon",
       by: "owner@example.com",
@@ -794,13 +813,13 @@ describe("the shop catalog", () => {
   });
 
   it("refuses to change an id and answers 404 for an unknown item", async () => {
-    const wrongId = await call(adminApi.shopItem.replace(":id", "paper-moon"), "PUT", {
+    const wrongId = await call(api.shopItem.replace(":id", "paper-moon"), "PUT", {
       item: item("other"),
       active: true,
       expectedVersion: 2,
     });
     expect(wrongId.status).toBe(400);
-    const missing = await call(adminApi.shopItem.replace(":id", "ghost"), "PUT", {
+    const missing = await call(api.shopItem.replace(":id", "ghost"), "PUT", {
       item: item("ghost"),
       active: true,
       expectedVersion: 1,
@@ -809,7 +828,7 @@ describe("the shop catalog", () => {
   });
 
   it("reorders the listed items first and leaves the others", async () => {
-    const { body } = await call(adminApi.shopOrder, "PUT", {
+    const { body } = await call(api.shopOrder, "PUT", {
       ids: ["paper-moon", "armchair", "nope"],
     });
     expect(body.items.map((entry: { item: { id: string } }) => entry.item.id).slice(0, 2)).toEqual([

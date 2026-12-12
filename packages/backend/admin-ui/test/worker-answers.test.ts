@@ -11,6 +11,8 @@ import { AnalyticsEngineReader } from "@billet/backend-admin/analytics-engine-re
 import { AppStatusStore } from "@billet/backend-admin/app-status-store";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
 import { AdminRoutes, CurrentAdmin, PanelEnvironment } from "@billet/backend-admin/admin-routes";
+import { AdminReadRoutes } from "@billet/backend-admin/admin-read-api-live";
+import { panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
 import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
@@ -200,7 +202,12 @@ const makeWorker = (seeded: boolean) => {
       ),
     ),
   );
-  const routes = Layer.mergeAll(AdminRoutes, ReviewAdminRoutes, flowRoutes).pipe(
+  const routes = Layer.mergeAll(
+    AdminRoutes,
+    AdminReadRoutes(panelApiPrefix),
+    ReviewAdminRoutes,
+    flowRoutes,
+  ).pipe(
     Layer.provide(
       Layer.mergeAll(
         FlagsService.layer,

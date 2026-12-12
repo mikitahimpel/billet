@@ -4,13 +4,7 @@ import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { EpochMillis } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { FlagsUnavailable } from "@billet/backend-flags/flags-error";
-import {
-  FlagChange,
-  FlagChangeAction,
-  FlagConfig,
-  PairOverride,
-  type StoredFlagConfig,
-} from "@billet/backend-flags/flag-config";
+import { PairOverride, type StoredFlagConfig } from "@billet/backend-flags/flag-config";
 import {
   FlagConfigConflict,
   FlagConfigRepository,
@@ -18,6 +12,7 @@ import {
 import { atomically, type DirectoryDatabase, openDirectoryDatabase } from "./directory-database.ts";
 import { flagChanges, flagConfigs, pairFlagOverrides } from "./directory-schema.ts";
 import { spanMethods } from "@billet/backend-observability/span-methods";
+import { FlagChange, FlagChangeAction, FlagConfig } from "@billet/contracts-domain/flag-config";
 
 /** The configuration is JSON text. */
 export const FlagConfigRow = Schema.Struct({
