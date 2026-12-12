@@ -39,6 +39,7 @@ import { ReviewCode, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { ShopCatalogItem } from "@billet/contracts-domain/shop-catalog";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
+import { AdminClient } from "../src/ui/admin-client.ts";
 import { ListAudit } from "../src/audit/audit-api.ts";
 import { GetAppEvents } from "../src/events/events-api.ts";
 import { ListExperiments } from "../src/experiments/experiments-api.ts";
@@ -246,10 +247,16 @@ const makeWorker = (seeded: boolean) => {
     web.handler(new Request(new URL(String(input), origin), init))) as typeof fetch;
   // The panel asks for paths, as a page does; outside a browser there is no origin to resolve
   // them against.
-  const client = Layer.effect(
-    HttpClient.HttpClient,
-    Effect.map(HttpClient.HttpClient, HttpClient.mapRequest(HttpClientRequest.prependUrl(origin))),
-  ).pipe(
+  const client = AdminClient.layer.pipe(
+    Layer.provideMerge(
+      Layer.effect(
+        HttpClient.HttpClient,
+        Effect.map(
+          HttpClient.HttpClient,
+          HttpClient.mapRequest(HttpClientRequest.prependUrl(origin)),
+        ),
+      ),
+    ),
     Layer.provide(FetchHttpClient.layer),
     Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetchWorker)),
   );
@@ -304,8 +311,8 @@ const makeWorker = (seeded: boolean) => {
 
 /** Runs the panel's own fetcher of a query, as the page would, against one Worker. */
 const ask = (
-  client: Layer.Layer<HttpClient.HttpClient>,
-  query: Effect.Effect<unknown, unknown, HttpClient.HttpClient>,
+  client: Layer.Layer<AdminClient | HttpClient.HttpClient>,
+  query: Effect.Effect<unknown, unknown, AdminClient | HttpClient.HttpClient>,
 ) => Effect.runPromise(query.pipe(Effect.provide(client), Effect.exit));
 
 const valueOf = (exit: Exit.Exit<unknown, unknown>) =>
