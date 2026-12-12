@@ -1,16 +1,16 @@
 import { Query } from "@effect/ui";
 import type { Trends as ServerTrends } from "@billet/backend-admin/admin-trends";
-import {
-  TrendInterval,
-  TrendMetric,
-  TrendRange,
-  TrendSplit,
-} from "@billet/backend-admin/admin-trends";
 import { Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { PanelTag } from "../shell/me-api.ts";
 import { AdminApiError, getJson } from "../ui/admin-http.ts";
 import type { Decodes } from "../ui/answer.ts";
+import {
+  TrendInterval,
+  TrendMetric,
+  TrendRange,
+  TrendSplit,
+} from "@billet/contracts-admin-api/trends";
 
 export const TrendPoint = Schema.Struct({
   start: Schema.String,

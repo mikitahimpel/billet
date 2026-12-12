@@ -1,11 +1,11 @@
 import type { Html } from "@effect/ui/html";
-import type { FlagChange } from "@billet/backend-flags/flag-config";
 import { AdminRoute } from "../routes.ts";
 import { Badge, type Tone } from "../ui/badge.ts";
 import { DiffTable } from "../ui/diff.ts";
 import { EmptyState } from "../ui/states.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { diffRows } from "./config-diff.ts";
+import { type FlagChange } from "@billet/contracts-domain/flag-config";
 
 const ACTION_TONES: Readonly<Record<FlagChange["action"], Tone>> = {
   edit: "neutral",

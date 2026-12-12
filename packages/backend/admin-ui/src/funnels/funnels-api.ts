@@ -1,14 +1,12 @@
 import { Query } from "@effect/ui";
-import {
-  FunnelDefinition,
-  type FunnelResult as ServerFunnelResult,
-} from "@billet/backend-admin/admin-funnel";
+import { type FunnelResult as ServerFunnelResult } from "@billet/backend-admin/admin-funnel";
 import type { SavedFunnel as ServerSavedFunnel } from "@billet/backend-admin/funnel-store";
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { PanelTag } from "../shell/me-api.ts";
 import { AdminApiError, getJson } from "../ui/admin-http.ts";
 import type { Decodes } from "../ui/answer.ts";
+import { FunnelDefinition } from "@billet/contracts-admin-api/funnel";
 
 export const FunnelStepResult = Schema.Struct({
   name: Schema.String,

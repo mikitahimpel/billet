@@ -11,8 +11,7 @@ final class ShopBuyTests: XCTestCase {
                                 "-shopFixture", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["Shop"].waitForExistence(timeout: 60))
-        // The launch splash covers everything for up to 6 s.
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
 
         // Matched by any type: the pill may also be a button.
         let coins = app.descendants(matching: .any)["coins"].firstMatch
