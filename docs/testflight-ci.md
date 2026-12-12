@@ -16,10 +16,13 @@ submit a Labs build or a `dev` build for App Review.
 
 ## Secrets
 
-The `testflight` environment's secrets come from Proton Pass, listed in `.env.pass.testflight`.
-The owner runs `scripts/sync-secrets.sh testflight` to copy them and to set the environment's rules
-(owner approval, runs only from `main`). To rotate the key: put the new key in the Proton Pass
-item, run the script, start a run, then revoke the old key in App Store Connect.
+The secrets stay in Proton Pass, listed in `.env.pass.testflight`; a run resolves them itself
+([`.github/actions/proton-pass-env`](../.github/actions/proton-pass-env/action.yml)). The
+`testflight` environment holds one secret, `PROTON_PASS_PERSONAL_ACCESS_TOKEN`: a token that can
+only read the items that file names. The owner runs `scripts/ci-token.sh testflight` to create it
+(or renew it; it lasts a year) and to set the environment's rules (owner approval, runs only from
+`main`). To rotate the key: put the new key in the Proton Pass item, start a run, then revoke the
+old key in App Store Connect. An item added to `.env.pass.testflight` needs the script run again.
 
 ## Set up once, by hand
 

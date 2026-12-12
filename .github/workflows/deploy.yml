@@ -4,8 +4,9 @@ name: Deploy
 # push: the only trigger is a manual run (workflow_dispatch), and the job waits in the `prod`
 # environment for the owner's approval (required reviewer, deployment branch `main` only).
 #
-# The secrets are the `prod` environment's secrets, copied from Proton Pass by
-# scripts/sync-secrets.sh prod; Proton Pass stays the source of truth. The `dev` stage is not
+# The secrets come from Proton Pass at run time (.env.pass.release, through
+# .github/actions/proton-pass-env), with the `prod` environment's one secret: a read-only token
+# for the items the deploy needs. The `dev` stage is not
 # deployed here: it has no GitHub environment and is deployed locally through `pp run`
 # (docs/alchemy.md#deploying). See docs/alchemy.md#deploy-workflow.
 on:
@@ -54,22 +55,18 @@ jobs:
       - name: Check
         run: pnpm turbo run lint typecheck test format:check
 
+      # After the install and the checks, so their code runs before any secret is in the job.
+      - name: Secrets
+        uses: ./.github/actions/proton-pass-env
+        with:
+          env-file: .env.pass.release
+          token: ${{ secrets.PROTON_PASS_PERSONAL_ACCESS_TOKEN }}
+
       # Alchemy's output goes to a file first and is printed with the workers.dev address masked:
       # the logs of a public repository are public, and the subdomain names the account. The
-      # account ID is a secret, so GitHub masks it; it is registered again here in case a value
+      # account ID is masked by the Secrets step; it is registered again here in case a value
       # reaches the log in another form. Names of missing secrets are printed, never values.
       - name: Deploy
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          APNS_KEY: ${{ secrets.APNS_KEY }}
-          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
-          APPLE_SIGN_IN_KEY: ${{ secrets.APPLE_SIGN_IN_KEY }}
-          APPLE_SIGN_IN_KEY_ID: ${{ secrets.APPLE_SIGN_IN_KEY_ID }}
-          ACCESS_TEAM_DOMAIN: ${{ secrets.ACCESS_TEAM_DOMAIN }}
-          ACCESS_AUD: ${{ secrets.ACCESS_AUD }}
-          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
-          API_DOMAIN: ${{ secrets.API_DOMAIN }}
         run: |
           set -uo pipefail
           missing=""
@@ -78,7 +75,7 @@ jobs:
             if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
-            echo "::error::Missing secrets in the prod environment:$missing. See docs/alchemy.md#deploy-workflow."
+            echo "::error::Missing in Proton Pass (.env.pass.release):$missing. See docs/alchemy.md#deploy-workflow."
             exit 1
           fi
           # Optional: the first deploy runs before the Access application and the TMDB key exist.
@@ -96,8 +93,6 @@ jobs:
       # With a custom domain the Worker's primary URL is that domain, so the test calls it; the
       # domain is public, the workers.dev address is not.
       - name: Smoke test
-        env:
-          API_DOMAIN: ${{ secrets.API_DOMAIN }}
         run: |
           set -uo pipefail
           if [ -n "${API_DOMAIN:-}" ]; then

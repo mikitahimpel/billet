@@ -2,8 +2,9 @@ name: TestFlight
 
 # Archives the app, checks the archive and uploads it to TestFlight. Started by hand only
 # (`gh workflow run testflight.yml --ref main`); no pull request event can start it, so a fork
-# never reaches the secrets. The secrets live in the `testflight` environment, which waits for
-# the repository owner's approval. See docs/testflight-ci.md.
+# never reaches the secrets. The `testflight` environment, which waits for the repository owner's
+# approval, holds one secret: a read-only Proton Pass token for the items in .env.pass.testflight.
+# See docs/testflight-ci.md.
 on:
   workflow_dispatch:
     inputs:
@@ -42,21 +43,30 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     environment: testflight
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     steps:
+      # Full history, so a hotfix commit can be checked to be on main. The secrets
+      # come from the dispatched ref's .env.pass.testflight, also for such a hotfix.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Secrets
+        uses: ./.github/actions/proton-pass-env
+        with:
+          env-file: .env.pass.testflight
+          token: ${{ secrets.PROTON_PASS_PERSONAL_ACCESS_TOKEN }}
+
       - name: Check the secrets and pick the server
         env:
-          ASC_P8: ${{ secrets.ASC_P8 }}
           SERVER: ${{ inputs.server || 'dev' }}
         run: |
           missing=""
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_P8; do
-            [ -n "${!name}" ] || missing="$missing $name"
+            [ -n "${!name:-}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
-            echo "::error::Missing secrets in the testflight environment:$missing. See docs/testflight-ci.md."
+            echo "::error::Missing in Proton Pass (.env.pass.testflight):$missing. See docs/testflight-ci.md."
             exit 1
           fi
           # A bare host: the app ignores a scheme or a path and would ship without a server.
@@ -68,12 +78,6 @@ jobs:
           echo "API_HOST=$host" >> "$GITHUB_ENV"
           echo "ARCHIVE=$RUNNER_TEMP/Billet.xcarchive" >> "$GITHUB_ENV"
           echo "TESTFLIGHT_SCRIPTS=$GITHUB_WORKSPACE/apps/ios/scripts/testflight" >> "$GITHUB_ENV"
-
-      # Full history, so a hotfix commit can be checked to be on main.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -132,8 +136,6 @@ jobs:
       # The key is written for this run only and removed by the last step, whatever happens.
       # The secret may hold the .p8 as it is or base64-encoded.
       - name: Write the App Store Connect key
-        env:
-          ASC_P8: ${{ secrets.ASC_P8 }}
         run: |
           umask 077
           mkdir -p "$RUNNER_TEMP/asc"
