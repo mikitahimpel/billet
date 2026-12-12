@@ -1,12 +1,19 @@
-# nix develop, nix run .#test-backend, nix run .#test-swift (Linux). Xcode stays outside Nix.
+# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#warmbuild-setup (once
+# per Mac). Xcode stays outside Nix.
 {
   description = "billet's development tools";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together.
+  # Private, hence SSH.
+  inputs.warmbuild.url =
+    "git+ssh://git@github.com/warmbuild/warmbuild?rev=0c4f0efd4375b003a3dc82b495d0ce6709551aed";
+  inputs.warmbuild.inputs.nixpkgs.follows = "nixpkgs";
 
-  outputs = { nixpkgs, ... }:
+  outputs = { nixpkgs, warmbuild, ... }:
     let
       darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
+      warmbuildCli = warmbuild.packages.aarch64-darwin.warmbuild;
       linuxPkgs = nixpkgs.legacyPackages.x86_64-linux;
 
       # pnpm switches itself to package.json's packageManager version.
@@ -93,12 +100,23 @@
           test-backend = linuxCheck "backend";
           test-swift = linuxCheck "swift";
         };
-        aarch64-darwin.test-backend = darwinCheck "backend";
+        aarch64-darwin = {
+          test-backend = darwinCheck "backend";
+          warmbuild-setup = {
+            type = "app";
+            program = "${darwinPkgs.writeShellScript "warmbuild-setup" ''
+              export PATH="${darwinPkgs.lib.makeBinPath [ warmbuildCli darwinPkgs.jq ]}:$PATH"
+              exec scripts/warmbuild-setup.sh
+            ''}";
+          };
+        };
       };
 
       devShells = {
         # NoCC keeps Xcode's clang and swift first.
-        aarch64-darwin.default = darwinPkgs.mkShellNoCC { packages = commonTools darwinPkgs; };
+        aarch64-darwin.default = darwinPkgs.mkShellNoCC {
+          packages = commonTools darwinPkgs ++ [ warmbuildCli ];
+        };
         x86_64-linux.default = (pcEnvFor linuxPkgs).env;
       };
 
