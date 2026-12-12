@@ -10,7 +10,7 @@ import { AuthRepositoryLive } from "./auth-repository-live.ts";
 import { BetterAuthEngineLive } from "./better-auth-engine.ts";
 import { PairingRepositoryLive } from "./pairing-repository-live.ts";
 import { ROOM_USER_HEADER } from "./pair-room-durable-object.ts";
-import { Observability } from "./observability.ts";
+import { observability } from "./observability.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 
 const refuse = (status: number) => new Response(null, { status });
@@ -69,7 +69,7 @@ export const respondSocket = async (
           Effect.as({ _tag: "Unavailable" as const }),
         ),
       ),
-      Effect.provide(Observability),
+      Effect.provide(observability(env)),
     ),
   );
   if (found._tag === "Rejected") return refuse(401);

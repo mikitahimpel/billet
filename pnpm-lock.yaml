@@ -12,6 +12,27 @@ catalogs:
     '@alchemy.run/drizzle':
       specifier: 2.0.0-beta.84
       version: 2.0.0-beta.84
+    '@alchemy.run/sql':
+      specifier: 2.0.0-beta.84
+      version: 2.0.0-beta.84
+    '@better-auth/kysely-adapter':
+      specifier: 1.7.15
+      version: 1.7.15
+    '@cloudflare/vitest-pool-workers':
+      specifier: 0.23.0
+      version: 0.23.0
+    '@cloudflare/workers-types':
+      specifier: 5.20261101.1
+      version: 5.20261101.1
+    '@effect/sql-d1':
+      specifier: 4.1.7
+      version: 4.1.7
+    '@effect/sql-sqlite-do':
+      specifier: 4.1.7
+      version: 4.1.7
+    '@sentry/core':
+      specifier: 11.17.0
+      version: 11.17.0
     '@sentry/rollup-plugin':
       specifier: 11.17.0
       version: 11.17.0
@@ -21,12 +42,24 @@ catalogs:
     alchemy:
       specifier: 2.0.0-beta.84
       version: 2.0.0-beta.84
+    astro:
+      specifier: 7.4.5
+      version: 7.4.5
+    better-auth:
+      specifier: 1.7.15
+      version: 1.7.15
     drizzle-kit:
       specifier: 1.0.0-rc.5-ab785fc
       version: 1.0.0-rc.5-ab785fc
     drizzle-orm:
       specifier: 1.0.0-rc.5-ab785fc
       version: 1.0.0-rc.5-ab785fc
+    effect:
+      specifier: 4.1.7
+      version: 4.1.7
+    kysely:
+      specifier: 0.29.8
+      version: 0.29.8
     oxfmt:
       specifier: 0.75.0
       version: 0.75.0
@@ -39,6 +72,18 @@ catalogs:
     typescript:
       specifier: 7.0.2
       version: 7.0.2
+    ultrahtml:
+      specifier: 1.7.0
+      version: 1.7.0
+    vite:
+      specifier: 8.3.5
+      version: 8.3.5
+    vitest:
+      specifier: ^4.1.0
+      version: 4.1.12
+    wrangler:
+      specifier: 4.124.0
+      version: 4.124.0
   infra:
     '@effect/platform-node':
       specifier: 4.0.6
@@ -932,9 +977,9 @@ importers:
       '@effect/sql-sqlite-do':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)
-      '@sentry/cloudflare':
+      '@sentry/core':
         specifier: 'catalog:'
-        version: 11.17.0(@cloudflare/workers-types@5.20261101.1)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.124.0(@cloudflare/workers-types@5.20261101.1))
+        version: 11.17.0
       better-auth:
         specifier: 'catalog:'
         version: 1.7.15(@opentelemetry/api@1.10.0)(drizzle-kit@1.0.0-rc.5-ab785fc)(drizzle-orm@1.0.0-rc.5-ab785fc(@cloudflare/workers-types@5.20261101.1)(@effect/sql-d1@4.1.7(effect@4.1.7))(@effect/sql-sqlite-do@4.1.7(effect@4.1.7))(@opentelemetry/api@1.10.0)(effect@4.1.7)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)))
@@ -3237,21 +3282,6 @@ packages:
       webpack:
         optional: true
 
-  '@sentry/cloudflare@11.17.0':
-    resolution: {integrity: sha512-OaUZmKKjOiOk1ylXQOWduA0ZIUkOWVaxowbm71vRPj76/LNRuMVtIDyE6r+7J+igPEwKKVurWCyGu6yyxp3XFQ==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
-    peerDependencies:
-      '@cloudflare/workers-types': ^4.x || ^5.x
-      vite: ^6.1.0 || ^7.0.0 || ^8.0.0
-      wrangler: ^4.x
-    peerDependenciesMeta:
-      '@cloudflare/workers-types':
-        optional: true
-      vite:
-        optional: true
-      wrangler:
-        optional: true
-
   '@sentry/conventions@0.35.0':
     resolution: {integrity: sha512-bq2ecu6zaBni0gG5bHN9cY7fmUsOW49ntjGZ6VA69PVAa1Uk1NvgF1SdTGoVC0zkqQKziTnxzOs9KuuVlpb26w==}
     engines: {node: '>=14'}
@@ -3259,12 +3289,6 @@ packages:
   '@sentry/core@11.17.0':
     resolution: {integrity: sha512-Tf9XOBEMeGdZZNaCBzFTk1lN/q9gzSnWtnNRZW9IYtokM99VVfx4wTWVeg6qZ++c6mNybmhUbltnN7b87RqOwQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
-
-  '@sentry/opentelemetry@11.17.0':
-    resolution: {integrity: sha512-pNl1jJrNQ9uxih2SpmQ6/JdPotUzhvMv8Ioa0g3GkhRWoRSZxwZb191X5xMawL2e9ziQaAhuXhOHUrP6rtJpMA==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
-    peerDependencies:
-      '@opentelemetry/api': ^1.9.0
 
   '@sentry/rollup-plugin@11.17.0':
     resolution: {integrity: sha512-w63EbmfN/Fp1pVPviVI0pwG+qIXvmlbhzgGzpARu+1oKwMUJ33V4fLzpvz8o/1iRhOPBj2m30PIb7KR+qACNMQ==}
@@ -3274,10 +3298,6 @@ packages:
     peerDependenciesMeta:
       rollup:
         optional: true
-
-  '@sentry/server-utils@11.17.0':
-    resolution: {integrity: sha512-wXLtO3zoot7A1cKl8cv2ENMuYJmyEVQAq3gfBO5YLGLAIEAAqkRgZbifbosumLakcd2VHcKqAg8T51V8jxnX8w==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@shikijs/core@4.6.0':
     resolution: {integrity: sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw==}
@@ -5794,7 +5814,8 @@ snapshots:
 
   '@noble/hashes@2.4.0': {}
 
-  '@opentelemetry/api@1.10.0': {}
+  '@opentelemetry/api@1.10.0':
+    optional: true
 
   '@oslojs/encoding@1.1.0': {}
 
@@ -6115,42 +6136,17 @@ snapshots:
       oxc-parser: 0.152.0
       sentry: 0.50.0
 
-  '@sentry/cloudflare@11.17.0(@cloudflare/workers-types@5.20261101.1)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.124.0(@cloudflare/workers-types@5.20261101.1))':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
-      '@sentry/conventions': 0.35.0
-      '@sentry/core': 11.17.0
-      '@sentry/opentelemetry': 11.17.0(@opentelemetry/api@1.10.0)
-      '@sentry/server-utils': 11.17.0
-      magic-string: 0.30.21
-    optionalDependencies:
-      '@cloudflare/workers-types': 5.20261101.1
-      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)
-      wrangler: 4.124.0(@cloudflare/workers-types@5.20261101.1)
-
   '@sentry/conventions@0.35.0': {}
 
   '@sentry/core@11.17.0':
     dependencies:
       '@sentry/conventions': 0.35.0
 
-  '@sentry/opentelemetry@11.17.0(@opentelemetry/api@1.10.0)':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
-      '@sentry/conventions': 0.35.0
-      '@sentry/core': 11.17.0
-
   '@sentry/rollup-plugin@11.17.0':
     dependencies:
       '@sentry/bundler-plugins': 11.17.0
     transitivePeerDependencies:
       - webpack
-
-  '@sentry/server-utils@11.17.0':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
-      '@sentry/conventions': 0.35.0
-      '@sentry/core': 11.17.0
 
   '@shikijs/core@4.6.0':
     dependencies:

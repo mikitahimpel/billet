@@ -1,7 +1,12 @@
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
-import { Cause } from "effect";
-import { crashError, sentryOptions, withCrashReports } from "../src/crash-reports.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Cause, Effect, Layer } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+import {
+  CrashReports,
+  crashError,
+  crashReportsConfig,
+  sentryCrashReports,
+} from "../src/crash-reports.ts";
 import { withRequestSpan } from "../src/observability.ts";
 
 const dsn = "https://0123456789abcdef0123456789abcdef@o1.ingest.de.sentry.io/2";
@@ -11,19 +16,26 @@ interface Sent {
   readonly body: string;
 }
 
-/** Keeps the envelopes Sentry's transport would post. */
-const envelopeSink = () => {
+const decode = (body: unknown): string =>
+  typeof body === "string" ? body : new TextDecoder().decode(body as Uint8Array);
+
+/** An `HttpClient` that keeps what Sentry's transport posts. */
+const envelopeClient = () => {
   const sent: Array<Sent> = [];
-  const send: typeof fetch = async (input, init) => {
-    const body = init?.body;
-    sent.push({
-      url: String(input instanceof Request ? input.url : input),
-      body: typeof body === "string" ? body : new TextDecoder().decode(body as Uint8Array),
-    });
-    return new Response("{}", { status: 200 });
-  };
-  return { sent, send };
+  const layer = Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      const body = request.body._tag === "Uint8Array" ? decode(request.body.body) : "";
+      sent.push({ url: url.toString(), body });
+      return Effect.succeed(HttpClientResponse.fromWeb(request, new Response("{}")));
+    }),
+  );
+  return { sent, layer };
 };
+
+/** One envelope per event; a client may also send a client report. */
+const eventEnvelopes = (sent: ReadonlyArray<Sent>) =>
+  sent.filter((one) => one.body.includes('"type":"event"'));
 
 /** A request carrying everything a report must leave out. */
 const personalRequest = () =>
@@ -38,64 +50,104 @@ const personalRequest = () =>
     body: JSON.stringify({ text: "note body quokka" }),
   });
 
-const crashingWorker = (send: typeof fetch) =>
-  withCrashReports<{ SENTRY_WORKER_DSN?: string; STAGE?: string }>(
-    {
-      fetch: (request) =>
-        withRequestSpan(request, async () => {
-          throw new TypeError("note body quokka and token s3cret");
-        }),
-    },
-    send,
-  );
+const personal = [
+  "quokka",
+  "s3cret",
+  "QUOKKA42",
+  "ana@example.com",
+  "ana%40example.com",
+  "203.0.113.7",
+  "/v1/notes?",
+  "authorization",
+  "cookie",
+];
 
-/** One envelope per event; a Worker may also send a session or client report. */
-const eventEnvelopes = (sent: ReadonlyArray<Sent>) =>
-  sent.filter((one) => one.body.includes('"type":"event"'));
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("crash reports", () => {
-  // Sentry keeps one client per isolate, made by the first wrapped call: a test that wraps a call
-  // without a DSN would leave a client that sends nothing for the next test.
-  it("are off without a DSN", () => {
-    expect(sentryOptions({})).toBeUndefined();
-    expect(sentryOptions({ SENTRY_WORKER_DSN: "  " })).toBeUndefined();
-    expect(sentryOptions({ SENTRY_WORKER_DSN: dsn, STAGE: "prod" })).toMatchObject({
+  it("are off without a DSN Sentry can read", () => {
+    expect(crashReportsConfig({})).toBeUndefined();
+    expect(crashReportsConfig({ SENTRY_WORKER_DSN: "  " })).toBeUndefined();
+    expect(crashReportsConfig({ SENTRY_WORKER_DSN: "not a dsn" })).toBeUndefined();
+    expect(crashReportsConfig({ SENTRY_WORKER_DSN: dsn, STAGE: "prod" })).toMatchObject({
       dsn,
       environment: "prod",
-      maxBreadcrumbs: 0,
-      dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [] },
     });
+    expect(crashReportsConfig({ SENTRY_WORKER_DSN: dsn })?.environment).toBe("local");
   });
 
-  it("send a crashed request as its type, stack and labels, and nothing personal", async () => {
-    const { sent, send } = envelopeSink();
-    const ctx = createExecutionContext();
-    const env = { SENTRY_WORKER_DSN: dsn, STAGE: "dev" };
-    const response = await crashingWorker(send).fetch!(personalRequest() as never, env, ctx);
-    await waitOnExecutionContext(ctx);
+  it("send a crash with its type, labels and span, and none of its message", async () => {
+    const { sent, layer } = envelopeClient();
+    const config = crashReportsConfig({ SENTRY_WORKER_DSN: dsn, STAGE: "dev" })!;
+    const traceId = await Effect.runPromise(
+      Effect.gen(function* () {
+        const reporter = yield* CrashReports;
+        const span = yield* Effect.currentSpan;
+        yield* reporter.report(Cause.die(new TypeError("note body quokka and token s3cret")), {
+          where: "request crashed",
+          route: "POST /v1/notes",
+        });
+        return span.traceId;
+      }).pipe(
+        Effect.withSpan("http.request"),
+        Effect.provide(sentryCrashReports(config).pipe(Layer.provide(layer))),
+      ),
+    );
 
-    expect(response.status).toBe(500);
     const events = eventEnvelopes(sent);
     expect(events).toHaveLength(1);
     const event = events[0]!;
     expect(event.url).toContain("o1.ingest.de.sentry.io/api/2/envelope/");
     expect(event.body).toContain('"type":"TypeError"');
     expect(event.body).toContain('"route":"POST /v1/notes"');
-    expect(event.body).toContain('"request_id":"8d2f0a1b2c3d4e5f-LHR"');
     expect(event.body).toContain('"environment":"dev"');
-    for (const personal of [
-      "quokka",
-      "s3cret",
-      "QUOKKA42",
-      "ana@example.com",
-      "ana%40example.com",
-      "203.0.113.7",
-      "/v1/notes?",
-      "authorization",
-      "cookie",
-    ]) {
-      expect(event.body).not.toContain(personal);
-    }
+    expect(event.body).toContain(`"trace_id":"${traceId}"`);
+    for (const text of personal) expect(event.body).not.toContain(text);
+  });
+
+  it("send nothing for an interruption", async () => {
+    const { sent, layer } = envelopeClient();
+    const config = crashReportsConfig({ SENTRY_WORKER_DSN: dsn })!;
+    await Effect.runPromise(
+      Effect.flatMap(CrashReports, (reporter) => reporter.report(Cause.interrupt(), {})).pipe(
+        Effect.provide(sentryCrashReports(config).pipe(Layer.provide(layer))),
+      ),
+    );
+    expect(sent).toHaveLength(0);
+  });
+
+  it("label a crashed request with its route and ray id, and leave the request out", async () => {
+    const sent: Array<Sent> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      sent.push({ url: String(input), body: decode(init?.body) });
+      return new Response("{}");
+    });
+    const response = await withRequestSpan(
+      personalRequest(),
+      { SENTRY_WORKER_DSN: dsn, STAGE: "dev" },
+      async () => {
+        throw new TypeError("note body quokka and token s3cret");
+      },
+    );
+
+    expect(response.status).toBe(500);
+    const events = eventEnvelopes(sent);
+    expect(events).toHaveLength(1);
+    const event = events[0]!;
+    expect(event.body).toContain('"where":"request crashed"');
+    expect(event.body).toContain('"route":"POST /v1/notes"');
+    expect(event.body).toContain('"request_id":"8d2f0a1b2c3d4e5f-LHR"');
+    for (const text of personal) expect(event.body).not.toContain(text);
+  });
+
+  it("send nothing without a DSN", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await withRequestSpan(personalRequest(), {}, async () => {
+      throw new TypeError("boom");
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("name a typed failure by its tag, without its fields", () => {

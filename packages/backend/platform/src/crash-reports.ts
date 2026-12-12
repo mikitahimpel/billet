@@ -1,25 +1,31 @@
 import {
-  captureException,
+  createStackParser,
+  createTransport,
   dedupeIntegration,
-  type CloudflareOptions,
   type ErrorEvent,
   eventFiltersIntegration,
-  instrumentDurableObjectWithSentry,
-  isEnabled,
+  getEnvelopeEndpointWithUrlEncodedAuth,
   linkedErrorsIntegration,
-  withScope,
-  withSentry,
-} from "@sentry/cloudflare";
-import type { DurableObject } from "cloudflare:workers";
-import { Cause, Context, Effect, ErrorReporter, Option } from "effect";
-import type { CrashReportsEnv } from "./crash-reports-env.ts";
+  makeDsn,
+  Scope as SentryScope,
+  type TransportMakeRequestResponse,
+  type TransportRequest,
+} from "@sentry/core";
+import { nodeStackLineParser, ServerRuntimeClient } from "@sentry/core/server";
+import { Cause, Context, Effect, ErrorReporter, Layer, Option } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
 /**
- * Crash reports to Sentry (docs/observability.md#crash-reports). The Worker and its Durable
- * Objects are wrapped once (`withCrashReports`, `roomWithCrashReports`), which gives each
- * invocation a Sentry client and sends what it captured before the invocation ends. Without
- * `SENTRY_WORKER_DSN` there is no client and nothing is captured or sent.
+ * Crash reports to Sentry (docs/observability.md#crash-reports), as an Effect layer: a crash in a
+ * traced request or Durable Object call, or an unhandled failure, becomes one Sentry event. The
+ * client is made on the first report and posts through Effect's `HttpClient`. Without
+ * `SENTRY_WORKER_DSN` the layer is the default reporter, which does nothing.
  */
+
+export interface CrashReportsEnv {
+  readonly SENTRY_WORKER_DSN?: string;
+  readonly STAGE?: string;
+}
 
 /** Fixed labels only: a route template, a span name, Cloudflare's ray id. Never a person. */
 export type CrashLabels = Readonly<Record<string, string>>;
@@ -35,6 +41,9 @@ export const CrashReports = Context.Reference<CrashReporter>(
   { defaultValue: () => noCrashReports },
 );
 
+/** How long a report may hold its request or call while it is sent. */
+const sendTimeoutMs = 2_000;
+
 /** The thrown value, or a stand-in named after a typed failure's tag; its message is dropped. */
 export const crashError = (cause: Cause.Cause<unknown>): Error => {
   const squashed = Cause.squash(cause);
@@ -49,38 +58,6 @@ export const crashError = (cause: Cause.Cause<unknown>): Error => {
   error.name = tag;
   return error;
 };
-
-const capture = (error: Error, labels: CrashLabels): void => {
-  // No client in this invocation: the stage has no DSN.
-  if (!isEnabled()) return;
-  withScope((scope) => {
-    scope.setTags(labels);
-    captureException(error);
-  });
-};
-
-/** Joins a report to its `trace` line in Workers Logs. */
-const traceLabel = Effect.currentSpan.pipe(
-  Effect.option,
-  Effect.map(Option.match({ onNone: () => ({}), onSome: (span) => ({ trace_id: span.traceId }) })),
-);
-
-export const sentryCrashReports: CrashReporter = {
-  report: (cause, labels) =>
-    Cause.hasInterruptsOnly(cause)
-      ? Effect.void
-      : traceLabel.pipe(
-          Effect.flatMap((trace) =>
-            Effect.sync(() => capture(crashError(cause), { ...labels, ...trace })),
-          ),
-        ),
-};
-
-/** Effect's `unhandled failure`: a defect that reached a runtime with no handler for it. */
-export const sentryErrorReporter = ErrorReporter.make(({ cause, error }) => {
-  if (Cause.hasInterruptsOnly(cause)) return;
-  capture(error, { where: "unhandled failure" });
-});
 
 /**
  * Keeps the exception's type and stack, Sentry's own context (runtime, environment, release) and
@@ -99,61 +76,131 @@ export const scrubEvent = (event: ErrorEvent): ErrorEvent => {
   return scrubbed;
 };
 
-/**
- * No tracing, logs or breadcrumbs, and none of the default integrations that read the request
- * (`requestData`), the console or outgoing `fetch`: only crashes, scrubbed by `scrubEvent`.
- */
-export const sentryOptions = (
-  env: CrashReportsEnv,
-  send: typeof fetch = (input, init) => fetch(input, init),
-): CloudflareOptions | undefined => {
+export interface CrashReportsConfig {
+  readonly dsn: string;
+  /** Where envelopes are posted, with the DSN's public key. */
+  readonly endpoint: string;
+  readonly environment: string;
+}
+
+/** Undefined when the stage has no DSN, or one Sentry cannot read. */
+export const crashReportsConfig = (env: CrashReportsEnv): CrashReportsConfig | undefined => {
   const dsn = env.SENTRY_WORKER_DSN?.trim() ?? "";
   if (dsn === "") return undefined;
+  const components = makeDsn(dsn);
+  if (components === undefined) return undefined;
   return {
     dsn,
+    endpoint: getEnvelopeEndpointWithUrlEncodedAuth(components),
     environment: env.STAGE || "local",
-    // Sentry collects these by default; a crash report carries none of them.
-    dataCollection: {
-      userInfo: false,
-      cookies: false,
-      httpHeaders: false,
-      httpBodies: [],
-      urlQueryParams: false,
-      databaseQueryData: false,
-      queues: false,
-      stackFrameVariables: false,
-      graphQL: { document: false, variables: false },
-      genAI: { inputs: false, outputs: false },
-      mcp: { inputs: false, outputs: false },
-    },
-    defaultIntegrations: [
-      dedupeIntegration(),
-      eventFiltersIntegration(),
-      linkedErrorsIntegration(),
-    ],
-    maxBreadcrumbs: 0,
-    beforeBreadcrumb: () => null,
-    beforeSend: scrubEvent,
-    transportOptions: { fetch: send },
   };
 };
 
-/** `send` posts the reports to Sentry; tests pass their own. */
-export const withCrashReports = <Env extends CrashReportsEnv>(
-  handler: ExportedHandler<Env>,
-  send?: typeof fetch,
-): ExportedHandler<Env> =>
-  withSentry<Env, unknown, unknown, ExportedHandler<Env>>(
-    (env) => sentryOptions(env, send),
-    handler,
+/** Sentry's transport, posting each envelope through `HttpClient`. */
+const httpTransport = (
+  endpoint: string,
+  context: Context.Context<HttpClient.HttpClient>,
+): ((request: TransportRequest) => Promise<TransportMakeRequestResponse>) => {
+  const run = Effect.runPromiseWith(context);
+  return ({ body }) =>
+    run(
+      HttpClient.execute(
+        HttpClientRequest.post(endpoint).pipe(
+          typeof body === "string"
+            ? HttpClientRequest.bodyText(body, "application/x-sentry-envelope")
+            : HttpClientRequest.bodyUint8Array(body, "application/x-sentry-envelope"),
+        ),
+      ).pipe(
+        Effect.map((response) => ({
+          statusCode: response.status,
+          headers: {
+            "x-sentry-rate-limits": response.headers["x-sentry-rate-limits"] ?? null,
+            "retry-after": response.headers["retry-after"] ?? null,
+          },
+        })),
+        // Sentry counts a failed send as dropped; the crash itself is already in the logs.
+        Effect.orElseSucceed(() => ({})),
+      ),
+    );
+};
+
+/**
+ * No tracing, logs, breadcrumbs or default integrations that read the request, the console or
+ * outgoing `fetch`: only crashes, scrubbed by `scrubEvent`.
+ */
+const makeClient = (
+  config: CrashReportsConfig,
+  context: Context.Context<HttpClient.HttpClient>,
+) => {
+  const post = httpTransport(config.endpoint, context);
+  const client = new ServerRuntimeClient({
+    dsn: config.dsn,
+    environment: config.environment,
+    platform: "javascript",
+    runtime: { name: "cloudflare" },
+    sendDefaultPii: false,
+    stackParser: createStackParser(nodeStackLineParser()),
+    integrations: [dedupeIntegration(), eventFiltersIntegration(), linkedErrorsIntegration()],
+    maxBreadcrumbs: 0,
+    beforeBreadcrumb: () => null,
+    beforeSend: scrubEvent,
+    transport: (options) => createTransport(options, post),
+  });
+  client.init();
+  return client;
+};
+
+/** Joins a report to its `trace` line in Workers Logs and to the span that crashed. */
+const currentTrace = Effect.currentSpan.pipe(
+  Effect.option,
+  Effect.map(Option.map((span) => ({ traceId: span.traceId, spanId: span.spanId }))),
+);
+
+const sentryReporter = (client: Effect.Effect<ServerRuntimeClient>): CrashReporter => ({
+  report: (cause, labels) =>
+    Cause.hasInterruptsOnly(cause)
+      ? Effect.void
+      : Effect.gen(function* () {
+          const sentry = yield* client;
+          const trace = yield* currentTrace;
+          const scope = new SentryScope();
+          scope.setTags(labels);
+          if (Option.isSome(trace)) {
+            const { traceId, spanId } = trace.value;
+            scope.setTags({ trace_id: traceId });
+            scope.setPropagationContext({ traceId, parentSpanId: spanId, sampleRand: 1 });
+          }
+          sentry.captureException(crashError(cause), undefined, scope);
+          yield* Effect.promise(() => sentry.flush(sendTimeoutMs));
+        }),
+});
+
+/**
+ * The reporter for `config`, and Effect's `unhandled failure` reporter, which sends in the
+ * background: the fiber that failed is already gone.
+ */
+export const sentryCrashReports = (
+  config: CrashReportsConfig,
+): Layer.Layer<never, never, HttpClient.HttpClient> =>
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const context = yield* Effect.context<HttpClient.HttpClient>();
+      const client = yield* Effect.cached(Effect.sync(() => makeClient(config, context)));
+      const reporter = sentryReporter(client);
+      const unhandled = ErrorReporter.make(({ cause }) => {
+        Effect.runFork(reporter.report(cause, { where: "unhandled failure" }));
+      });
+      return Layer.mergeAll(
+        Layer.succeed(CrashReports, reporter),
+        ErrorReporter.layer([unhandled], { mergeWithExisting: true }),
+      );
+    }),
   );
 
-/** A room whose `env` is the Worker's, so it can read the DSN. */
-type Room = new (state: DurableObjectState, env: CrashReportsEnv) => DurableObject<CrashReportsEnv>;
-
-export const roomWithCrashReports = <R extends Room>(room: R): R =>
-  instrumentDurableObjectWithSentry(
-    // Sentry's callback cannot return nothing; without a DSN its client sends nothing.
-    (env: CrashReportsEnv) => sentryOptions(env) ?? { dsn: undefined },
-    room,
-  );
+/** Crash reports for a stage: Sentry's when it has a DSN, otherwise none. */
+export const crashReports = (
+  env: CrashReportsEnv,
+): Layer.Layer<never, never, HttpClient.HttpClient> => {
+  const config = crashReportsConfig(env);
+  return config === undefined ? Layer.empty : sentryCrashReports(config);
+};

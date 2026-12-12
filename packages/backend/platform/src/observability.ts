@@ -1,5 +1,5 @@
 import { type Cause, type Context, Effect, Layer } from "effect";
-import { HttpMiddleware } from "effect/http";
+import { FetchHttpClient, HttpMiddleware } from "effect/http";
 import type { LogSink, SinkLevel } from "@billet/backend-observability/json-logger";
 import { redactField } from "@billet/backend-observability/redact";
 import { observabilityLayer } from "@billet/backend-observability/observability-layer";
@@ -9,8 +9,8 @@ import { socketRoute } from "@billet/contracts-realtime/socket-route";
 import {
   type CrashLabels,
   CrashReports,
-  sentryCrashReports,
-  sentryErrorReporter,
+  type CrashReportsEnv,
+  crashReports,
 } from "./crash-reports.ts";
 
 const templates: ReadonlyArray<{ readonly method: string; readonly path: string }> = [
@@ -59,14 +59,18 @@ export const logLine = (
   consoleSink(level, JSON.stringify(line));
 };
 
+/** Shared by the Worker and the Durable Objects in the isolate (docs/observability.md). */
+const sharedObservability = observabilityLayer(consoleSink);
+
 /**
- * Shared by the Worker and the Durable Objects in the isolate (docs/observability.md). Defects and
- * crashes also go to Sentry when the invocation has a client (crash-reports.ts).
+ * Logs, traces and the stage's crash reports (crash-reports.ts). The crash reporters are built on
+ * top of the shared layer so Effect's `unhandled failure` goes to both the log and Sentry.
  */
-export const Observability = Layer.mergeAll(
-  observabilityLayer(consoleSink, [sentryErrorReporter]),
-  Layer.succeed(CrashReports, sentryCrashReports),
-);
+export const observability = (env: CrashReportsEnv): Layer.Layer<never> =>
+  crashReports(env).pipe(
+    Layer.provide(FetchHttpClient.layer),
+    Layer.provideMerge(sharedObservability),
+  );
 
 const reportCrash = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, labels: CrashLabels) {
   const reporter = yield* CrashReports;
@@ -80,6 +84,7 @@ export const requestIdOf = (request: Request): string =>
 /** Spans carry the route template, never the real path; a throw answers 500 without leaking. */
 export const withRequestSpan = (
   request: Request,
+  env: CrashReportsEnv,
   run: (context: Context.Context<never>) => Promise<Response>,
 ): Promise<Response> => {
   const requestId = requestIdOf(request);
@@ -117,7 +122,7 @@ export const withRequestSpan = (
       }),
       Effect.annotateLogs({ requestId }),
       Effect.catchCause(() => Effect.succeed(new Response(null, { status: 500 }))),
-      Effect.provide(Observability),
+      Effect.provide(observability(env)),
     ),
   );
 };
@@ -126,6 +131,7 @@ export const withRequestSpan = (
 export const traced = <A>(
   name: string,
   attributes: Readonly<Record<string, unknown>>,
+  env: CrashReportsEnv,
   run: (context: Context.Context<never>) => Promise<A>,
 ): Promise<A> =>
   Effect.runPromise(
@@ -139,6 +145,6 @@ export const traced = <A>(
         ),
       ),
       Effect.withSpan(name, { root: true, attributes }),
-      Effect.provide(Observability),
+      Effect.provide(observability(env)),
     ),
   );

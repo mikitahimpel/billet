@@ -3,13 +3,9 @@ import { jsonLogger, type LogSink } from "./json-logger.ts";
 import { traceLogTracer } from "./trace-log-tracer.ts";
 
 /**
- * Logs each defect once with its redacted cause, then hands it to `reporters` (a crash reporter).
- * Build once per isolate: the tracer holds state.
+ * Logs each defect once with its redacted cause. Build once per isolate: the tracer holds state.
  */
-export const observabilityLayer = (
-  sink: LogSink,
-  reporters: ReadonlyArray<ErrorReporter.ErrorReporter> = [],
-): Layer.Layer<never> => {
+export const observabilityLayer = (sink: LogSink): Layer.Layer<never> => {
   const logger = jsonLogger(sink);
   return Layer.mergeAll(
     Logger.layer([logger]),
@@ -24,7 +20,6 @@ export const observabilityLayer = (
           date: new Date(Number(timestamp / 1_000_000n)),
         }),
       ),
-      ...reporters,
     ]),
   );
 };
