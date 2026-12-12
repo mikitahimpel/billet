@@ -1,4 +1,5 @@
 import {
+  applySdkMetadata,
   createStackParser,
   createTransport,
   dedupeIntegration,
@@ -7,11 +8,16 @@ import {
   getEnvelopeEndpointWithUrlEncodedAuth,
   linkedErrorsIntegration,
   makeDsn,
+  rewriteFramesIntegration,
   Scope as SentryScope,
   type TransportMakeRequestResponse,
   type TransportRequest,
 } from "@sentry/core";
-import { nodeStackLineParser, ServerRuntimeClient } from "@sentry/core/server";
+import {
+  nodeStackLineParser,
+  ServerRuntimeClient,
+  type ServerRuntimeClientOptions,
+} from "@sentry/core/server";
 import { Cause, Context, Effect, ErrorReporter, Layer, Option, Tracer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
@@ -25,6 +31,8 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 
 export interface CrashReportsEnv {
   readonly SENTRY_WORKER_DSN?: string;
+  /** The commit the bundle was built from; its source maps are uploaded under it. */
+  readonly SENTRY_RELEASE?: string;
   readonly STAGE?: string;
 }
 
@@ -85,7 +93,12 @@ export interface CrashReportsConfig {
   /** Where envelopes are posted, with the DSN's public key. */
   readonly endpoint: string;
   readonly environment: string;
+  /** Absent when the deploy named none; stacks then stay unsymbolicated. */
+  readonly release?: string;
 }
+
+/** What a frame's file is renamed to; the upload names each bundle file the same way. */
+const sourceMapPrefix = "app:///";
 
 /** `alchemy dev` names its stage after the developer; Sentry gets `local` for it. */
 const deployedStages: ReadonlySet<string> = new Set(["dev", "prod"]);
@@ -96,10 +109,12 @@ export const crashReportsConfig = (env: CrashReportsEnv): CrashReportsConfig | u
   if (dsn === "") return undefined;
   const components = makeDsn(dsn);
   if (components === undefined) return undefined;
+  const release = env.SENTRY_RELEASE?.trim() ?? "";
   return {
     dsn,
     endpoint: getEnvelopeEndpointWithUrlEncodedAuth(components),
     environment: env.STAGE !== undefined && deployedStages.has(env.STAGE) ? env.STAGE : "local",
+    ...(release === "" ? {} : { release }),
   };
 };
 
@@ -133,26 +148,50 @@ const httpTransport = (
 
 /**
  * No tracing, logs, breadcrumbs or default integrations that read the request, the console or
- * outgoing `fetch`: only crashes, scrubbed by `scrubEvent`.
+ * outgoing `fetch`: only crashes, scrubbed by `scrubEvent`. Frames are renamed `app:///<file>`,
+ * the prefix the deploy uploads the bundle's source maps under for this release
+ * (scripts/upload-worker-source-maps.sh), whatever path workerd gives the module.
  */
 const makeClient = (
   config: CrashReportsConfig,
   context: Context.Context<HttpClient.HttpClient>,
 ) => {
   const post = httpTransport(config.endpoint, context);
-  const client = new ServerRuntimeClient({
+  const options: ServerRuntimeClientOptions = {
     dsn: config.dsn,
     environment: config.environment,
+    ...(config.release === undefined ? {} : { release: config.release }),
     platform: "javascript",
     runtime: { name: "cloudflare" },
-    sendDefaultPii: false,
+    // Sentry collects these by default; a crash report carries none of them.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+    },
     stackParser: createStackParser(nodeStackLineParser()),
-    integrations: [dedupeIntegration(), eventFiltersIntegration(), linkedErrorsIntegration()],
+    integrations: [
+      dedupeIntegration(),
+      eventFiltersIntegration(),
+      linkedErrorsIntegration(),
+      rewriteFramesIntegration({ prefix: sourceMapPrefix }),
+    ],
     maxBreadcrumbs: 0,
     beforeBreadcrumb: () => null,
     beforeSend: scrubEvent,
-    transport: (options) => createTransport(options, post),
-  });
+    transport: (transportOptions) => createTransport(transportOptions, post),
+  };
+  // Names the SDK in each event, as Sentry's own Cloudflare SDK does.
+  applySdkMetadata(options, "cloudflare");
+  const client = new ServerRuntimeClient(options);
   client.init();
   return client;
 };

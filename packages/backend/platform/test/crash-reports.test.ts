@@ -84,7 +84,11 @@ describe("crash reports", () => {
 
   it("send a crash with its type, labels and span, and none of its message", async () => {
     const { sent, layer } = envelopeClient();
-    const config = crashReportsConfig({ SENTRY_WORKER_DSN: dsn, STAGE: "dev" })!;
+    const config = crashReportsConfig({
+      SENTRY_WORKER_DSN: dsn,
+      SENTRY_RELEASE: "0123abc",
+      STAGE: "dev",
+    })!;
     const traceId = await Effect.runPromise(
       Effect.gen(function* () {
         const reporter = yield* CrashReports;
@@ -109,6 +113,10 @@ describe("crash reports", () => {
     expect(event.body).toContain('"route":"POST /v1/notes"');
     expect(event.body).toContain('"environment":"dev"');
     expect(event.body).toContain(`"trace_id":"${traceId}"`);
+    // The names and the release the deploy uploads the source maps under.
+    expect(event.body).toContain('"release":"0123abc"');
+    expect(event.body).toContain('"name":"sentry.javascript.cloudflare"');
+    expect(event.body).toMatch(/"filename":"app:\/\/\/[^"/]+\.(?:ts|js)"/);
     for (const text of personal) expect(event.body).not.toContain(text);
   });
 

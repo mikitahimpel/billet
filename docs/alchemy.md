@@ -226,6 +226,15 @@ The `dev` stage is deployed locally, by the manager, through `pp`:
 PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
 ```
 
+For readable stacks in Sentry, name the release and upload the bundle's source maps after it
+([Crash reports](observability.md#crash-reports)):
+
+```sh
+export SENTRY_RELEASE=$(git rev-parse HEAD)
+PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
+PROTON_PASS_AGENT_REASON="billet dev source maps" pp run --env-file .env.pass -- scripts/upload-worker-source-maps.sh dev
+```
+
 Do not pass `--env-file` to `alchemy` itself: the file would then win over the shell, and Alchemy
 would read the literal `pass://` strings.
 

@@ -50,6 +50,8 @@ export interface WorkerEnv {
   readonly FLOWS_SITE_ORIGIN?: string;
   /** Sentry's DSN for crash reports (crash-reports.ts). Absent or empty: no crash reports. */
   readonly SENTRY_WORKER_DSN?: string;
+  /** The commit the bundle was built from; its source maps are uploaded under it. */
+  readonly SENTRY_RELEASE?: string;
   /** Temporary demo rooms. Bound on the dev stage only. */
   readonly DEMO_ROOM?: DurableObjectNamespace<DemoRoom>;
 }

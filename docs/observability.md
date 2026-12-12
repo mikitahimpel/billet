@@ -154,11 +154,14 @@ tracing, and `scrubEvent` drops those fields again before sending. A typed failu
 named by its `_tag` alone. `test/crash-reports.test.ts` crashes a request that carries a token,
 cookie, email, IP and note text, and checks that none of it is in the envelope sent.
 
-Source maps: when a deploy of `dev` or `prod` has `SENTRY_AUTH_TOKEN`, `alchemy.run.ts` adds
-Sentry's rollup plugin to the Worker's build. It writes debug ids into the bundle and its maps and
-uploads the maps to the project `worker`, so stacks come back symbolicated. Without the token the
-build is unchanged. `alchemy dev` never adds it (the plugin fails on rolldown's second build in
-watch mode), so local reports show the bundle's own frames.
+Source maps: a deploy sets `SENTRY_RELEASE` to the commit, which the Worker puts on each report,
+and the client renames every frame's file `app:///<file>`. After the deploy,
+`scripts/upload-worker-source-maps.sh <stage>` uploads the bundle Alchemy just built
+(`.alchemy/bundles/<stack>-<stage>-Api`) with `sentry-cli sourcemaps upload` under that release
+and prefix, so stacks come back as the TypeScript source. There is no bundler plugin: Alchemy
+2.0.0-beta.84 builds a redeploy from props stripped of functions, so a plugin's hooks never run
+after the first deploy (alchemy-run/alchemy#3176). Without `SENTRY_AUTH_TOKEN` or a release the
+script uploads nothing; `alchemy dev` uploads nothing, so local reports show the bundle's frames.
 Both values come from the item `Sentry` in the stage's vault (`.env.pass`, `.env.pass.release`);
 the deploy workflow passes them when the `prod` environment has them and warns when it does not.
 
