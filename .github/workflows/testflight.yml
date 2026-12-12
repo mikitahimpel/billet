@@ -188,10 +188,13 @@ jobs:
       # BILLET_PAYMENTS picks the store for coin packs (docs/payments.md): none unless the run asks for storekit, never
       # the mock, because the binary uploaded here is the one App Review and the App Store get. BILLET_LABS stays unset
       # unless the run asks for Labs, so Labs is compiled out.
+      # BILLET_SENTRY_DSN goes into Info.plist's SentryDSN (Nooki/Crashes/CrashReports.swift); empty, the build reports no
+      # crashes.
       - name: Archive
         env:
           BUILD_NUMBER: ${{ steps.build.outputs.number }}
           BILLET_API_HOST: ${{ env.API_HOST }}
+          BILLET_SENTRY_DSN: ${{ secrets.SENTRY_IOS_DSN }}
           BILLET_PAYMENTS: ${{ inputs.payments || 'none' }}
           BILLET_LABS: ${{ inputs.labs && 'YES' || '' }}
         run: |
@@ -219,6 +222,29 @@ jobs:
         run: |
           "$TESTFLIGHT_SCRIPTS/check-archive.sh" "$ARCHIVE" "${{ steps.build.outputs.number }}"
           echo "API host: \`$API_HOST\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # The archive's dSYMs, so Sentry can symbolicate this build's crashes. The organization token names the org; the
+      # project is `ios`. Without the token the step says so and uploads nothing. sentry-cli is a pinned release,
+      # checked against its checksum.
+      - name: Upload dSYMs to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_IOS_DSN: ${{ secrets.SENTRY_IOS_DSN }}
+          SENTRY_CLI_VERSION: 3.8.2
+          SENTRY_CLI_SHA256: 2d1b118fa46960ba5e8e0cca9a6e197366905776a0ddc5a89c7d05a3908b77db
+        run: |
+          if [ -n "$SENTRY_IOS_DSN" ]; then reports=on; else reports=off; fi
+          echo "Crash reports: $reports" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::notice::SENTRY_AUTH_TOKEN is not set; no dSYMs uploaded."
+            exit 0
+          fi
+          curl -fsSL -o "$RUNNER_TEMP/sentry-cli" \
+            "https://github.com/getsentry/sentry-cli/releases/download/${SENTRY_CLI_VERSION}/sentry-cli-Darwin-universal"
+          echo "${SENTRY_CLI_SHA256}  $RUNNER_TEMP/sentry-cli" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/sentry-cli"
+          "$RUNNER_TEMP/sentry-cli" debug-files upload --project ios --include-sources "$ARCHIVE/dSYMs"
+          echo "dSYMs: uploaded to Sentry" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to TestFlight
         run: |

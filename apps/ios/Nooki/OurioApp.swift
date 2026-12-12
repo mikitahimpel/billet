@@ -29,6 +29,7 @@ struct OurioApp: App {
     @State private var sessions = SessionMeter()
 
     init() {
+        if !Self.isHostingTests { CrashReports.start() }
         LaunchSignposts.event("app init")
         #if LABS_YES
         // Metal reads it when it first draws; Labs > Performance switches it, and it starts off.

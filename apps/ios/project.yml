@@ -48,6 +48,11 @@ packages:
     path: ../../packages/ios/features
   BilletPayments:
     path: ../../packages/ios/payments
+  # Crash and hang reports (Nooki/Crashes/CrashReports.swift). The binary xcframework is pinned by checksum in its
+  # Package.swift.
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.35.0
 targets:
   Billet:
     type: application
@@ -84,6 +89,10 @@ targets:
         # What the build carries, for check-archive.sh: the store (none, mock or storekit) and Labs (YES or NO).
         BilletPayments: $(BILLET_PAYMENTS_MODE)
         BilletLabs: $(BILLET_LABS_MODE)
+        # Sentry's DSN for crash reports, from the BILLET_SENTRY_DSN environment variable at build time; empty reports
+        # nothing. A Debug build reports only when also built with BILLET_SENTRY_IN_DEBUG=YES (Crashes/CrashReports).
+        SentryDSN: $(BILLET_SENTRY_DSN)
+        SentryInDebug: $(BILLET_SENTRY_IN_DEBUG)
         # The invite step scans the partner's QR code (FeatureOnboarding/InviteScanner).
         NSCameraUsageDescription: Ourio uses the camera to scan the invite code on your partner's screen.
         # ourio:// links from the widgets and controls, and nooki:// from invites sent before the rename
@@ -151,6 +160,8 @@ targets:
           ]
       - package: BilletPayments
         products: [Payments, PaymentsLive]
+      - package: Sentry
+        product: Sentry
     entitlements:
       path: Nooki/Ourio.entitlements
       properties:

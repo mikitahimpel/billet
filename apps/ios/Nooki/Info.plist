@@ -38,6 +38,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Ourio uses the camera to scan the invite code on your partner's screen.</string>
+	<key>SentryDSN</key>
+	<string>$(BILLET_SENTRY_DSN)</string>
+	<key>SentryInDebug</key>
+	<string>$(BILLET_SENTRY_IN_DEBUG)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
