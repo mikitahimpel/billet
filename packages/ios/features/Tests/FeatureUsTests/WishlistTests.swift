@@ -10,15 +10,16 @@ import Wire
 @testable import FeatureUs
 
 @Suite struct WishlistTests {
-  private let path = "Tests/\(UUID().uuidString)-us.json"
+  private let directory = FileManager.default.temporaryDirectory.appending(
+    path: "wishlist-\(UUID().uuidString)", directoryHint: .isDirectory)
 
   private func store(onEarn: @escaping (EarnEvent) -> Void = { _ in }) -> UsStore {
-    UsStore(file: path, onEarn: onEarn)
+    UsStore(directory: directory, onEarn: onEarn)
   }
 
   private func cleanUp() {
     SharedFile.flush()
-    try? FileManager.default.removeItem(at: SharedFile.url(path))
+    try? FileManager.default.removeItem(at: directory)
   }
 
   private func wish(_ us: UsStore, owner: String = "L", _ title: String = "Bracelet") -> UUID {
@@ -111,7 +112,7 @@ import Wire
         {"id":"\(done)","owner":"L","title":"Sunflowers","link":"","price":"","want":2,"reservedBy":"M","gifted":0}
        ]}
       """
-    let url = SharedFile.url(path)
+    let url = directory.appending(path: "Us/us.json")
     try FileManager.default.createDirectory(
       at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data(old.utf8).write(to: url)

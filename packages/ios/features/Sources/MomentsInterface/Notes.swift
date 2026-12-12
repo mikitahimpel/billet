@@ -71,20 +71,22 @@
 
     public private(set) var notes: [Note] = []
 
-    private static let folder = AppGroup.container.appending(
-      path: "Notes", directoryHint: .isDirectory)
-    private static let index = "Notes/notes.json"
+    private let folder: URL
+    private let index: URL
 
-    public init() {
+    /// `directory` is the App Group in the app and its extensions; the doodles go in its Notes folder.
+    public init(directory: URL) {
+      folder = directory.appending(path: "Notes", directoryHint: .isDirectory)
+      index = folder.appending(path: "notes.json")
       reload()
     }
 
     /// Picks up changes made outside this process.
     public func reload() {
-      notes = SharedFile.read([Note].self, from: Self.index) ?? []
+      notes = SharedFile.read([Note].self, at: index) ?? []
     }
 
-    public static func doodleURL(for note: Note) -> URL? {
+    public func doodleURL(for note: Note) -> URL? {
       note.doodle.map { folder.appending(path: $0) }
     }
 
@@ -110,7 +112,7 @@
       doodle: UIImage, compact: CompactStrokes, paper: Note.Paper, author: String,
       stamp: NoteStamp? = nil, seal: NoteSeal? = nil
     ) -> Note? {
-      guard let data = doodle.pngData(), let file = Self.store(data) else { return nil }
+      guard let data = doodle.pngData(), let file = store(data) else { return nil }
       let note = Note(
         id: UUID(), author: author, date: .now, text: "", doodle: file, paper: paper, stamp: stamp,
         seal: seal, unsent: true, compact: compact)
@@ -119,7 +121,7 @@
       return note
     }
 
-    private static func store(_ png: Data) -> String? {
+    private func store(_ png: Data) -> String? {
       let file = "\(UUID().uuidString).png"
       do {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -132,7 +134,7 @@
 
     public func delete(_ note: Note) {
       notes.removeAll { $0.id == note.id }
-      if let url = Self.doodleURL(for: note) { try? FileManager.default.removeItem(at: url) }
+      if let url = doodleURL(for: note) { try? FileManager.default.removeItem(at: url) }
       save()
     }
 
@@ -184,7 +186,7 @@
       date: Date, noteID: String
     ) -> Bool {
       guard !contains(noteID: noteID) else { return true }
-      guard let file = Self.store(png) else { return false }
+      guard let file = store(png) else { return false }
       let note = Note(
         id: UUID(), author: author, date: date, text: "", doodle: file, paper: paper, stamp: stamp,
         seal: seal, noteID: noteID)
@@ -198,7 +200,7 @@
     }
 
     private func save() {
-      SharedFile.write(notes, to: Self.index)
+      SharedFile.write(notes, to: index)
     }
   }
 #endif
