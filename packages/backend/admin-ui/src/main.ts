@@ -90,7 +90,7 @@ const Main = BrowserHost.mount(App, props, root).pipe(
   // (style-src 'self') refuses; the shell announces each page instead.
   Layer.provide(BrowserRouter.layer({ routes: AdminRoute, announce: false })),
   Layer.provide(Services),
-  Layer.provide(AdminClient.layer),
+  Layer.provide(AdminClient.layerAt(location.origin)),
   Layer.provide(FetchHttpClient.layer),
 );
 

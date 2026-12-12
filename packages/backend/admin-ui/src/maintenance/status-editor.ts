@@ -2,7 +2,6 @@ import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { AppStatus } from "@billet/contracts-http-api/status";
 import { Effect, Result, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { diffRows } from "../flags/config-diff.ts";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { Badge } from "../ui/badge.ts";
@@ -14,7 +13,9 @@ import { relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
 import { writeFailureText } from "../ui/admin-http.ts";
 import { PhonePreview } from "./phone-preview.ts";
-import { putStatus, type StatusSaveOutcome, StatusTag, StoredStatus } from "./status-api.ts";
+import { StoredAppStatus as StoredStatus } from "@billet/contracts-admin-api/operations";
+import { AdminClient } from "../ui/admin-client.ts";
+import { putStatus, type StatusSaveOutcome, StatusTag } from "./status-api.ts";
 import {
   analyticsState,
   confirmLabel,
@@ -79,9 +80,10 @@ export class SaveStatus extends Command.Service<SaveStatus>()("admin/SaveStatus"
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ status, expectedVersion }) =>
-        putStatus(client, status, expectedVersion).pipe(
+        putStatus(status, expectedVersion).pipe(
+          Effect.provideService(AdminClient, admin),
           Effect.map((outcome: StatusSaveOutcome) =>
             outcome._tag === "Saved"
               ? StatusEditorMessage.SucceededSaveStatus({ status: outcome.status })

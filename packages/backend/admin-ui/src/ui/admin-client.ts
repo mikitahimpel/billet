@@ -5,7 +5,7 @@ import { AdminPanelApi } from "@billet/contracts-admin-api/admin-panel-api";
 import { AdminReadApi, panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { AdminApiError } from "./admin-http.ts";
 
-/** Typed clients for the Worker's two admin APIs, both under `/admin/api`. */
+/** Typed clients for the Worker's two admin APIs, both under `/admin/api` on `origin`. */
 export class AdminClient extends Context.Service<
   AdminClient,
   {
@@ -13,16 +13,19 @@ export class AdminClient extends Context.Service<
     readonly panel: HttpApiClient.ForApi<typeof AdminPanelApi>;
   }
 >()("admin/AdminClient") {
-  static readonly layer = Layer.effect(
-    AdminClient,
-    Effect.gen(function* () {
-      const transformClient = HttpClient.mapRequest(HttpClientRequest.prependUrl(panelApiPrefix));
-      return {
-        read: yield* HttpApiClient.make(AdminReadApi, { transformClient }),
-        panel: yield* HttpApiClient.make(AdminPanelApi, { transformClient }),
-      };
-    }),
-  );
+  static readonly layerAt = (origin: string) =>
+    Layer.effect(
+      AdminClient,
+      Effect.gen(function* () {
+        const transformClient = HttpClient.mapRequest(
+          HttpClientRequest.prependUrl(`${origin}${panelApiPrefix}`),
+        );
+        return {
+          read: yield* HttpApiClient.make(AdminReadApi, { transformClient }),
+          panel: yield* HttpApiClient.make(AdminPanelApi, { transformClient }),
+        };
+      }),
+    );
 }
 
 const NO_ANSWER = 0;
@@ -62,3 +65,15 @@ export const statusOf = (error: unknown): number => {
 /** For a query: every failure is "couldn't load" with its status; the page never shows a body. */
 export const asAdminApiError = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.mapError(effect, (error) => new AdminApiError({ status: statusOf(error) }));
+
+const refusingTags: ReadonlyArray<string> = ["Refused", "TooLarge", "SchemaError"];
+
+/**
+ * Why a write was refused, in words for the form: the Worker's `Refused` or `TooLarge`, or the
+ * contract's own reason when the client wouldn't send the request at all (`SchemaError`).
+ */
+export const refusalOf = (error: unknown): string | undefined => {
+  if (typeof error !== "object" || error === null || !("_tag" in error)) return undefined;
+  if (!refusingTags.includes(String(error._tag))) return undefined;
+  return "message" in error && typeof error.message === "string" ? error.message : undefined;
+};

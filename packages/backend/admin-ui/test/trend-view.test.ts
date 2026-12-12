@@ -8,7 +8,8 @@ import {
   trendReadout,
   trendSeries,
 } from "../src/trends/trend-view.ts";
-import { trendQuery, type TrendGroup, type TrendsAnswer } from "../src/trends/trends-api.ts";
+import type { TrendGroup, Trends } from "@billet/contracts-admin-api/trends";
+import { trendQuery } from "../src/trends/trends-api.ts";
 
 const groupOf = (group: string, values: ReadonlyArray<number | null>): TrendGroup => ({
   group,
@@ -31,7 +32,7 @@ const answerOf = (groups: ReadonlyArray<TrendGroup>, interval: "day" | "week" = 
     engine: "used",
     groups,
     experiments: [],
-  }) satisfies TrendsAnswer;
+  }) satisfies Trends;
 
 describe("formatTrend", () => {
   it("writes counts whole, per pair with two decimals, and a hidden point as too few", () => {
@@ -88,10 +89,8 @@ describe("trendReadout", () => {
 
 describe("trendQuery", () => {
   it("sends the key only with a split by variant", () => {
-    const base = { event: "AppOpened", metric: "count", interval: "day", range: "90" };
-    expect(trendQuery({ ...base, split: "os", key: "home-layout" })).not.toContain("key=");
-    expect(trendQuery({ ...base, split: "variant", key: "home-layout" })).toContain(
-      "&key=home-layout",
-    );
+    const base = { event: "AppOpened", metric: "count", interval: "day", range: "90" } as const;
+    expect(trendQuery({ ...base, split: "os", key: "home-layout" }).key).toBeUndefined();
+    expect(trendQuery({ ...base, split: "variant", key: "home-layout" }).key).toBe("home-layout");
   });
 });

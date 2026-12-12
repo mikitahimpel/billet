@@ -1,7 +1,6 @@
 import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute, pushHistory } from "../routes.ts";
@@ -29,16 +28,17 @@ import {
 } from "./funnel-builder.ts";
 import {
   deleteFunnel,
-  type FunnelGroup,
   FunnelsTag,
   GetFunnel,
   ListSavedFunnels,
   postFunnel,
-  type SavedFunnel,
   WriteOutcome,
 } from "./funnels-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
+import { AdminClient } from "../ui/admin-client.ts";
 import {
+  type FunnelGroup,
+  type SavedFunnel,
   FunnelDefinition,
   FunnelRange,
   FunnelUnit,
@@ -83,9 +83,10 @@ export class SaveFunnel extends Command.Service<SaveFunnel>()("admin/SaveFunnel"
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const client = yield* AdminClient;
       return ({ name, definition }) =>
-        postFunnel(client, name, definition).pipe(
+        postFunnel(name, definition).pipe(
+          Effect.provideService(AdminClient, client),
           Effect.map((outcome) => FunnelsPageMessage.CompletedSave({ name, outcome })),
         );
     }),
@@ -100,9 +101,10 @@ export class DeleteFunnel extends Command.Service<DeleteFunnel>()("admin/DeleteF
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const client = yield* AdminClient;
       return ({ id, name }) =>
-        deleteFunnel(client, id).pipe(
+        deleteFunnel(id).pipe(
+          Effect.provideService(AdminClient, client),
           Effect.map((outcome) => FunnelsPageMessage.CompletedDelete({ name, outcome })),
         );
     }),

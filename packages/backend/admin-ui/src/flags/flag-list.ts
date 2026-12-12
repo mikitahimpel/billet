@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
-import type { FlagItem } from "./flags-api.ts";
+import type { FlagItem } from "@billet/contracts-admin-api/experiments";
 import { type FlagConfig } from "@billet/contracts-domain/flag-config";
 
 export const KindFilter = Schema.Literals(["all", "flag", "experiment"]);

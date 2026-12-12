@@ -52,10 +52,9 @@ const describe = (description: string) => OpenApi.annotations({ description });
 
 const created = <S extends Schema.Top>(schema: S) => schema.pipe(HttpApiSchema.status(201));
 
-/** The picture types the app can show; the Worker also checks the bytes. */
-const shopArtTypes = ["image/webp", "image/png", "image/jpeg"] as const;
-const ShopArtBytes = shopArtTypes.map((contentType) =>
-  Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType })),
+/** The Worker reads the picture's type from its bytes; only WebP, PNG and JPEG are stored. */
+const ShopArtBytes = Schema.Uint8Array.pipe(
+  HttpApiSchema.asUint8Array({ contentType: "application/octet-stream" }),
 );
 
 export class SessionGroup extends HttpApiGroup.make("session").add(

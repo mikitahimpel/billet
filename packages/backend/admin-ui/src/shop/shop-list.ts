@@ -1,7 +1,7 @@
 import { shopPriceAt } from "@billet/contracts-domain/shop-catalog";
 import { Schema } from "effect";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
-import type { AdminShopItem, ShopChange } from "./shop-api.ts";
+import type { AdminShopItem, ShopChange } from "@billet/contracts-admin-api/shop";
 
 export const StateFilter = Schema.Literals(["all", "active", "inactive"]);
 export type StateFilter = typeof StateFilter.Type;

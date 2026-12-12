@@ -2,11 +2,22 @@ import { Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import { describe, expect, it } from "vitest";
 import { freshSlug, quizAs } from "@billet/backend-flows/test/quiz-fixture";
-import { flowsAdminApi } from "../src/admin-flows-paths.ts";
 import { AdminPanelRoutes } from "../src/admin-panel-api-live.ts";
 import { quietPanelServices } from "./panel-stand-ins.ts";
 
 const origin = "https://admin.test";
+
+const flowsAdminApi = {
+  flows: "/admin/api/flows",
+  flow: "/admin/api/flows/:slug",
+  draft: "/admin/api/flows/:slug/draft",
+  publish: "/admin/api/flows/:slug/publish",
+  rollback: "/admin/api/flows/:slug/rollback",
+  live: "/admin/api/flows/:slug/live",
+  version: "/admin/api/flows/:slug/versions/:version",
+  counts: "/admin/api/flows/:slug/counts",
+  history: "/admin/api/flow-history",
+};
 
 const setup = () => {
   const app = HttpRouter.toWebHandler(AdminPanelRoutes.pipe(Layer.provide(quietPanelServices())), {

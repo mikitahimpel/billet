@@ -2,7 +2,6 @@ import { Command, Router, UiSchema } from "@effect/ui";
 import { Html, HtmlFiles } from "@effect/ui/html";
 import { ShopCatalogItem, ShopRarity } from "@billet/contracts-domain/shop-catalog";
 import { Effect, Result, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
 import { writeFailureText } from "../ui/admin-http.ts";
@@ -11,8 +10,8 @@ import { Dialog } from "../ui/dialog.ts";
 import { Banner, Card, Field } from "../ui/field.ts";
 import { relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
+import { AdminShopItem } from "@billet/contracts-admin-api/shop";
 import {
-  AdminShopItem,
   createShopItem,
   saveShopItem,
   type ShopSaveOutcome,
@@ -21,6 +20,7 @@ import {
   uploadShopArt,
   type UploadOutcome,
 } from "./shop-api.ts";
+import { AdminClient } from "../ui/admin-client.ts";
 import {
   AssetSource,
   formOf,
@@ -106,15 +106,16 @@ export class UploadShopArt extends Command.Service<UploadShopArt>()("admin/Uploa
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ file }) =>
         HtmlFiles.readAsBytes(file).pipe(
-          Effect.flatMap((bytes) => uploadShopArt(client, bytes, file.type)),
+          Effect.flatMap(uploadShopArt),
           Effect.orElseSucceed((): UploadOutcome => ({
             _tag: "Refused",
             message: "Couldn't read that file.",
           })),
           Effect.map((result) => ShopEditorMessage.CompletedUpload({ result })),
+          Effect.provideService(AdminClient, admin),
         );
     }),
   );
@@ -133,12 +134,13 @@ export class SaveShopItem extends Command.Service<SaveShopItem>()("admin/SaveSho
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ item, active, expectedVersion }) =>
         (expectedVersion === null
-          ? createShopItem(client, item, active)
-          : saveShopItem(client, item, active, expectedVersion)
+          ? createShopItem(item, active)
+          : saveShopItem(item, active, expectedVersion)
         ).pipe(
+          Effect.provideService(AdminClient, admin),
           Effect.map((outcome: ShopSaveOutcome) =>
             outcome._tag === "Saved"
               ? ShopEditorMessage.SucceededSave({
