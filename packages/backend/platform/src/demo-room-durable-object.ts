@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import type { CrashReportsEnv } from "./crash-reports.ts";
+import type { CrashReportsEnv } from "./crash-reports-env.ts";
 import {
   MAX_QUEUED_GIFTS,
   MAX_QUEUED_PETS,

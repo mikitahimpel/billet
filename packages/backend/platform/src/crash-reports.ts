@@ -12,6 +12,7 @@ import {
 } from "@sentry/cloudflare";
 import type { DurableObject } from "cloudflare:workers";
 import { Cause, Context, Effect, ErrorReporter, Option } from "effect";
+import type { CrashReportsEnv } from "./crash-reports-env.ts";
 
 /**
  * Crash reports to Sentry (docs/observability.md#crash-reports). The Worker and its Durable
@@ -97,12 +98,6 @@ export const scrubEvent = (event: ErrorEvent): ErrorEvent => {
   delete scrubbed.server_name;
   return scrubbed;
 };
-
-export interface CrashReportsEnv {
-  /** The Sentry project's DSN. Absent or empty: no crash reports. */
-  readonly SENTRY_DSN?: string;
-  readonly STAGE?: string;
-}
 
 /**
  * No tracing, logs or breadcrumbs, and none of the default integrations that read the request
