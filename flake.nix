@@ -86,11 +86,14 @@
           exec ${pcEnvFor linuxPkgs}/bin/pc-env scripts/checks.sh ${suite}
         ''}";
       };
+      darwinCheckTools = commonTools darwinPkgs ++ [ warmbuildCli ];
+      # Run in a checkout: the checks are the checkout's own. "$@" passes nix run's arguments on.
       darwinCheck = suite: {
         type = "app";
         program = "${darwinPkgs.writeShellScript "test-${suite}" ''
-          export PATH="${darwinPkgs.lib.makeBinPath (commonTools darwinPkgs)}:$PATH"
-          exec scripts/checks.sh ${suite}
+          export PATH="${darwinPkgs.lib.makeBinPath darwinCheckTools}:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          exec scripts/checks.sh ${suite} "$@"
         ''}";
       };
     in
@@ -102,6 +105,7 @@
         };
         aarch64-darwin = {
           test-backend = darwinCheck "backend";
+          test-ios = darwinCheck "ios";
           warmbuild-setup = {
             type = "app";
             program = "${darwinPkgs.writeShellScript "warmbuild-setup" ''
