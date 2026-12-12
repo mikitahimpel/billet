@@ -4,10 +4,9 @@
   description = "billet's development tools";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-  # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together.
-  # Private, hence SSH.
-  inputs.warmbuild.url =
-    "git+ssh://git@github.com/warmbuild/warmbuild?rev=0c4f0efd4375b003a3dc82b495d0ce6709551aed";
+  # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together, then run
+  # `warmbuild start` again on each Mac.
+  inputs.warmbuild.url = "github:warmbuild/action/v1.14.3";
   inputs.warmbuild.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, warmbuild, ... }:
@@ -105,8 +104,8 @@
           warmbuild-setup = {
             type = "app";
             program = "${darwinPkgs.writeShellScript "warmbuild-setup" ''
-              export PATH="${darwinPkgs.lib.makeBinPath [ warmbuildCli darwinPkgs.jq ]}:$PATH"
-              exec scripts/warmbuild-setup.sh
+              export PATH="${darwinPkgs.lib.makeBinPath [ warmbuildCli ]}:$PATH"
+              exec ${./scripts/warmbuild-setup.sh}
             ''}";
           };
         };
