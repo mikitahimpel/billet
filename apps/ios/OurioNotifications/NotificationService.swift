@@ -27,7 +27,7 @@ final class NotificationService: UNNotificationServiceExtension {
             contentHandler(named)
             return
         }
-        StreakStore.save(pushed: LoveStreak(streak, you: you.rawValue))
+        StreakStore.save(pushed: LoveStreak(streak, you: you.rawValue), directory: AppGroup.container)
         WidgetCenter.shared.reloadAllTimelines()
         // The file, not the push: it may be newer than an out-of-order push, and has this phone's unsent days on top.
         let saved = SharedFile.read(LoveStreak.self, from: StreakStore.file) ?? LoveStreak(streak, you: you.rawValue)
