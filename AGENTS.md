@@ -42,7 +42,7 @@ this Mac (`~/.warmbuild/bin/warmbuild status`), builds read what CI compiled on 
 `XCODE_XCCONFIG_FILE=~/.warmbuild/warmbuild.xcconfig` to `xcodebuild` (`scripts/verify-ios.sh` does it). Warmbuild
 comes only from the flake: `nix develop` has it, and `nix run .#warmbuild-setup` signs a Mac in and starts it, once
 (it asks you to enter a GitHub device code). flake.nix and `warmbuild/action` in ios.yml pin the same release; bump
-both together. Keep
+both together, then run `nix run .#warmbuild-setup` again on each Mac. Keep
 `-derivedDataPath` under `~/Library/Caches/<name>`, never under `/tmp`: Swift keys from there never match CI's.
 
 `<iPhone>`: any from `xcrun simctl list devices available`. Swift scripts are named `ios:*`, never
