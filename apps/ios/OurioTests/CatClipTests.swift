@@ -1,0 +1,92 @@
+import Foundation
+import simd
+import Testing
+@testable import Billet
+
+struct CatClipTests {
+    private static let bones = ["hips", "chest", "head"]
+
+    /// A clip turning the head about x from `a` to `b` radians, with the hips lowered by `drop` at its end.
+    private static func clip(_ from: String, _ to: String, frames: Int = 11, a: Float = 0, b: Float = 1,
+                             drop: Float = 0) throws -> BoundClip {
+        let json = """
+        {"fps": 10, "from": "\(from)", "to": "\(to)", "bones": ["head", "hips"],
+         "frames": [\((0..<frames).map { i in
+            let u = Float(i) / Float(frames - 1)
+            let q = simd_quatf(angle: a + (b - a) * u, axis: [1, 0, 0])
+            let head = "[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]"
+            return "{\"root\": [0, \(-drop * u), 0], \"rotations\": [\(head), [0, 0, 0, 1]]}"
+        }.joined(separator: ","))]}
+        """
+        let decoded = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        return try BoundClip(decoded, bones: bones)
+    }
+
+    private static func headAngle(_ pose: SkeletonPose) -> Float {
+        2 * atan2(pose.bones[2].q.imag.x, pose.bones[2].q.real)
+    }
+
+    @Test func aClipHoldsItsEndsAndInterpolatesBetweenFrames() throws {
+        let clip = try Self.clip("sit", "loaf", drop: 0.05)
+        #expect(clip.duration == 1)
+        #expect(abs(Self.headAngle(clip.sample(-1))) < 1e-5)
+        #expect(abs(Self.headAngle(clip.sample(5)) - 1) < 1e-5)
+        #expect(abs(Self.headAngle(clip.sample(0.55)) - 0.55) < 1e-4)
+        #expect(abs(clip.sample(1).root.t.y + 0.05) < 1e-6)
+        // Bones the clip leaves out rest.
+        #expect(clip.sample(0.5).bones[1].q.real == 1)
+    }
+
+    @Test func bonesTheRigLacksAreRefused() throws {
+        let json = #"{"fps": 30, "from": "sit", "to": "loaf", "bones": ["wing"], "#
+            + #""frames": [{"rotations": [[0,0,0,1]]}]}"#
+        let decoded = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        #expect(throws: CatClip.Failure.self) { try BoundClip(decoded, bones: Self.bones) }
+    }
+
+    @Test func aRouteTakesTheFewestClipsPlayingOneBackwardWhereNoneGoesForward() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf"), try Self.clip("loaf", "sleep")])
+        #expect(library.route(from: "sit", to: "sit")?.isEmpty == true)
+        #expect(library.route(from: "sit", to: "loaf")?.map(\.reversed) == [false])
+        #expect(library.route(from: "loaf", to: "sit")?.map(\.reversed) == [true])
+        let toSleep = try #require(library.route(from: "sit", to: "sleep"))
+        #expect(toSleep.map(\.end) == ["loaf", "sleep"])
+        #expect(library.route(from: "sit", to: "stand") == nil)
+    }
+
+    @Test func aClipMadeForAWayIsPreferredToPlayingItsOppositeBackward() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf"), try Self.clip("loaf", "sit", a: 1, b: 0)])
+        #expect(library.route(from: "loaf", to: "sit")?.map(\.reversed) == [false])
+    }
+
+    @Test func aPoseIsHeldWhereAClipEndsInIt() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf", a: 0.2, b: 0.8)])
+        #expect(abs(Self.headAngle(try #require(library.pose("loaf"))) - 0.8) < 1e-5)
+        #expect(abs(Self.headAngle(try #require(library.pose("sit"))) - 0.2) < 1e-5)
+        #expect(library.pose("sleep") == nil)
+    }
+
+    @Test func thePlayerBlendsIntoAClipThenFollowsItAndHoldsItsEnd() throws {
+        let clip = try Self.clip("sit", "loaf", a: 0.5, b: 1)
+        var player = ClipPlayer(SkeletonPose(bones: Self.bones.count))
+        player.play([ClipSegment(clip: clip, reversed: false)])
+        #expect(player.isPlaying)
+        player.advance(ClipPlayer.blendTime / 2)
+        let halfway = Self.headAngle(player.current)
+        // Halfway through the blend it is between where it was (0) and where the clip is.
+        #expect(halfway > 0.1 && halfway < 0.5)
+        player.advance(ClipPlayer.blendTime)
+        #expect(abs(Self.headAngle(player.current) - Self.headAngle(clip.sample(1.5 * ClipPlayer.blendTime))) < 1e-4)
+        player.advance(2)
+        #expect(!player.isPlaying)
+        #expect(abs(Self.headAngle(player.current) - 1) < 1e-5)
+    }
+
+    @Test func playedBackwardAClipEndsWhereItStarted() throws {
+        let clip = try Self.clip("sit", "loaf", a: 0.5, b: 1)
+        var player = ClipPlayer(try #require(ClipLibrary(clips: [clip]).pose("loaf")))
+        player.play([ClipSegment(clip: clip, reversed: true)])
+        for _ in 0..<30 { player.advance(0.1) }
+        #expect(abs(Self.headAngle(player.current) - 0.5) < 1e-5)
+    }
+}

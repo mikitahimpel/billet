@@ -1,0 +1,172 @@
+import Foundation
+import RealityKit
+import simd
+
+/// Mochi as one rigged body that changes pose by playing skeletal clips (`CatClip`), in place of a splat per pose.
+/// Its rig may have any bones; `roles` in its `.rig.json` names which bone is her head, chest, hips, each ear, lid and
+/// tail joint, a role without an entry being the bone of that name, and a role with no bone left still. Its model
+/// space is the standing splat's, so it rests `mount` (usually zero) from her standing origin. Breath, blinks, the
+/// head's look and the ears are laid over whatever the clips hold, the same `CatRig.Posture` the seated splat takes.
+final class CatOneBody {
+    nonisolated enum Failure: Error {
+        case noClips(String)
+    }
+
+    /// A body's files read off the main actor: its rig, splat and skin as `CatRig.Files`, and its clips.
+    nonisolated struct Files {
+        let body: CatRig.Files
+        let clips: [CatClip]
+
+        init(named name: String, drawn: Bool, in bundle: Bundle = .main) throws {
+            body = try CatRig.Files(named: name, drawn: drawn, in: bundle)
+            clips = try CatClip.all(of: name, in: bundle)
+            guard !clips.isEmpty else { throw Failure.noClips(name) }
+        }
+
+        init(body: CatRig.Files, clips: [CatClip]) {
+            self.body = body
+            self.clips = clips
+        }
+    }
+
+    /// The rest pose she starts in and, sitting, returns to.
+    static let home = "sit"
+
+    private(set) var entity: Entity?
+    let mount: SIMD3<Float>
+    let library: ClipLibrary
+    /// The rest pose she is in, or on her way to.
+    private(set) var shown: String
+
+    private let skinner: SplatSkinner?
+    private var mesh: CatMeshRig?
+    private let boneNames: [String]
+    private let heads: [SIMD3<Float>]
+    private let parents: [Int?]
+    /// Bone indices with every parent before its children.
+    private let order: [Int]
+    private let hips, chest, head, earLeft, earRight: Int?
+    private let lids: [(upper: Int, lower: Int)?]
+    private let tail: [Int]
+    /// Whether `chest` hangs below `hips`, so a move of the hips already carries it.
+    private let chestUnderHips: Bool
+    private var player: ClipPlayer
+
+    init(_ files: Files) throws {
+        let rig = files.body.rig
+        if let file = files.body.splat, let skin = files.body.skin {
+            let splat = try SplatLoader.make(file)
+            entity = splat.entity
+            skinner = try SplatSkinner(splat, skin: skin)
+        } else {
+            entity = nil
+            skinner = nil
+        }
+        mount = rig.mount ?? .zero
+        let names = rig.bones.map(\.name)
+        boneNames = names
+        heads = rig.bones.map(\.head)
+        parents = try rig.bones.map { bone in
+            guard let parent = bone.parent else { return nil }
+            guard let index = names.firstIndex(of: parent) else { throw CatRig.Failure.missing(parent) }
+            return index
+        }
+        order = Self.parentsFirst(parents)
+        let roles = rig.roles ?? [:]
+        func role(_ name: String) -> Int? { names.firstIndex(of: roles[name] ?? name) }
+        hips = role("hips")
+        chest = role("chest")
+        head = role("head")
+        earLeft = role("earLeft")
+        earRight = role("earRight")
+        lids = [("lidLeft", "lidLeftLow"), ("lidRight", "lidRightLow")].map { upper, lower in
+            guard let upper = role(upper), let lower = role(lower) else { return nil }
+            return (upper, lower)
+        }
+        tail = (0..<8).compactMap { role("tail\($0)") }
+        let parents = self.parents
+        var ancestor = role("chest").flatMap { parents[$0] }
+        while let at = ancestor, at != role("hips") { ancestor = parents[at] }
+        chestUnderHips = role("hips") != nil && ancestor == role("hips")
+        library = ClipLibrary(clips: try files.clips.map { try BoundClip($0, bones: names) })
+        shown = Self.home
+        player = ClipPlayer(library.pose(Self.home) ?? SkeletonPose(bones: names.count))
+    }
+
+    private static func parentsFirst(_ parents: [Int?]) -> [Int] {
+        var placed = Set<Int>()
+        var order: [Int] = []
+        while order.count < parents.count {
+            let before = order.count
+            for (i, parent) in parents.enumerated() where !placed.contains(i) && parent.map(placed.contains) ?? true {
+                placed.insert(i)
+                order.append(i)
+            }
+            // A loop of parents leaves the rest where they are rather than spinning here.
+            if order.count == before { order += parents.indices.filter { !placed.contains($0) }; break }
+        }
+        return order
+    }
+
+    /// Whether a clip or a blend is under way.
+    var isPlaying: Bool { player.isPlaying }
+
+    /// Sets off for `pose` by the fewest clips; without a way there it eases into the pose where a clip holds it, and
+    /// otherwise stays as it is.
+    func go(to pose: String) {
+        guard pose != shown else { return }
+        if let route = library.route(from: shown, to: pose) {
+            player.play(route)
+        } else if let held = library.pose(pose) {
+            player.hold(held)
+        } else {
+            return
+        }
+        shown = pose
+    }
+
+    /// Advances the clips by `dt` and poses every bone with `look` over them: the head's turn, ears, lids and tail
+    /// sway about each bone's rest head, `chestMove` and `hipsMove` in model space. `still` scales the head's turn, as
+    /// asleep. `skinning` off advances without moving the splat or mesh.
+    func update(_ dt: Float, look: CatRig.Posture, still: Float = 1, skinning: Bool = true, paced: Bool = true) {
+        player.advance(dt)
+        guard skinning else { return }
+        let pose = player.current
+        var local = pose.bones.indices.map { pose.bones[$0].pose(about: heads[$0]) }
+        func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {
+            guard let bone else { return }
+            local[bone] = Pose.about(pivot ?? heads[bone], turn).under(local[bone])
+        }
+        over(head, .y(look.headYaw * still) * .x(look.headPitch * still) * .z(look.headRoll * still))
+        over(earLeft, .y(-look.earTurnLeft) * .x(-look.earsBack) * .z(-look.earLeft))
+        over(earRight, .y(look.earTurnRight) * .x(-look.earsBack) * .z(look.earRight))
+        for (lid, shut) in zip(lids, [look.lidLeft, look.lidRight]) {
+            guard let lid else { continue }
+            over(lid.upper, .x(-CatRig.lidSwing.upper * shut))
+            over(lid.lower, .x(CatRig.lidSwing.lower * shut), about: heads[lid.upper])
+        }
+        for (i, bone) in tail.enumerated() where i < look.tail.count {
+            let j = look.tail[i]
+            over(bone, .y(j.sway) * .x(-j.lift) * .z(j.lean))
+        }
+        var world = [Pose](repeating: Pose(), count: local.count)
+        for bone in order {
+            var posed = local[bone].under(parents[bone].map { world[$0] } ?? pose.root)
+            if bone == hips { posed = posed.under(look.hipsMove) }
+            if bone == chest {
+                // The hips' move already reached the chest through them; the chest takes its own instead.
+                if chestUnderHips { posed = posed.under(look.hipsMove.inverse) }
+                posed = posed.under(look.chestMove)
+            }
+            world[bone] = posed
+        }
+        skinner?.run(world.map(DualQuat.init), paced: paced)
+        mesh?.update(world)
+    }
+
+    /// Draws it with `model`, a skinned mesh whose joints carry this rig's bone names (`CatMeshRig`), from now on.
+    func wear(_ model: Entity) throws {
+        mesh = try CatMeshRig(model, bones: boneNames)
+        entity = model
+    }
+}

@@ -66,6 +66,11 @@ if label == "fit" {
   exit(0)
 }
 
+if label == "clips" {
+  try ExportClips.main(Array(arguments.dropFirst()), resources: resources)
+  exit(0)
+}
+
 if label == "tops" {
   try Tops.main(Array(arguments.dropFirst()))
   exit(0)

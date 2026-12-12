@@ -1,4 +1,5 @@
 import DecorInterface
+import Design
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
@@ -298,7 +299,7 @@ class CatRoom {
             catGroup.components.set(InputTargetComponent())
 
             let walker = CatWalker(group: catGroup, standing: mochi.standing, seated: mochi.seated, bodies: Self.bodies,
-                                   scale: scale, rests: rests, route: route, wandering: wandering)
+                                   one: mochi.one, scale: scale, rests: rests, route: route, wandering: wandering)
             walker.keepOut = catKeepOut
             walker.dissolve = softSwap ? 0.2 : 0
             walker.needsBody = { Self.needBody($0) }
@@ -361,6 +362,31 @@ class CatRoom {
     private struct Mochi {
         let standing: CatRig
         let seated: CatRig
+        /// With Labs → One-body Mochi: the body she rests in, in place of the seated and lying splats.
+        let one: CatOneBody?
+    }
+
+    /// The one-body cat: MochiOne.ply, .rig.json and .skin, its `MochiOne.<from>_to_<to>.clip.json` clips, and
+    /// MochiOne.usdz where splats aren't drawn.
+    private static let oneBodyName = "MochiOne"
+
+    /// Her one body when Labs asks for it and the app has it; nil keeps her body per pose.
+    private static func loadOneBody(drawn: Bool) async -> CatOneBody? {
+        guard AppSettings.oneBody else { return nil }
+        let name = oneBodyName
+        do {
+            // Coats are recoloured per splat file and the one body has none yet, so it wears grey.
+            let file = try await Task.detached {
+                let file = try CatOneBody.Files(named: name, drawn: drawn, in: .main)
+                return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips)
+            }.value
+            let one = try CatOneBody(file)
+            if !drawn { try one.wear(try await Entity(named: name, in: .main)) }
+            return one
+        } catch {
+            print("\(name) failed to load, so she keeps a body per pose: \(error)")
+            return nil
+        }
     }
 
     /// Her lying bodies where splats are drawn (the meshes have none), shared by every room's walker like her other
@@ -408,7 +434,7 @@ class CatRoom {
     func setCatShadow(_ isOn: Bool) {
         Self.catShadows = isOn
         guard let walker else { return }
-        for entity in ([walker.standing, walker.seated] + walker.bodies.values).compactMap(\.entity) {
+        for entity in walker.entities {
             Self.castShadow(entity, isOn)
         }
     }
@@ -419,16 +445,20 @@ class CatRoom {
         if let mochi { return try await mochi.value }
         let task = Task {
             let drawn = SplatLoader.isSupported
+            let one = await loadOneBody(drawn: drawn)
+            // With her one body the seated splat only lends its skeleton's measures; it is never drawn.
+            let seatedDrawn = drawn && one == nil
             let files = try await Task.detached {
                 // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
                 let coat = try drawn ? CatCoat.current().bundle(poses: ["MochiStanding", "Mochi"]) : .main
                 let detail = SplatDetail.chosen()
                 return (try CatRig.Files(named: "MochiStanding", drawn: drawn, in: coat).reduced(to: detail),
-                        try CatRig.Files(named: "Mochi", drawn: drawn, in: coat).reduced(to: detail))
+                        try CatRig.Files(named: "Mochi", drawn: seatedDrawn, in: coat).reduced(to: detail))
             }.value
             let standing = try CatRig(files.0), seated = try CatRig(files.1)
             if !drawn {
-                for (rig, file) in [(seated, "Cat"), (standing, "CatStanding")] {
+                let meshes = one == nil ? [(seated, "Cat"), (standing, "CatStanding")] : [(standing, "CatStanding")]
+                for (rig, file) in meshes {
                     do {
                         let model = try await Entity(named: file, in: .main)
                         await CatCoat.current().dress(model, model: file)
@@ -438,9 +468,9 @@ class CatRoom {
                     }
                 }
             }
-            for entity in [standing.entity, seated.entity].compactMap({ $0 }) { castShadow(entity) }
+            for entity in [standing.entity, seated.entity, one?.entity].compactMap({ $0 }) { castShadow(entity) }
             // Her loaf and sleep come with her, so she never lies down before her lying body is there.
-            if drawn {
+            if drawn, one == nil {
                 for (pose, name) in bodyFiles where bodies[pose] == nil {
                     do {
                         let file = try await Task.detached {
@@ -458,7 +488,7 @@ class CatRoom {
                     }
                 }
             }
-            return Mochi(standing: standing, seated: seated)
+            return Mochi(standing: standing, seated: seated, one: one)
         }
         mochi = task
         return try await task.value
@@ -467,10 +497,7 @@ class CatRoom {
     /// Whether any of her splats is drawn by this room.
     private var catIsDrawn: Bool {
         guard let walker, root.scene != nil else { return true }
-        return ([walker.standing, walker.seated] + walker.bodies.values).contains {
-            guard let entity = $0.entity else { return false }
-            return entity.isActive && entity.parent === catModel
-        }
+        return walker.entities.contains { $0.isActive && $0.parent === catModel }
     }
 
     /// Rigs are lent between rooms, so a room that was left without handing her back, a pose that left every splat
@@ -493,8 +520,8 @@ class CatRoom {
     /// Lit by this room's ambient light and posed as this room's walker last left her.
     func adoptCat() {
         guard let walker else { return }
-        for rig in [walker.standing, walker.seated] + walker.bodies.values {
-            guard let entity = rig.entity, entity.parent !== catModel else { continue }
+        for entity in walker.entities {
+            guard entity.parent !== catModel else { continue }
             catModel.addChild(entity)
             if let iblReceiver {
                 entity.components.set(iblReceiver)

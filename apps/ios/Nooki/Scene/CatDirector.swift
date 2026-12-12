@@ -97,6 +97,8 @@ final class CatDirector {
     @ObservationIgnored private var look = NookiLook.around
     @ObservationIgnored private var liveUntil = 0.0
     @ObservationIgnored private var holdUntil = 0.0
+    /// Labs: the rest pose she keeps whatever the brain asks, staying where she is; nil lets the brain choose.
+    private(set) var heldRest: NookiRestPose?
     /// Until then her head turns toward the room's back, where the partner would come in.
     @ObservationIgnored private var glanceUntil = 0.0
     /// While the partner's mouse is hunted, where her head points to give it away.
@@ -282,6 +284,13 @@ final class CatDirector {
         nextThink = 0
     }
 
+    /// Keeps her resting in `pose` where she is, or hands her rest back to the brain with nil.
+    func hold(rest pose: NookiRestPose?) {
+        heldRest = pose
+        lastEvent = pose.map { "held \($0.rawValue)" } ?? "rest let go"
+        if let pose { walker.settle(pose) }
+    }
+
     /// Sends the couple's `kind` of event as if one of them had.
     func send(_ kind: LifeEvent.Kind) {
         source.record(kind)
@@ -453,10 +462,10 @@ final class CatDirector {
     private func apply(_ intent: NookiCatIntent, now: Double) {
         switch intent {
         case .go(let spot, let stretch):
-            guard now >= holdUntil else { return }
+            guard now >= holdUntil, heldRest == nil else { return }
             walker.go(to: spot == .home ? nil : spots[spot], stretch: stretch)
         case .rest(let pose):
-            walker.settle(pose)
+            walker.settle(heldRest ?? pose)
         case .act(let act):
             switch act {
             case .yawn: walker.behavior.perform(.yawn)
@@ -466,13 +475,13 @@ final class CatDirector {
             case .flick: walker.behavior.perform(.flick)
             case .curl: walker.behavior.perform(.curl)
             case .groom: walker.behavior.perform(.groom)
-            case .pats: walker.pats()
+            case .pats: if heldRest == nil { walker.pats() }
             case .shake: walker.behavior.perform(.shake)
             case .tilt: walker.behavior.perform(.tilt)
             case .chatter: walker.behavior.perform(.chatter)
             case .track: walker.behavior.perform(.track)
             case .lookUp: walker.behavior.perform(.lookUp)
-            case .crouch: walker.crouch()
+            case .crouch: if heldRest == nil { walker.crouch() }
             case .pounce: walker.hop()
             case .spin: walker.spin()
             }
