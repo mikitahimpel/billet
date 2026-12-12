@@ -15,7 +15,9 @@ typealias CatCoat = RoomInterface.CatCoat
 /// What the fake server was sent.
 private final class Sent: Sendable {
   let answers = Mutex<[SaveOnboardingAnswerRequest]>([])
+  /// As features record them: the ids the flow gives are in `ids`.
   let events = Mutex<[ClientEvent]>([])
+  let ids = Mutex<[UUID?]>([])
   /// The error each save fails with, if any.
   let failure = Mutex<TransportError?>(nil)
 }
@@ -63,7 +65,9 @@ private func makeFlow(
   let flow = OnboardingFlow(
     client: client,
     report: { [sent] (events) async throws(TransportError) in
-      sent.events.withLock { $0.append(contentsOf: events) }
+      let bare = events.map { ClientEvent($0.name, detail: $0.detail, value: $0.value) }
+      sent.events.withLock { $0.append(contentsOf: bare) }
+      sent.ids.withLock { $0.append(contentsOf: events.map(\.id)) }
     },
     queue: AnswerQueue(file: file), defaults: defaults, catNames: defaults, canInvite: canInvite,
     hasServer: hasServer, asksTogetherSince: asksTogetherSince,
@@ -312,6 +316,32 @@ struct OnboardingFlowTests {
     flow.continueTapped()
     await settle { sent.answers.withLock { $0.count } == 3 }
     #expect(sent.answers.withLock { $0.last?.answer } == .single(option: "cream"))
+    await settle { sent.events.withLock { $0 }.contains(ClientEvent(.catChosen, detail: "cream")) }
+    #expect(sent.events.withLock { $0 }.contains(ClientEvent(.catChosen, detail: "cream")))
+  }
+
+  @Test func eachEventGoesOutWithItsOwnID() async {
+    let sent = Sent()
+    let (flow, _, _) = makeFlow(sent: sent)
+    flow.start()
+    flow.skip()
+    flow.skip()
+    await settle { sent.ids.withLock { $0.count } >= 2 }
+    let ids = sent.ids.withLock { $0 }
+    #expect(ids.allSatisfy { $0 != nil })
+    #expect(Set(ids).count == ids.count)
+  }
+
+  @Test func aSkippedCoatIsNoChoice() async {
+    let sent = Sent()
+    let (flow, _, _) = makeFlow(sent: sent)
+    flow.start()
+    flow.skip()
+    flow.skip()
+    flow.skip()
+    await settle { sent.answers.withLock { $0.count } == 3 }
+    let chosen = sent.events.withLock { $0 }.filter { $0.coreName == .catChosen }
+    #expect(chosen.isEmpty)
   }
 
   @Test(arguments: [
