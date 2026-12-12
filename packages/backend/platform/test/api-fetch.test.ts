@@ -685,6 +685,18 @@ describe("deleting an account", () => {
     expect((await saveAnswer(ben, "age", { _tag: "Skipped" })).status).toBe(204);
     const benNote = await sentPhoto(ben);
     const anaUnsent = await uploaded(ana.sessionToken);
+    const reported = await call(
+      "/v1/events",
+      json(
+        { events: [{ id: "5e8b2c1a-7d4f-4a3b-9c6e-1f2a3b4c5d6e", name: "CatCalled" }] },
+        "POST",
+        ana.sessionToken,
+      ),
+    );
+    expect(reported.status).toBe(204);
+    expect(
+      await count("SELECT COUNT(*) AS n FROM reported_events WHERE user_id = ?", ana.userId),
+    ).toBe(1);
 
     const response = await remove(ana.sessionToken);
     expect(response.status).toBe(204);
@@ -699,6 +711,7 @@ describe("deleting an account", () => {
       ["pair_members", "user_id"],
       ["invites", "owner_id"],
       ["pair_events", "user_id"],
+      ["reported_events", "user_id"],
       ["onboarding_answers", "user_id"],
     ] as const) {
       expect(
@@ -2063,11 +2076,16 @@ describe("metrics", () => {
     });
   });
 
-  it("refuses a name only the server may record, and keeps the table as it was", async () => {
+  it("skips a name only the server may record, and keeps the table as it was", async () => {
     const owner = await signedInAs("subject-owner");
     const before = await events();
-    expect((await report(owner, { events: ["NoteSent"] })).status).toBe(400);
+    expect((await report(owner, { events: ["NoteSent"] })).status).toBe(204);
     expect(await events()).toEqual(before);
+  });
+
+  it("refuses a body that is not a list of events", async () => {
+    const owner = await signedInAs("subject-owner");
+    expect((await report(owner, { events: "AppOpened" })).status).toBe(400);
   });
 
   it("stores no content: no image key, no stroke, no token, and only the fixed columns", async () => {

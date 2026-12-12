@@ -326,6 +326,22 @@ export const eventDetails = sqliteTable(
   ],
 );
 
+// The ids of the events a person's phone reported (`ClientEventId`, random per event), so a batch
+// retried after a lost answer counts once. Pruned past `eventIdWindowDays`; deleted with the
+// account. No name, detail or pair: the counts above stay the only record of what was done.
+export const reportedEvents = sqliteTable(
+  "reported_events",
+  {
+    userId: text("user_id").notNull(),
+    eventId: text("event_id").notNull(),
+    at: integer("at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.eventId] }),
+    index("reported_events_user_at_index").on(table.userId, table.at),
+  ],
+);
+
 // One row per install's first launch (`InstallReport`), before any account. The id is random and
 // never stored with a user, pair, device or address: it only keeps a retried report from counting
 // twice. Storefront is a country code, campaign a link's `ct`.

@@ -85,8 +85,16 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 The opening's cinematic is covered by `OpeningWatched` and `OpeningSkipped`.
 
 An id is a name the app ships (letters, digits and hyphens, at most 40), never something a person
-typed. The server refuses with 400 a detail on a name that takes none, a missing detail where one
-is needed, a word outside a closed list, and a value anywhere but a price.
+typed. The server skips, and does not count, an event with a detail on a name that takes none, a
+missing detail where one is needed, a word outside a closed list, a value anywhere but a price, an
+unknown name or a malformed event id; the rest of its batch is counted and the answer is 204, so a
+phone never loses good events for one bad one. Only a body that is not a list of at most 20 events
+is refused with 400. The number skipped is logged, never the event.
+
+Each event carries an `id`, a random UUID the phone gives it when it is queued (builds before
+1.0.1 send none). The server counts an id once per person: a batch sent again after its answer was
+lost counts nothing twice, in D1 or Analytics Engine. The ids are kept in `reported_events` (D1)
+with the person and the time only, for 30 days, and deleted with the account.
 
 ## The first launch (`AppFirstLaunched`)
 

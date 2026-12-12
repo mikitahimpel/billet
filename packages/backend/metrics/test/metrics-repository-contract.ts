@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { UserId } from "@billet/contracts-domain/ids";
-import type { MetricsRepository } from "../src/metrics-repository.ts";
+import { eventIdWindowDays, type MetricsRepository } from "../src/metrics-repository.ts";
 
 const user = Schema.decodeSync(UserId);
 const ana = user("user-a");
@@ -191,6 +191,79 @@ export const describeMetricsRepositoryContract = (
           { name: "ShopItemBought", detail: "lamp", day: "2026-11-03", count: 1, total: 30 },
         ]),
       );
+    });
+
+    describe("event ids", () => {
+      const firstId = "6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
+      const secondId = "7a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+      const opened = (userId: typeof ana, eventId: string | undefined, at = day1) => ({
+        pairId: "p1",
+        userId,
+        name: "ShopItemBought" as const,
+        at,
+        detail: "lamp",
+        value: 30,
+        eventId,
+      });
+
+      it("counts an id once, however often the report is retried", async () => {
+        const repository = await make();
+        const first = await Effect.runPromise(
+          repository.recordMany([opened(ana, firstId), opened(ana, secondId)]),
+        );
+        const retried = await Effect.runPromise(
+          repository.recordMany([opened(ana, firstId, day1Later), opened(ana, secondId)]),
+        );
+        expect(first.map(({ eventId }) => eventId)).toEqual([firstId, secondId]);
+        expect(retried).toEqual([]);
+        expect(await Effect.runPromise(repository.all)).toMatchObject([{ count: 2 }]);
+        expect(await Effect.runPromise(repository.details)).toMatchObject([
+          { count: 2, total: 60 },
+        ]);
+      });
+
+      it("counts the new events of a batch that repeats some", async () => {
+        const repository = await make();
+        await Effect.runPromise(repository.recordMany([opened(ana, firstId)]));
+        const counted = await Effect.runPromise(
+          repository.recordMany([opened(ana, firstId), opened(ana, secondId)]),
+        );
+        expect(counted.map(({ eventId }) => eventId)).toEqual([secondId]);
+        expect(await Effect.runPromise(repository.all)).toMatchObject([{ count: 2 }]);
+      });
+
+      it("counts an id once when it repeats within one report", async () => {
+        const repository = await make();
+        const counted = await Effect.runPromise(
+          repository.recordMany([opened(ana, firstId), opened(ana, firstId)]),
+        );
+        expect(counted).toHaveLength(1);
+        expect(await Effect.runPromise(repository.all)).toMatchObject([{ count: 1 }]);
+      });
+
+      it("counts every event without an id, as older builds send them", async () => {
+        const repository = await make();
+        await Effect.runPromise(repository.recordMany([opened(ana, undefined)]));
+        await Effect.runPromise(repository.recordMany([opened(ana, undefined)]));
+        expect(await Effect.runPromise(repository.all)).toMatchObject([{ count: 2 }]);
+      });
+
+      it("keeps one person's ids apart from another's", async () => {
+        const repository = await make();
+        await Effect.runPromise(repository.recordMany([opened(ana, firstId)]));
+        const counted = await Effect.runPromise(repository.recordMany([opened(ben, firstId)]));
+        expect(counted).toHaveLength(1);
+      });
+
+      it("forgets an id after the window, so it counts again", async () => {
+        const repository = await make();
+        const later = day1 + (eventIdWindowDays + 1) * 86_400_000;
+        await Effect.runPromise(repository.recordMany([opened(ana, firstId)]));
+        const counted = await Effect.runPromise(
+          repository.recordMany([opened(ana, firstId, later)]),
+        );
+        expect(counted).toHaveLength(1);
+      });
     });
 
     it("counts a detail with no person, and no pair_events row", async () => {

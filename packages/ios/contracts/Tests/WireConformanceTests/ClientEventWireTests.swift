@@ -27,6 +27,32 @@ import Testing
     #expect(request.events.last == .name(.catPetted))
   }
 
+  @Test func theIdentifiedGoldenCarriesEachEventsID() throws {
+    let url = fixturesDirectory.appending(path: "ReportEventsRequest/identified.json")
+    let request = try JSONDecoder().decode(ReportEventsRequest.self, from: Data(contentsOf: url))
+    let first = try #require(UUID(uuidString: "1B4E28BA-2FA1-41D2-883F-0016D3CCA427"))
+    let second = try #require(UUID(uuidString: "2C5F39CB-3AB2-42E3-994A-1127E4DDB538"))
+    #expect(
+      request.clientEvents == [
+        ClientEvent(.catCalled).identified(first),
+        ClientEvent(.streakMilestoneSeen, detail: "ember").identified(second),
+      ])
+  }
+
+  @Test func anEventSendsItsIDWhenItHasOne() throws {
+    let id = try #require(UUID(uuidString: "1B4E28BA-2FA1-41D2-883F-0016D3CCA427"))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    let request = ReportEventsRequest(events: [ClientEvent(.catCalled).identified(id)])
+    #expect(
+      String(decoding: try encoder.encode(request), as: UTF8.self)
+        == #"{"events":[{"id":"1B4E28BA-2FA1-41D2-883F-0016D3CCA427","name":"CatCalled"}]}"#)
+  }
+
+  @Test func anIDThatIsNotAUUIDIsRejected() {
+    expectRejected(ReportEventsRequest.self, #"{"events":[{"id":"ana","name":"CatCalled"}]}"#)
+  }
+
   @Test func aBareNameMeansTheSameAsAnObjectWithoutADetail() throws {
     let bare = try decode(ReportEventsRequest.self, #"{"events":["AppOpened"]}"#)
     let object = try decode(ReportEventsRequest.self, #"{"events":[{"name":"AppOpened"}]}"#)

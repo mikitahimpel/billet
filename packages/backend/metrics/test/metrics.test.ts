@@ -88,7 +88,11 @@ describe("Metrics", () => {
           Effect.gen(function* () {
             const metrics = yield* Metrics;
             yield* metrics.record({ userId: ana, pairId: pair, name: "NoteSent" });
-            yield* metrics.recordMany([{ userId: ana, pairId: pair, name: "NoteSent" }]);
+            const answered = yield* metrics.recordMany([
+              { userId: ana, pairId: pair, name: "NoteSent" },
+            ]);
+            // Analytics Engine still gets what D1 could not keep.
+            expect(answered).toHaveLength(1);
             yield* metrics.recordDetail("InviteLinkOpened", "web");
             yield* metrics.recordInstall(
               { installId: "0b7e2f4a-9c1d-4e8b-a3f6-5d2c8e1b7a90", referrer: "direct" },
