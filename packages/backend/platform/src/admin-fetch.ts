@@ -27,7 +27,7 @@ import { ShopArtLive } from "./shop-art-live.ts";
 import { ShopStoreLive } from "./shop-store-live.ts";
 import { AnalyticsEngineReaderLive } from "./analytics-engine-reader-live.ts";
 import { OnboardingCatalogue } from "@billet/backend-onboarding/catalogue";
-import { Observability } from "./observability.ts";
+import { observability } from "./observability.ts";
 import { AppStatusStoreLive } from "./app-status-live.ts";
 import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
@@ -127,7 +127,7 @@ export const verifyAccess = async (
       Effect.catchCause((cause) =>
         Effect.logError("admin access check failed", cause).pipe(Effect.as(undefined)),
       ),
-      Effect.provide(Observability),
+      Effect.provide(observability(env)),
     ),
   );
 };
@@ -257,7 +257,7 @@ export const respondAdmin = async (
     await Effect.runPromiseWith(context)(
       Effect.logInfo("admin agent read").pipe(
         Effect.annotateLogs({ commonName: identity.commonName, pathname }),
-        Effect.provide(Observability),
+        Effect.provide(observability(env)),
       ),
     );
     return route(agentLayer(env, options.experiments), request, ctx, context);

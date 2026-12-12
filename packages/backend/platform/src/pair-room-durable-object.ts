@@ -82,7 +82,8 @@ import { EconomyTapLive } from "./economy-sink-live.ts";
 import { PairRoomLive } from "./pair-room-runtime.ts";
 import { RoomDb } from "./pair-room-sqlite-store.ts";
 import { deliveriesOf } from "./pair-room-deliveries.ts";
-import { Observability, traced } from "./observability.ts";
+import type { CrashReportsEnv } from "./crash-reports.ts";
+import { observability, traced } from "./observability.ts";
 import { opaqueRef } from "@billet/backend-observability/opaque-ref";
 import {
   deliveryHealth,
@@ -135,7 +136,7 @@ const pageLimit = 100;
 /** Open live strokes kept per socket; a begin past it is dropped. Bounds the attachment. */
 const maxOpenStrokes = 16;
 
-interface PairRoomEnv extends PushLaneSettings {
+interface PairRoomEnv extends PushLaneSettings, CrashReportsEnv {
   readonly DB: D1Database;
 }
 
@@ -208,7 +209,7 @@ export class PairRoom extends DurableObject {
         PairRoomLive(EconomyTapLive(this.roomEnv.DB)).pipe(
           Layer.provide(Layer.succeed(RoomDb, database)),
         ),
-        Observability,
+        observability(this.roomEnv),
         Layer.succeed(
           Clock.Clock,
           clockOf(() => this.clock()),
@@ -870,7 +871,7 @@ export class PairRoom extends DurableObject {
   }
 
   private deliver(sender: NonNullable<PairRoom["laneSender"]>): Promise<void> {
-    return traced("PairRoom.alarm", this.spanAttributes, async (context) => {
+    return traced("PairRoom.alarm", this.spanAttributes, this.roomEnv, async (context) => {
       const deliveries = deliveriesOf(await this.database);
       const now = this.clock();
       for (const entry of await Effect.runPromise(deliveries.all)) {

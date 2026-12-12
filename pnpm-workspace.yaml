@@ -27,6 +27,9 @@ catalog:
   "@effect/platform-node": 4.1.7
   "@effect/sql-d1": 4.1.7
   "@effect/sql-sqlite-do": 4.1.7
+  # Crash reports (docs/observability.md#crash-reports); sentry-cli uploads the Worker's maps.
+  "@sentry/cli": 3.8.2
+  "@sentry/core": 11.17.0
   "@types/node": 24.19.2
   # Landing (apps/landing): Astro bundles its own Vite 8. wrangler deploys it to Cloudflare Pages.
   astro: 7.4.5
