@@ -2,6 +2,7 @@ import MomentsInterface
 import MoodInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import ProfileInterface
 import UIKit
 import UsInterface
@@ -37,18 +38,18 @@ struct OurioProvider<Configuration: OurioConfiguration>: AppIntentTimelineProvid
 
 /// The shared stores, read once for a whole timeline.
 struct Stores {
-    let couple = CoupleStore().couple
-    let moods = MoodStore().latest
+    let couple = CoupleStore(directory: AppGroup.container).couple
+    let moods = MoodStore(directory: AppGroup.container).latest
     let activity = WidgetActivity.load()
     let needs = CatNeedsGlance.load()
-    let us = UsStore()
+    let us = UsStore(directory: AppGroup.container)
     let moment: (preview: OurioSnapshot.MomentPreview, image: Data?, date: Date)?
 
     /// The photo is decoded only for the widgets that show it: the extension's memory limit is tight.
     init(loadsPhoto: Bool = true) {
-        let store = MomentStore()
+        let store = MomentStore(directory: AppGroup.container)
         moment = (store.pinned.first ?? store.moments.first).map { moment in
-            let url = MomentStore.imageURL(for: moment)
+            let url = store.imageURL(for: moment)
             return (OurioSnapshot.MomentPreview(id: moment.id, caption: moment.caption, imageURL: url),
                     loadsPhoto ? Downsample.image(at: url, maxPixels: 600)?.jpegData(compressionQuality: 0.85) : nil,
                     moment.date)

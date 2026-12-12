@@ -14,6 +14,7 @@ on:
       - .github/workflows/ios.yml
       - .github/scripts/metal-toolchain.sh
       - .github/scripts/install-xcodegen.sh
+      - .github/scripts/pick-simulator.sh
       # Read by the app's bundle or the Swift tests.
       - packages/backend/flags/src/experiments.ts
       - packages/backend/dates/src/date-catalog.json
@@ -133,11 +134,7 @@ jobs:
       # resizable-scene iPhone whose window is wider than the app's layout, so taps and frames miss.
       - name: Pick the test Simulator
         run: |
-          udid=$(xcrun simctl list -j devices available | jq -r '.devices | to_entries
-            | map(select((.key | test("\\.iOS-[0-9]+(-[0-9]+)*$")) and (.value | length > 0)))
-            | sort_by(.key | capture("\\.iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber) | .[:2])
-            | last // empty
-            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid // empty')
+          udid=$(.github/scripts/pick-simulator.sh)
           if [ -z "$udid" ]; then
             echo "::error::no available iPhone Simulator on this runner"
             xcrun simctl list devices available
