@@ -4,7 +4,7 @@
 
 Last updated: 2026-12-02
 
-Provider: Mikita Himpel, Kamionkowska 9, apt. 97, 03-805 Warsaw, Poland. Country: Poland. Contact: ourio@mikitahimpel.com.
+Provider: Mikita Himpel, Kamionkowska 9, apt. 97, 03-805 Warsaw, Poland. Country: Poland. Contact: support@ourio.app.
 
 Ourio is a private app for two people to send each other drawings and photos. This policy covers Ourio on the App Store. The app has no ads and no third-party analytics; the website ourio.app has its own analytics, described under "This website".
 
@@ -48,7 +48,7 @@ We don't sell your data or use it for advertising, and we don't use your drawing
 The app keeps your session, device ID and recent notes on your device to show them. Deleting the app removes these from your device, but not from our backend.
 
 ## Questions and deletion
-You can unpair at any time in Settings, which deletes the room you shared, and delete your account there too (Settings > Delete account): that removes your account and the notes and photos you sent from our backend, and your partner is unpaired. If you linked your Apple ID, the app asks Apple to confirm once more and sends us a one-time code, and we use it to revoke Ourio's access to your Apple ID at Apple before the link is deleted with the rest of the account. A report you or your partner sent us about the other is kept after either account is deleted, so we can still act on it. To ask about your data, or to have a report deleted, email <SUPPORT_EMAIL>.
+You can unpair at any time in Settings, which deletes the room you shared, and delete your account there too (Settings > Delete account): that removes your account and the notes and photos you sent from our backend, and your partner is unpaired. If you linked your Apple ID, the app asks Apple to confirm once more and sends us a one-time code, and we use it to revoke Ourio's access to your Apple ID at Apple before the link is deleted with the rest of the account. A report you or your partner sent us about the other is kept after either account is deleted, so we can still act on it. To ask about your data, or to have a report deleted, email support@ourio.app.
 
 ## Children
 The app asks your age range on first launch. If you are under 13, the app stops there, your answer is never sent and no account data is kept for you.
