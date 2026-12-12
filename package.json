@@ -26,6 +26,7 @@
     "@alchemy.run/drizzle": "catalog:",
     "@billet/backend-platform": "workspace:*",
     "@effect/platform-node": "catalog:infra",
+    "@sentry/cli": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "catalog:",
     "drizzle-kit": "catalog:",
