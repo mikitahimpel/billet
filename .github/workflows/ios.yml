@@ -14,6 +14,7 @@ on:
       - .github/workflows/ios.yml
       - .github/scripts/metal-toolchain.sh
       - .github/scripts/install-xcodegen.sh
+      - .github/scripts/pick-simulator.sh
       # Read by the app's bundle or the Swift tests.
       - packages/backend/flags/src/experiments.ts
       - packages/backend/dates/src/date-catalog.json
@@ -116,7 +117,7 @@ jobs:
       # Remote compilation cache. It exports XCODE_XCCONFIG_FILE, which outranks BILLET_COMPILATION_CACHE; if it
       # cannot start, the build runs without it. On a pull request it also picks the unit tests the change can reach
       # (WARMBUILD_ONLY_TESTING); main runs them all and catches what a pull request skipped.
-      - uses: warmbuild/action@f4dd60414f3520bd4ac30f05470f4f40b4dcfbd7 # v1.13.1
+      - uses: warmbuild/action@ccd3656e6da53dfea54da5f2dbbece228379a414 # v1.14.3; flake.nix pins the same release
         id: warmbuild
         with:
           select-tests: true
@@ -133,11 +134,7 @@ jobs:
       # resizable-scene iPhone whose window is wider than the app's layout, so taps and frames miss.
       - name: Pick the test Simulator
         run: |
-          udid=$(xcrun simctl list -j devices available | jq -r '.devices | to_entries
-            | map(select((.key | test("\\.iOS-[0-9]+(-[0-9]+)*$")) and (.value | length > 0)))
-            | sort_by(.key | capture("\\.iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber) | .[:2])
-            | last // empty
-            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid // empty')
+          udid=$(.github/scripts/pick-simulator.sh)
           if [ -z "$udid" ]; then
             echo "::error::no available iPhone Simulator on this runner"
             xcrun simctl list devices available
@@ -194,7 +191,7 @@ jobs:
       # Leaves out the test targets whose built products already passed (on main, or earlier in this pull request),
       # and adds test selection's arguments; WARMBUILD_ONLY_TESTING holds the result. `full-tests` or
       # "[warmbuild full tests]" in a commit message or the pull request runs every target.
-      - uses: warmbuild/action/test-cache@f4dd60414f3520bd4ac30f05470f4f40b4dcfbd7 # v1.13.1
+      - uses: warmbuild/action/test-cache@ccd3656e6da53dfea54da5f2dbbece228379a414 # v1.14.3
         id: tests
         if: steps.warmbuild.outputs.tests != 'none'
         with:

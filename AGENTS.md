@@ -39,7 +39,10 @@ xcodebuild test -project apps/ios/Billet.xcodeproj -scheme Billet \
 Debug builds in every worktree share one compilation cache, `~/Library/Caches/billet-compilation-cache`
 (project.yml); a build that fails for no reason in the code is retried after deleting it. When Warmbuild runs on
 this Mac (`~/.warmbuild/bin/warmbuild status`), builds read what CI compiled on main: pass
-`XCODE_XCCONFIG_FILE=~/.warmbuild/warmbuild.xcconfig` to `xcodebuild` (`scripts/verify-ios.sh` does it). Keep
+`XCODE_XCCONFIG_FILE=~/.warmbuild/warmbuild.xcconfig` to `xcodebuild` (`scripts/verify-ios.sh` does it). Warmbuild
+comes only from the flake: `nix develop` has it, and `nix run .#warmbuild-setup` signs a Mac in and starts it, once
+(it asks you to enter a GitHub device code). flake.nix and `warmbuild/action` in ios.yml pin the same release; bump
+both together, then run `nix run .#warmbuild-setup` again on each Mac. Keep
 `-derivedDataPath` under `~/Library/Caches/<name>`, never under `/tmp`: Swift keys from there never match CI's.
 
 `<iPhone>`: any from `xcrun simctl list devices available`. Swift scripts are named `ios:*`, never
@@ -131,8 +134,8 @@ app, `design`, a View or RealityKit needs the Mac or CI.
 - Secrets in Proton Pass; commit only `pass://` references in `.env.pass`, run with
   `pp run --env-file .env.pass -- <command>`.
 - Admin data, read-only: `PROTON_PASS_AGENT_REASON="<why>" pp run --env-file .env.pass.agents --
-  scripts/admin-read.sh <route>` ([docs/admin.md](docs/admin.md#agent-api)). Never change Access
-  credentials.
+  pnpm -s admin <group> <command>`; `pnpm admin --help` lists them
+  ([docs/admin.md](docs/admin.md#agent-api)). Never change Access credentials.
 
 ## Never
 

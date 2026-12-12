@@ -207,22 +207,23 @@ public final class StreakStore {
   /// When this phone grew the streak while the room had not heard of it yet.
   public private(set) var unsent: [Date]
 
-  private let file: String
-  private let unsentFile: String
+  private let file: URL
+  private let unsentFile: URL
   @ObservationIgnored private var remote: StreakRemote?
   @ObservationIgnored private var flushing = false
 
   public nonisolated static let file = "Us/streak.json"
 
-  public init(file: String = StreakStore.file) {
-    self.file = file
-    unsentFile = Self.unsentFile(of: file)
-    streak = SharedFile.read(LoveStreak.self, from: file) ?? LoveStreak()
-    unsent = SharedFile.read([Date].self, from: unsentFile) ?? []
+  /// `directory` is the app group in the app and its extensions; `file` is relative to it.
+  public init(directory: URL, file: String = StreakStore.file) {
+    self.file = directory.appending(path: file)
+    unsentFile = directory.appending(path: Self.unsentFile(of: file))
+    streak = SharedFile.read(LoveStreak.self, at: self.file) ?? LoveStreak()
+    unsent = SharedFile.read([Date].self, at: unsentFile) ?? []
   }
 
   public func reload() {
-    if let saved = SharedFile.read(LoveStreak.self, from: file) { streak = saved }
+    if let saved = SharedFile.read(LoveStreak.self, at: file) { streak = saved }
   }
 
   /// Follows the pair's streak through `remote`, or keeps it on this phone with nil.
@@ -295,14 +296,18 @@ public final class StreakStore {
   /// next comes to the front.
   /// A push that comes after a later day lit (APNs keeps no order) is older than the file, and is dropped. Flushed,
   /// as the widgets read the file next and the extension may end at once.
-  public nonisolated static func save(pushed shared: LoveStreak, file: String = StreakStore.file) {
-    if let saved = SharedFile.read(LoveStreak.self, from: file)?.lastDay,
+  public nonisolated static func save(
+    pushed shared: LoveStreak, directory: URL, file: String = StreakStore.file
+  ) {
+    let streakURL = directory.appending(path: file)
+    if let saved = SharedFile.read(LoveStreak.self, at: streakURL)?.lastDay,
       shared.lastDay.map({ $0 < saved }) ?? true
     {
       return
     }
-    let unsent = SharedFile.read([Date].self, from: unsentFile(of: file)) ?? []
-    SharedFile.write(merged(shared, unsent: unsent), to: file)
+    let unsentURL = directory.appending(path: unsentFile(of: file))
+    let unsent = SharedFile.read([Date].self, at: unsentURL) ?? []
+    SharedFile.write(merged(shared, unsent: unsent), to: streakURL)
     SharedFile.flush()
   }
 

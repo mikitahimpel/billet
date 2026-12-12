@@ -28,7 +28,7 @@ import Testing
     @Test(arguments: Screen.allCases)
     func theEmptyStateIsWholeAndReachable(screen: Screen) throws {
         UserDefaults.standard.set(true, forKey: "uitestStill")
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         for moment in state.moments.moments { state.moments.delete(moment) }
         state.tab = .moments
         let layout = HostedLayout(MomentsView(state: state), phone: screen.phone)
@@ -63,7 +63,7 @@ import Testing
     /// The wall card's "Add photo" pill keeps its words on one line beside the header, on the smallest phone too.
     @Test(arguments: [Screen.se, Screen.iPhone])
     func theWallPillIsOneLine(screen: Screen) throws {
-        let strip = WallStrip(store: MomentStore(), pick: .constant(nil)).padding(Space.l)
+        let strip = WallStrip(store: MomentStore(directory: scratchFolder()), pick: .constant(nil)).padding(Space.l)
         let layout = HostedLayout(strip, phone: screen.phone)
         layout.settle(0.5)
         let pill = try #require(layout.element(id: "wallAddPhoto"), "no Add photo pill").frame

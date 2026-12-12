@@ -1,6 +1,6 @@
-import type { FlagConfig } from "@billet/backend-flags/flag-config";
 import type { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import type { FlagItem } from "../src/flags/flags-api.ts";
+import { type FlagConfig } from "@billet/contracts-domain/flag-config";
 
 export const config: FlagConfig = {
   description: "Which Home the pair sees",

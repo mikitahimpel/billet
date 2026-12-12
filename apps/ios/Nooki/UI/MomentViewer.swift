@@ -112,7 +112,7 @@ struct MomentViewer: View {
             Spacer(minLength: 0)
 
             Menu {
-                ShareLink(item: MomentStore.imageURL(for: moment)) {
+                ShareLink(item: store.imageURL(for: moment)) {
                     Label("Share photo", systemImage: "photo")
                 }
                 if let polaroid {

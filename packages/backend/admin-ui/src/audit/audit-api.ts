@@ -1,10 +1,10 @@
 import { Query } from "@effect/ui";
-import { FlagChange } from "@billet/backend-flags/flag-config";
 import { Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { FlagsTag } from "../flags/flags-api.ts";
 import { PanelTag } from "../shell/me-api.ts";
 import { AdminApiError, getJson } from "../ui/admin-http.ts";
+import { FlagChange } from "@billet/contracts-domain/flag-config";
 
 const ChangeList = Schema.Struct({ changes: Schema.Array(FlagChange) });
 
@@ -24,7 +24,7 @@ export class ListAudit extends Query.Service<ListAudit>()("admin/ListAudit", {
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       return () =>
-        getJson(client, `/admin/api/history?limit=${FLAG_CHANGES_LIMIT}`, ChangeList).pipe(
+        getJson(client, `/admin/api/flag-history?limit=${FLAG_CHANGES_LIMIT}`, ChangeList).pipe(
           Effect.map(({ changes }) => changes),
         );
     }),

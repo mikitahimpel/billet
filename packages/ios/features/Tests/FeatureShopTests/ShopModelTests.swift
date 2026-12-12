@@ -90,10 +90,11 @@ private final class FakeCare: CatTending {
 
 @MainActor
 @Suite(.serialized) struct ShopModelTests {
-  private let walletFile = "Tests/\(UUID().uuidString)-wallet.json"
+  private let directory = FileManager.default.temporaryDirectory.appending(
+    path: "billet-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
 
   private func shop(coins: Int = 0) -> (ShopModel, WalletStore) {
-    let wallet = WalletStore(file: walletFile)
+    let wallet = WalletStore(directory: directory)
     wallet.update { $0 = Wallet(coins: coins) }
     let model = ShopModel(
       wallet: wallet,
@@ -107,7 +108,7 @@ private final class FakeCare: CatTending {
 
   private func cleanUp() {
     SharedFile.flush()
-    try? FileManager.default.removeItem(at: SharedFile.url(walletFile))
+    try? FileManager.default.removeItem(at: directory)
   }
 
   @Test func theWalletShowsTheRoomAndForgetsItWithThePair() async {

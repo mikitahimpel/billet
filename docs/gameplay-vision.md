@@ -368,8 +368,8 @@ the first two are built.
 
 ## 6. The numbers to read first
 
-Run when the agent token exists (`scripts/admin-read.sh` now accepts every route below). Each read
-names the decision it moves.
+Run when the agent token exists (`pnpm admin`; the routes below are under `/admin/api/agent/`). Each
+read names the decision it moves.
 
 | Read | Route | It decides |
 | --- | --- | --- |
