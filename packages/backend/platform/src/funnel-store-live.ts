@@ -1,10 +1,10 @@
 import { desc, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
-import { FunnelDefinition } from "@billet/backend-admin/admin-funnel";
 import { FunnelStore, FunnelStoreUnavailable } from "@billet/backend-admin/funnel-store";
 import { spanMethods } from "@billet/backend-observability/span-methods";
 import { openDirectoryDatabase, type DirectoryDatabase } from "./directory-database.ts";
 import { adminFunnels } from "./directory-schema.ts";
+import { FunnelDefinition } from "@billet/contracts-admin-api/funnel";
 
 // A storage error can quote bound values, so nothing from it survives this label.
 const guarded = <A, E>(effect: Effect.Effect<A, E>) =>

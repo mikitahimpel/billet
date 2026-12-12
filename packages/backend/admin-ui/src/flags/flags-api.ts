@@ -1,11 +1,10 @@
 import { Command, Query } from "@effect/ui";
-import { ExperimentKind } from "@billet/backend-flags/experiments";
-import { FlagChange, FlagConfig } from "@billet/backend-flags/flag-config";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { AdminApiError, getJson, putJson } from "../ui/admin-http.ts";
 import { PanelTag } from "../shell/me-api.ts";
+import { ExperimentKind, FlagChange, FlagConfig } from "@billet/contracts-domain/flag-config";
 
 /** One row of `GET /admin/api/flags`, decoded with the Schemas the Worker encodes with. */
 export const FlagItem = Schema.Struct({
@@ -55,7 +54,7 @@ export class FlagHistory extends Query.Service<FlagHistory>()("admin/FlagHistory
       return ({ key }) =>
         getJson(
           client,
-          `/admin/api/history?key=${encodeURIComponent(key)}&limit=${HISTORY_LIMIT}`,
+          `/admin/api/flag-history?key=${encodeURIComponent(key)}&limit=${HISTORY_LIMIT}`,
           ChangeList,
         ).pipe(Effect.map(({ changes }) => changes));
     }),

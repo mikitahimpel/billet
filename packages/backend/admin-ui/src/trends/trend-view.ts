@@ -1,7 +1,7 @@
-import type { TrendSplit } from "@billet/backend-admin/admin-trends";
 import { type Series, type SeriesTone, splitTone } from "../ui/chart.ts";
 import { dayLabel, formatNumber } from "../ui/format.ts";
 import type { TrendEngine, TrendGroup, TrendsAnswer } from "./trends-api.ts";
+import { type TrendSplit } from "@billet/contracts-admin-api/trends";
 
 export const METRICS = [
   { value: "count", label: "Count" },

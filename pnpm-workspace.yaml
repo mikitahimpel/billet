@@ -6,8 +6,8 @@ allowBuilds:
   workerd: true
 
 overrides:
-  # @effect/platform-node 4.0.6 would otherwise resolve this to 4.1.x, which needs effect 4.1.
-  "@effect/platform-node-shared": 4.0.6
+  # Alchemy's @effect/platform-node 4.0.6 would otherwise resolve this to 4.1.x, which needs effect 4.1.
+  "@effect/platform-node@4.0.6>@effect/platform-node-shared": 4.0.6
 
 catalog:
   # Alchemy v2 is beta: pin exact, bump alchemy, @alchemy.run/*, drizzle-orm and drizzle-kit together
@@ -23,6 +23,8 @@ catalog:
   better-auth: 1.7.15
   "@cloudflare/vitest-pool-workers": 0.23.0
   "@cloudflare/workers-types": 5.20261101.1
+  # The admin CLI (apps/admin-cli): Node services for effect/cli, on the same effect as the rest.
+  "@effect/platform-node": 4.1.7
   "@effect/sql-d1": 4.1.7
   "@effect/sql-sqlite-do": 4.1.7
   "@types/node": 24.19.2

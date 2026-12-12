@@ -1,26 +1,17 @@
-import { Clock, Context, Data, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Data, Effect, Layer, Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { FunnelDefinition } from "@billet/contracts-admin-api/funnel";
+import { FlagConfig, type FlagChangeAction } from "@billet/contracts-domain/flag-config";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
-import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
-import {
-  applyConfig,
-  configOf,
-  FlagConfig,
-  type FlagChangeAction,
-  type StoredFlagConfig,
-} from "@billet/backend-flags/flag-config";
-import { FlagConfigRepository } from "@billet/backend-flags/flag-config-repository";
-import { FlagsRepository } from "@billet/backend-flags/flags-repository";
-import { FlagsService } from "@billet/backend-flags/flags-service";
-import { pairHashOf } from "@billet/backend-metrics/analytics";
-import { addDays, buildReport } from "@billet/backend-metrics/funnel";
-import { utcDay } from "@billet/backend-metrics/metrics";
-import { AppStatus } from "@billet/contracts-http-api/status";
-import { OnboardingCatalogue } from "@billet/backend-onboarding/catalogue";
-import { buildOnboardingStats } from "@billet/backend-onboarding/onboarding-stats";
 import { ShopCatalogItem } from "@billet/contracts-domain/shop-catalog";
+import { AppStatus } from "@billet/contracts-http-api/status";
+import { Experiments } from "@billet/backend-flags/experiments";
+import { applyConfig, configOf } from "@billet/backend-flags/flag-config";
+import { FlagConfigRepository } from "@billet/backend-flags/flag-config-repository";
+import { FlagsService } from "@billet/backend-flags/flags-service";
+import { utcDay } from "@billet/backend-metrics/metrics";
 import {
   ShopArt,
   shopArtContentType,
@@ -32,33 +23,9 @@ import { shopItemProblem } from "@billet/backend-shop/shop-validate";
 import type { AdminIdentity } from "./access.ts";
 import { AdminData } from "./admin-data.ts";
 import { buildAppEvents } from "./admin-app-events.ts";
-import { buildEconomyReport } from "./admin-economy.ts";
-import { buildOverview } from "./admin-overview.ts";
-import { buildRetentionGrid } from "./admin-retention.ts";
-import {
-  buildFunnel,
-  FunnelDefinition,
-  funnelEventNames,
-  FunnelRange,
-  FunnelUnit,
-  FunnelWindow,
-} from "./admin-funnel.ts";
-import { FunnelStore } from "./funnel-store.ts";
-import {
-  analyticsEngineDays,
-  buildTrends,
-  engineCanAnswer,
-  TrendEvent,
-  TrendInterval,
-  TrendMetric,
-  TrendRange,
-  TrendSplit,
-} from "./admin-trends.ts";
-import { AnalyticsEngineReader } from "./analytics-engine-reader.ts";
+import { flagItemOf } from "./admin-read-api-live.ts";
 import { AppStatusStore } from "./app-status-store.ts";
-import { buildExperimentMetrics } from "./admin-experiment-metrics.ts";
-import { buildFeatureUsage } from "./admin-features.ts";
-import { verdictOf } from "./experiment-verdict.ts";
+import { FunnelStore } from "./funnel-store.ts";
 
 /** Who is using the panel, as Cloudflare Access verified them. Every change is logged under it. */
 export class CurrentAdmin extends Context.Service<CurrentAdmin, AdminIdentity>()(
@@ -71,57 +38,21 @@ export class PanelEnvironment extends Context.Service<
   { readonly name: string }
 >()("@billet/backend-admin/PanelEnvironment") {}
 
-/** The admin API paths, under `/admin/api`. */
+/** The panel's routes outside the read API (`@billet/contracts-admin-api/admin-read-api`). */
 export const adminApi = {
   me: "/admin/api/me",
-  overview: "/admin/api/overview",
   appEvents: "/admin/api/app-events",
-  retention: "/admin/api/retention",
-  funnel: "/admin/api/funnel",
   funnels: "/admin/api/funnels",
   savedFunnel: "/admin/api/funnels/:id",
-  trends: "/admin/api/trends",
-  features: "/admin/api/features",
-  flags: "/admin/api/flags",
   flag: "/admin/api/flags/:key",
-  experiments: "/admin/api/experiments",
   experimentAction: "/admin/api/experiments/:key/:action",
-  history: "/admin/api/history",
-  pair: "/admin/api/pairs/:pairId",
   pairOverride: "/admin/api/pairs/:pairId/overrides/:key",
   status: "/admin/api/status",
-  statusHistory: "/admin/api/status/history",
-  purchases: "/admin/api/purchases",
-  economy: "/admin/api/economy",
   reports: "/admin/api/reports",
-  onboarding: "/admin/api/onboarding",
   shopItems: "/admin/api/shop-items",
   shopItem: "/admin/api/shop-items/:id",
   shopOrder: "/admin/api/shop-order",
-  shopHistory: "/admin/api/shop-history",
   shopArt: "/admin/api/shop-art",
-} as const;
-
-/** The read-only API for agents' service tokens, under `/admin/api/agent`. GET only. */
-export const agentApiPrefix = "/admin/api/agent/";
-export const agentApi = {
-  overview: "/admin/api/agent/overview",
-  retention: "/admin/api/agent/retention",
-  funnel: "/admin/api/agent/funnel",
-  funnels: "/admin/api/agent/funnels",
-  trends: "/admin/api/agent/trends",
-  features: "/admin/api/agent/features",
-  experiments: "/admin/api/agent/experiments",
-  flags: "/admin/api/agent/flags",
-  flagHistory: "/admin/api/agent/flag-history",
-  pair: "/admin/api/agent/pairs/:pairId",
-  status: "/admin/api/agent/status",
-  statusHistory: "/admin/api/agent/status-history",
-  purchases: "/admin/api/agent/purchases",
-  economy: "/admin/api/agent/economy",
-  onboarding: "/admin/api/agent/onboarding",
-  shopItems: "/admin/api/agent/shop-items",
-  shopHistory: "/admin/api/agent/shop-history",
 } as const;
 
 // Absent values go out as `null`, so the page never has to tell `undefined` from a missing field.
@@ -185,41 +116,12 @@ const ShopOrderBody = Schema.Struct({
   ids: Schema.Array(Schema.String).check(Schema.isMaxLength(500)),
 });
 const ShopItemParams = Schema.Struct({ id: Schema.String });
-const ShopHistoryQuery = Schema.Struct({
-  limit: Schema.optional(
-    Schema.NumberFromString.check(Schema.isBetween({ minimum: 1, maximum: 500 })),
-  ),
-});
 
 const SaveBody = Schema.Struct({ config: FlagConfig, expectedVersion: Schema.Int });
 const StatusBody = Schema.Struct({ status: AppStatus, expectedVersion: Schema.Int });
-const StatusHistoryQuery = Schema.Struct({
-  limit: Schema.optional(
-    Schema.NumberFromString.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
-  ),
-});
 const RangeQuery = Schema.Struct({
   days: Schema.optional(Schema.Literals(["7", "30", "90"])),
 });
-// `key=variant` from the registry's alphabet, and a build as the app sends it (or `unknown`).
-const RetentionQuery = Schema.Struct({
-  variant: Schema.optional(
-    Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*=[a-z0-9]+(?:-[a-z0-9]+)*$/)),
-  ),
-  version: Schema.optional(
-    Schema.String.check(Schema.isPattern(/^(?:unknown|\d{1,4}(?:\.\d{1,4}){0,3}(?:\+\d{1,8})?)$/)),
-  ),
-});
-const ExperimentKeyText = Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/));
-// `steps` is the names joined by commas; the definition checks each against the closed list.
-const FunnelQuery = Schema.Struct({
-  steps: Schema.String,
-  window: FunnelWindow,
-  unit: FunnelUnit,
-  range: Schema.optional(FunnelRange),
-  split: Schema.optional(ExperimentKeyText),
-});
-const decodeDefinition = Schema.decodeUnknownEffect(FunnelDefinition);
 const SaveFunnelBody = Schema.Struct({
   name: Schema.String.check(Schema.isTrimmed(), Schema.isMinLength(1), Schema.isMaxLength(80)),
   definition: FunnelDefinition,
@@ -227,15 +129,6 @@ const SaveFunnelBody = Schema.Struct({
 const FunnelParams = Schema.Struct({
   id: Schema.String.check(Schema.isPattern(/^[0-9a-f-]{36}$/)),
 });
-const TrendsQuery = Schema.Struct({
-  event: TrendEvent,
-  metric: TrendMetric,
-  interval: TrendInterval,
-  range: TrendRange,
-  split: TrendSplit,
-  key: Schema.optional(ExperimentKeyText),
-});
-const FeaturesQuery = Schema.Struct({ split: Schema.optional(ExperimentKeyText) });
 const ActionBody = Schema.Struct({ expectedVersion: Schema.Int });
 const OverrideBody = Schema.Struct({ variant: VariantId });
 const KeyParams = Schema.Struct({ key: ExperimentKey });
@@ -243,36 +136,11 @@ const ActionParams = Schema.Struct({
   key: ExperimentKey,
   action: Schema.Literals(["start", "stop", "kill", "unkill"]),
 });
-const PairParams = Schema.Struct({ pairId: PairId });
 const PairKeyParams = Schema.Struct({ pairId: PairId, key: ExperimentKey });
 const PurchasesQuery = Schema.Struct({
   limit: Schema.optional(
     Schema.NumberFromString.check(Schema.isBetween({ minimum: 1, maximum: 1000 })),
   ),
-});
-const EconomyQuery = Schema.Struct({
-  range: Schema.optional(
-    Schema.NumberFromString.check(Schema.isBetween({ minimum: 1, maximum: 90 })),
-  ),
-  hold: Schema.optional(
-    Schema.NumberFromString.check(Schema.isBetween({ minimum: 1, maximum: 365 })),
-  ),
-});
-const HistoryQuery = Schema.Struct({
-  key: Schema.optional(ExperimentKey),
-  limit: Schema.optional(
-    Schema.NumberFromString.check(Schema.isBetween({ minimum: 1, maximum: 500 })),
-  ),
-});
-
-const itemOf = (entry: Experiment, current: Experiment, stored: StoredFlagConfig | undefined) => ({
-  key: entry.key,
-  kind: entry.kind,
-  variants: entry.variants.map(({ id }) => id),
-  config: configOf(current),
-  version: stored?.version ?? 0,
-  updatedAt: stored?.updatedAt ?? null,
-  updatedBy: stored?.updatedBy ?? null,
 });
 
 const transitions: Record<
@@ -285,54 +153,8 @@ const transitions: Record<
   unkill: (config) => ({ ...config, killed: false }),
 };
 
-/**
- * Shared by the panel and the agents so both see the same; who may call them is up to the routes.
- */
-const readHandlers = Effect.gen(function* () {
-  const flags = yield* FlagsService;
-  const configs = yield* FlagConfigRepository;
-  const assignments = yield* FlagsRepository;
-  const registry = yield* Experiments;
+const panelReads = Effect.gen(function* () {
   const data = yield* AdminData;
-  const digest = yield* Digest.Digest;
-  const appStatus = yield* AppStatusStore;
-  const funnelStore = yield* FunnelStore;
-  const engine = yield* AnalyticsEngineReader;
-  const catalogue = yield* OnboardingCatalogue;
-  const shop = yield* ShopStore;
-
-  const items = Effect.gen(function* () {
-    const stored = new Map((yield* configs.all).map((row) => [row.key, row]));
-    const current = yield* flags.current;
-    return registry.map((entry, index) =>
-      itemOf(entry, current[index] ?? entry, stored.get(entry.key)),
-    );
-  });
-
-  const entryOf = (key: ExperimentKey) => {
-    const entry = registry.find((candidate) => candidate.key === key);
-    return entry === undefined ? Effect.fail(new NotFound()) : Effect.succeed(entry);
-  };
-
-  const overview = Effect.gen(function* () {
-    const { days } = yield* HttpServerRequest.schemaSearchParams(RangeQuery);
-    const [events, rows, users, installs] = yield* Effect.all([
-      data.events,
-      data.assignments,
-      data.userCount,
-      data.installs,
-    ]);
-    return respondJson(
-      buildOverview(
-        events,
-        rows,
-        users,
-        utcDay(yield* Clock.currentTimeMillis),
-        Number(days ?? 30),
-        installs,
-      ),
-    );
-  }).pipe(guarded);
 
   const appEvents = Effect.gen(function* () {
     const { days } = yield* HttpServerRequest.schemaSearchParams(RangeQuery);
@@ -347,223 +169,13 @@ const readHandlers = Effect.gen(function* () {
     );
   }).pipe(guarded);
 
-  const retention = Effect.gen(function* () {
-    const { variant, version } = yield* HttpServerRequest.schemaSearchParams(RetentionQuery);
-    const [key = "", chosen = ""] = variant?.split("=") ?? [];
-    const [events, rows] = yield* Effect.all([data.events, data.assignments]);
-    return respondJson(
-      buildRetentionGrid(events, rows, utcDay(yield* Clock.currentTimeMillis), {
-        variant: variant === undefined ? undefined : { key, variant: chosen },
-        appVersion: version,
-      }),
-    );
-  }).pipe(guarded);
-
-  const funnel = Effect.gen(function* () {
-    const query = yield* HttpServerRequest.schemaSearchParams(FunnelQuery);
-    const definition = yield* decodeDefinition({
-      steps: query.steps.split(","),
-      window: query.window,
-      unit: query.unit,
-    });
-    const [events, rows] = yield* Effect.all([data.events, data.assignments]);
-    return respondJson(
-      buildFunnel(events, rows, utcDay(yield* Clock.currentTimeMillis), definition, {
-        range: query.range,
-        split: query.split,
-      }),
-    );
-  }).pipe(guarded);
-
-  const trends = Effect.gen(function* () {
-    const query = yield* HttpServerRequest.schemaSearchParams(TrendsQuery);
-    const today = utcDay(yield* Clock.currentTimeMillis);
-    // Analytics Engine only for what it can answer; a failure there falls back to D1, logged once.
-    const fromEngine = engineCanAnswer(query)
-      ? yield* engine.trend(query, addDays(today, -analyticsEngineDays + 1), today).pipe(
-          Effect.map((rows) => (Option.isSome(rows) ? { rows: rows.value } : undefined)),
-          Effect.catch((error) =>
-            Effect.logWarning("admin trends: analytics engine unavailable", error.reason).pipe(
-              Effect.as("unavailable" as const),
-            ),
-          ),
-        )
-      : undefined;
-    const [events, rows] = yield* Effect.all([data.events, data.assignments]);
-    return respondJson(buildTrends(events, rows, today, query, fromEngine));
-  }).pipe(guarded);
-
-  const features = Effect.gen(function* () {
-    const { split } = yield* HttpServerRequest.schemaSearchParams(FeaturesQuery);
-    const [events, rows] = yield* Effect.all([data.events, data.assignments]);
-    return respondJson(
-      buildFeatureUsage(events, rows, utcDay(yield* Clock.currentTimeMillis), { split }),
-    );
-  }).pipe(guarded);
-
-  const savedFunnels = Effect.gen(function* () {
-    // With the names a step may be, so the page offers the closed list and nothing else.
-    return respondJson({ funnels: yield* funnelStore.all, events: funnelEventNames });
-  }).pipe(guarded);
-
-  const flagList = Effect.gen(function* () {
-    return respondJson({ items: yield* items });
-  }).pipe(guarded);
-
-  const experiments = Effect.gen(function* () {
-    const [list, events, rows] = yield* Effect.all([items, data.events, data.assignments]);
-    const today = utcDay(yield* Clock.currentTimeMillis);
-    const report = buildReport(events, rows, today);
-    const results = new Map(report.experiments.map((experiment) => [experiment.key, experiment]));
-    const baselines = new Map(list.map((item) => [item.key, item.config.default]));
-    const metrics = new Map(
-      buildExperimentMetrics(events, rows, today, baselines).map((entry) => [entry.key, entry]),
-    );
-    return respondJson({
-      items: list.map((item) => {
-        const result = results.get(item.key);
-        const more = metrics.get(item.key);
-        return {
-          ...item,
-          results:
-            result === undefined
-              ? null
-              : {
-                  variants: result.variants,
-                  caution: result.caution,
-                  verdict: verdictOf(result.variants),
-                  baseline: more?.baseline ?? null,
-                  metrics: more?.metrics ?? [],
-                  warnings: more?.warnings ?? [],
-                },
-        };
-      }),
-    });
-  }).pipe(guarded);
-
-  const history = Effect.gen(function* () {
-    const { key, limit } = yield* HttpServerRequest.schemaSearchParams(HistoryQuery);
-    return respondJson({ changes: yield* configs.history(key, limit ?? 100) });
-  }).pipe(guarded);
-
-  const pair = Effect.gen(function* () {
-    const { pairId } = yield* HttpRouter.schemaPathParams(PairParams);
-    const [found, stored, overrides, events] = yield* Effect.all([
-      data.pair(pairId),
-      assignments.find(pairId),
-      configs.overridesOf(pairId),
-      data.events,
-    ]);
-    const own = events.filter((row) => row.pairId === pairId);
-    if (found.members === 0 && stored.length === 0 && own.length === 0) {
-      return yield* new NotFound();
-    }
-    const counts = new Map<string, number>();
-    for (const row of own) counts.set(row.name, (counts.get(row.name) ?? 0) + row.count);
-    // The panel does not know the pair's build, so version targeting is judged as unknown.
-    const decisions = yield* flags.explain(pairId, "unknown");
-    return respondJson({
-      pairId,
-      pairHash: yield* pairHashOf(pairId).pipe(Effect.provideService(Digest.Digest, digest)),
-      members: found.members,
-      pairedAt: found.pairedAt,
-      assignments: stored.map(({ experimentKey, variant, assignedAt }) => ({
-        key: experimentKey,
-        variant,
-        assignedAt,
-      })),
-      overrides: overrides.map(({ experimentKey, variant, setAt, setBy }) => ({
-        key: experimentKey,
-        variant,
-        setAt,
-        setBy,
-      })),
-      decisions,
-      events: [...counts].map(([name, count]) => ({ name, count })),
-    });
-  }).pipe(guarded);
-
-  const status = Effect.gen(function* () {
-    return respondJson(yield* appStatus.current);
-  }).pipe(guarded);
-
-  const statusHistory = Effect.gen(function* () {
-    const { limit } = yield* HttpServerRequest.schemaSearchParams(StatusHistoryQuery);
-    return respondJson({ changes: yield* appStatus.history(limit ?? 50) });
-  }).pipe(guarded);
-
-  // Read-only: refunds come from Apple, and nothing here changes a ledger.
-  const purchases = Effect.gen(function* () {
-    const { limit } = yield* HttpServerRequest.schemaSearchParams(PurchasesQuery);
-    return respondJson(yield* data.purchases(limit ?? 200));
-  }).pipe(guarded);
-
-  // Pair-level aggregates of every coin entry: by day and source, balance spread, cap hit rate.
-  const economy = Effect.gen(function* () {
-    const query = yield* HttpServerRequest.schemaSearchParams(EconomyQuery);
-    const range = query.range ?? 30;
-    const today = utcDay(yield* Clock.currentTimeMillis);
-    const rows = yield* data.economy(addDays(today, -(range - 1)));
-    return respondJson(
-      buildEconomyReport({
-        ...rows,
-        today,
-        range,
-        ...(query.hold === undefined ? {} : { holdDays: query.hold }),
-      }),
-    );
-  }).pipe(guarded);
-
   // Read-only: acting on a report (blocking, deleting an account) happens outside the panel.
   const reports = Effect.gen(function* () {
     const { limit } = yield* HttpServerRequest.schemaSearchParams(PurchasesQuery);
     return respondJson(yield* data.reports(limit ?? 200));
   }).pipe(guarded);
 
-  // Per-step answer counts and skip rates, served steps first, then the app's own.
-  const onboarding = Effect.gen(function* () {
-    const { rows, accounts } = yield* data.onboarding;
-    return respondJson(buildOnboardingStats(catalogue.current, catalogue.native, rows, accounts));
-  }).pipe(guarded);
-
-  // Every item, active or not, with who last changed it and when. Read-only here.
-  const shopItems = Effect.gen(function* () {
-    return respondJson({ items: yield* shop.all });
-  }).pipe(guarded);
-
-  const shopHistory = Effect.gen(function* () {
-    const { limit } = yield* HttpServerRequest.schemaSearchParams(ShopHistoryQuery);
-    return respondJson({ changes: yield* shop.history(limit ?? 100) });
-  }).pipe(guarded);
-
-  return {
-    shopItems,
-    shopHistory,
-    shop,
-    onboarding,
-    flags,
-    configs,
-    appStatus,
-    items,
-    entryOf,
-    overview,
-    appEvents,
-    retention,
-    funnel,
-    trends,
-    features,
-    savedFunnels,
-    funnelStore,
-    flagList,
-    experiments,
-    history,
-    pair,
-    status,
-    statusHistory,
-    purchases,
-    economy,
-    reports,
-  };
+  return { appEvents, reports };
 });
 
 /**
@@ -571,11 +183,22 @@ const readHandlers = Effect.gen(function* () {
  */
 export const AdminRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const { flags, configs, appStatus, entryOf, funnelStore, shop, ...reads } = yield* readHandlers;
+    const reads = yield* panelReads;
+    const flags = yield* FlagsService;
+    const configs = yield* FlagConfigRepository;
+    const registry = yield* Experiments;
+    const appStatus = yield* AppStatusStore;
+    const funnelStore = yield* FunnelStore;
+    const shop = yield* ShopStore;
     const admin = yield* CurrentAdmin;
     const art = yield* ShopArt;
     const digest = yield* Digest.Digest;
     const environment = yield* PanelEnvironment;
+
+    const entryOf = (key: ExperimentKey) => {
+      const entry = registry.find((candidate) => candidate.key === key);
+      return entry === undefined ? Effect.fail(new NotFound()) : Effect.succeed(entry);
+    };
 
     const save = (
       key: ExperimentKey,
@@ -597,7 +220,7 @@ export const AdminRoutes = HttpRouter.use((router) =>
           by: email,
           at: yield* Clock.currentTimeMillis,
         });
-        return respondJson(itemOf(entry, applied.experiment, saved));
+        return respondJson(flagItemOf(entry, applied.experiment, saved));
       });
 
     yield* router.add(
@@ -605,13 +228,7 @@ export const AdminRoutes = HttpRouter.use((router) =>
       adminApi.me,
       Effect.sync(() => respondJson({ email: admin.email, environment: environment.name })),
     );
-    yield* router.add("GET", adminApi.overview, reads.overview);
     yield* router.add("GET", adminApi.appEvents, reads.appEvents);
-    yield* router.add("GET", adminApi.retention, reads.retention);
-    yield* router.add("GET", adminApi.funnel, reads.funnel);
-    yield* router.add("GET", adminApi.funnels, reads.savedFunnels);
-    yield* router.add("GET", adminApi.trends, reads.trends);
-    yield* router.add("GET", adminApi.features, reads.features);
 
     // A saved funnel is a definition and a name, never a count. Saved with the Access email.
     yield* router.add(
@@ -639,18 +256,7 @@ export const AdminRoutes = HttpRouter.use((router) =>
         return HttpServerResponse.empty({ status: 204 });
       }).pipe(guarded),
     );
-    yield* router.add("GET", adminApi.flags, reads.flagList);
-    yield* router.add("GET", adminApi.experiments, reads.experiments);
-    yield* router.add("GET", adminApi.history, reads.history);
-    yield* router.add("GET", adminApi.pair, reads.pair);
-    yield* router.add("GET", adminApi.status, reads.status);
-    yield* router.add("GET", adminApi.statusHistory, reads.statusHistory);
-    yield* router.add("GET", adminApi.purchases, reads.purchases);
-    yield* router.add("GET", adminApi.economy, reads.economy);
     yield* router.add("GET", adminApi.reports, reads.reports);
-    yield* router.add("GET", adminApi.onboarding, reads.onboarding);
-    yield* router.add("GET", adminApi.shopItems, reads.shopItems);
-    yield* router.add("GET", adminApi.shopHistory, reads.shopHistory);
 
     // An item is never deleted (its id stays once sold), only made inactive: hidden from the shop,
     // still owned by every pair that bought it. Each save is kept in the history.
@@ -809,31 +415,5 @@ export const AdminRoutes = HttpRouter.use((router) =>
         return HttpServerResponse.empty({ status: 204 });
       }).pipe(guarded),
     );
-  }),
-).pipe(Layer.orDie);
-
-/**
- * GET only, no identity. `admin-fetch` serves it only to a service token, after the Access check.
- */
-export const AgentRoutes = HttpRouter.use((router) =>
-  Effect.gen(function* () {
-    const reads = yield* readHandlers;
-    yield* router.add("GET", agentApi.overview, reads.overview);
-    yield* router.add("GET", agentApi.retention, reads.retention);
-    yield* router.add("GET", agentApi.funnel, reads.funnel);
-    yield* router.add("GET", agentApi.funnels, reads.savedFunnels);
-    yield* router.add("GET", agentApi.trends, reads.trends);
-    yield* router.add("GET", agentApi.features, reads.features);
-    yield* router.add("GET", agentApi.experiments, reads.experiments);
-    yield* router.add("GET", agentApi.flags, reads.flagList);
-    yield* router.add("GET", agentApi.flagHistory, reads.history);
-    yield* router.add("GET", agentApi.pair, reads.pair);
-    yield* router.add("GET", agentApi.status, reads.status);
-    yield* router.add("GET", agentApi.statusHistory, reads.statusHistory);
-    yield* router.add("GET", agentApi.purchases, reads.purchases);
-    yield* router.add("GET", agentApi.economy, reads.economy);
-    yield* router.add("GET", agentApi.onboarding, reads.onboarding);
-    yield* router.add("GET", agentApi.shopItems, reads.shopItems);
-    yield* router.add("GET", agentApi.shopHistory, reads.shopHistory);
   }),
 ).pipe(Layer.orDie);

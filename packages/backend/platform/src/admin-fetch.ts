@@ -15,13 +15,9 @@ import {
 import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
 import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
 import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
-import {
-  AdminRoutes,
-  agentApiPrefix,
-  AgentRoutes,
-  CurrentAdmin,
-  PanelEnvironment,
-} from "@billet/backend-admin/admin-routes";
+import { AdminRoutes, CurrentAdmin, PanelEnvironment } from "@billet/backend-admin/admin-routes";
+import { AdminReadRoutes } from "@billet/backend-admin/admin-read-api-live";
+import { agentApiPrefix, panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsService } from "@billet/backend-flags/flags-service";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
@@ -198,7 +194,7 @@ const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
 
 const adminLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, admin: AdminIdentity) =>
   Layer.mergeAll(
-    AdminRoutes.pipe(
+    Layer.mergeAll(AdminRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
       Layer.provide(
         Layer.mergeAll(
           FlagsService.layer,
@@ -225,7 +221,7 @@ const adminLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, admi
   );
 
 const agentLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
-  AgentRoutes.pipe(
+  AdminReadRoutes(agentApiPrefix).pipe(
     Layer.provide(FlagsService.layer.pipe(Layer.provideMerge(dataLayer(env, experiments)))),
   );
 
@@ -257,7 +253,7 @@ export const respondAdmin = async (
   const { pathname } = url;
 
   if (identity.kind === "agent") {
-    if (request.method !== "GET" || !pathname.startsWith(agentApiPrefix)) return forbidden();
+    if (request.method !== "GET" || !pathname.startsWith(`${agentApiPrefix}/`)) return forbidden();
     await Effect.runPromiseWith(context)(
       Effect.logInfo("admin agent read").pipe(
         Effect.annotateLogs({ commonName: identity.commonName, pathname }),

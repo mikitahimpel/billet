@@ -2,21 +2,8 @@ import { Schema } from "effect";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { EpochMillis } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
-import { defineExperiment, type Experiment, ExperimentStatus, Targeting } from "./experiments.ts";
-
-/** Key, kind and variant ids are fixed by the registry, because the app must contain every
- * variant. */
-export const FlagConfig = Schema.Struct({
-  description: Schema.String.check(Schema.isMaxLength(500)),
-  /** Every variant id of the registry entry, each with a whole-number weight of 0 or more. */
-  weights: Schema.Record(VariantId, Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
-  default: VariantId,
-  exposure: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
-  status: ExperimentStatus,
-  killed: Schema.Boolean,
-  targeting: Targeting,
-});
-export type FlagConfig = typeof FlagConfig.Type;
+import { defineExperiment, type Experiment } from "./experiments.ts";
+import { FlagConfig } from "@billet/contracts-domain/flag-config";
 
 /** A `flag_configs` row: the live configuration of one registry entry. */
 export const StoredFlagConfig = Schema.Struct({
@@ -29,31 +16,6 @@ export const StoredFlagConfig = Schema.Struct({
   updatedBy: Schema.String,
 });
 export type StoredFlagConfig = typeof StoredFlagConfig.Type;
-
-export const FlagChangeAction = Schema.Literals([
-  "edit",
-  "start",
-  "stop",
-  "kill",
-  "unkill",
-  "override",
-  "clear-override",
-]);
-export type FlagChangeAction = typeof FlagChangeAction.Type;
-
-/** One line of the history: who changed what, and the configuration before and after. */
-export const FlagChange = Schema.Struct({
-  id: Schema.Int,
-  key: ExperimentKey,
-  at: EpochMillis,
-  by: Schema.String,
-  action: FlagChangeAction,
-  /** For an override: the pair it is for. */
-  pairId: Schema.optional(PairId),
-  before: Schema.NullOr(Schema.Unknown),
-  after: Schema.NullOr(Schema.Unknown),
-});
-export type FlagChange = typeof FlagChange.Type;
 
 /** A variant forced on one pair, for testing on the owner's own phones. */
 export const PairOverride = Schema.Struct({

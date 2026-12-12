@@ -1,0 +1,36 @@
+{
+  "name": "@billet/contracts-admin-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./admin-read-api": "./src/admin-read-api.ts",
+    "./analytics": "./src/analytics.ts",
+    "./economy": "./src/economy.ts",
+    "./errors": "./src/errors.ts",
+    "./experiments": "./src/experiments.ts",
+    "./funnel": "./src/funnel.ts",
+    "./operations": "./src/operations.ts",
+    "./pairs": "./src/pairs.ts",
+    "./share": "./src/share.ts",
+    "./shop": "./src/shop.ts",
+    "./trends": "./src/trends.ts"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@billet/contracts-domain": "workspace:*",
+    "@billet/contracts-http-api": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@billet/config-typescript": "workspace:*",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,6 +1,6 @@
 import type { EpochMillis } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
-import type { AgeBand, Targeting } from "./experiments.ts";
+import { type AgeBand, type Targeting } from "@billet/contracts-domain/flag-config";
 
 /** What the server knows about the caller when it picks variants. */
 export interface FlagContext {

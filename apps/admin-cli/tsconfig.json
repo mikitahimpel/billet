@@ -1,0 +1,4 @@
+{
+  "extends": "@billet/config-typescript/node.json",
+  "include": ["src", "test"]
+}

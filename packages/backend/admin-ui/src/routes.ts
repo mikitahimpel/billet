@@ -1,14 +1,14 @@
 import { Route } from "@effect/ui";
-import { FunnelRange, FunnelUnit, FunnelWindow } from "@billet/backend-admin/admin-funnel";
+import { ExperimentKey } from "@billet/contracts-domain/flags";
+import { PairId } from "@billet/contracts-domain/pair-id";
+import { Effect, Schema } from "effect";
+import { FunnelRange, FunnelUnit, FunnelWindow } from "@billet/contracts-admin-api/funnel";
 import {
   TrendInterval,
   TrendMetric,
   TrendRange,
   TrendSplit,
-} from "@billet/backend-admin/admin-trends";
-import { ExperimentKey } from "@billet/contracts-domain/flags";
-import { PairId } from "@billet/contracts-domain/pair-id";
-import { Effect, Schema } from "effect";
+} from "@billet/contracts-admin-api/trends";
 
 /** The spans the Overview and In the app compare, as `GET /admin/api/overview?days=` takes them. */
 export const DayRange = Schema.Literals(["7", "30", "90"]);

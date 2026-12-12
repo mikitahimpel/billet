@@ -22,6 +22,8 @@
         pnpm_10
         jq
         libwebp
+        # `pnpm admin` signs a person in to Cloudflare Access with it.
+        cloudflared
       ];
 
       # Xcode 27.2's Swift. nixpkgs' Swift is years behind, so this is swift.org's Ubuntu build.

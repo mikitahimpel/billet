@@ -1,12 +1,11 @@
 import { Query } from "@effect/ui";
-import { ExperimentKind } from "@billet/backend-flags/experiments";
-import { FlagConfig } from "@billet/backend-flags/flag-config";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { FlagsTag } from "../flags/flags-api.ts";
 import { PanelTag } from "../shell/me-api.ts";
 import { AdminApiError, getJson } from "../ui/admin-http.ts";
+import { ExperimentKind, FlagConfig } from "@billet/contracts-domain/flag-config";
 
 /* `GET /admin/api/experiments`: the flag list with each experiment's results. The Worker sends a
    missing value as `null` (`respondJson`), so every optional figure is `NullOr`. */

@@ -1,8 +1,9 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import type { FlagRow } from "@billet/backend-metrics/funnel";
-import { buildFunnel, FunnelDefinition, funnelEventNames } from "../src/admin-funnel.ts";
+import { buildFunnel } from "../src/admin-funnel.ts";
 import type { BuildEventRow } from "../src/admin-retention.ts";
+import { FunnelDefinition, funnelEventNames } from "@billet/contracts-admin-api/funnel";
 
 const today = "2026-11-04";
 const at = (day: string, hour: number) =>

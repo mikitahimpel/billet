@@ -1,7 +1,5 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { AgeBand, ExperimentStatus } from "@billet/backend-flags/experiments";
-import { FlagConfig } from "@billet/backend-flags/flag-config";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { Clock, Effect, Result, Schema } from "effect";
 import { HttpClient } from "effect/http";
@@ -19,6 +17,7 @@ import { FlagForm, formOf, pairedSinceAt, readForm } from "./flag-form.ts";
 import { splitShares } from "./flag-list.ts";
 import { FlagItem, FlagsTag, putFlag, ReloadPanel } from "./flags-api.ts";
 import { LoadLatestButton, latestArrived } from "../ui/conflict.ts";
+import { AgeBand, ExperimentStatus, FlagConfig } from "@billet/contracts-domain/flag-config";
 
 const Problem = Schema.Struct({ path: Schema.String, message: Schema.String });
 

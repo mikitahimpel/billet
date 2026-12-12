@@ -1,11 +1,5 @@
 import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import {
-  FunnelDefinition,
-  FunnelRange,
-  FunnelUnit,
-  FunnelWindow,
-} from "@billet/backend-admin/admin-funnel";
 import { Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
@@ -44,6 +38,12 @@ import {
   WriteOutcome,
 } from "./funnels-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
+import {
+  FunnelDefinition,
+  FunnelRange,
+  FunnelUnit,
+  FunnelWindow,
+} from "@billet/contracts-admin-api/funnel";
 
 const FunnelsRoute = AdminRoute.subset(["Funnels"]);
 type FunnelsRoute = typeof FunnelsRoute.Type;

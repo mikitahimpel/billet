@@ -18,7 +18,7 @@ const StatusChanges = Schema.Struct({ changes: Schema.Array(StatusChange) });
 
 export const StatusTag = Query.Tag("status");
 
-/** `GET /admin/api/status/history?limit=`, newest first; the Worker takes 1 to 200. */
+/** `GET /admin/api/status-history?limit=`, newest first; the Worker takes 1 to 200. */
 export class StatusHistory extends Query.Service<StatusHistory>()("admin/StatusHistory", {
   args: { limit: Schema.Int },
   success: Schema.Array(StatusChange),
@@ -30,7 +30,7 @@ export class StatusHistory extends Query.Service<StatusHistory>()("admin/StatusH
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       return ({ limit }) =>
-        getJson(client, `/admin/api/status/history?limit=${limit}`, StatusChanges, {
+        getJson(client, `/admin/api/status-history?limit=${limit}`, StatusChanges, {
           nullsAsAbsent: true,
         }).pipe(Effect.map(({ changes }) => changes));
     }),
