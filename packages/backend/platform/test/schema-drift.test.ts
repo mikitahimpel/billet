@@ -10,6 +10,7 @@ import {
   StoredDetail,
   StoredInstall,
   StoredMetric,
+  StoredReportedEvent,
 } from "@billet/backend-metrics/metrics-repository";
 import { StoredDemoPartner } from "@billet/backend-demo-partner/demo-partner-repository";
 import {
@@ -80,6 +81,7 @@ import {
   onboardingAnswers,
   quizAnswers,
   pairEvents,
+  reportedEvents,
   pairFlagOverrides,
   pairFlags,
   pairMembers,
@@ -223,6 +225,7 @@ const checked = [
   ["onboarding_answers", onboardingAnswers, OnboardingAnswerRow],
   ["quiz_answers", quizAnswers, QuizAnswerRow],
   ["pair_events", pairEvents, StoredMetric],
+  ["reported_events", reportedEvents, StoredReportedEvent],
   ["pair_flags", pairFlags, StoredAssignment],
   ["pair_members", pairMembers, StoredPairMember],
   ["partner_notices", partnerNotices, StoredPartnerNotice],

@@ -5,7 +5,7 @@ import { AuthService } from "@billet/backend-auth/auth-service";
 import { principalOf, respondFailures } from "@billet/backend-auth/auth-routes";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { clientInfoOf } from "@billet/contracts-http-api/client-info";
-import { clientEventOf, ReportEventsRequest } from "@billet/contracts-http-api/events";
+import { acceptedEventsOf, ReportEventsBody } from "@billet/contracts-http-api/events";
 import { InstallReport } from "@billet/contracts-http-api/installs";
 import { routes } from "@billet/contracts-http-api/routes";
 import { EventSink, pairHashOf, PairVariants, variantsLabel } from "./analytics.ts";
@@ -29,9 +29,11 @@ export const MetricsRoutes = HttpRouter.use((router) =>
       routes.reportEvents.path,
       Effect.gen(function* () {
         const { userId } = yield* principal;
-        const events = (yield* HttpServerRequest.schemaBodyJson(ReportEventsRequest)).events.map(
-          clientEventOf,
+        const { accepted: events, skipped } = acceptedEventsOf(
+          yield* HttpServerRequest.schemaBodyJson(ReportEventsBody),
         );
+        // Names and details can be anything here, so only the number is logged.
+        if (skipped > 0) yield* Effect.logWarning("client events skipped", { skipped });
         if (events.length === 0) return HttpServerResponse.empty({ status: 204 });
         // A directory failure only costs the pair on these counts; the events are still counted.
         const pairId = yield* pairing.findPair(userId).pipe(
@@ -41,14 +43,15 @@ export const MetricsRoutes = HttpRouter.use((router) =>
         const { appVersion, os } = clientInfoOf(
           (yield* HttpServerRequest.HttpServerRequest).headers,
         );
-        yield* metrics.recordMany(
-          events.map(({ name, detail, value }) => ({
+        const counted = yield* metrics.recordMany(
+          events.map(({ id, name, detail, value }) => ({
             userId,
             pairId,
             name,
             detail,
             value,
             client: { appVersion, os },
+            eventId: id,
           })),
         );
 
@@ -58,7 +61,7 @@ export const MetricsRoutes = HttpRouter.use((router) =>
             : yield* pairHashOf(pairId).pipe(Effect.provideService(Digest.Digest, digest));
         const variants = pairId === undefined ? "" : variantsLabel(yield* pairVariants.of(pairId));
         yield* Effect.forEach(
-          events,
+          counted,
           ({ name, detail, value }) =>
             sink.write({
               name,

@@ -132,34 +132,36 @@ private func snapshot(next: Int? = 18, partnerMood: MoodCheckIn? = nil, planned:
 
     @Test func aShopInkLinkOpensTheShopAtThatInk() {
         #expect(DeepLink.shopInk("ink-rose").url.absoluteString == "ourio://shop/ink/ink-rose")
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         state.open(.shopInk("ink-rose"))
         #expect(state.tab == .shop)
         #expect(state.shopFocus == .ink("ink-rose"))
     }
 }
 
-/// A store file of its own under the app group, removed after the test.
-func scratchFile(_ name: String) -> String { "Tests/\(UUID().uuidString)-\(name)" }
+/// A folder of its own standing in for the app group, so a test never reads what the Simulator kept there.
+func scratchFolder() -> URL {
+    FileManager.default.temporaryDirectory.appending(path: "billet-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+}
 
-func removeScratch(_ path: String) {
+func removeScratch(_ folder: URL) {
     SharedFile.flush()
-    try? FileManager.default.removeItem(at: SharedFile.url(path))
+    try? FileManager.default.removeItem(at: folder)
 }
 
 @Suite struct WalletTests {
     @Test func aFreshWalletHasNoCoinsUntilTheServerSays() {
-        let path = scratchFile("wallet.json")
-        defer { removeScratch(path) }
-        #expect(WalletStore(file: path).wallet == Wallet())
+        let folder = scratchFolder()
+        defer { removeScratch(folder) }
+        #expect(WalletStore(directory: folder).wallet == Wallet())
         #expect(Wallet().coins == 0)
         #expect(!Wallet().isSynced)
     }
 
     @Test func roundTripsThroughTheSharedFile() {
-        let path = scratchFile("wallet.json")
-        defer { removeScratch(path) }
-        let store = WalletStore(file: path)
+        let folder = scratchFolder()
+        defer { removeScratch(folder) }
+        let store = WalletStore(directory: folder)
         store.update {
             $0.coins = 42
             $0.level = 7
@@ -167,31 +169,31 @@ func removeScratch(_ path: String) {
             $0.gifted.insert("yarn")
         }
         // A pending write is visible to this process before it lands, and on disk after a flush.
-        #expect(WalletStore(file: path).wallet == store.wallet)
+        #expect(WalletStore(directory: folder).wallet == store.wallet)
         SharedFile.flush()
-        let data = try? Data(contentsOf: SharedFile.url(path))
+        let data = try? Data(contentsOf: folder.appending(path: "Shop/wallet.json"))
         #expect(data.flatMap { try? JSONDecoder().decode(Wallet.self, from: $0) } == store.wallet)
     }
 
     @Test func anUnreadableFileIsKeptAsideNotOverwritten() throws {
-        let path = scratchFile("wallet.json")
-        let aside = SharedFile.url(path).appendingPathExtension("unreadable")
+        let folder = scratchFolder()
+        let aside = folder.appending(path: "Shop/wallet.json").appendingPathExtension("unreadable")
         defer {
-            removeScratch(path)
+            removeScratch(folder)
             try? FileManager.default.removeItem(at: aside)
         }
-        let file = SharedFile.url(path)
+        let file = folder.appending(path: "Shop/wallet.json")
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(#"{"coins": 9000, "#.utf8).write(to: file)
-        #expect(WalletStore(file: path).wallet == Wallet())
+        #expect(WalletStore(directory: folder).wallet == Wallet())
         #expect(try Data(contentsOf: aside) == Data(#"{"coins": 9000, "#.utf8))
     }
 
     @Test func aTickIsPaidInThePairsRoomNotByThePhone() {
-        let usPath = scratchFile("us.json")
-        defer { removeScratch(usPath) }
+        let folder = scratchFolder()
+        defer { removeScratch(folder) }
         var earned: [EarnEvent] = []
-        let us = UsStore(file: usPath) { earned.append($0) }
+        let us = UsStore(directory: folder) { earned.append($0) }
         let watch = us.lists.first { $0.kind == .watch }!.id
         us.addItem("Paddington", to: watch, author: "L")
         us.setItem(us.list(watch)!.items[0].id, in: watch, done: true)
@@ -201,11 +203,11 @@ func removeScratch(_ path: String) {
 }
 
 @Suite struct CalendarTests {
-    private func store(_ events: [UsEvent]) -> (UsStore, String) {
-        let path = scratchFile("us.json")
-        let us = UsStore(file: path)
+    private func store(_ events: [UsEvent]) -> (UsStore, URL) {
+        let folder = scratchFolder()
+        let us = UsStore(directory: folder)
         events.forEach(us.upsertEvent)
-        return (us, path)
+        return (us, folder)
     }
 
     private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
@@ -216,8 +218,8 @@ func removeScratch(_ path: String) {
 
     @Test func leapDayComesBackInLeapYears() {
         let birthday = UsEvent(title: "Birthday", icon: UsGlyph.palette[2], date: day(2024, 2, 29), yearly: true)
-        let (us, path) = store([birthday])
-        defer { removeScratch(path) }
+        let (us, folder) = store([birthday])
+        defer { removeScratch(folder) }
         let next = { (now: Date) in us.upcoming(togetherSince: longAgo, from: now).first { $0.source == .event(birthday.id) }?.date }
         #expect(next(day(2025, 3, 1)).map { cal.dateComponents([.year, .month, .day], from: $0) } == DateComponents(year: 2026, month: 2, day: 28))
         #expect(next(day(2027, 3, 1)).map { cal.dateComponents([.year, .month, .day], from: $0) } == DateComponents(year: 2028, month: 2, day: 29))
@@ -226,8 +228,8 @@ func removeScratch(_ path: String) {
     @Test func monthShowsPastAndFutureYears() {
         let birthday = UsEvent(title: "Birthday", icon: UsGlyph.palette[2], date: day(2020, 3, 14), yearly: true)
         let trip = UsEvent(title: "Trip", icon: UsGlyph.palette[3], date: day(2025, 3, 2))
-        let (us, path) = store([birthday, trip])
-        defer { removeScratch(path) }
+        let (us, folder) = store([birthday, trip])
+        defer { removeScratch(folder) }
         let month = { (year: Int) in
             us.occurrences(togetherSince: longAgo, in: cal.dateInterval(of: .month, for: day(year, 3, 1))!).map(\.title)
         }
@@ -238,8 +240,8 @@ func removeScratch(_ path: String) {
     }
 
     @Test func monthIncludesMilestones() {
-        let (us, path) = store([])
-        defer { removeScratch(path) }
+        let (us, folder) = store([])
+        defer { removeScratch(folder) }
         let start = day(2026, 1, 1)
         let titles = us.occurrences(togetherSince: start, in: cal.dateInterval(of: .month, for: day(2026, 4, 1))!).map(\.title)
         #expect(titles == ["3 months together", "100 days together"])

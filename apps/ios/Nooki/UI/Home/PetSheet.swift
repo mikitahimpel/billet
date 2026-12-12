@@ -37,7 +37,7 @@ struct PetButton: View {
             hints.done(PetHint())
             hints.done(NeedsHint())
         } label: {
-            PetPortrait(size: 58)
+            PetPortrait(coat: CatCoat.current(), size: 58)
                 .padding(Space.xs)
                 .overlay {
                     // Her four needs, an arc each; the sheet a tap opens says the rest.
@@ -138,6 +138,7 @@ private struct PetSheet: View {
     @State private var turnedDown: String?
     @State private var declines = 0
     @State private var now = Date()
+    @State private var temperamentCounted = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -148,7 +149,7 @@ private struct PetSheet: View {
                               progress: state.care.progress, days: state.daysTogether, care: give,
                               declined: { declined($0, source: source) },
                               choosePronouns: { state.choosePronouns($0) }) {
-                PetPortrait(size: 88)
+                PetPortrait(coat: CatCoat.current(), size: 88)
                     .keyframeAnimator(initialValue: 0.0, trigger: declines) { view, turn in
                         view.rotationEffect(.degrees(reduceMotion ? 0 : turn))
                     } keyframes: { _ in
@@ -174,6 +175,16 @@ private struct PetSheet: View {
         .onChange(of: state.shop.coinsAsk) { _, ask in if ask != nil { dismiss() } }
         // A school the room did not answer for stays loading; each look at the sheet asks again.
         .task { if state.schoolOn, state.school.state.desk == nil { state.school.send(.refresh) } }
+        // Her temperament's card is drawn once the room knows her `about`; counted once per look at the sheet.
+        .onChange(of: source?.status.about?.temperament, initial: true) { _, temperament in
+            countTemperament(temperament)
+        }
+    }
+
+    private func countTemperament(_ temperament: CatTemperament?) {
+        guard let temperament, !temperamentCounted else { return }
+        temperamentCounted = true
+        state.events(.temperamentShown, detail: temperament.rawValue)
     }
 
     private func declined(_ care: NeedCare, source: PetNeedsSource?) -> String? {
@@ -283,11 +294,12 @@ extension PetButton {
 
 /// Her face (Tools/make_portrait.py) on a warm disc.
 struct PetPortrait: View {
+    let coat: CatCoat
     let size: CGFloat
 
     var body: some View {
         Group {
-            if let image = UIImage(named: CatCoat.current().avatar) {
+            if let image = UIImage(named: coat.avatar) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: "cat.fill").font(.title).foregroundStyle(Ink.heroInk)

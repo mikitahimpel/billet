@@ -129,35 +129,76 @@ describe("events route", () => {
   });
 
   it.each([
-    ["a name the server records itself", { events: ["NoteSent"] }],
-    ["an unknown name", { events: ["Anything"] }],
     [
       "too many events",
       { events: Array.from({ length: maxEventsPerRequest + 1 }, () => "AppOpened") },
     ],
     ["no events field", {}],
-    ["an object with a name the server records itself", { events: [{ name: "PairClaimed" }] }],
-    ["a detail on a name that takes none", { events: [{ name: "CatPetted", detail: "tabby" }] }],
-    ["a missing detail where one is needed", { events: [{ name: "CatChosen" }] }],
-    ["a detail outside the closed list", { events: [{ name: "NoteOpened", detail: "email" }] }],
-    ["a session's seconds", { events: [{ name: "SessionEnded", detail: "42s" }] }],
-    [
-      "a session with a value",
-      { events: [{ name: "SessionEnded", detail: "from-1m", value: 95 }] },
-    ],
-    ["a session without its range", { events: [{ name: "SessionEnded" }] }],
-    ["a detail that is free text", { events: [{ name: "CatChosen", detail: "my cat Tom" }] }],
-    ["an over-long detail", { events: [{ name: "CatChosen", detail: "a".repeat(41) }] }],
-    [
-      "a value on a name that takes none",
-      { events: [{ name: "CatChosen", detail: "tabby", value: 3 }] },
-    ],
-    ["a negative price", { events: [{ name: "ShopItemBought", detail: "lamp", value: -1 }] }],
-    ["a fractional price", { events: [{ name: "ShopItemBought", detail: "lamp", value: 1.5 }] }],
+    ["events that are not a list", { events: "AppOpened" }],
   ])("refuses %s", async (_, body) => {
     const before = metrics.rows.size;
     expect((await post(body, "ana")).status).toBe(400);
     expect(metrics.rows.size).toBe(before);
+  });
+
+  it.each([
+    ["a name the server records itself", "NoteSent"],
+    ["an unknown name", "Anything"],
+    ["an object with a name the server records itself", { name: "PairClaimed" }],
+    ["a detail on a name that takes none", { name: "CatPetted", detail: "tabby" }],
+    ["a missing detail where one is needed", { name: "CatChosen" }],
+    ["a detail outside the closed list", { name: "NoteOpened", detail: "email" }],
+    ["a session's seconds", { name: "SessionEnded", detail: "42s" }],
+    ["a session with a value", { name: "SessionEnded", detail: "from-1m", value: 95 }],
+    ["a session without its range", { name: "SessionEnded" }],
+    ["a detail that is free text", { name: "CatChosen", detail: "my cat Tom" }],
+    ["an over-long detail", { name: "CatChosen", detail: "a".repeat(41) }],
+    ["a value on a name that takes none", { name: "CatChosen", detail: "tabby", value: 3 }],
+    ["a negative price", { name: "ShopItemBought", detail: "lamp", value: -1 }],
+    ["a fractional price", { name: "ShopItemBought", detail: "lamp", value: 1.5 }],
+    ["an id that is not a UUID", { id: "my-name", name: "CatPetted" }],
+  ])("skips %s and counts the rest of its batch", async (_, event) => {
+    const caller = `skip-${Math.random().toString(36).slice(2, 8)}`;
+    points.length = 0;
+    const response = await post({ events: [event, "MouseHidden"] }, caller);
+    expect(response.status).toBe(204);
+    const counted = [...metrics.rows.values()].filter(({ userId }) => userId === user(caller));
+    expect(counted.map(({ name }) => name)).toEqual(["MouseHidden"]);
+    expect(points.map(({ name }) => name)).toEqual(["MouseHidden"]);
+  });
+
+  describe("event ids", () => {
+    const ids = ["1b4e28ba-2fa1-41d2-883f-0016d3cca427", "2c5f39cb-3ab2-42e3-994a-1127e4ddb538"];
+    const batch = {
+      events: [
+        { id: ids[0], name: "CatCalled" },
+        { id: ids[1], name: "StreakMilestoneSeen", detail: "ember" },
+      ],
+    };
+
+    it("counts a batch retried after a lost answer once, in D1 and Analytics Engine", async () => {
+      points.length = 0;
+      expect((await post(batch, "eve")).status).toBe(204);
+      expect((await post(batch, "eve")).status).toBe(204);
+      const eve = [...metrics.rows.values()].filter(({ userId }) => userId === user("eve"));
+      expect(eve.map(({ name, count }) => [name, count]).toSorted()).toEqual([
+        ["CatCalled", 1],
+        ["StreakMilestoneSeen", 1],
+      ]);
+      expect(points.map(({ name }) => name)).toEqual(["CatCalled", "StreakMilestoneSeen"]);
+    });
+
+    it("counts only the new events of a batch that repeats some", async () => {
+      points.length = 0;
+      const next = { id: "3d6a4adc-4bc3-43f4-a05b-2238f5eec649", name: "CatCalled" };
+      await post({ events: [...batch.events, next] }, "eve");
+      expect(points.map(({ name }) => name)).toEqual(["CatCalled"]);
+    });
+
+    it("stores no id with the counts or the points", () => {
+      expect(JSON.stringify([...metrics.rows.values()])).not.toContain(ids[0]);
+      expect(JSON.stringify(points)).not.toContain(ids[0]);
+    });
   });
 
   it.each(["under-1m", "from-1m", "from-3m", "from-10m"])(
@@ -315,6 +356,7 @@ describe("events route", () => {
     it("writes nothing for a refused request", async () => {
       points.length = 0;
       await post({ events: ["NoteSent"] }, "ana");
+      await post({ events: "AppOpened" }, "ana");
       await post({ events: ["AppOpened"] });
       expect(points).toEqual([]);
     });

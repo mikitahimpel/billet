@@ -33,6 +33,14 @@ export const StoredDetail = Schema.Struct({
 });
 export type StoredDetail = typeof StoredDetail.Type;
 
+/** An event id already counted for a user. No name, detail or pair. */
+export const StoredReportedEvent = Schema.Struct({
+  userId: UserId,
+  eventId: Schema.String,
+  at: EpochMillis,
+});
+export type StoredReportedEvent = typeof StoredReportedEvent.Type;
+
 /** One install's first launch, as stored. No user, pair, device or address. */
 export const StoredInstall = Schema.Struct({
   installId: Schema.String,
@@ -65,7 +73,14 @@ export interface MetricOccurrence {
   readonly value?: number | undefined;
   /** The build and system the app reported with it. Kept as the day's latest; absent keeps it. */
   readonly client?: { readonly appVersion: string; readonly os: string } | undefined;
+  /** The app's id for the event (`ClientEventId`). One already counted for the same user within
+   * `eventIdWindowDays` is not counted again. */
+  readonly eventId?: string | undefined;
 }
+
+/** How long an event id is remembered. A retry follows a lost answer within days, and a phone
+ * keeps at most 100 waiting events, so older ids would only cost storage. */
+export const eventIdWindowDays = 30;
 
 /** Counts. Failure is a defect for the caller to log: a counter must never fail a request. */
 export class MetricsRepository extends Context.Service<
@@ -73,10 +88,11 @@ export class MetricsRepository extends Context.Service<
   {
     /** Adds one to the day's count (and its detail's); concurrent calls both count. */
     readonly record: (occurrence: MetricOccurrence) => Effect.Effect<void, MetricsUnavailable>;
-    /** `record` of each, in one storage round trip; all or none. */
+    /** `record` of each in one storage round trip, all or none, leaving out any whose `eventId`
+     * was already counted or repeats within the list. Answers the ones it counted. */
     readonly recordMany: (
       occurrences: ReadonlyArray<MetricOccurrence>,
-    ) => Effect.Effect<void, MetricsUnavailable>;
+    ) => Effect.Effect<ReadonlyArray<MetricOccurrence>, MetricsUnavailable>;
     /** Adds one to the detail's day count only. */
     readonly recordDetail: (
       occurrence: DetailOccurrence,

@@ -225,7 +225,16 @@ export const clientEventProblem = (event: {
   return undefined;
 };
 
+/** A random UUID the phone gives each event, so a batch retried after a lost answer counts once.
+ * It says nothing about the person or the device. */
+export const ClientEventId = Schema.String.check(
+  Schema.isPattern(/^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$/),
+);
+export type ClientEventId = typeof ClientEventId.Type;
+
+/** `id` is absent from builds before 1.0.1; those events are counted as often as they come. */
 export const ClientEvent = Schema.Struct({
+  id: Schema.optional(ClientEventId),
   name: ClientEventName,
   detail: Schema.optional(EventDetail),
   value: Schema.optional(
