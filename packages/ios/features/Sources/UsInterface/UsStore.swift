@@ -34,7 +34,7 @@ public final class UsStore {
   public private(set) var pendingLists: [PendingListChange] = []
   public private(set) var groceries = GroceryHistory()
 
-  private let file: String
+  private let file: URL
 
   private nonisolated struct Snapshot: Codable {
     public var lists: [UsList]
@@ -55,15 +55,18 @@ public final class UsStore {
     public var passedAt: [String: [Int: Date]]?
   }
 
-  public init(file: String = "Us/us.json", onEarn: @escaping (EarnEvent) -> Void = { _ in }) {
+  /// `directory` is the app group in the app and its extensions; `file` is relative to it.
+  public init(
+    directory: URL, file: String = "Us/us.json", onEarn: @escaping (EarnEvent) -> Void = { _ in }
+  ) {
     self.onEarn = onEarn
-    self.file = file
+    self.file = directory.appending(path: file)
     reload()
   }
 
   /// Picks up what the widgets changed while the app was away.
   public func reload() {
-    if let saved = SharedFile.read(Snapshot.self, from: file) {
+    if let saved = SharedFile.read(Snapshot.self, at: file) {
       lists = saved.lists
       wishes = saved.wishes
       loves = saved.loves

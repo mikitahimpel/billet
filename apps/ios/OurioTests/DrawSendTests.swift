@@ -26,10 +26,10 @@ import Wire
     ]
 
     @Test func aDrawScreenDrawingWaitsUnsentAndEveryRetryCarriesTheSameKey() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let journal = Journal(
-            moments: MomentStore(), notes: notes,
-            streak: StreakStore(file: "Tests/\(UUID().uuidString)-streak.json"), couple: CoupleStore()) { _ in }
+            moments: MomentStore(directory: scratchFolder()), notes: notes,
+            streak: StreakStore(directory: scratchFolder()), couple: CoupleStore(directory: scratchFolder())) { _ in }
         let before = Set(notes.notes.map(\.id))
         #expect(DrawModel.queue(Self.drawing, canvas: CGSize(width: 390, height: 640), paper: .sky, journal: journal))
         let note = try #require(notes.notes.first { !before.contains($0.id) })
@@ -72,7 +72,7 @@ import Wire
     }
 
     @Test func theInboxRowOfAReceivedDrawingOpensIt() throws {
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         let png = try #require(
             UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { _ in }.pngData())
         let noteID = "d-\(UUID().uuidString)"
@@ -87,7 +87,7 @@ import Wire
     }
 
     @Test func anInboxRowOpenedBeforeItsDrawingArrivesOpensItWhenItLands() throws {
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         let png = try #require(
             UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { _ in }.pngData())
         let noteID = "d-\(UUID().uuidString)"
@@ -110,7 +110,7 @@ import Wire
     }
 
     @Test func leavingMomentsDropsTheAwaitedRow() throws {
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         let png = try #require(
             UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { _ in }.pngData())
         let noteID = "d-\(UUID().uuidString)"
