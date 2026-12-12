@@ -201,6 +201,9 @@ final class CatWalker {
     /// The standing skeleton, posed every frame whichever splat shows.
     let standing: CatRig
     let seated: CatRig
+    /// With Labs → One-body Mochi, the one body she rests in, changing pose by its clips: it stands in for the seated
+    /// splat and the lying ones, which she then has none of.
+    let one: CatOneBody?
 
     private let group: Entity
     private let scale: Float
@@ -280,12 +283,13 @@ final class CatWalker {
     /// `group` is what she moves and turns, `scale` turns model units into room units. She starts sitting at the
     /// route's end (or at `group` without a route) facing `rests[1]`; a route runs from the first resting spot to the
     /// second, `rests` being her yaws at those two spots.
-    init(group: Entity, standing: CatRig, seated: CatRig, bodies: [NookiRestPose: CatRig] = [:], scale: Float,
-         rests: [Float], route: [Waypoint] = [], wandering: Bool) {
+    init(group: Entity, standing: CatRig, seated: CatRig, bodies: [NookiRestPose: CatRig] = [:], one: CatOneBody? = nil,
+         scale: Float, rests: [Float], route: [Waypoint] = [], wandering: Bool) {
         self.group = group
         self.standing = standing
         self.seated = seated
-        self.bodies = bodies.filter { $0.key != .sit }
+        self.one = one
+        self.bodies = one == nil ? bodies.filter { $0.key != .sit } : [:]
         self.scale = scale
         self.wandering = wandering
         behavior = CatBehavior(tailJoints: seated.pose.tail.count)
@@ -306,13 +310,19 @@ final class CatWalker {
         floor = [spine.x, 0, spine.z]
         wait = Float.random(in: 6..<12)
         seated.entity?.position = seated.mount
+        if let one { one.entity?.position = one.mount }
         fade(1)
+    }
+
+    /// Every entity she may be drawn with.
+    var entities: [Entity] {
+        ([standing, seated] + bodies.values).compactMap(\.entity) + [one?.entity].compactMap { $0 }
     }
 
     var moving: Bool { !steps.isEmpty }
     /// Nothing but her breath, head, ears and tail moves: no step, change of posture or swap of bodies is under way.
     /// Only then may her splats be skinned at less than every frame.
-    private var isStill: Bool { steps.isEmpty && change == nil && mixing == nil }
+    private var isStill: Bool { steps.isEmpty && change == nil && mixing == nil && one?.isPlaying != true }
 
     /// Gives her an attention that plays the same for the same `seed`, or takes it away with nil.
     func liven(seed: UInt64?) {
@@ -367,6 +377,12 @@ final class CatWalker {
     func settle(_ pose: NookiRestPose) {
         takeOver()
         guard !moving, pose != rest else { return }
+        if let one {
+            rest = pose
+            lying = false
+            one.go(to: pose.rawValue)
+            return
+        }
         let from = rest
         rest = pose
         if pose != .sit, bodies[pose] == nil { needsBody?(pose) }
@@ -382,7 +398,7 @@ final class CatWalker {
 
     /// Gives her a lying body loaded after she was built, or takes one she is not resting in back with nil.
     func setBody(_ pose: NookiRestPose, _ rig: CatRig?) {
-        guard pose != .sit, rig != nil || pose != rest else { return }
+        guard one == nil, pose != .sit, rig != nil || pose != rest else { return }
         bodies[pose] = rig
         if let rig { rig.entity?.position = rig.mount }
         takeOver()
@@ -457,10 +473,23 @@ final class CatWalker {
 
     /// Back from a lying splat to the seated one in one frame, before she gets up.
     private func leaveBody() {
+        if let one { return leaveOne(one) }
         guard rest != .sit else { return }
         if bodies[rest] != nil { settleTime = 0 }
         rest = .sit
         fade(seatAmount)
+    }
+
+    /// Back to sitting on her one body by its clips before she gets up, resting as she was until it is done.
+    private func leaveOne(_ one: CatOneBody) {
+        rest = .sit
+        lying = false
+        guard one.shown != CatOneBody.home else { return }
+        one.go(to: CatOneBody.home)
+        add(until: { [unowned self] _ in
+            lingering = true
+            return !one.isPlaying
+        })
     }
 
     /// Moves where she rests and the way to the route's far end, as the player moves the bed and the tree. She is set
@@ -792,7 +821,7 @@ final class CatWalker {
         behavior.update(dt, eyes: standing.eyes)
         rested.follow(moving && !lingering ? 0 : 1, rate: 7, dt)
         pose(dt)
-        updateSeat(headPitch: standing.pose.headPitch - posture.headPitch)
+        updateSeat(headPitch: standing.pose.headPitch - posture.headPitch, dt)
         updateSquash(dt)
         updateNestle(dt)
     }
@@ -814,6 +843,7 @@ final class CatWalker {
         let down = SIMD3<Float>(0, homeNestle * eased / scale, 0)
         seated.entity?.position = seated.mount - down
         for rig in bodies.values { rig.entity?.position = rig.mount - down }
+        if let one { one.entity?.position = one.mount - down }
     }
 
     private func advanceChange(_ dt: Float) {
@@ -851,6 +881,7 @@ final class CatWalker {
         let scale = SIMD3<Float>(1 + squash.value / 2, 1 - squash.value, 1 + squash.value / 2)
         standing.entity?.scale = scale
         seated.entity?.scale = scale
+        one?.entity?.scale = scale
     }
 
     /// 1 shows the seated cat, 0 the standing one, cutting from one to the other halfway: their collars, bells and paws
@@ -858,14 +889,15 @@ final class CatWalker {
     private func fade(_ amount: Float) {
         if mixing != nil {
             mixing = nil
-            seated.entity?.components.remove(OpacityComponent.self)
+            sitting?.components.remove(OpacityComponent.self)
             standing.entity?.components.remove(OpacityComponent.self)
         }
         seatAmount = amount
         let resting = amount > 0.5
         let body = bodies[rest] == nil ? nil : rest
-        seated.entity?.isEnabled = resting && body == nil
+        seated.entity?.isEnabled = resting && body == nil && one == nil
         for (pose, rig) in bodies { rig.entity?.isEnabled = resting && body == pose }
+        one?.entity?.isEnabled = resting
         standing.entity?.isEnabled = !resting
     }
 
@@ -884,11 +916,14 @@ final class CatWalker {
         let u = min(m.time / dissolve, 1)
         guard u < 1 else { return fade(seatAmount) }
         mixing = m
-        let (new, old) = m.seated ? (seated, standing) : (standing, seated)
-        old.entity?.isEnabled = true
-        new.entity?.components.set(OpacityComponent(opacity: min(1, 2 * u)))
-        old.entity?.components.set(OpacityComponent(opacity: min(1, 2 - 2 * u)))
+        let (new, old) = m.seated ? (sitting, standing.entity) : (standing.entity, sitting)
+        old?.isEnabled = true
+        new?.components.set(OpacityComponent(opacity: min(1, 2 * u)))
+        old?.components.set(OpacityComponent(opacity: min(1, 2 - 2 * u)))
     }
+
+    /// What she sits in: her one body, or the seated splat.
+    private var sitting: Entity? { one?.entity ?? seated.entity }
 
     /// Shows whichever of her two splats this walker last showed; the rigs are shared with other rooms' walkers.
     func show() {
@@ -963,7 +998,7 @@ final class CatWalker {
     /// through a swap, `headPitch` being the standing head's own nod without its posture; the tail sweeps along the
     /// floor with the resting behavior. The model-space moves of chest and hips carry over too, shifted into the seated
     /// splat's space.
-    private func updateSeat(headPitch: Float) {
+    private func updateSeat(headPitch: Float, _ dt: Float) {
         let s = standing.pose
         let b = behavior.state
         var p = seated.pose
@@ -988,10 +1023,25 @@ final class CatWalker {
             p.tail[i].lift = i == lastJoint ? 0.6 * b.tailLift[i] : 0
         }
         seated.pose = p
+        if let one { return poseOne(one, like: p, dt) }
         // The seated splat only needs skinning while it shows.
         let body = bodies[rest]
         if (seatAmount > 0.5 || mixing != nil) && body == nil { seated.update(paced: isStill) }
         if let body { poseBody(body, like: p) }
+    }
+
+    /// Poses her one body like the seated splat, over whatever its clips hold: breath and lean as the standing body
+    /// takes them, both being in the standing splat's model space; asleep the head barely turns and the lids are shut.
+    private func poseOne(_ one: CatOneBody, like seat: CatRig.Posture, _ dt: Float) {
+        var look = seat
+        look.chestMove = standing.pose.chestMove
+        look.hipsMove = standing.pose.hipsMove
+        let asleep = rest == .sleep
+        if asleep {
+            look.lidLeft = 1
+            look.lidRight = 1
+        }
+        one.update(dt, look: look, still: asleep ? 0.3 : 1, skinning: seatAmount > 0.5 || mixing != nil, paced: isStill)
     }
 
     /// Poses a lying splat like the seated one: head and ears do what they do sitting, asleep barely, lids shut in
@@ -1103,7 +1153,7 @@ final class CatWalker {
 
     /// From the seated splat to the standing one crouched in its silhouette, then up; or up from a loaf.
     private func standUp() {
-        if lying {
+        if lying, one == nil {
             lying = false
             add(0.9) { [unowned self] u in posture = .blend(.loaf, .stand, ease(u)) }
             return
@@ -1154,6 +1204,10 @@ final class CatWalker {
 
     /// From sitting down into a loaf on the standing splat.
     private func lieDown() {
+        if let one {
+            lying = true
+            return one.go(to: NookiRestPose.loaf.rawValue)
+        }
         add(0.05) { [unowned self] u in fade(1 - u) }
         add(1.4) { [unowned self] u in posture = .blend(.sit, .loaf, ease(u)) }
         add(0.01) { [unowned self] _ in lying = true }
@@ -1161,6 +1215,7 @@ final class CatWalker {
 
     private func getUp() {
         lying = false
+        if let one { return one.go(to: rest.rawValue) }
         add(1) { [unowned self] u in posture = .blend(.loaf, .sit, ease(u)) }
         add(0.05) { [unowned self] u in fade(u) }
     }

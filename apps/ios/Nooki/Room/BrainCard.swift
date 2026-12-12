@@ -25,6 +25,11 @@ extension AppSettings {
     /// and at where she is about to go, an ear goes to a sound before her head, and she looks about on arriving.
     static let livelyCatKey = "labs.livelyCat"
     static var livelyCat: Bool { UserDefaults.standard.bool(forKey: livelyCatKey) }
+
+    /// Labs: she rests in one rigged body (MochiOne) that changes pose by skeletal clips, in place of a splat per pose.
+    /// Read when she loads, so it holds from the next launch.
+    static let oneBodyKey = "labs.oneBody"
+    static var oneBody: Bool { UserDefaults.standard.bool(forKey: oneBodyKey) }
 }
 
 /// Labs' window on Mochi's brain: the owner's state and the brain's own stack, her four needs, where she is and in
@@ -98,6 +103,14 @@ struct BrainCard: View {
             PillButton("Pet") { director.pet() }
             PillButton("Feed") { director.feed() }
             PillButton("Hello") { director.greet() }
+            Menu {
+                ForEach(NookiRestPose.allCases, id: \.self) { pose in
+                    Button(pose.rawValue.capitalized) { director.hold(rest: pose) }
+                }
+                Button("Let go") { director.hold(rest: nil) }
+            } label: {
+                menuLabel(director.heldRest.map { "Hold \($0.rawValue)" } ?? "Hold pose")
+            }
         }
     }
 

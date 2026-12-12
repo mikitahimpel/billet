@@ -48,6 +48,9 @@ nonisolated struct RigFile: Decodable {
     let eyes: SIMD3<Float>?
     /// Where the seated splat sits in the standing one's model space.
     let mount: SIMD3<Float>?
+    /// For a one-body rig (`CatOneBody`): the bone playing each role (`head`, `earLeft`, `tail0`, ...) where its name
+    /// differs.
+    let roles: [String: String]?
 }
 
 /// Mochi's skeletons, ported from nooki-scene/src/three/catRig.js: a two-part spine, head with ears and lids, a tail
@@ -127,7 +130,7 @@ final class CatRig {
     }
 
     // Radians each lid swings from open to shut, the upper one doing most of the work.
-    private static let lidSwing: (upper: Float, lower: Float) = (0.7, 0.42)
+    static let lidSwing: (upper: Float, lower: Float) = (0.7, 0.42)
 
     var pose: Posture
     /// The splat she is drawn with, or where splats can't be drawn the mesh standing in for it once `wear` has it.
@@ -140,6 +143,8 @@ final class CatRig {
     let mount: SIMD3<Float>
     private(set) var headPose = Pose()
     private(set) var hipsPose = Pose()
+    /// Every bone's motion of model space as posed last frame, in the rig file's order.
+    private(set) var bonePoses: [Pose] = []
 
     private let skinner: SplatSkinner?
     private var mesh: CatMeshRig?
@@ -236,6 +241,7 @@ final class CatRig {
             poses[leg.upper] = upper
             poses[leg.lower] = Pose.about(leg.knee, .x(b)).under(upper)
         }
+        bonePoses = poses
         guard skinning else { return }
         skinner?.run(poses.map(DualQuat.init), paced: paced)
         mesh?.update(poses)
