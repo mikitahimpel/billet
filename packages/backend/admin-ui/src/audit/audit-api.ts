@@ -1,10 +1,10 @@
 import { Query } from "@effect/ui";
-import { FlagChange } from "@billet/backend-flags/flag-config";
 import { Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { FlagsTag } from "../flags/flags-api.ts";
 import { PanelTag } from "../shell/me-api.ts";
 import { AdminApiError, getJson } from "../ui/admin-http.ts";
+import { FlagChange } from "@billet/contracts-domain/flag-config";
 
 const ChangeList = Schema.Struct({ changes: Schema.Array(FlagChange) });
 

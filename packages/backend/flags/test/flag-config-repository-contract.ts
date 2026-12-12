@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import type { FlagConfigRepository } from "../src/flag-config-repository.ts";
-import type { FlagConfig } from "../src/flag-config.ts";
+import { type FlagConfig } from "@billet/contracts-domain/flag-config";
 
 const key = Schema.decodeSync(ExperimentKey);
 const variant = Schema.decodeSync(VariantId);

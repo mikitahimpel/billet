@@ -1,9 +1,9 @@
-import type { FlagChange } from "@billet/backend-flags/flag-config";
 import type { ExperimentKey } from "@billet/contracts-domain/flags";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import { describe, expect, it } from "vitest";
 import { mergeAudit, visibleAudit } from "../src/audit/audit-list.ts";
 import type { StatusChange } from "../src/maintenance/status-api.ts";
+import { type FlagChange } from "@billet/contracts-domain/flag-config";
 
 const flagChange = (overrides: Partial<FlagChange> = {}): FlagChange => ({
   id: 1,

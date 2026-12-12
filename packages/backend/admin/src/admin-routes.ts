@@ -4,13 +4,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
-import {
-  applyConfig,
-  configOf,
-  FlagConfig,
-  type FlagChangeAction,
-  type StoredFlagConfig,
-} from "@billet/backend-flags/flag-config";
+import { applyConfig, configOf, type StoredFlagConfig } from "@billet/backend-flags/flag-config";
 import { FlagConfigRepository } from "@billet/backend-flags/flag-config-repository";
 import { FlagsRepository } from "@billet/backend-flags/flags-repository";
 import { FlagsService } from "@billet/backend-flags/flags-service";
@@ -59,6 +53,7 @@ import { AppStatusStore } from "./app-status-store.ts";
 import { buildExperimentMetrics } from "./admin-experiment-metrics.ts";
 import { buildFeatureUsage } from "./admin-features.ts";
 import { verdictOf } from "./experiment-verdict.ts";
+import { FlagConfig, type FlagChangeAction } from "@billet/contracts-domain/flag-config";
 
 /** Who is using the panel, as Cloudflare Access verified them. Every change is logged under it. */
 export class CurrentAdmin extends Context.Service<CurrentAdmin, AdminIdentity>()(

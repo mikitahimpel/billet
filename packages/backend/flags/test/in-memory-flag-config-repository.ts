@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { FlagConfigConflict, type FlagConfigRepository } from "../src/flag-config-repository.ts";
-import type { FlagChange, PairOverride, StoredFlagConfig } from "../src/flag-config.ts";
+import type { PairOverride, StoredFlagConfig } from "../src/flag-config.ts";
+import { type FlagChange } from "@billet/contracts-domain/flag-config";
 
 /** The test double for `FlagConfigRepository`. Single-threaded, so each method is atomic. */
 export const makeInMemoryFlagConfigRepository = () => {
