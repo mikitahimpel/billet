@@ -6,7 +6,7 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together, then run
   # `warmbuild start` again on each Mac.
-  inputs.warmbuild.url = "github:warmbuild/action/v1.14.3";
+  inputs.warmbuild.url = "github:warmbuild/action/v1.14.4";
   inputs.warmbuild.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, warmbuild, ... }:
