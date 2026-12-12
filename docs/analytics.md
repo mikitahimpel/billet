@@ -118,9 +118,36 @@ an `AppEvent` enum (`packages/ios/pet/Sources/Pet/AppEvents.swift`) that nothing
 
 ## Crashes
 
-Not reported. Whether the app gets crash reports from MetricKit or from Sentry is the owner's
-decision still to make; until then there is no crash SDK and no `AppCrashed` event, and only
-Apple's own TestFlight and App Store crash reports exist.
+Sentry is the only crash reporter, for the app and the Worker (Worker side:
+[observability.md](observability.md#crash-reports)). Crashes never go through the events above:
+there is no `AppCrashed` event, and nothing about a crash reaches our own backend.
+
+The app starts sentry-cocoa (`apps/ios/Nooki/Crashes/CrashReports.swift`, first thing in
+`OurioApp.init`) when its build has a DSN: `BILLET_SENTRY_DSN` at build time, Info.plist
+`SentryDSN`. A build without one never starts the SDK. Debug builds report only when also built
+with `BILLET_SENTRY_IN_DEBUG=YES`; TestFlight and App Store builds get the DSN from the TestFlight
+workflow ([testflight-ci.md](testflight-ci.md)). The Sentry environment is `debug`, `testflight`
+or `appstore`.
+
+What it sends:
+
+- crashes from the SDK's crash handler, app hangs, and watchdog terminations;
+- MetricKit's diagnostics with their call stacks: crashes, hangs, CPU and disk write exceptions
+  and slow launches (`enableMetricKit`, `experimental.metrickit.enabledDiagnosticReports`). A
+  crash can arrive twice, once from each; MetricKit also sees terminations the handler cannot.
+
+Each report holds the stack, the device model, iOS and app version and build, and Sentry's own
+random install id. It never holds an account, pair or device id of ours, a name, a note or any
+text typed in the app. `sendDefaultPii` is off; there are no breadcrumbs, screenshots, view
+hierarchy, session replay, sessions, logs, failed-request reports or tracing, and the SDK adds no
+trace headers to the app's requests. `beforeSend` drops any request, breadcrumbs and extras and
+keeps the user down to the install id. Sentry's project setting "Prevent Storing of IP Addresses"
+must be on: for Cocoa, Sentry otherwise stores the address the report came from.
+
+`Perf/PerfMetrics.swift` is separate: Labs' daily MetricKit performance numbers, kept on the phone.
+
+Symbols: the TestFlight workflow uploads the archive's dSYMs to the Sentry project `ios` with
+`SENTRY_AUTH_TOKEN`; without the token it uploads nothing and says so in the run.
 
 ## Where it is kept
 

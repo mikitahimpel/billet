@@ -1,6 +1,6 @@
 # Billet privacy policy
 
-Last updated: 2 December 2026
+Last updated: 12 December 2026
 
 Billet is a private app for two people to send each other drawings and photos. This policy covers the current test version, distributed through TestFlight.
 
@@ -21,7 +21,7 @@ Billet is a private app for two people to send each other drawings and photos. T
 - **App version and system:** each request from the app says which version of Billet it is and which iOS version it runs on (for example "1.2.0, iOS 26.1"). It says nothing about you or your phone beyond that. We use it to see whether a version works, and to show a new variant only to versions that have it.
 - **Test variants:** to compare two versions of a screen, each pair is placed in one version. Both partners always get the same one. We keep which version each pair was given.
 
-We don't ask for your contacts or location. The app has no ads, and no third-party analytics or tracking: the usage counts and events above are kept on our own backend only, which runs on Cloudflare.
+We don't ask for your contacts or location. The app has no ads, and no third-party analytics or tracking: the usage counts and events above are kept on our own backend only, which runs on Cloudflare. Crash reports are the one exception, below.
 
 ## Where it goes
 Everything above is stored on our backend, which runs on Cloudflare.
@@ -38,9 +38,10 @@ Everything above is stored on our backend, which runs on Cloudflare.
 - **Usage events:** the named things above are also written, one by one, to Cloudflare's analytics storage for our backend (Workers Analytics Engine). Each entry holds the event's name, which thing it was when there is one (and a price in stamps for a purchase), a one-way hash of your pair (never your account, your Apple identifier, your email or your network address), the test variants of your pair, the app version and the iOS version. It holds no location and nothing you draw or write. When an account is deleted, an entry saying so is written, with the same hash and nothing else about the account. Cloudflare keeps these entries for three months, then deletes them. They are not shared with anyone else.
 - **Switching it off:** we can switch these usage counts off for everyone at once; the app then stops recording them and deletes the ones it was waiting to send.
 - **Abuse protection:** to limit abuse we count requests per minute against a one-way hash of the caller's network address. The address itself is not stored, and counters older than a minute are removed as new requests arrive.
+- **Crash reports:** when the app crashes, freezes, starts very slowly or is stopped by iOS, or when our backend fails on a request, a report goes to Sentry (Functional Software, Inc.), which processes it for us and stores it in its EU region, in Germany. A report from the app holds where in the app's code it went wrong, the phone model, the iOS version, the app version and a random number made for this install of the app alone. A report from our backend holds where in its code it went wrong, the kind of request (never its address, contents or sender) and a reference to that request in our own logs. Neither holds your account, your pair, your device ID, your name, your network address, anything you drew, wrote or typed, or a picture of the screen. Sentry deletes reports after at most 90 days, and they are not used for anything but fixing the app.
 - **Logs:** our server logs record the type of request, whether it succeeded and how long it took, with a pseudonymous reference to the account and couple so one request can be followed. They don't contain note content, tokens, codes, emails, account ids or addresses, and are kept for 7 days.
 
-Notifications are sent through Apple Push Notification service. Apple also provides TestFlight and may share crash reports and usage data with us, as described in its own terms.
+Notifications are sent through Apple Push Notification service. Apple also provides TestFlight and may share crash reports and usage data with us, as described in its own terms; Apple's own crash reports are separate from the Sentry reports above.
 
 We don't sell your data or use it for advertising, and we don't use your drawings or photos to train AI.
 

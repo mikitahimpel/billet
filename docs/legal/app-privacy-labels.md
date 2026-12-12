@@ -6,7 +6,8 @@ Change all three together whenever the usage counts (`docs/analytics.md`) or the
 stores change.
 
 **Tracking: No.** Nothing is linked with other companies' data, nothing goes to data brokers or
-ad networks, no third-party SDK, no App Tracking Transparency prompt.
+ad networks, no App Tracking Transparency prompt. The one third-party SDK is Sentry's, for crash
+reports only (below).
 
 Every type below is **linked to the user** (it is stored per account) and **not used for tracking**.
 
@@ -27,10 +28,17 @@ tracking) for its random install id, which Apple's definition of a device-level 
 covers. With it go the App Store country, the link's campaign and the app and iOS version, all
 under the same answers. The invite page's daily count of openings keeps nothing about anyone.
 
+**Crash and performance reports, not linked to the user** (Sentry, `docs/analytics.md#crashes`):
+declare **Diagnostics > Crash Data** (crashes, from the SDK's crash handler and MetricKit) and
+**Diagnostics > Performance Data** (hangs, slow launches, CPU and disk write exceptions from
+MetricKit), each App Functionality, not linked to the user, not used for tracking. A report carries
+Sentry's random install id, never an id, name or content of ours; that id stays with Sentry and is
+never joined to an account. Only builds made with a DSN send them (TestFlight and App Store builds
+from the workflow once `SENTRY_IOS_DSN` is set).
+
 **Not collected:** email address (Sign in with Apple is asked for no scopes, so Apple sends no name or email; the server keeps a placeholder address, never the user's), phone number, location, contacts, browsing or search history,
 purchases (coins are earned in the app; buying them is off in the first release, so revisit
-**Purchases** when `payments` is turned on), financial info, health, sensitive info, crash data
-(Apple's own reports only; the app adds no diagnostics SDK).
+**Purchases** when `payments` is turned on), financial info, health, sensitive info, other diagnostic data.
 
 **When `payments` or `plus` is turned on**, add **Purchases > Purchase History** (App
 Functionality, linked to the user, no tracking): the coin packs a pair bought and, for Ourio Plus,
