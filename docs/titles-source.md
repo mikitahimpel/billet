@@ -198,9 +198,8 @@ Before the first sale, in this order:
 - [ ] **Flag:** turn `titles-free` on for everyone on prod (admin, running, default `on`). Watch
       `titles unavailable` errors and 429s for a day.
 - [ ] **Remove the TMDB token:** delete `TMDB_TOKEN` from the prod Worker, from the
-      `Ourio Release` vault reference in `.env.pass.release`, from `sync-prod-secrets.sh`, from
-      `deploy.yml` and from the GitHub secret. Then revoke the key in the TMDB account (owner, admin
-      session).
+      `Ourio Release` vault reference in `.env.pass.release` and from `deploy.yml`. Then revoke the
+      key in the TMDB account (owner, admin session).
 - [ ] **Remove the code:** `TmdbLive`, `tmdbFor`, the `Tmdb` port, `TmdbStub`, `TitleCatalog`'s TMDB
       implementation, `TitleSourceChoice` (Wikidata only), and `TmdbImage` in the app. The
       contract names `tmdb`, `posterPath` and `TmdbImagePath` stay, because app 1.0 decodes them.
