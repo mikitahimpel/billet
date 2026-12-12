@@ -1,3 +1,5 @@
+import Foundation
+
 /// Events the app may report about itself. No note, image, text or time: the server stamps the
 /// time and pair, and records `InviteCreated`, `PairClaimed`, `NoteSent`, `NoteReacted`,
 /// `PairDissolved`, `PartnerLeft` and `AccountDeleted` itself, so those are refused if sent.
@@ -245,6 +247,9 @@ extension ClientEventName {
 
 /// A decoded event that breaks its name's rule is refused.
 public struct ClientEvent: Codable, Hashable, Sendable {
+  /// Random per event, given when it is queued, so the server counts a retried batch once.
+  /// Features record without one.
+  public let id: UUID?
   public let name: EventName
   public let detail: String?
   public let value: Int?
@@ -256,10 +261,15 @@ public struct ClientEvent: Codable, Hashable, Sendable {
     self.init(name.eventName, detail: detail, value: value)
   }
 
-  public init(_ name: EventName, detail: String? = nil, value: Int? = nil) {
+  public init(_ name: EventName, detail: String? = nil, value: Int? = nil, id: UUID? = nil) {
+    self.id = id
     self.name = name
     self.detail = detail
     self.value = value
+  }
+
+  public func identified(_ id: UUID) -> ClientEvent {
+    ClientEvent(name, detail: detail, value: value, id: id)
   }
 
   /// The core's name of this event; nil for a feature module's.
@@ -324,6 +334,7 @@ public struct ClientEvent: Codable, Hashable, Sendable {
         forKey: .name, in: container, debugDescription: "\(raw) is not a known event")
     }
     name = known
+    id = try container.decodeIfPresent(UUID.self, forKey: .id)
     detail = try container.decodeIfPresent(String.self, forKey: .detail)
     value = try container.decodeIfPresent(Int.self, forKey: .value)
     if let problem {
@@ -334,12 +345,14 @@ public struct ClientEvent: Codable, Hashable, Sendable {
 
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encodeIfPresent(id, forKey: .id)
     try container.encode(name.rawValue, forKey: .name)
     try container.encodeIfPresent(detail, forKey: .detail)
     try container.encodeIfPresent(value, forKey: .value)
   }
 
   private enum CodingKeys: String, CodingKey {
+    case id
     case name
     case detail
     case value

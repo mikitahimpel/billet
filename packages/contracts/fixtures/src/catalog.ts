@@ -1290,6 +1290,16 @@ export const catalog: ReadonlyArray<Fixture> = [
         "CatPetted",
       ],
     },
+    identified: {
+      events: [
+        { id: "1B4E28BA-2FA1-41D2-883F-0016D3CCA427", name: "CatCalled" },
+        {
+          id: "2C5F39CB-3AB2-42E3-994A-1127E4DDB538",
+          name: "StreakMilestoneSeen",
+          detail: "ember",
+        },
+      ],
+    },
   }),
   fixture("StatusResponse", StatusResponse, {
     normal: { status: { maintenance: { active: false } } },

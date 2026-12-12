@@ -1,16 +1,22 @@
 import { Effect } from "effect";
-import type {
-  MetricsRepository,
-  StoredDetail,
-  StoredInstall,
-  StoredMetric,
+import {
+  eventIdWindowDays,
+  type MetricOccurrence,
+  type MetricsRepository,
+  type StoredDetail,
+  type StoredInstall,
+  type StoredMetric,
 } from "../src/metrics-repository.ts";
+
+const dayMillis = 86_400_000;
 
 /** The test double for `MetricsRepository`. Single-threaded, so each method is trivially atomic. */
 export const makeInMemoryMetricsRepository = () => {
   const rows = new Map<string, StoredMetric>();
   const details = new Map<string, StoredDetail>();
   const installs = new Map<string, StoredInstall>();
+  /** `userId/eventId` to when it was counted. */
+  const eventIds = new Map<string, number>();
   const countDetail = (name: StoredDetail["name"], detail: string, day: string, value: number) => {
     const key = [name, detail, day].join("/");
     const counted = details.get(key);
@@ -21,6 +27,14 @@ export const makeInMemoryMetricsRepository = () => {
         : { ...counted, count: counted.count + 1, total: counted.total + value },
     );
   };
+  const wasCounted = ({ userId, eventId, at }: MetricOccurrence): boolean => {
+    if (eventId === undefined) return false;
+    const seenAt = eventIds.get(`${userId}/${eventId}`);
+    return seenAt !== undefined && seenAt > at - eventIdWindowDays * dayMillis;
+  };
+  const remember = ({ userId, eventId, at }: MetricOccurrence) => {
+    if (eventId !== undefined) eventIds.set(`${userId}/${eventId}`, at);
+  };
   const repository: MetricsRepository["Service"] = {
     recordDetail: ({ name, detail, at }) =>
       Effect.sync(() => countDetail(name, detail, new Date(at).toISOString().slice(0, 10), 0)),
@@ -30,8 +44,15 @@ export const makeInMemoryMetricsRepository = () => {
       }),
     installs: Effect.sync(() => [...installs.values()].toSorted((a, b) => a.at - b.at)),
     recordMany: (occurrences) =>
-      Effect.forEach(occurrences, (occurrence) => repository.record(occurrence), {
-        discard: true,
+      Effect.gen(function* () {
+        const counted: Array<MetricOccurrence> = [];
+        for (const occurrence of occurrences) {
+          if (wasCounted(occurrence)) continue;
+          remember(occurrence);
+          yield* repository.record(occurrence);
+          counted.push(occurrence);
+        }
+        return counted;
       }),
     record: ({ pairId, userId, name, at, detail, value, client }) =>
       Effect.sync(() => {
