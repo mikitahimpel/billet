@@ -1,5 +1,5 @@
-# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#warmbuild-setup (once
-# per Mac). Xcode stays outside Nix.
+# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#test-ios (Mac),
+# nix run .#warmbuild-setup (once per Mac). Xcode stays outside Nix. The checks: scripts/checks.sh.
 {
   description = "billet's development tools";
 
