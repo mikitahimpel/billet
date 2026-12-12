@@ -8,18 +8,11 @@ final class ListAddTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchArguments += ["-onboardingDone", "YES", "-uitestNoRoom", "YES", "-uitestStill", "YES",
-                                "-uitestNoHints", "YES"]
-        app.launch()
-        XCTAssertTrue(app.buttons["Us"].waitForExistence(timeout: 60))
-        // The launch splash covers everything for up to 6 s.
-        Thread.sleep(forTimeInterval: 8)
-        app.buttons["Us"].tap()
     }
 
     @MainActor
     func testGroceriesAddFromTheFieldAndAQuickPick() throws {
+        openUs()
         open("Groceries")
         shot("groceries-open")
         let field = app.textFields["Add something to buy"]
@@ -48,6 +41,17 @@ final class ListAddTests: XCTestCase {
     // MARK: Helpers
 
     @MainActor
+    private func openUs() {
+        app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-uitestNoRoom", "YES", "-uitestStill", "YES",
+                                "-uitestNoHints", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Us"].waitForExistence(timeout: 60))
+        waitForTheSplashToLift(in: app)
+        app.buttons["Us"].tap()
+    }
+
+    @MainActor
     private func open(_ card: String) {
         let entry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", card)).firstMatch
         scrollTo(entry).tap()
@@ -63,8 +67,10 @@ final class ListAddTests: XCTestCase {
         return element
     }
 
+    /// An item's name is its row's text. Only texts are searched: a query over every element type, with the keyboard
+    /// up, took longer than XCTest's 30 s snapshot limit on a loaded runner (run 47707392272).
     private func element(_ label: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
     }
 
     /// Kept with the result, and written to `LISTSHOTS` when set, to look at by eye.
