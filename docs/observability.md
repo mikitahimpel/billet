@@ -3,13 +3,15 @@
 The `Api` Worker and its Durable Objects write one JSON object per log line. Cloudflare Workers
 Logs keeps them and indexes every field, so a request, a trace or a pair can be found by field in
 the dashboard. Effect spans go into the same logs: each request writes one `trace` line holding its
-spans. Nothing here needs a paid vendor.
+spans. Logs and traces need no outside vendor; crashes also go to Sentry
+([Crash reports](#crash-reports)).
 
 - `packages/backend/observability`: the JSON logger, the tracer that writes spans as log lines, the
   redaction rules and `opaqueRef`. Pure Effect, tested without `workerd`.
 - `packages/backend/platform/src/observability.ts`: wires them to the console, and holds the
   request span (`withRequestSpan`) and the root span for plain async work (`traced`).
-- `alchemy.run.ts`: turns on Workers Logs and Workers traces for the `Api` Worker, with sampling.
+- `alchemy.run.ts`: turns on Workers Logs and Workers traces for the `Api` Worker, with sampling,
+  and binds `SENTRY_WORKER_DSN`.
 
 ## What a line looks like
 
@@ -120,6 +122,45 @@ span attribute:
 The request span names the route template, never the path, and no header. User and pair ids are
 written only as `opaqueRef`s: 16 hex digits of FNV-1a 64 of the id. `test/observability.test.ts`
 in both packages checks that a fake token, JWT and email never come out.
+
+## Crash reports
+
+The same two paths also go to Sentry, the project `worker` in Sentry's EU region: a defect that
+reaches the error reporter (`unhandled failure`), a throw that ends the request span
+(`request crashed`), and a PairRoom `traced` root that fails (`PairRoom.alarm failed`). The demo
+room stays out: its Worker must not load Effect (`test/demo-imports.node.test.ts`), so its
+failures are in the logs only. Everything else, typed failures included, stays in the logs only.
+
+- `packages/backend/platform/src/crash-reports.ts` is an Effect layer, `crashReports(env)`: the
+  `CrashReports` service the paths above call, and an `ErrorReporter` added beside the log line's.
+  `observability(env)` in `observability.ts` builds it on top of the shared logger and tracer, and
+  every entry point (`withRequestSpan`, `traced`, the admin and socket routes, PairRoom's runtime)
+  provides it.
+- The Sentry client (`@sentry/core`'s `ServerRuntimeClient`, no Sentry Worker wrappers) is made on
+  the first report and posts through Effect's `HttpClient`. `withRequestSpan` and `traced` wait
+  for the send in `Effect.ensuring` before they return (at most 2 s, and only when something
+  crashed), so a Worker that stops after its response loses no report. A defect the router turns
+  into a 500 reaches Sentry as an `unhandled failure`, labelled from the failed fiber's span.
+- `SENTRY_WORKER_DSN` (a secret binding, read only in `platform`) turns it on. Without it the layer
+  is empty and the reporter does nothing. The Sentry environment is the stage (`dev`, `prod`;
+  `local` under `alchemy dev`).
+
+A report is the error's type and stack and these tags: `where`, and for a request `route` (the
+template), `request_id` (the ray id) and `trace_id`, which find its log lines and `trace` line
+here; the event's trace context is the Effect span that crashed. It never holds the error's message, which can quote the input, nor the URL, query, headers,
+cookies, body, user or IP: the client is never given the request, `sendDefaultPii` is off, the
+only integrations are dedupe, event filters and linked errors, there are no breadcrumbs or
+tracing, and `scrubEvent` drops those fields again before sending. A typed failure without a thrown error is
+named by its `_tag` alone. `test/crash-reports.test.ts` crashes a request that carries a token,
+cookie, email, IP and note text, and checks that none of it is in the envelope sent.
+
+Source maps: when a deploy of `dev` or `prod` has `SENTRY_AUTH_TOKEN`, `alchemy.run.ts` adds
+Sentry's rollup plugin to the Worker's build. It writes debug ids into the bundle and its maps and
+uploads the maps to the project `worker`, so stacks come back symbolicated. Without the token the
+build is unchanged. `alchemy dev` never adds it (the plugin fails on rolldown's second build in
+watch mode), so local reports show the bundle's own frames.
+Both values come from the item `Sentry` in the stage's vault (`.env.pass`, `.env.pass.release`);
+the deploy workflow passes them when the `prod` environment has them and warns when it does not.
 
 ## Find a request by ID
 

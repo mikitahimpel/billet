@@ -304,12 +304,12 @@ export const respondApi = (
   const preflight = flowPreflight(request);
   if (preflight !== undefined) return Promise.resolve(preflight);
   if (pathname.startsWith("/v1/")) {
-    return withRequestSpan(request, (context) =>
+    return withRequestSpan(request, env, (context) =>
       routeApi(request, env, ctx, experiments, context, now),
     );
   }
   if (isAdminPath(pathname)) {
-    return withRequestSpan(request, (context) =>
+    return withRequestSpan(request, env, (context) =>
       respondAdmin(request, env, ctx, { experiments, context }),
     );
   }
