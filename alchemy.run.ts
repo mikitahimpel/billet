@@ -134,15 +134,15 @@ export default Alchemy.Stack(
         ),
       );
     }
-    // Crash reports (docs/observability.md#crash-reports). Without SENTRY_DSN the Worker reports
-    // nothing. SENTRY_AUTH_TOKEN (an organization token, which names the org) lets the build
-    // stamp debug ids into the bundle and upload its source maps to the `worker` project; without
-    // it the bundle is built as before.
+    // Crash reports (docs/observability.md#crash-reports). Without SENTRY_WORKER_DSN the Worker
+    // reports nothing. SENTRY_AUTH_TOKEN (an organization token, which names the org) lets the
+    // build stamp debug ids into the bundle and upload its source maps to the `worker` project;
+    // without it the bundle has no debug ids and nothing is uploaded.
     // GitHub Actions passes a secret that is not set as an empty string.
     const nonEmpty = Option.filter(
       (value: Redacted.Redacted<string>) => Redacted.value(value) !== "",
     );
-    const sentryDsn = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_DSN")));
+    const sentryDsn = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_WORKER_DSN")));
     const sentryAuthToken = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_AUTH_TOKEN")));
     const sourceMapUpload = Option.isSome(sentryAuthToken)
       ? {
@@ -193,7 +193,7 @@ export default Alchemy.Stack(
         STATUS: status,
         TITLES: titles,
         ...(Option.isSome(tmdbToken) ? { TMDB_TOKEN: tmdbToken.value } : {}),
-        ...(Option.isSome(sentryDsn) ? { SENTRY_DSN: sentryDsn.value } : {}),
+        ...(Option.isSome(sentryDsn) ? { SENTRY_WORKER_DSN: sentryDsn.value } : {}),
         EVENTS: events,
         // Shown in the admin panel's top bar, so the owner always sees which stage they change.
         // Payments read it too: only `dev` takes Xcode and mock purchases (docs/payments.md).

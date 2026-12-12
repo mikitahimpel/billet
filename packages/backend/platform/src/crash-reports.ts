@@ -18,7 +18,7 @@ import type { CrashReportsEnv } from "./crash-reports-env.ts";
  * Crash reports to Sentry (docs/observability.md#crash-reports). The Worker and its Durable
  * Objects are wrapped once (`withCrashReports`, `roomWithCrashReports`), which gives each
  * invocation a Sentry client and sends what it captured before the invocation ends. Without
- * `SENTRY_DSN` there is no client and nothing is captured or sent.
+ * `SENTRY_WORKER_DSN` there is no client and nothing is captured or sent.
  */
 
 /** Fixed labels only: a route template, a span name, Cloudflare's ray id. Never a person. */
@@ -107,7 +107,7 @@ export const sentryOptions = (
   env: CrashReportsEnv,
   send: typeof fetch = (input, init) => fetch(input, init),
 ): CloudflareOptions | undefined => {
-  const dsn = env.SENTRY_DSN?.trim() ?? "";
+  const dsn = env.SENTRY_WORKER_DSN?.trim() ?? "";
   if (dsn === "") return undefined;
   return {
     dsn,

@@ -11,7 +11,7 @@ spans. Logs and traces need no outside vendor; crashes also go to Sentry
 - `packages/backend/platform/src/observability.ts`: wires them to the console, and holds the
   request span (`withRequestSpan`) and the root span for plain async work (`traced`).
 - `alchemy.run.ts`: turns on Workers Logs and Workers traces for the `Api` Worker, with sampling,
-  and binds `SENTRY_DSN`.
+  and binds `SENTRY_WORKER_DSN`.
 
 ## What a line looks like
 
@@ -135,9 +135,9 @@ Everything else, typed failures included, stays in the logs only.
   the Worker in `withCrashReports` (Sentry's `withSentry`) and each Durable Object class in
   `roomWithCrashReports` (`instrumentDurableObjectWithSentry`), which give each invocation a
   client and send what it captured before the invocation ends.
-- `SENTRY_DSN` (a secret binding, read only there) turns it on. Without it Sentry makes no client
-  and the reporters do nothing. The Sentry environment is the stage (`dev`, `prod`; `local` under
-  `alchemy dev`).
+- `SENTRY_WORKER_DSN` (a secret binding, read only there) turns it on. Without it Sentry makes no
+  client and the reporters do nothing. The Sentry environment is the stage (`dev`, `prod`; `local`
+  under `alchemy dev`).
 
 A report is the error's type and stack and these tags: `where`, and for a request `route` (the
 template), `request_id` (the ray id) and `trace_id`, which find its log lines and `trace` line

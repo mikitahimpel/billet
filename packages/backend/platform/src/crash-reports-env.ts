@@ -2,6 +2,6 @@
 // (test/demo-imports.node.test.ts).
 export interface CrashReportsEnv {
   /** The Sentry project's DSN. Absent or empty: no crash reports. */
-  readonly SENTRY_DSN?: string;
+  readonly SENTRY_WORKER_DSN?: string;
   readonly STAGE?: string;
 }

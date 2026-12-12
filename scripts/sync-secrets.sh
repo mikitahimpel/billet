@@ -27,7 +27,8 @@ esac
 case "$env_name" in
   prod)
     env_file="$root/.env.pass.release"
-    optional=" ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN SENTRY_DSN SENTRY_AUTH_TOKEN "
+    optional=" ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN"
+    optional+=" SENTRY_WORKER_DSN SENTRY_AUTH_TOKEN "
     ;;
   testflight)
     env_file="$root/.env.pass.testflight"

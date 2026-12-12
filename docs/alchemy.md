@@ -191,7 +191,7 @@ of what prod needs:
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud` |
 | `TMDB_TOKEN` | `Ourio Release`, `TMDB` | `api_token` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
-| `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
+| `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
 
 The prod API token is its own token, separate from dev's: Account, Workers Scripts, D1 and R2, all
 Edit, on this account only. The deploy also makes KV namespaces, an Analytics Engine dataset and
@@ -271,7 +271,7 @@ the agents' session and cannot read the prod vault, so the main path is by hand.
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
    | `TMDB_TOKEN` | `Ourio Release`, `TMDB`, `api_token` | optional |
    | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
-   | `SENTRY_DSN` | `Ourio Release`, `Sentry`, `SENTRY_DSN` | optional |
+   | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |
    | `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry`, `SENTRY_AUTH_TOKEN` | optional |
 
    The first prod deploy works without the optional ones: the Access application needs the

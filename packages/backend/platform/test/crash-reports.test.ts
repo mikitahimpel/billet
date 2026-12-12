@@ -39,7 +39,7 @@ const personalRequest = () =>
   });
 
 const crashingWorker = (send: typeof fetch) =>
-  withCrashReports<{ SENTRY_DSN?: string; STAGE?: string }>(
+  withCrashReports<{ SENTRY_WORKER_DSN?: string; STAGE?: string }>(
     {
       fetch: (request) =>
         withRequestSpan(request, async () => {
@@ -58,8 +58,8 @@ describe("crash reports", () => {
   // without a DSN would leave a client that sends nothing for the next test.
   it("are off without a DSN", () => {
     expect(sentryOptions({})).toBeUndefined();
-    expect(sentryOptions({ SENTRY_DSN: "  " })).toBeUndefined();
-    expect(sentryOptions({ SENTRY_DSN: dsn, STAGE: "prod" })).toMatchObject({
+    expect(sentryOptions({ SENTRY_WORKER_DSN: "  " })).toBeUndefined();
+    expect(sentryOptions({ SENTRY_WORKER_DSN: dsn, STAGE: "prod" })).toMatchObject({
       dsn,
       environment: "prod",
       maxBreadcrumbs: 0,
@@ -70,7 +70,7 @@ describe("crash reports", () => {
   it("send a crashed request as its type, stack and labels, and nothing personal", async () => {
     const { sent, send } = envelopeSink();
     const ctx = createExecutionContext();
-    const env = { SENTRY_DSN: dsn, STAGE: "dev" };
+    const env = { SENTRY_WORKER_DSN: dsn, STAGE: "dev" };
     const response = await crashingWorker(send).fetch!(personalRequest() as never, env, ctx);
     await waitOnExecutionContext(ctx);
 
