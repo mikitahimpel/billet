@@ -250,7 +250,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
     /// whole sheet at the largest text size is taller than a drawing can be.
     @MainActor @ViewBuilder private static var mochiPage: some View {
         MochiHero(mood: fixedCat.needs?.moodLine(name: "Mochi") ?? "", level: 2, progress: 0.4, days: 2) {
-            PetPortrait(size: 88)
+            PetPortrait(coat: .grey, size: 88)
         }
         MochiDay(name: "Mochi", pronouns: .she, doing: fixedCat.doing, moments: fixedCat.about?.day ?? [], zone: .gmt,
                  locale: Locale(identifier: "en_GB"))

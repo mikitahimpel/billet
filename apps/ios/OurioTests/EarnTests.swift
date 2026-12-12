@@ -14,10 +14,10 @@ import Wire
 @Suite(.serialized) struct EarnTests {
     @Test func whatStaysOnThisPhoneEarnsAndWhatGoesToThePartnerDoesNot() throws {
         var earned: [EarnEvent] = []
-        let moments = MomentStore(), notes = NoteStore()
+        let moments = MomentStore(directory: scratchFolder()), notes = NoteStore(directory: scratchFolder())
         let journal = Journal(
-            moments: moments, notes: notes, streak: StreakStore(file: "Tests/\(UUID().uuidString)-streak.json"),
-            couple: CoupleStore()) { earned.append($0) }
+            moments: moments, notes: notes, streak: StreakStore(directory: scratchFolder()),
+            couple: CoupleStore(directory: scratchFolder())) { earned.append($0) }
         let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in }
 
         let notesBefore = Set(notes.notes.map(\.id))
@@ -39,13 +39,10 @@ import Wire
     }
 
     @Test func theUsTabAsksForItsEarnsOncePerThing() throws {
-        let path = "Tests/\(UUID().uuidString)-us.json"
-        defer {
-            SharedFile.flush()
-            try? FileManager.default.removeItem(at: SharedFile.url(path))
-        }
+        let folder = scratchFolder()
+        defer { removeScratch(folder) }
         var earned: [EarnEvent] = []
-        let us = UsStore(file: path) { earned.append($0) }
+        let us = UsStore(directory: folder) { earned.append($0) }
 
         let wish = WishItem(owner: "L", title: "Scarf")
         us.upsertWish(wish)

@@ -2,6 +2,7 @@ import DrawInterface
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import ProfileInterface
 import SwiftUI
 import Design
@@ -31,7 +32,7 @@ struct DrawingProvider: TimelineProvider {
     }
 
     private func entry() -> DrawingEntry {
-        DrawingEntry(date: .now, drawing: LatestDrawing.load(), partner: CoupleStore().partnerName)
+        DrawingEntry(date: .now, drawing: LatestDrawing.load(), partner: CoupleStore(directory: AppGroup.container).partnerName)
     }
 }
 

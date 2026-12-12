@@ -28,7 +28,7 @@ enum BoardFaces {
                 let key = "note \(note.id) \(note.hashValue) \(unsent) \(author)" as NSString
                 var face = faces.object(forKey: key)
                 if face == nil {
-                    face = render(NoteFace(note: note, author: author, doodle: await doodle(note), unsent: unsent),
+                    face = render(NoteFace(note: note, author: author, doodle: await doodle(at: state.notes.doodleURL(for: note)), unsent: unsent),
                                   as: key)
                 }
                 if let face {
@@ -63,8 +63,8 @@ enum BoardFaces {
             + state.moments.pinned.map { "\($0.id)\($0.caption) \(state.profile.byline(of: $0))" }
     }
 
-    private static func doodle(_ note: Note) async -> UIImage? {
-        guard let url = NoteStore.doodleURL(for: note) else { return nil }
+    private static func doodle(at url: URL?) async -> UIImage? {
+        guard let url else { return nil }
         return await Task.detached(priority: .userInitiated) { Downsample.image(at: url, maxPixels: 480) }.value
     }
 

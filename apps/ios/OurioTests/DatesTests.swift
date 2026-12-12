@@ -16,10 +16,10 @@ import Wire
     var events: [EarnEvent] = []
   }
 
-  private func store() -> (UsStore, Earns, [String]) {
-    let usPath = scratchFile("us.json")
+  private func store() -> (UsStore, Earns, [URL]) {
+    let folder = scratchFolder()
     let earns = Earns()
-    return (UsStore(file: usPath) { earns.events.append($0) }, earns, [usPath])
+    return (UsStore(directory: folder) { earns.events.append($0) }, earns, [folder])
   }
 
   private func plan(_ ideaID: Int, at date: Date) -> PlannedDate {
@@ -27,8 +27,8 @@ import Wire
   }
 
   @Test func aMatchNeedsBothPartnersToLoveTheIdea() {
-    let (us, earns, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, earns, folders) = store()
+    defer { folders.forEach(removeScratch) }
 
     us.swipe(1, liked: true, by: "L")
     #expect(!us.isMatch(1))
@@ -41,8 +41,8 @@ import Wire
   }
 
   @Test func onePassMeansNoMatch() {
-    let (us, _, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, _, folders) = store()
+    defer { folders.forEach(removeScratch) }
 
     us.swipe(2, liked: true, by: "L")
     us.swipe(2, liked: false, by: "M")
@@ -51,8 +51,8 @@ import Wire
   }
 
   @Test func aPlannedMatchLeavesToPlan() {
-    let (us, _, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, _, folders) = store()
+    defer { folders.forEach(removeScratch) }
     us.swipe(3, liked: true, by: "L")
     us.swipe(3, liked: true, by: "M")
 
@@ -62,8 +62,8 @@ import Wire
   }
 
   @Test func eachPartnerKeepsTheirOwnDeck() {
-    let (us, _, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, _, folders) = store()
+    defer { folders.forEach(removeScratch) }
     let first = us.deck(for: "L", filter: DateFilter()).first!.id
 
     us.swipe(first, liked: true, by: "L")
@@ -72,8 +72,8 @@ import Wire
   }
 
   @Test func skippedIdeasComeBackAfterTheNewOnesOldestSkipFirst() {
-    let (us, _, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, _, folders) = store()
+    defer { folders.forEach(removeScratch) }
     let all = us.deck(for: "L", filter: DateFilter()).map(\.id)
     let liked = all[0]
     us.swipe(liked, liked: true, by: "L")
@@ -86,12 +86,12 @@ import Wire
 
     us.swipe(again[0], liked: false, by: "L")
     #expect(us.deck(for: "L", filter: DateFilter()).last?.id == again[0])
-    #expect(UsStore(file: paths[0]).deck(for: "L", filter: DateFilter()).last?.id == again[0])
+    #expect(UsStore(directory: folders[0]).deck(for: "L", filter: DateFilter()).last?.id == again[0])
   }
 
   @Test func aNewIdeaComesBeforeASkippedOne() {
-    let (us, _, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, _, folders) = store()
+    defer { folders.forEach(removeScratch) }
     let first = us.deck(for: "L", filter: DateFilter()).first!.id
 
     us.swipe(first, liked: false, by: "L")
@@ -101,8 +101,8 @@ import Wire
   }
 
   @Test func doneDatesMoveOutOfComingUpWithTheirPhoto() {
-    let (us, earns, paths) = store()
-    defer { paths.forEach(removeScratch) }
+    let (us, earns, folders) = store()
+    defer { folders.forEach(removeScratch) }
     let later = plan(4, at: now.addingTimeInterval(86_400))
     let past = plan(5, at: now.addingTimeInterval(-86_400))
     us.upsertPlan(later)

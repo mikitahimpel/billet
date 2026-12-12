@@ -1,6 +1,7 @@
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import ProfileInterface
 import SwiftUI
 import Design
@@ -41,9 +42,10 @@ struct NoteProvider: TimelineProvider {
 
     /// The app reloads the timeline on every save, so one entry is enough.
     private func entry() -> NoteEntry {
-        let couple = CoupleStore()
-        let note = NoteStore().latest(notBy: couple.couple.viewer)
-        let doodle = note.flatMap(NoteStore.doodleURL(for:)).flatMap { Downsample.image(at: $0, maxPixels: 300) }
+        let couple = CoupleStore(directory: AppGroup.container)
+        let notes = NoteStore(directory: AppGroup.container)
+        let note = notes.latest(notBy: couple.couple.viewer)
+        let doodle = note.flatMap(notes.doodleURL(for:)).flatMap { Downsample.image(at: $0, maxPixels: 300) }
         return NoteEntry(date: .now, note: note, author: note.map { couple.name(of: $0.author) } ?? "", doodle: doodle)
     }
 

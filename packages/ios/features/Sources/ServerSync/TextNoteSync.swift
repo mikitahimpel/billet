@@ -78,7 +78,7 @@
     /// The picture goes to /v1/media first. A doodle the server refuses for its stamp or seal goes again without them;
     /// one it refuses outright stays marked unsent.
     private func send(doodle note: MomentsInterface.Note) async -> Sending {
-      guard let url = NoteStore.doodleURL(for: note), let png = try? Data(contentsOf: url) else {
+      guard let url = notes.doodleURL(for: note), let png = try? Data(contentsOf: url) else {
         return .refused
       }
       let key = IdempotencyKey(note.id.uuidString)

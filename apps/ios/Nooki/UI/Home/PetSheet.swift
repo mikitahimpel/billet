@@ -37,7 +37,7 @@ struct PetButton: View {
             hints.done(PetHint())
             hints.done(NeedsHint())
         } label: {
-            PetPortrait(size: 58)
+            PetPortrait(coat: CatCoat.current(), size: 58)
                 .padding(Space.xs)
                 .overlay {
                     // Her four needs, an arc each; the sheet a tap opens says the rest.
@@ -149,7 +149,7 @@ private struct PetSheet: View {
                               progress: state.care.progress, days: state.daysTogether, care: give,
                               declined: { declined($0, source: source) },
                               choosePronouns: { state.choosePronouns($0) }) {
-                PetPortrait(size: 88)
+                PetPortrait(coat: CatCoat.current(), size: 88)
                     .keyframeAnimator(initialValue: 0.0, trigger: declines) { view, turn in
                         view.rotationEffect(.degrees(reduceMotion ? 0 : turn))
                     } keyframes: { _ in
@@ -294,11 +294,12 @@ extension PetButton {
 
 /// Her face (Tools/make_portrait.py) on a warm disc.
 struct PetPortrait: View {
+    let coat: CatCoat
     let size: CGFloat
 
     var body: some View {
         Group {
-            if let image = UIImage(named: CatCoat.current().avatar) {
+            if let image = UIImage(named: coat.avatar) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: "cat.fill").font(.title).foregroundStyle(Ink.heroInk)

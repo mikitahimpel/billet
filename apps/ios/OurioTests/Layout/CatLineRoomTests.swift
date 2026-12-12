@@ -43,7 +43,7 @@ import Testing
 
     private func turn(saying line: String) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            CatLine(state: HomeState(stores: .live(events: .none)), line: line)
+            CatLine(state: HomeState(stores: .live(events: .none, directory: scratchFolder())), line: line)
             ShelfBoardCanvas(board: Self.board, isMine: { _ in true }) { _ in }
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("shelfBoard")

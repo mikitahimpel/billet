@@ -93,13 +93,13 @@ struct OurioApp: App {
             client: client, report: api.reportEvents, queue: AnswerQueue(), defaults: .standard, catNames: CatProfile.store, canInvite: canInvite,
             hasServer: session != nil, asksTogetherSince: true,
             togetherSinceChosen: { day in
-                let profile = CoupleStore()
+                let profile = CoupleStore(directory: AppGroup.container)
                 profile.update(names: profile.couple.names ?? [:], togetherSince: day)
                 NotificationCenter.default.post(name: .coupleChanged, object: nil)
             },
             requestPushes: { await DrawingSync.requestPushes(asking: true) },
             nameChosen: { name in
-                let profile = CoupleStore()
+                let profile = CoupleStore(directory: AppGroup.container)
                 var names = profile.couple.names ?? [:]
                 names[profile.couple.viewer] = name
                 profile.update(names: names, togetherSince: profile.couple.togetherSince)
@@ -108,7 +108,7 @@ struct OurioApp: App {
             coatChanged: { CatRoom.forgetMochi() })
         let events = session.map { eventQueue($0.api) }
         let installs = session.map { installReporter($0.api, firstLaunch: !onboarding.isFinished) }
-        let stores = LaunchSignposts.interval("stores") { HomeStores.live(events: events?.reporter ?? .none) }
+        let stores = LaunchSignposts.interval("stores") { HomeStores.live(events: events?.reporter ?? .none, directory: AppGroup.container) }
         return Parts(
             session: session, hints: hints, onboarding: onboarding, home: HomeState(stores: stores), events: events,
             installs: installs)

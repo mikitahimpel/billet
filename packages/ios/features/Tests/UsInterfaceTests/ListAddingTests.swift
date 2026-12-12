@@ -1,18 +1,20 @@
 import Foundation
 import Persistence
 import Testing
+
 @testable import UsInterface
 
 /// Every list kind takes an item from where it opens: a typed line into the list's own field, a title or a country
 /// from its search, a wish from its editor. What the list holds afterwards is what these tests read.
 @Suite struct ListAddingTests {
-  private let path = "Tests/\(UUID().uuidString)-us.json"
+  private let directory = FileManager.default.temporaryDirectory.appending(
+    path: "billet-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
 
-  private func store() -> UsStore { UsStore(file: path) }
+  private func store() -> UsStore { UsStore(directory: directory) }
 
   private func cleanUp() {
     SharedFile.flush()
-    try? FileManager.default.removeItem(at: SharedFile.url(path))
+    try? FileManager.default.removeItem(at: directory)
   }
 
   private func list(_ kind: ListKind, in us: UsStore) throws -> UUID {

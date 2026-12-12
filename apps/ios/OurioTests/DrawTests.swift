@@ -16,7 +16,7 @@ struct DrawTests {
     }
 
     @Test func theDrawLinkOpensTheCanvas() {
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         state.open(.draw)
         #expect(state.drawing)
     }

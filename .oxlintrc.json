@@ -1,7 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./packages/config/oxlint/oxlintrc.json"],
-  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "**/.turbo/**", "**/.build/**"],
+  "ignorePatterns": [
+    ".claude/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.turbo/**",
+    "**/.build/**"
+  ],
   "overrides": [
     {
       "files": ["alchemy.run.ts", "apps/landing/astro.config.ts"],

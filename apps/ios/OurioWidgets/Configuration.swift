@@ -2,6 +2,7 @@ import AppIntents
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import UsInterface
 import WidgetKit
 
@@ -39,7 +40,7 @@ struct ListQuery: EntityQuery {
     func suggestedEntities() async throws -> [ListEntity] { all() }
 
     private func all() -> [ListEntity] {
-        UsStore().lists.map { ListEntity(id: $0.id, title: $0.title) }
+        UsStore(directory: AppGroup.container).lists.map { ListEntity(id: $0.id, title: $0.title) }
     }
 }
 

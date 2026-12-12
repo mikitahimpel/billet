@@ -372,5 +372,12 @@ schemes:
     test:
       config: Debug
       targets: [OurioTests, OurioWidgetsTests, OurioUITests]
+      # The argument domain comes before what a Simulator saved from a hand run, so the unit tests always see the
+      # classic look and Mochi as she starts: grey, named Mochi, worded "they". The tests never write these keys.
+      commandLineArguments:
+        "-design.look classic": true
+        "-catCoat grey": true
+        "-catName Mochi": true
+        "-catPronouns they": true
     archive:
       config: Release
