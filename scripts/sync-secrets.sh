@@ -27,11 +27,11 @@ esac
 case "$env_name" in
   prod)
     env_file="$root/.env.pass.release"
-    optional=" ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN "
+    optional=" ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN SENTRY_DSN SENTRY_AUTH_TOKEN "
     ;;
   testflight)
     env_file="$root/.env.pass.testflight"
-    optional=" "
+    optional=" SENTRY_IOS_DSN SENTRY_AUTH_TOKEN "
     ;;
   *) echo "usage: $0 prod|testflight [--dry-run]" >&2; exit 2 ;;
 esac

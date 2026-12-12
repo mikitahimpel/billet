@@ -1,4 +1,4 @@
-import { type Context, Effect } from "effect";
+import { type Cause, type Context, Effect, Layer } from "effect";
 import { HttpMiddleware } from "effect/http";
 import type { LogSink, SinkLevel } from "@billet/backend-observability/json-logger";
 import { redactField } from "@billet/backend-observability/redact";
@@ -6,6 +6,12 @@ import { observabilityLayer } from "@billet/backend-observability/observability-
 import { flowRoutes } from "@billet/contracts-flows/web-api";
 import { routes } from "@billet/contracts-http-api/routes";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
+import {
+  type CrashLabels,
+  CrashReports,
+  sentryCrashReports,
+  sentryErrorReporter,
+} from "./crash-reports.ts";
 
 const templates: ReadonlyArray<{ readonly method: string; readonly path: string }> = [
   ...Object.values(routes),
@@ -53,8 +59,19 @@ export const logLine = (
   consoleSink(level, JSON.stringify(line));
 };
 
-/** Shared by the Worker and the Durable Objects in the isolate (docs/observability.md). */
-export const Observability = observabilityLayer(consoleSink);
+/**
+ * Shared by the Worker and the Durable Objects in the isolate (docs/observability.md). Defects and
+ * crashes also go to Sentry when the invocation has a client (crash-reports.ts).
+ */
+export const Observability = Layer.mergeAll(
+  observabilityLayer(consoleSink, [sentryErrorReporter]),
+  Layer.succeed(CrashReports, sentryCrashReports),
+);
+
+const reportCrash = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, labels: CrashLabels) {
+  const reporter = yield* CrashReports;
+  yield* reporter.report(cause, labels);
+});
 
 /** Cloudflare's ray id; otherwise 16 random hex digits, short enough not to look like a token. */
 export const requestIdOf = (request: Request): string =>
@@ -83,6 +100,9 @@ export const withRequestSpan = (
         Effect.logError("request crashed", cause).pipe(
           Effect.andThen(
             Effect.annotateCurrentSpan({ "http.route": route, "http.response.status_code": 500 }),
+          ),
+          Effect.andThen(
+            reportCrash(cause, { where: "request crashed", route, request_id: requestId }),
           ),
         ),
       ),
@@ -113,7 +133,11 @@ export const traced = <A>(
       Effect.flatMap((context) =>
         Effect.tryPromise({ try: () => run(context), catch: (error) => error }),
       ),
-      Effect.tapCause((cause) => Effect.logError(`${name} failed`, cause)),
+      Effect.tapCause((cause) =>
+        Effect.logError(`${name} failed`, cause).pipe(
+          Effect.andThen(reportCrash(cause, { where: `${name} failed` })),
+        ),
+      ),
       Effect.withSpan(name, { root: true, attributes }),
       Effect.provide(Observability),
     ),

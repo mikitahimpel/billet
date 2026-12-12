@@ -16,6 +16,8 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Redacted from "effect/Redacted";
+import { sentryRollupPlugin } from "@sentry/rollup-plugin";
 import * as D1State from "./alchemy-d1-state.ts";
 
 // The stack name: the prefix of every physical name (the Worker `<stack>-api` on prod and
@@ -132,6 +134,33 @@ export default Alchemy.Stack(
         ),
       );
     }
+    // Crash reports (docs/observability.md#crash-reports). Without SENTRY_DSN the Worker reports
+    // nothing. SENTRY_AUTH_TOKEN (an organization token, which names the org) lets the build
+    // stamp debug ids into the bundle and upload its source maps to the `worker` project; without
+    // it the bundle is built as before.
+    // GitHub Actions passes a secret that is not set as an empty string.
+    const nonEmpty = Option.filter(
+      (value: Redacted.Redacted<string>) => Redacted.value(value) !== "",
+    );
+    const sentryDsn = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_DSN")));
+    const sentryAuthToken = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_AUTH_TOKEN")));
+    const sourceMapUpload = Option.isSome(sentryAuthToken)
+      ? {
+          build: {
+            input: {
+              plugins: [
+                sentryRollupPlugin({
+                  authToken: Redacted.value(sentryAuthToken.value),
+                  project: "worker",
+                  telemetry: false,
+                  // Debug ids tie each stack to its map; no release is made or injected.
+                  release: { create: false, inject: false },
+                }),
+              ],
+            },
+          },
+        }
+      : {};
     const observability = {
       enabled: true,
       headSamplingRate: samplingRate,
@@ -164,6 +193,7 @@ export default Alchemy.Stack(
         STATUS: status,
         TITLES: titles,
         ...(Option.isSome(tmdbToken) ? { TMDB_TOKEN: tmdbToken.value } : {}),
+        ...(Option.isSome(sentryDsn) ? { SENTRY_DSN: sentryDsn.value } : {}),
         EVENTS: events,
         // Shown in the admin panel's top bar, so the owner always sees which stage they change.
         // Payments read it too: only `dev` takes Xcode and mock purchases (docs/payments.md).
@@ -200,6 +230,7 @@ export default Alchemy.Stack(
           : {}),
       },
       observability,
+      ...sourceMapUpload,
       ...(apiDomain === "" ? {} : { domain: apiDomain }),
       dev: { host: "0.0.0.0", port: 8787 },
     });

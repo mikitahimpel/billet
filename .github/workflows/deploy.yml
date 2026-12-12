@@ -70,6 +70,8 @@ jobs:
           ACCESS_AUD: ${{ secrets.ACCESS_AUD }}
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           API_DOMAIN: ${{ secrets.API_DOMAIN }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           set -uo pipefail
           missing=""
@@ -83,8 +85,9 @@ jobs:
           fi
           # Optional: the first deploy runs before the Access application and the TMDB key exist.
           # Empty ACCESS_* keep /admin closed; without TMDB_TOKEN prod serves no titles; without
-          # API_DOMAIN the Worker stays on its workers.dev address.
-          for name in ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN; do
+          # API_DOMAIN the Worker stays on its workers.dev address; without SENTRY_DSN it reports no
+          # crashes, and without SENTRY_AUTH_TOKEN the build uploads no source maps.
+          for name in ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN SENTRY_DSN SENTRY_AUTH_TOKEN; do
             if [ -z "${!name:-}" ]; then echo "::warning::Optional secret $name is not set; deploying without it."; fi
           done
           echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"

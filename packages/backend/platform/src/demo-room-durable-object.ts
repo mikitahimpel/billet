@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import type { CrashReportsEnv } from "./crash-reports.ts";
 import {
   MAX_QUEUED_GIFTS,
   MAX_QUEUED_PETS,
@@ -50,7 +51,7 @@ export const CODE_HEADER = "x-demo-code";
 
 const CLOSE_TOO_BIG = 1009;
 
-export interface DemoRoomEnv {
+export interface DemoRoomEnv extends CrashReportsEnv {
   readonly APNS_KEY?: string;
   readonly APNS_KEY_ID?: string;
 }
