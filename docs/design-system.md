@@ -112,7 +112,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | What an avatar or a round control wants, while it matters | `SymbolBadge(symbol:tint:)` at its top trailing corner; nothing when nothing is wanted |
 | A card with a title, a state and actions | `ContentCard(title, subtitle:, chip:) { content } actions: { }`; its buttons sit in an `ActionRow` |
 | Text with one action beside it on a card (a bundle, a bonus) | `CardActions { text } trail: { action }` |
-| A shelf of things to open or buy | `ItemGrid { ItemCard(name, subtitle:, tag:, open:) { art } leadingBadge: trailingBadge: footer: }`; `tag: ItemTag(title, color:)` is its kind (a rarity) as a dot and a word |
+| A shelf of things to open or buy | `ItemGrid { ItemCard(name, subtitle:, tag:, open:) { art } leadingBadge: trailingBadge: footer: }`; `tag: ItemTag(title, color:)` is its kind (a rarity) as a dot and a word. A card is one column wide: a footer that could outgrow it wraps (`FlowRow`) |
+| Choose one thing from a grid, then confirm | `ItemCard(…, selected:)` rings the chosen card in honey; the confirm is the sheet's `primary:`, disabled until something is chosen, never a button at the end of the list |
+| One of a few looks of the same thing (a colour of a piece) | `SwatchButton(label, isOn:) { picture }` in a `FlowRow` |
 | A picture clipped to the scale | `.corners(.card / .inner / .control)` |
 | A recess in a card: an art slot, a thumbnail's backdrop, an inset note | `.wellSurface()`; never a fill of your own, and never a card in a card |
 | A line between two rows you lay out yourself on one card | `Hairline(inset:)`; `GroupedSection` draws its own |

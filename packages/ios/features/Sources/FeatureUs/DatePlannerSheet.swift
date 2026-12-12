@@ -54,10 +54,9 @@
           if photo != nil {
             UsField(placeholder: "Caption", text: $caption)
           }
-
-          PrimaryButton(photo == nil ? "Done" : "Done, add to Moments") { save() }
-            .padding(.top, Space.xs)
         }
+      } primary: {
+        PrimaryButton(photo == nil ? "Done" : "Done, add to Moments") { save() }
       }
       .onChange(of: pick) { _, item in
         guard let item else { return }

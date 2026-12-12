@@ -12,9 +12,11 @@ Blender 4.5); every GPU or heavy CPU step takes `~/billet-gpu/.klein.lock`, so o
    decimate to the triangle budget in `specs.json`, smart UV, 512 px colour bake). Output `props-build/remeshed/<name>.{obj,png,json}`.
 4. Orient: `prep_obj.py remeshed final <id>=<name>:<yaw>:<floor|wall>`: yaw about Y so the front is +Z, origin at the base
    centre (floor) or the middle with the back at -z (wall).
-5. Look: `render_props.py sheet ...` (3 views on neutral grey, for curation) and `render_props.py tile ...` (512 px transparent,
-   one 3/4 camera direction, one light rig, soft contact shadow, framed per object with a 12% margin). Convert the tile to WebP
-   (`quality=88`).
+5. Look: `render_props.py sheet ...` (3 views on neutral grey, for curation) and `render_props.py tile ...` (1024 px transparent,
+   one 3/4 camera direction, one light rig, framed per object with a 12% margin). The piece and its shadow are rendered apart and
+   the shadow fades out on an ellipse around the piece and before the frame's edge, so no box of it shows on a card. Convert
+   the tile to WebP (`quality=88`). `retile_pc.sh 2048 items1.txt items3.txt` makes every tile again from a 2048 px colour bake
+   (`remeshed-hi`, `final-hi`, `render-hi`); the USDZ keep their 512 px textures.
 6. Pack: `pack_items.py final specs.json out 0.5 <id>=<name>...` writes `Item_<id>.usdz` (one mesh, one material, one 512 px JPEG)
    and `Item_<id>.json`.
 
