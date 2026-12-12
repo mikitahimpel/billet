@@ -1,11 +1,17 @@
-import { type Context, Effect } from "effect";
-import { HttpMiddleware } from "effect/http";
+import { type Cause, type Context, Effect, Layer } from "effect";
+import { FetchHttpClient, HttpMiddleware } from "effect/http";
 import type { LogSink, SinkLevel } from "@billet/backend-observability/json-logger";
 import { redactField } from "@billet/backend-observability/redact";
 import { observabilityLayer } from "@billet/backend-observability/observability-layer";
 import { flowRoutes } from "@billet/contracts-flows/web-api";
 import { routes } from "@billet/contracts-http-api/routes";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
+import {
+  type CrashLabels,
+  CrashReports,
+  type CrashReportsEnv,
+  crashReports,
+} from "./crash-reports.ts";
 
 const templates: ReadonlyArray<{ readonly method: string; readonly path: string }> = [
   ...Object.values(routes),
@@ -54,7 +60,28 @@ export const logLine = (
 };
 
 /** Shared by the Worker and the Durable Objects in the isolate (docs/observability.md). */
-export const Observability = observabilityLayer(consoleSink);
+const sharedObservability = observabilityLayer(consoleSink);
+
+/**
+ * Logs, traces and the stage's crash reports (crash-reports.ts). The crash reporters are built on
+ * top of the shared layer so Effect's `unhandled failure` goes to both the log and Sentry.
+ */
+export const observability = (env: CrashReportsEnv): Layer.Layer<never> =>
+  crashReports(env).pipe(
+    Layer.provide(FetchHttpClient.layer),
+    Layer.provideMerge(sharedObservability),
+  );
+
+const reportCrash = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, labels: CrashLabels) {
+  const reporter = yield* CrashReports;
+  yield* reporter.report(cause, labels);
+});
+
+/** A Worker may stop once its response is out; reports queued by then are sent first. */
+const flushCrashReports = Effect.gen(function* () {
+  const reporter = yield* CrashReports;
+  yield* reporter.flush;
+});
 
 /** Cloudflare's ray id; otherwise 16 random hex digits, short enough not to look like a token. */
 export const requestIdOf = (request: Request): string =>
@@ -63,6 +90,7 @@ export const requestIdOf = (request: Request): string =>
 /** Spans carry the route template, never the real path; a throw answers 500 without leaking. */
 export const withRequestSpan = (
   request: Request,
+  env: CrashReportsEnv,
   run: (context: Context.Context<never>) => Promise<Response>,
 ): Promise<Response> => {
   const requestId = requestIdOf(request);
@@ -84,6 +112,9 @@ export const withRequestSpan = (
           Effect.andThen(
             Effect.annotateCurrentSpan({ "http.route": route, "http.response.status_code": 500 }),
           ),
+          Effect.andThen(
+            reportCrash(cause, { where: "request crashed", route, request_id: requestId }),
+          ),
         ),
       ),
       Effect.withSpan("http.request", {
@@ -97,7 +128,8 @@ export const withRequestSpan = (
       }),
       Effect.annotateLogs({ requestId }),
       Effect.catchCause(() => Effect.succeed(new Response(null, { status: 500 }))),
-      Effect.provide(Observability),
+      Effect.ensuring(flushCrashReports),
+      Effect.provide(observability(env)),
     ),
   );
 };
@@ -106,6 +138,7 @@ export const withRequestSpan = (
 export const traced = <A>(
   name: string,
   attributes: Readonly<Record<string, unknown>>,
+  env: CrashReportsEnv,
   run: (context: Context.Context<never>) => Promise<A>,
 ): Promise<A> =>
   Effect.runPromise(
@@ -113,8 +146,13 @@ export const traced = <A>(
       Effect.flatMap((context) =>
         Effect.tryPromise({ try: () => run(context), catch: (error) => error }),
       ),
-      Effect.tapCause((cause) => Effect.logError(`${name} failed`, cause)),
+      Effect.tapCause((cause) =>
+        Effect.logError(`${name} failed`, cause).pipe(
+          Effect.andThen(reportCrash(cause, { where: `${name} failed` })),
+        ),
+      ),
       Effect.withSpan(name, { root: true, attributes }),
-      Effect.provide(Observability),
+      Effect.ensuring(flushCrashReports),
+      Effect.provide(observability(env)),
     ),
   );
