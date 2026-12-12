@@ -85,7 +85,7 @@
   "devDependencies": {
     "@alchemy.run/sql": "catalog:",
     "@billet/config-typescript": "workspace:*",
-    "@cloudflare/vitest-pool-workers": "catalog:",
+    "@cloudflare/vitest-plugin": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "drizzle-kit": "catalog:",
     "oxfmt": "catalog:",

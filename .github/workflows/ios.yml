@@ -55,9 +55,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -116,7 +116,7 @@ jobs:
       # Remote compilation cache. It exports XCODE_XCCONFIG_FILE, which outranks BILLET_COMPILATION_CACHE; if it
       # cannot start, the build runs without it. On a pull request it also picks the unit tests the change can reach
       # (WARMBUILD_ONLY_TESTING); main runs them all and catches what a pull request skipped.
-      - uses: warmbuild/action@84454c083c0d21f5a8e8132f73464ad936228146 # v1.14.2; flake.nix pins the same release
+      - uses: warmbuild/action@ccd3656e6da53dfea54da5f2dbbece228379a414 # v1.14.3; flake.nix pins the same release
         id: warmbuild
         with:
           select-tests: true
@@ -194,7 +194,7 @@ jobs:
       # Leaves out the test targets whose built products already passed (on main, or earlier in this pull request),
       # and adds test selection's arguments; WARMBUILD_ONLY_TESTING holds the result. `full-tests` or
       # "[warmbuild full tests]" in a commit message or the pull request runs every target.
-      - uses: warmbuild/action/test-cache@84454c083c0d21f5a8e8132f73464ad936228146 # v1.14.2
+      - uses: warmbuild/action/test-cache@ccd3656e6da53dfea54da5f2dbbece228379a414 # v1.14.3
         id: tests
         if: steps.warmbuild.outputs.tests != 'none'
         with:
