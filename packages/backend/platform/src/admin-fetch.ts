@@ -13,9 +13,11 @@ import {
   type AdminIdentity,
 } from "@billet/backend-admin/access";
 import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
-import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
-import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
-import { AdminRoutes, CurrentAdmin, PanelEnvironment } from "@billet/backend-admin/admin-routes";
+import {
+  AdminPanelRoutes,
+  CurrentAdmin,
+  PanelEnvironment,
+} from "@billet/backend-admin/admin-panel-api-live";
 import { AdminReadRoutes } from "@billet/backend-admin/admin-read-api-live";
 import { agentApiPrefix, panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
@@ -193,30 +195,17 @@ const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
   );
 
 const adminLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, admin: AdminIdentity) =>
-  Layer.mergeAll(
-    Layer.mergeAll(AdminRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          FlagsService.layer,
-          Layer.succeed(CurrentAdmin, admin),
-          Layer.succeed(PanelEnvironment, { name: env.STAGE || "unknown" }),
-        ).pipe(Layer.provideMerge(dataLayer(env, experiments))),
-      ),
-    ),
-    ReviewAdminRoutes.pipe(
-      Layer.provide(
-        Layer.mergeAll(ReviewServiceLive(env, experiments), Layer.succeed(CurrentAdmin, admin)),
-      ),
-    ),
-    FlowsAdminRoutes.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          FlowEditor.layer.pipe(
-            Layer.provide(Layer.mergeAll(FlowStoreLive(env.DB), FlowRunStoreLive(env.DB))),
-          ),
-          Layer.succeed(CurrentAdmin, admin),
+  Layer.mergeAll(AdminPanelRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        FlagsService.layer,
+        ReviewServiceLive(env, experiments),
+        FlowEditor.layer.pipe(
+          Layer.provide(Layer.mergeAll(FlowStoreLive(env.DB), FlowRunStoreLive(env.DB))),
         ),
-      ),
+        Layer.succeed(CurrentAdmin, admin),
+        Layer.succeed(PanelEnvironment, { name: env.STAGE || "unknown" }),
+      ).pipe(Layer.provideMerge(dataLayer(env, experiments))),
     ),
   );
 

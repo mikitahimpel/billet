@@ -79,8 +79,9 @@ export type ShopSaveOutcome =
   | { readonly _tag: "Refused"; readonly message: string }
   | { readonly _tag: "Failed"; readonly status: number };
 
+/** The contract's errors: `Exists`, `Conflict`, `Refused`, `TooLarge`, each by its tag. */
 const ErrorBody = Schema.Struct({
-  error: Schema.String,
+  _tag: Schema.String,
   message: Schema.optional(Schema.String),
 });
 
@@ -99,9 +100,9 @@ const saveOutcomeOf = (response: HttpClientResponse.HttpClientResponse) =>
       return { _tag: "Saved", saved } as const;
     }
     const body = yield* errorBodyOf(response);
-    const error = Option.map(body, (b) => b.error);
+    const error = Option.map(body, (b) => b._tag);
     if (response.status === HTTP_CONFLICT) {
-      return Option.contains(error, "exists")
+      return Option.contains(error, "Exists")
         ? ({ _tag: "Exists" } as const)
         : ({ _tag: "Conflict" } as const);
     }

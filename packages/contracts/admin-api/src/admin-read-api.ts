@@ -8,7 +8,7 @@ import {
   RetentionQuery,
 } from "./analytics.ts";
 import { EconomyQuery, EconomyReport } from "./economy.ts";
-import { NotFound, Unavailable } from "./errors.ts";
+import { NotFound, Refused, Unavailable } from "./errors.ts";
 import { ExperimentList, FlagHistory, FlagHistoryQuery, FlagList } from "./experiments.ts";
 import { FunnelQuery, FunnelResult, SavedFunnels } from "./funnel.ts";
 import {
@@ -33,17 +33,17 @@ export class AnalyticsGroup extends HttpApiGroup.make("analytics").add(
   HttpApiEndpoint.get("overview", "/overview", {
     query: OverviewQuery,
     success: Overview,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Daily and weekly active, new pairs, completion, D1/D7, the funnel")),
   HttpApiEndpoint.get("retention", "/retention", {
     query: RetentionQuery,
     success: RetentionGrid,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Pairs by the week they formed, active on day 1 to 60")),
   HttpApiEndpoint.get("funnel", "/funnel", {
     query: FunnelQuery,
     success: FunnelResult,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("One funnel of 2 to 6 events")),
   HttpApiEndpoint.get("funnels", "/funnels", {
     success: SavedFunnels,
@@ -52,12 +52,12 @@ export class AnalyticsGroup extends HttpApiGroup.make("analytics").add(
   HttpApiEndpoint.get("trends", "/trends", {
     query: TrendQuery.fields,
     success: Trends,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("One event over time")),
   HttpApiEndpoint.get("features", "/features", {
     query: FeaturesQuery,
     success: FeatureUsage,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Share of active pairs that used each feature")),
 ) {}
 
@@ -73,7 +73,7 @@ export class ExperimentsGroup extends HttpApiGroup.make("experiments").add(
   HttpApiEndpoint.get("flagHistory", "/flag-history", {
     query: FlagHistoryQuery,
     success: FlagHistory,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Changes to flags and overrides, newest first")),
 ) {}
 
@@ -81,7 +81,7 @@ export class PairsGroup extends HttpApiGroup.make("pairs").add(
   HttpApiEndpoint.get("pair", "/pairs/:pairId", {
     params: PairParams,
     success: PairDetail,
-    error: [NotFound, Unavailable],
+    error: [NotFound, Unavailable, Refused],
   }).annotateMerge(describe("One pair by id: members, variants, overrides, event counts")),
 ) {}
 
@@ -93,17 +93,17 @@ export class OperationsGroup extends HttpApiGroup.make("operations").add(
   HttpApiEndpoint.get("statusHistory", "/status-history", {
     query: StatusHistoryQuery,
     success: StatusHistory,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Status changes, newest first")),
   HttpApiEndpoint.get("purchases", "/purchases", {
     query: PurchasesQuery,
     success: Purchases,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Coin-pack purchases, the coin ledger, App Store notifications")),
   HttpApiEndpoint.get("economy", "/economy", {
     query: EconomyQuery,
     success: EconomyReport,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Coins minted and spent, balances, hoarding, cap hit rate")),
   HttpApiEndpoint.get("onboarding", "/onboarding", {
     success: OnboardingStats,
@@ -119,7 +119,7 @@ export class ShopGroup extends HttpApiGroup.make("shop").add(
   HttpApiEndpoint.get("history", "/shop-history", {
     query: ShopHistoryQuery,
     success: ShopHistory,
-    error: Unavailable,
+    error: [Unavailable, Refused],
   }).annotateMerge(describe("Shop changes, newest first")),
 ) {}
 

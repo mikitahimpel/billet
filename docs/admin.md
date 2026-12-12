@@ -436,23 +436,39 @@ does not match the application (step 3).
 
 ## Agent API
 
-Every read the panel makes outside its own `me`, events and reports is one HTTP API, defined once
-in `@billet/contracts-admin-api` (`packages/contracts/admin-api`): `AdminReadApi`, an Effect
-`HttpApi` with the query, path and answer Schemas of each route. The Worker implements it
-(`admin-read-api-live.ts` in `backend-admin`) and serves it twice:
+The Worker's whole admin API is defined once in `@billet/contracts-admin-api`
+(`packages/contracts/admin-api`) as two Effect `HttpApi`s, with the query, path, body and answer
+Schemas and the errors of every route:
 
-- under `/admin/api` to a person (the panel);
-- under `/admin/api/agent` to a Cloudflare Access **service token** (agents), and nothing else.
+- `AdminReadApi`: the reads both the panel and agents make (analytics, experiments and flags, a
+  pair, status, purchases, economy, onboarding, shop). The Worker serves it twice: under
+  `/admin/api` to a person (the panel), and under `/admin/api/agent` to a Cloudflare Access
+  **service token** (agents), and to nothing else.
+- `AdminPanelApi`: what only a person may do, under `/admin/api`: who is signed in, app events,
+  reports, and every write (flags, experiments, overrides, saved funnels, status, the shop, web
+  flows, the App Review pair).
 
-Both are read-only. Every write route, the page and the panel's own API answer `403` to a service
-token; changes stay with the owner's email. Each agent read is logged (Workers logs) as
-`admin agent read` with the token's `common_name` (its client id, not the secret) and the path.
+The Worker implements them in `admin-read-api-live.ts` and `admin-panel-api-live.ts`
+(`backend-admin`). A service token gets `403` for anything outside the agent reads, and writes must
+come from the panel's origin, so changes stay with the owner's email. Each agent read is logged
+(Workers logs) as `admin agent read` with the token's `common_name` (its client id, not the
+secret) and the path.
 
 An answer is encoded with the contract's Schema, so a field the Worker computes but the contract
-doesn't name is not sent; the handler's types fail to compile when they no longer fit. A missing
-value is left out of the JSON rather than sent as `null`. Errors are `NotFound` (404),
-`Unavailable` (503, a storage read failed; the cause is only in the log) and the 400 HttpApi sends
-for a query that doesn't decode.
+doesn't name is not sent; the handlers' types fail to compile when they no longer fit. A missing
+value is left out of the JSON rather than sent as `null`. Errors carry their `_tag`:
+
+| Error | Status | Body |
+| --- | --- | --- |
+| `Refused` | 400 | `message`: a rule the request breaks, or what the Schema says about a query, path or body that doesn't decode |
+| `FlowHasProblems` | 400 | `message`, `problems`: a publish of a draft `validateFlow` refuses |
+| `NotFound` | 404 | |
+| `Conflict` | 409 | `current`: someone saved since the version or revision read |
+| `Exists` | 409 | `message`: a create under a taken id or slug |
+| `TooLarge` | 413 | `message`: a picture over 1 MiB |
+| `Unavailable` | 503 | storage failed; the cause is only in the log |
+
+A picture is uploaded as `image/webp`, `image/png` or `image/jpeg`; any other type is `415`.
 
 ### The CLI
 

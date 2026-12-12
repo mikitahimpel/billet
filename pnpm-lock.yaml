@@ -1106,6 +1106,9 @@ importers:
       '@billet/backend-pairing':
         specifier: workspace:*
         version: link:../pairing
+      '@billet/contracts-admin-api':
+        specifier: workspace:*
+        version: link:../../contracts/admin-api
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../../contracts/domain
@@ -1252,6 +1255,9 @@ importers:
       '@billet/contracts-domain':
         specifier: workspace:*
         version: link:../domain
+      '@billet/contracts-flows':
+        specifier: workspace:*
+        version: link:../flows
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../http-api

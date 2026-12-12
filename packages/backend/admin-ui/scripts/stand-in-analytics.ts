@@ -30,7 +30,7 @@ export interface Answer {
 const ok = (body: unknown): Answer => ({ status: 200, body });
 const invalid: Answer = {
   status: 400,
-  body: { error: "invalid", message: "The request is not in the expected shape." },
+  body: { _tag: "Refused", message: "The request is not in the expected shape." },
 };
 
 /** The same alphabet the Worker checks an experiment key and a build against. */
@@ -150,7 +150,7 @@ export const makeAnalytics = (options: { readonly empty: boolean }) => {
   const deleteFunnel = (id: string): Answer => {
     if (!FUNNEL_ID.test(id)) return invalid;
     if (!saved.some((funnel) => funnel.id === id))
-      return { status: 404, body: { error: "not-found" } };
+      return { status: 404, body: { _tag: "NotFound" } };
     saved = saved.filter((funnel) => funnel.id !== id);
     return { status: 204 };
   };

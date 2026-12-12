@@ -1,50 +1,19 @@
-import { Effect, Layer } from "effect";
-import { Digest, SecureRandom } from "effect/crypto";
+import { Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import { afterAll, describe, expect, it } from "vitest";
-import { DemoBots } from "@billet/backend-demo-partner/demo-bots";
-import { PairMoods } from "@billet/backend-pairing/pair-moods";
-import { PairProfileRepository } from "@billet/backend-pairing/pair-profile-repository";
-import { PairingObserver } from "@billet/backend-pairing/pairing-observer";
-import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
-import { PairingService } from "@billet/backend-pairing/pairing-service";
-import { makeInMemoryPairingRepository } from "@billet/backend-pairing/test/in-memory-pairing-repository";
-import { ReviewRepository } from "@billet/backend-review/review-repository";
-import { ReviewService } from "@billet/backend-review/review-service";
-import { makeInMemoryReviewRepository } from "@billet/backend-review/test/in-memory-review-repository";
-import { reviewAdminApi, ReviewAdminRoutes } from "../src/admin-review.ts";
-import { CurrentAdmin } from "../src/admin-routes.ts";
+import { AdminPanelRoutes } from "../src/admin-panel-api-live.ts";
+import { quietPanelServices } from "./panel-stand-ins.ts";
 
-const base = Layer.mergeAll(Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
-const pairing = PairingService.layer.pipe(
-  Layer.provide(
-    Layer.mergeAll(
-      Layer.succeed(PairingRepository, makeInMemoryPairingRepository().repository),
-      PairingObserver.silent,
-      PairMoods.none,
-      PairProfileRepository.none,
-      base,
-    ),
-  ),
-);
-const review = ReviewService.layer.pipe(
-  Layer.provide(
-    Layer.mergeAll(
-      pairing,
-      Layer.succeed(DemoBots, { start: () => Effect.void, stop: () => Effect.void }),
-      Layer.succeed(ReviewRepository, makeInMemoryReviewRepository().repository),
-      base,
-    ),
-  ),
-);
-const panel = HttpRouter.toWebHandler(
-  ReviewAdminRoutes.pipe(
-    Layer.provide(
-      Layer.mergeAll(review, Layer.succeed(CurrentAdmin, { email: "owner@example.com" })),
-    ),
-  ),
-  { disableLogger: true },
-);
+const reviewAdminApi = {
+  review: "/admin/api/review",
+  code: "/admin/api/review/code",
+  revoke: "/admin/api/review/revoke",
+  wipe: "/admin/api/review/wipe",
+};
+
+const panel = HttpRouter.toWebHandler(AdminPanelRoutes.pipe(Layer.provide(quietPanelServices())), {
+  disableLogger: true,
+});
 afterAll(() => panel.dispose());
 
 const call = async (path: string, method = "GET", body?: unknown) => {

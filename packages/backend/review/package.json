@@ -23,6 +23,7 @@
     "@billet/backend-demo-partner": "workspace:*",
     "@billet/backend-observability": "workspace:*",
     "@billet/backend-pairing": "workspace:*",
+    "@billet/contracts-admin-api": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",
     "effect": "catalog:"

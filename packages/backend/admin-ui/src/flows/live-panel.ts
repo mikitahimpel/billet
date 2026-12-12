@@ -1,6 +1,5 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { LiveVariant } from "@billet/backend-flows/flow-store";
 import { Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { ReloadPanel } from "../flags/flags-api.ts";
@@ -12,6 +11,7 @@ import { TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { FlowDetail, FlowsTag, FlowWriteOutcome, rollbackFlow, setLive } from "./flows-api.ts";
 import { checkVariants, evenSplit, liveText } from "./flows-list.ts";
+import { LiveVariant } from "@billet/contracts-flows/live-variants";
 
 const VariantRow = Schema.Struct({ version: Schema.Int, weight: Schema.String });
 
