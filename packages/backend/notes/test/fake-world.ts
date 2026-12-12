@@ -465,7 +465,11 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
       InMemoryShopStore(),
       Layer.succeed(Metrics, {
         record: (event) => Effect.sync(() => void recorded.push(event)),
-        recordMany: (events) => Effect.sync(() => void recorded.push(...events)),
+        recordMany: (events) =>
+          Effect.sync(() => {
+            recorded.push(...events);
+            return events;
+          }),
         recordDetail: () => Effect.void,
         recordInstall: () => Effect.void,
       }),

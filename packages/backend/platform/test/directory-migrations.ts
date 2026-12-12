@@ -74,6 +74,7 @@ export const resetDirectory = async () => {
     [
       ...moduleTables,
       "pair_events",
+      "reported_events",
       "economy_days",
       "economy_pair_days",
       "event_details",
