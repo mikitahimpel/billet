@@ -198,6 +198,9 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
   waiting on its two drawables), not MochiOne, and not memory. Recordings turn the loop off:
   `xcrun simctl spawn <sim> defaults write com.ourio.app labs.perf -data <hex of
   {"changed":["ownLoop"],"meter":false}>`. Whether it happens on a phone is unchecked.
+- **Roll over and grab:** unwired for this release; both clips stay in the bundle. On her back,
+  seen edge-on, the belly shows glassy streaks, and the fix needs the fur retrained. Long strokes
+  get the happy wriggle only.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
   nearest splat, not recoloured from scratch. They look right in renders but haven't been checked
   on a phone.
