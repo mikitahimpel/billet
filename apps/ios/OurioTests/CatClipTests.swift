@@ -131,4 +131,15 @@ struct CatClipTests {
     }
 
     private static let still = CatRig.Posture(tail: [], feet: [])
+
+    @Test func standingIsReachedOnlyWhereAClipGoesThereAndCanBeShownAtOnce() throws {
+        let lying = try Self.standingBody([try Self.raw("sit", "loaf")])
+        #expect(!lying.canGo(to: CatOneBody.stand))
+        let both = try Self.standingBody([try Self.raw("sit", "loaf"), try Self.raw("sit", "stand", a: 0, b: 0.5)])
+        #expect(both.canGo(to: CatOneBody.stand))
+        #expect(both.canGo(to: CatOneBody.home, from: CatOneBody.stand))
+        both.show(CatOneBody.stand)
+        #expect(both.shown == CatOneBody.stand)
+        #expect(!both.isPlaying)
+    }
 }

@@ -40,7 +40,7 @@ final class Stage {
       }
     }
     let oneFolder = ProcessInfo.processInfo.environment["CAT_ONE"].flatMap { Bundle(path: $0) }
-    one = try oneFolder.map { try CatOneBody(CatOneBody.Files(named: "MochiOne", drawn: true, in: $0)) }
+    one = try oneFolder.map { try CatOneBody(CatOneBody.Files(named: "MochiOne", drawn: true, in: $0, clipsIn: $0)) }
     self.lying = one == nil ? lying : [:]
     group.position = at
     floor = at.y
