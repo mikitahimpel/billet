@@ -98,9 +98,9 @@ final class CatOneBody {
     init(_ files: Files) throws {
         let rig = files.body.rig
         if let file = files.body.splat, let skin = files.body.skin {
-            let splat = try SplatLoader.make(file)
+            let splat = try SplatLoader.make(file, scaleMoves: files.body.binding != nil)
             entity = splat.entity
-            skinner = try SplatSkinner(splat, skin: skin)
+            skinner = try SplatSkinner(splat, skin: skin, binding: files.body.binding)
         } else {
             entity = nil
             skinner = nil

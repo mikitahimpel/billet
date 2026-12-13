@@ -109,6 +109,8 @@ final class CatRig {
         let rig: RigFile
         let splat: SplatLoader.File?
         let skin: [UInt8]?
+        /// Its splats on the triangles of its mesh, where the body has `<name>.mesh` and `<name>.bind`.
+        let binding: SplatBinding?
 
         init(named name: String, drawn: Bool, in bundle: Bundle = .main) throws {
             guard let rigURL = bundle.url(forResource: "\(name).rig", withExtension: "json") else { throw Failure.missing(name) }
@@ -118,6 +120,7 @@ final class CatRig {
             guard drawn else {
                 splat = nil
                 skin = nil
+                binding = nil
                 return
             }
             guard let skinURL = bundle.url(forResource: name, withExtension: "skin") else { throw Failure.missing(name) }
@@ -126,6 +129,24 @@ final class CatRig {
             guard skin.count == splat.count * 8 else { throw Failure.mismatch(name) }
             self.splat = splat
             self.skin = skin
+            binding = Self.binding(name, splats: splat.count, in: bundle)
+        }
+
+        /// The body's binding, from a coat's bundle or else the app's (a coat changes colours, not where splats sit);
+        /// nil without one, or with one that doesn't fit, so its splats follow their skin rows.
+        private static func binding(_ name: String, splats: Int, in bundle: Bundle) -> SplatBinding? {
+            guard SplatBinding.isUsed else { return nil }
+            for source in [bundle, .main] {
+                do {
+                    return try SplatBinding(named: name, splats: splats, in: source)
+                } catch SplatBinding.Failure.missing {
+                    continue
+                } catch {
+                    print("\(name) binding not used: \(error)")
+                    return nil
+                }
+            }
+            return nil
         }
     }
 
@@ -320,7 +341,9 @@ nonisolated struct DualQuat {
 }
 
 /// Skins a splat on the GPU each frame: a compute pass writes all of the buffer RealityKit draws it from, which
-/// RealityKit reads once the pass is done.
+/// RealityKit reads once the pass is done. With a `SplatBinding` three passes do it: the mesh's vertices by their bones,
+/// its triangles' deformations, then each splat on its triangle (or by its skin row where it has none); the splat must
+/// then have been made with its scale in its moving part.
 final class SplatSkinner {
     enum Failure: Error {
         case noGPU
@@ -330,6 +353,7 @@ final class SplatSkinner {
     private let pipeline: any MTLComputePipelineState
     private let rest: any MTLBuffer
     private let skin: any MTLBuffer
+    private let bound: Bound?
     private let target: (any MTLCommandBuffer) -> any MTLBuffer
     private var count: UInt32
     /// The bones the splats were last skinned to.
@@ -367,7 +391,57 @@ final class SplatSkinner {
         return (device, queue, pipeline)
     }()
 
-    init(_ splat: Splat, skin: [UInt8]) throws {
+    /// The bound passes' pipelines: mesh vertices, triangles, splats.
+    private static let boundPipelines: [any MTLComputePipelineState]? = {
+        guard let device = gpu?.device, let library = device.makeDefaultLibrary() else { return nil }
+        let names = ["skinMeshVertices", "deformTriangles", "skinBoundSplats"]
+        let pipelines = names.compactMap { name in
+            library.makeFunction(name: name).flatMap { try? device.makeComputePipelineState(function: $0) }
+        }
+        return pipelines.count == names.count ? pipelines : nil
+    }()
+
+    /// The mesh and binding on the GPU, and the buffers the passes hand on to each other.
+    private struct Bound {
+        let pipelines: [any MTLComputePipelineState]
+        let vertices: any MTLBuffer
+        let vertexSkin: any MTLBuffer
+        let triangles: any MTLBuffer
+        let restTriangles: any MTLBuffer
+        let records: any MTLBuffer
+        let posed: any MTLBuffer
+        let deformed: any MTLBuffer
+        var vertexCount: UInt32
+        var triangleCount: UInt32
+
+        init?(_ binding: SplatBinding, device: any MTLDevice) {
+            func buffer<T>(_ values: [T]) -> (any MTLBuffer)? {
+                values.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress!, length: max($0.count, 16)) }
+            }
+            guard let pipelines = SplatSkinner.boundPipelines,
+                  let vertices = buffer(binding.vertices),
+                  let vertexSkin = buffer(binding.vertexSkin),
+                  let triangles = buffer(binding.triangles),
+                  let restTriangles = buffer(binding.rest),
+                  let records = buffer(binding.records),
+                  let posed = device.makeBuffer(length: 16 * max(binding.vertexCount, 1), options: .storageModePrivate),
+                  let deformed = device.makeBuffer(length: 64 * max(binding.triangleCount, 1), options: .storageModePrivate)
+            else { return nil }
+            self.pipelines = pipelines
+            self.vertices = vertices
+            self.vertexSkin = vertexSkin
+            self.triangles = triangles
+            self.restTriangles = restTriangles
+            self.records = records
+            self.posed = posed
+            self.deformed = deformed
+            vertexCount = UInt32(binding.vertexCount)
+            triangleCount = UInt32(binding.triangleCount)
+        }
+    }
+
+    /// `binding` lays `splat` on its mesh's triangles; the splat's rest must then be `File.movingWithScale`.
+    init(_ splat: Splat, skin: [UInt8], binding: SplatBinding? = nil) throws {
         guard let gpu = Self.gpu,
               let rest = splat.rest.withUnsafeBytes({ gpu.device.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }),
               let skin = gpu.device.makeBuffer(bytes: skin, length: skin.count)
@@ -376,6 +450,8 @@ final class SplatSkinner {
         pipeline = gpu.pipeline
         self.rest = rest
         self.skin = skin
+        bound = binding.flatMap { Bound($0, device: gpu.device) }
+        if binding != nil, bound == nil { throw Failure.noGPU }
         target = splat.replace
         count = UInt32(splat.count)
     }
@@ -394,14 +470,17 @@ final class SplatSkinner {
             return
         }
         guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else { return }
-        encoder.setComputePipelineState(pipeline)
-        encoder.setBuffer(rest, offset: 0, index: 0)
-        encoder.setBuffer(skin, offset: 0, index: 1)
-        bones.withUnsafeBytes { encoder.setBytes($0.baseAddress!, length: $0.count, index: 2) }
-        encoder.setBuffer(target(commands), offset: 0, index: 3)
-        encoder.setBytes(&count, length: MemoryLayout<UInt32>.size, index: 4)
-        let group = MTLSize(width: pipeline.maxTotalThreadsPerThreadgroup, height: 1, depth: 1)
-        encoder.dispatchThreads(MTLSize(width: Int(count), height: 1, depth: 1), threadsPerThreadgroup: group)
+        if let bound {
+            encodeBound(bound, bones, into: encoder, target: target(commands))
+        } else {
+            encoder.setComputePipelineState(pipeline)
+            encoder.setBuffer(rest, offset: 0, index: 0)
+            encoder.setBuffer(skin, offset: 0, index: 1)
+            bones.withUnsafeBytes { encoder.setBytes($0.baseAddress!, length: $0.count, index: 2) }
+            encoder.setBuffer(target(commands), offset: 0, index: 3)
+            encoder.setBytes(&count, length: MemoryLayout<UInt32>.size, index: 4)
+            dispatch(count, pipeline, encoder)
+        }
         encoder.endEncoding()
         commands.addCompletedHandler { done in
             let milliseconds = (done.gpuEndTime - done.gpuStartTime) * 1000
@@ -410,5 +489,43 @@ final class SplatSkinner {
         commands.commit()
         skinned = bones
         lastPass = now
+    }
+
+    private func dispatch(_ threads: UInt32, _ pipeline: any MTLComputePipelineState, _ encoder: any MTLComputeCommandEncoder) {
+        let group = MTLSize(width: pipeline.maxTotalThreadsPerThreadgroup, height: 1, depth: 1)
+        encoder.dispatchThreads(MTLSize(width: Int(threads), height: 1, depth: 1), threadsPerThreadgroup: group)
+    }
+
+    /// The three bound passes in one encoder; Metal orders them, each reading what the one before wrote.
+    private func encodeBound(_ bound: Bound, _ bones: [DualQuat], into encoder: any MTLComputeCommandEncoder,
+                             target: any MTLBuffer) {
+        var vertexCount = bound.vertexCount, triangleCount = bound.triangleCount
+        encoder.setComputePipelineState(bound.pipelines[0])
+        encoder.setBuffer(bound.vertices, offset: 0, index: 0)
+        encoder.setBuffer(bound.vertexSkin, offset: 0, index: 1)
+        bones.withUnsafeBytes { encoder.setBytes($0.baseAddress!, length: $0.count, index: 2) }
+        encoder.setBuffer(bound.posed, offset: 0, index: 3)
+        encoder.setBytes(&vertexCount, length: MemoryLayout<UInt32>.size, index: 4)
+        dispatch(vertexCount, bound.pipelines[0], encoder)
+
+        encoder.setComputePipelineState(bound.pipelines[1])
+        encoder.setBuffer(bound.posed, offset: 0, index: 0)
+        encoder.setBuffer(bound.triangles, offset: 0, index: 1)
+        encoder.setBuffer(bound.restTriangles, offset: 0, index: 2)
+        encoder.setBuffer(bound.deformed, offset: 0, index: 3)
+        encoder.setBytes(&triangleCount, length: MemoryLayout<UInt32>.size, index: 4)
+        dispatch(triangleCount, bound.pipelines[1], encoder)
+
+        encoder.setComputePipelineState(bound.pipelines[2])
+        encoder.setBuffer(bound.records, offset: 0, index: 0)
+        encoder.setBuffer(bound.triangles, offset: 0, index: 1)
+        encoder.setBuffer(bound.posed, offset: 0, index: 2)
+        encoder.setBuffer(bound.deformed, offset: 0, index: 3)
+        encoder.setBuffer(rest, offset: 0, index: 5)
+        encoder.setBuffer(skin, offset: 0, index: 6)
+        bones.withUnsafeBytes { encoder.setBytes($0.baseAddress!, length: $0.count, index: 7) }
+        encoder.setBuffer(target, offset: 0, index: 8)
+        encoder.setBytes(&count, length: MemoryLayout<UInt32>.size, index: 9)
+        dispatch(count, bound.pipelines[2], encoder)
     }
 }
