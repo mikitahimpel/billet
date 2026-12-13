@@ -616,7 +616,6 @@ final class CatDirector {
             timeline = observatory.episodes
         }
         if mind != self.mind {
-            if self.mind == .eating { cues.ask(.lickLips, at: Date.now.timeIntervalSince1970, after: 0.8) }
             let cause = runner.brain.transitions.last?.cause.rawValue ?? (frame.stack.interaction == nil ? "start" : "touch")
             analytics.catChanged(from: self.mind, to: mind, cause: cause)
             self.mind = mind
