@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Gives a GitHub environment its one secret: a read-only Proton Pass personal access token for the
-# items its env file names, and nothing else in the vault. The workflow resolves the references at
+# vaults its env file names (prod: Ourio Release; testflight: Ourio). A token with item grants only
+# can't resolve pass://<vault>/<item> references: it doesn't see the vault, so every lookup fails.
+# The workflow resolves the references at
 # run time (.github/actions/proton-pass-env). Run by the owner on the Mac, in a terminal, after
 # `pp admin login` (the owner's own session; each step asks for Touch ID) and with `gh` logged in.
 # The token goes through a pipe into `gh secret set` and is
@@ -11,7 +13,7 @@
 # prod: .env.pass.release, for deploy.yml. testflight: .env.pass.testflight, for testflight.yml;
 #   runs need the owner's approval and come only from main.
 # A first run creates the token; a later run renews it (the old one stops working at once) and
-# grants any item added to the env file since. Run it again before the token expires.
+# grants any vault added to the env file since. Run it again before the token expires.
 set -euo pipefail
 
 repo=mikitahimpel/billet
@@ -35,13 +37,13 @@ case "$env_name" in
 esac
 token_name="billet-ci-$env_name"
 
-# "vault<TAB>item" for each distinct item the env file references.
-items=$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=pass://' "$env_file" \
-  | cut -d= -f2- | awk -F/ '{ print $3 "\t" $4 }' | sort -u)
+# Each distinct vault the env file references.
+vaults=$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=pass://' "$env_file" \
+  | cut -d= -f2- | awk -F/ '{ print $3 }' | sort -u)
 
 if [ "$dry_run" = 1 ]; then
   echo "Token '$token_name' for the GitHub environment '$env_name' of $repo, read-only on:"
-  printf '%s\n' "$items" | awk -F'\t' '{ print "  " $1 " › " $2 }'
+  printf '%s\n' "$vaults" | awk '{ print "  vault " $0 }'
   exit 0
 fi
 
@@ -90,22 +92,22 @@ store_token() {
 }
 
 # A grant the token already has fails; the listing at the end shows what it can read.
-grant_items() {
-  local vault item
-  while IFS=$'\t' read -r vault item; do
+grant_vaults() {
+  local vault
+  while IFS= read -r vault; do
     if admin_pass pat access grant --personal-access-token-name "$token_name" \
-      --vault-name "$vault" --item-title "$item" --role viewer >/dev/null 2>&1; then
-      echo "granted $vault › $item"
+      --vault-name "$vault" --role viewer >/dev/null 2>&1; then
+      echo "granted vault $vault"
     else
-      echo "not granted (already, or the item is missing): $vault › $item"
+      echo "not granted (already, or the vault is missing): $vault"
     fi
-  done <<<"$items"
+  done <<<"$vaults"
 }
 
 if [ "$env_name" = testflight ]; then protect_testflight; fi
 issue_token | store_token
 echo "set PROTON_PASS_PERSONAL_ACCESS_TOKEN in '$env_name' ($token_name, expires in $expiration)"
-grant_items
+grant_vaults
 echo
 echo "What $token_name can read:"
 admin_pass pat access list-access --personal-access-token-name "$token_name"

@@ -559,8 +559,8 @@ host and vault `Ourio`, then prod's host and vault `Ourio Release`.
    unaffected.
    - dev: `pp run --env-file .env.pass --env-file .env.pass.agent-access -- pnpm exec alchemy deploy --stage dev`
    - prod (the owner only; agents never deploy prod): the Deploy workflow reads `agent_aud` from
-     Proton Pass at run time. If the item `Cloudflare Access` did not exist when the CI token was
-     made, run `scripts/ci-token.sh prod` again for its grant. Then Actions → Deploy → Run
+     Proton Pass at run time (its token reads the whole `Ourio Release` vault). Then Actions →
+     Deploy → Run
      workflow, stage `prod`, and approve the run ([alchemy.md](alchemy.md#deploy-workflow)).
 5. **Check it.** `pnpm -s admin experiments flags` opens the browser once, then prints JSON. A 403
    after signing in means the Worker's `ACCESS_AGENT_AUD` doesn't match step 3.
