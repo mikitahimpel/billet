@@ -20,6 +20,8 @@ and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
   from standing to standing and keeps its `turn` in degrees (positive to her left). The walking bend (BENDS) is one
   pose of only its `blend_bones`, with the turn rate it is bent at as `bend`. Every clip with an `action` (a
   CatAction raw value) is MochiOne.<action>.clip.json, from its `base` pose to its `ends` (or back to its base).
+- MochiOne.mesh and MochiOne.bind (night/fur/bindfile.py) when the export has them: the splats on the body mesh's
+  triangles, the ones round the eyes left to their skin rows so they blink.
 - MochiOne.usdz, the body2 mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
 - Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
@@ -92,10 +94,11 @@ def roles_for(bones):
 
 
 def add_lids(rig, skin, splats, standing_rig, standing_skin, standing_splats):
-    """The standing splat's lid bones under this rig's head, and its lid weights on the splats round the eyes."""
+    """The standing splat's lid bones under this rig's head, and its lid weights on the splats round the eyes.
+    Returns the rows that took lid weights."""
     names = [b["name"] for b in rig["bones"]]
     if any(n in names for n in LIDS):
-        return
+        return []
     head = rig["roles"]["head"]
     old_names = [b["name"] for b in standing_rig["bones"]]
     old_lids = [old_names.index(n) for n in LIDS]
@@ -114,7 +117,7 @@ def add_lids(rig, skin, splats, standing_rig, standing_skin, standing_splats):
     near_eye = np.min(np.linalg.norm(splats[:, None, :3] - eyes[None], axis=2), 1) < LID_REACH
     rows = np.nonzero(near_eye)[0]
     _, nearest = tree.query(splats[rows, :3])
-    moved = 0
+    moved = []
     for row, source in zip(rows, nearest):
         lids = lid_weight[source]
         if lids.sum() < LID_SHARE:
@@ -127,8 +130,28 @@ def add_lids(rig, skin, splats, standing_rig, standing_skin, standing_splats):
         quantized[0] += 255 - quantized.sum()
         skin[row, :4] = np.array(indices)[order]
         skin[row, 4:] = quantized
-        moved += 1
-    print(f"lids: {moved} splats round the eyes blink")
+        moved.append(row)
+    print(f"lids: {len(moved)} splats round the eyes blink")
+    return moved
+
+
+def copy_binding(export, out, count, lids):
+    """MochiOne.mesh as it is, and MochiOne.bind with the splats that blink unbound: on triangles a lid couldn't
+    move them, so they keep their skin row and its lid weights."""
+    bind_file, mesh_file = export / f"{NAME}.bind", export / f"{NAME}.mesh"
+    if not bind_file.exists() or not mesh_file.exists():
+        return
+    data = bytearray(bind_file.read_bytes())
+    assert data[:8] == b"MOBIND1\0", "not a MOBIND1 file"
+    (n,) = np.frombuffer(data, "<u4", 1, 8)
+    assert n == count, "binding and splats differ in count"
+    words = np.frombuffer(data, "<u4", n * 12, 12).reshape(n, 12).copy()
+    words[lids, 0] = 0xFFFFFFFF
+    data[12:] = words.tobytes()
+    (out / f"{NAME}.bind").write_bytes(bytes(data))
+    shutil.copyfile(mesh_file, out / f"{NAME}.mesh")
+    bound = int((words[:, 0] != 0xFFFFFFFF).sum())
+    print(f"binding: {bound} of {n} splats on triangles")
 
 
 def convert_clip(source, start, end, bones):
@@ -272,12 +295,13 @@ def main():
     standing_splats, _ = read_ply(out / "MochiStanding.ply")
     standing_rig = json.loads((out / "MochiStanding.rig.json").read_text())
     standing_skin = np.frombuffer((out / "MochiStanding.skin").read_bytes(), np.uint8).reshape(-1, 8)
-    add_lids(rig, skin, splats, standing_rig, standing_skin, standing_splats)
+    lids = add_lids(rig, skin, splats, standing_rig, standing_skin, standing_splats)
     rig.setdefault("eyes", standing_rig["eyes"])
     print("roles:", rig["roles"])
 
     shutil.copyfile(export / f"{NAME}.ply", out / f"{NAME}.ply")
     (out / f"{NAME}.skin").write_bytes(skin.tobytes())
+    copy_binding(export, out, len(splats), lids)
     (out / f"{NAME}.rig.json").write_text(json.dumps(rig, indent=1) + "\n")
     names = [b["name"] for b in rig["bones"]]
     for old in out.glob(f"{NAME}.*.clip.json"):
