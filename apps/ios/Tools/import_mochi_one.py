@@ -17,6 +17,9 @@ and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
   world axes at rest) are CatClip's `rotations`, and its `root` is CatClip's `root`.
 - MochiOne.usdz, the body2 mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
+- Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
+  splat takes its own colour plus the change that coat makes to the standing splat's nearest splats, as both lie in
+  the standing splat's model space; the mesh's atlas is coloured from the recoloured splats.
 """
 import argparse
 import json
@@ -39,9 +42,15 @@ SH_C0 = 0.28209479177387814
 LID_REACH = 0.02
 LID_SHARE = 0.25
 LIDS = ["lidLeft", "lidLeftLow", "lidRight", "lidRightLow"]
+# The body pipeline's clips by file stem, as CatOneBody's ways between rest poses: lying is the app's loaf, standing
+# the rig's rest, the stance the standing splat walks in.
+CLIPS = {"liedown": "sit_to_loaf", "getup": "loaf_to_sit", "sittostand": "sit_to_stand",
+         "standtosit": "stand_to_sit", "curl": "loaf_to_sleep"}
 # Face colours: splats each face averages, and pixels a face's cell takes in the texture.
 COLOR_NEIGHBORS = 12
 CELL = 4
+# Standing splats whose coat change a splat averages, nearer ones counting more.
+COAT_NEIGHBORS = 4
 
 
 def read_ply(path):
@@ -127,6 +136,32 @@ def face_colors(verts, faces, splats):
     return (colors[index] * weight[..., None]).sum(1) / weight.sum(1, keepdims=True)
 
 
+def atlas(colors):
+    """One solid cell per face, row by row, and the UV at each cell's centre."""
+    side = int(np.ceil(np.sqrt(len(colors))))
+    texture = np.zeros((side * CELL, side * CELL, 3), np.uint8)
+    cells = np.arange(len(colors))
+    rows, cols = cells // side, cells % side
+    block = (colors * 255).round().astype(np.uint8)
+    for dy in range(CELL):
+        for dx in range(CELL):
+            texture[rows * CELL + dy, cols * CELL + dx] = block
+    uv = np.stack([(cols + 0.5) / side, 1 - (rows + 0.5) / side], 1)
+    return Image.fromarray(texture), uv
+
+
+def coat_colors(splats, standing_splats, coat_file):
+    """`splats` with `f_dc` moved by the coat's change to the nearest standing splats (Coats/<pose>-<coat>.fdh: three
+    little-endian half floats per splat, PLY order)."""
+    coat = np.frombuffer(coat_file.read_bytes(), "<f2").reshape(-1, 3).astype(np.float64)
+    change = coat - standing_splats[:, 11:14]
+    distance, index = cKDTree(standing_splats[:, :3]).query(splats[:, :3], k=COAT_NEIGHBORS)
+    weight = 1 / (distance + 1e-4)
+    moved = splats.copy()
+    moved[:, 11:14] += (change[index] * weight[..., None]).sum(1) / weight.sum(1, keepdims=True)
+    return moved
+
+
 def parents_first(names, parent):
     order = []
     while len(order) < len(names):
@@ -147,16 +182,8 @@ def write_usdz(out, verts, faces, bone_index, bone_weight, skeleton, colors):
 
     remap = np.array([order.index(n) for n in names])
     work = Path(tempfile.mkdtemp())
-    side = int(np.ceil(np.sqrt(len(faces))))
-    texture = np.zeros((side * CELL, side * CELL, 3), np.uint8)
-    cells = np.arange(len(faces))
-    rows, cols = cells // side, cells % side
-    block = (colors * 255).round().astype(np.uint8)
-    for dy in range(CELL):
-        for dx in range(CELL):
-            texture[rows * CELL + dy, cols * CELL + dx] = block
-    Image.fromarray(texture).save(work / "color.png")
-    uv = np.stack([(cols + 0.5) / side, 1 - (rows + 0.5) / side], 1)
+    texture, uv = atlas(colors)
+    texture.save(work / "color.png")
 
     stage = Usd.Stage.CreateNew(str(work / f"{NAME}.usdc"))
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
@@ -215,7 +242,8 @@ def write_usdz(out, verts, faces, bone_index, bone_weight, skeleton, colors):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--night", type=Path, default=Path.home() / "Developer/mochi-rig/night")
-    parser.add_argument("--clip", action="append", default=[], help="<file stem>=<from>_to_<to>")
+    parser.add_argument("--clip", action="append", default=[],
+                        help="<file stem>=<from>_to_<to>; without any, every clip in CLIPS that night/body/clips has")
     parser.add_argument("--resources", type=Path, default=RESOURCES)
     args = parser.parse_args()
     export, body, out = args.night / "fur/export", args.night / "body", args.resources
@@ -238,7 +266,8 @@ def main():
     names = [b["name"] for b in rig["bones"]]
     for old in out.glob(f"{NAME}.*.clip.json"):
         old.unlink()
-    for mapping in args.clip:
+    mappings = args.clip or [f"{stem}={way}" for stem, way in CLIPS.items() if (body / "clips" / f"{stem}.json").exists()]
+    for mapping in mappings:
         stem, way = mapping.split("=")
         start, end = way.split("_to_")
         clip = convert_clip(body / "clips" / f"{stem}.json", start, end, names)
@@ -253,6 +282,14 @@ def main():
     w = weights["weights"] / weights["weights"].sum(1, keepdims=True)
     write_usdz(out / f"{NAME}.usdz", rest["verts"].astype(float), rest["faces"], weights["bones"], w, skeleton, colors)
     print("wrote", out / f"{NAME}.usdz")
+
+    for coat_file in sorted((out / "Coats").glob("MochiStanding-*.fdh")):
+        coat = coat_file.stem.split("-", 1)[1]
+        dressed = coat_colors(splats, standing_splats, coat_file)
+        (out / "Coats" / f"{NAME}-{coat}.fdh").write_bytes(dressed[:, 11:14].astype("<f2").tobytes())
+        texture, _ = atlas(face_colors(rest["verts"].astype(float), rest["faces"], dressed))
+        texture.save(out / "Coats" / f"{NAME}Color-{coat}.jpg", quality=90)
+        print("coat", coat)
 
 
 if __name__ == "__main__":

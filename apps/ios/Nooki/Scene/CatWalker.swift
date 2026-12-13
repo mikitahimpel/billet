@@ -522,6 +522,7 @@ final class CatWalker {
         planYaw = homeYaw
         last = (home, homeYaw)
         nestled = 1
+        one?.show(CatOneBody.home)
         placeBodies()
         fade(1)
     }
@@ -905,7 +906,7 @@ final class CatWalker {
     /// one coming in over the old before the old goes, so she is never seen through.
     private func swap(seated on: Bool) {
         fade(on ? 1 : 0)
-        guard dissolve > 0, bodies[rest] == nil else { return }
+        guard mixTime > 0, bodies[rest] == nil else { return }
         mixing = (0, on)
         advanceMix(0)
     }
@@ -913,7 +914,7 @@ final class CatWalker {
     private func advanceMix(_ dt: Float) {
         guard var m = mixing else { return }
         m.time += dt
-        let u = min(m.time / dissolve, 1)
+        let u = min(m.time / mixTime, 1)
         guard u < 1 else { return fade(seatAmount) }
         mixing = m
         let (new, old) = m.seated ? (sitting, standing.entity) : (standing.entity, sitting)
@@ -921,6 +922,12 @@ final class CatWalker {
         new?.components.set(OpacityComponent(opacity: min(1, 2 * u)))
         old?.components.set(OpacityComponent(opacity: min(1, 2 - 2 * u)))
     }
+
+    /// Seconds her one body and the standing splat dissolve into each other where no clip takes her between sitting
+    /// and standing: the two hold her differently, so a cut between them jumps.
+    private static let oneMix: Float = 0.25
+
+    private var mixTime: Float { one == nil ? dissolve : max(dissolve, Self.oneMix) }
 
     /// What she sits in: her one body, or the seated splat.
     private var sitting: Entity? { one?.entity ?? seated.entity }
@@ -1085,7 +1092,9 @@ final class CatWalker {
     /// spine; the seated skeleton takes the same moves, so the two heads stay on each other.
     private func settle(_ p: inout CatRig.Posture, _ dt: Float, _ r: Float) {
         let b = behavior.state
-        breath.update(dt, drowse: behavior.drowse * r, effort: effort)
+        // Asleep on her one body she breathes as slowly and deeply as the breath goes.
+        let asleep: Float = one != nil && rest == .sleep ? 1 : 0
+        breath.update(dt, drowse: max(behavior.drowse * r, asleep), effort: effort)
         let chestYaw = b.chestYaw * r
         // The head keeps looking where it did, the chest having turned under it.
         p.headYaw -= chestYaw
@@ -1159,6 +1168,7 @@ final class CatWalker {
             return
         }
         guard seatAmount > 0.5 else { return }
+        if let one, one.canGo(to: CatOneBody.stand) { return riseOnOne(one) }
         // She gathers herself on the seated splat, and the standing one takes over at the bottom of it.
         add(0.3) { [unowned self] u in
             lean.goal = Posture.swapLean
@@ -1181,6 +1191,38 @@ final class CatWalker {
             let walksNext = steps.count > 1 && steps[1].target != nil
             return t + dt >= pace.standUp * (walksNext ? 0.6 : 1)
         }
+    }
+
+    /// Up on her one body by its clips, then onto the standing splat, which rests in the same stance.
+    private func riseOnOne(_ one: CatOneBody) {
+        var started = false
+        add(until: { [unowned self] _ in
+            if !started {
+                started = true
+                one.go(to: CatOneBody.stand)
+            }
+            lingering = true
+            return !one.isPlaying
+        })
+        add(0.01) { [unowned self] _ in
+            posture = .stand
+            swap(seated: false)
+            behavior.lose(.destination)
+        }
+    }
+
+    /// Down from the standing splat onto her one body standing, then down to sitting by its clips.
+    private func sitOnOne(_ one: CatOneBody) {
+        var started = false
+        add(until: { [unowned self] _ in
+            if !started {
+                started = true
+                one.show(CatOneBody.stand)
+                swap(seated: true)
+                one.go(to: CatOneBody.home)
+            }
+            return !one.isPlaying
+        })
     }
 
     /// A front stretch before setting off: fore paws reach forward, chest goes down and rump up with the tail raised,
@@ -1221,6 +1263,7 @@ final class CatWalker {
     }
 
     private func sitDown() {
+        if let one, one.canGo(to: CatOneBody.home, from: CatOneBody.stand) { return sitOnOne(one) }
         var started = false
         add(pace.sitDown) { [unowned self] u in
             if !started {

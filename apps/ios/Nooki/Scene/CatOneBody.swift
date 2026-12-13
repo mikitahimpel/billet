@@ -17,9 +17,10 @@ final class CatOneBody {
         let body: CatRig.Files
         let clips: [CatClip]
 
-        init(named name: String, drawn: Bool, in bundle: Bundle = .main) throws {
+        /// The splat, skin and rig from `bundle` (a coat's, `CatCoat.bundle`), the clips from `clipsBundle`.
+        init(named name: String, drawn: Bool, in bundle: Bundle = .main, clipsIn clipsBundle: Bundle = .main) throws {
             body = try CatRig.Files(named: name, drawn: drawn, in: bundle)
-            clips = try CatClip.all(of: name, in: bundle)
+            clips = try CatClip.all(of: name, in: clipsBundle)
             guard !clips.isEmpty else { throw Failure.noClips(name) }
         }
 
@@ -31,6 +32,8 @@ final class CatOneBody {
 
     /// The rest pose she starts in and, sitting, returns to.
     static let home = "sit"
+    /// Her standing pose: the rig's rest, the standing splat's stance, which she walks on.
+    static let stand = "stand"
 
     private(set) var entity: Entity?
     let mount: SIMD3<Float>
@@ -108,6 +111,18 @@ final class CatOneBody {
             if order.count == before { order += parents.indices.filter { !placed.contains($0) }; break }
         }
         return order
+    }
+
+    /// Whether clips lead from `start` (where she is, by default) to `pose`.
+    func canGo(to pose: String, from start: String? = nil) -> Bool {
+        library.route(from: start ?? shown, to: pose) != nil
+    }
+
+    /// Puts her in `pose` at once, as a clip holds it, for taking over from another body standing just so.
+    func show(_ pose: String) {
+        guard let held = library.pose(pose) else { return }
+        player = ClipPlayer(held)
+        shown = pose
     }
 
     /// Whether a clip or a blend is under way.

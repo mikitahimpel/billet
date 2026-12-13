@@ -378,13 +378,18 @@ class CatRoom {
         guard AppSettings.oneBody else { return nil }
         let name = oneBodyName
         do {
-            // Coats are recoloured per splat file and the one body has none yet, so it wears grey.
             let file = try await Task.detached {
-                let file = try CatOneBody.Files(named: name, drawn: drawn, in: .main)
+                // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
+                let coat = try drawn ? CatCoat.current().bundle(poses: [name]) : .main
+                let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
                 return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips)
             }.value
             let one = try CatOneBody(file)
-            if !drawn { try one.wear(try await Entity(named: name, in: .main)) }
+            if !drawn {
+                let model = try await Entity(named: name, in: .main)
+                await CatCoat.current().dress(model, model: name)
+                try one.wear(model)
+            }
             return one
         } catch {
             print("\(name) failed to load, so she keeps a body per pose: \(error)")
