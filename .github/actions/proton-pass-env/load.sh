@@ -67,17 +67,19 @@ export_value() {
 }
 
 load_env_file() {
-  local name reference value
+  local name reference value error_file
+  error_file="$RUNNER_TEMP/pass-cli-error"
   while IFS='=' read -r name reference; do
     case "$reference" in
       pass://*) ;;
       *) continue ;;
     esac
-    if value=$("$pass_cli" item view "$reference" 2>/dev/null); then
+    if value=$("$pass_cli" item view "$reference" 2>"$error_file"); then
       export_value "$name" "$value"
       echo "$name loaded"
     else
-      echo "$name not found in Proton Pass; left unset"
+      # pass-cli's reason names the vault or item it couldn't find, never a value.
+      echo "$name not found in Proton Pass; left unset ($(head -n 1 "$error_file" | cut -c1-200))"
     fi
   done < <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$ENV_FILE")
 }

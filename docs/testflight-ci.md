@@ -18,11 +18,11 @@ submit a Labs build or a `dev` build for App Review.
 
 The secrets stay in Proton Pass, listed in `.env.pass.testflight`; a run resolves them itself
 ([`.github/actions/proton-pass-env`](../.github/actions/proton-pass-env/action.yml)). The
-`testflight` environment holds one secret, `PROTON_PASS_PERSONAL_ACCESS_TOKEN`: a token that can
-only read the items that file names. The owner runs `scripts/ci-token.sh testflight` to create it
+`testflight` environment holds one secret, `PROTON_PASS_PERSONAL_ACCESS_TOKEN`: a read-only token
+for the vault that file names (`Ourio`). The owner runs `scripts/ci-token.sh testflight` to create it
 (or renew it; it lasts a year) and to set the environment's rules (owner approval, runs only from
 `main`). To rotate the key: put the new key in the Proton Pass item, start a run, then revoke the
-old key in App Store Connect. An item added to `.env.pass.testflight` needs the script run again.
+old key in App Store Connect. A vault added to `.env.pass.testflight` needs the script run again.
 
 `SENTRY_IOS_DSN` and `SENTRY_AUTH_TOKEN` (item `Sentry` in the vault `Ourio`) are optional. The
 first is built into the app as `BILLET_SENTRY_DSN`, so the build sends crash reports

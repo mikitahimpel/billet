@@ -266,7 +266,8 @@ so these run in the owner's own `pass-cli` login.
 1. Create the prod items in Proton Pass (the vault and field names are in the table above), and
    back up the Apple `.p8` keys in the item `Apple`: Apple shows each one only once.
 2. `scripts/ci-token.sh prod` creates the token `billet-ci-prod` (one year), grants it read access
-   to each item `.env.pass.release` names and nothing else, and sets it as the `prod`
+   to the vault `.env.pass.release` names (`Ourio Release`; a token with only item grants can't
+   resolve `pass://<vault>/...`), and sets it as the `prod`
    environment's `PROTON_PASS_PERSONAL_ACCESS_TOKEN` through a pipe, never printing it.
    `--dry-run` lists the items. It needs `pp admin login` first (the owner's own session; each
    step asks for Touch ID) and `gh` logged in.
@@ -290,8 +291,8 @@ so these run in the owner's own `pass-cli` login.
    deployed host first, so `/admin` stays closed until `ACCESS_*` are set, and without `API_DOMAIN` the Worker answers on `workers.dev` only
    ([Custom domain](#custom-domain)); without the `SENTRY_*` pair prod reports no crashes and
    uploads no source maps ([observability.md](observability.md#crash-reports)). The workflow warns
-   by name. Add them later and run Deploy again; an item that did not exist when the token was
-   made needs `scripts/ci-token.sh prod` again for its grant.
+   by name. Add them later and run Deploy again; the token reads the whole vault, so a new item
+   needs no new grant.
 3. Actions, Deploy, Run workflow, stage `prod`. Approve the waiting run in the GitHub app or the
    run page. Then check `GET /` and `/v1/flags` on the prod host.
 
