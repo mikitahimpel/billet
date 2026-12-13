@@ -69,6 +69,10 @@ final class CatOneBody {
     private var walkWeight: Float = 0
     /// Her back, neck, head and tail bent to her left as she walks a curve, and the turn rate it is bent at.
     private let bendPose: (bones: [(index: Int, q: simd_quatf)], rate: Float)?
+    /// How much of her look (head turn, tail sway) shows over the clips: none while an action clip moves them itself.
+    private var looking: Float = 1
+    /// Seconds her look takes to give way to an action clip, and to come back after.
+    static let lookHandover: Float = 0.2
     /// How far into her bend pose she is: 1 bent left as far as it goes, -1 as far right.
     private(set) var bend: Float = 0
     /// Her moves by `CatAction` raw value, each from its base pose to where it ends.
@@ -224,6 +228,9 @@ final class CatOneBody {
         shown = clip.to
     }
 
+    /// Whether an action clip is under way.
+    var isActing: Bool { player.segment?.clip.action != nil }
+
     /// Whether she is turning on the spot by a clip.
     var isTurning: Bool { turning != nil }
 
@@ -315,6 +322,7 @@ final class CatOneBody {
         player.advance(dt)
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
+        looking += ((isActing ? 0 : 1) - looking) * min(dt / Self.lookHandover, 1)
         guard skinning else { return }
         var pose = player.current
         if let turning { pose = turnPose(turning) }
@@ -334,7 +342,8 @@ final class CatOneBody {
                 over(bone, simd_slerp(simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), side, abs(bend)))
             }
         }
-        over(head, .y(look.headYaw * still) * .x(look.headPitch * still) * .z(look.headRoll * still))
+        let turning = still * looking
+        over(head, .y(look.headYaw * turning) * .x(look.headPitch * turning) * .z(look.headRoll * turning))
         over(earLeft, .y(-look.earTurnLeft) * .x(-look.earsBack) * .z(-look.earLeft))
         over(earRight, .y(look.earTurnRight) * .x(-look.earsBack) * .z(look.earRight))
         for (lid, shut) in zip(lids, [look.lidLeft, look.lidRight]) {
@@ -344,7 +353,7 @@ final class CatOneBody {
         }
         for (i, bone) in tail.enumerated() where i < look.tail.count {
             let j = look.tail[i]
-            over(bone, .y(j.sway) * .x(-j.lift) * .z(j.lean))
+            over(bone, .y(j.sway * looking) * .x(-j.lift * looking) * .z(j.lean * looking))
         }
         var world = [Pose](repeating: Pose(), count: local.count)
         for bone in order {

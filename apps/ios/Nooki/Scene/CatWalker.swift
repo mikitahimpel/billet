@@ -487,6 +487,32 @@ final class CatWalker {
         sitDown()
     }
 
+    /// One of her habits, now: played by her one body's clip for it where it has one for the pose she is in and she is
+    /// still, her behaviour still shutting her lids and moving her ears over it; otherwise drawn by her behaviour alone.
+    func perform(_ act: CatBehavior.Act) {
+        behavior.perform(act)
+        guard let one, !moving, !one.isPlaying, let clip = Self.clip(for: act), one.base(of: clip) == one.shown else {
+            return
+        }
+        one.perform(clip)
+    }
+
+    /// The `CatAction` clip that plays `act` on her one body, if any does.
+    private static func clip(for act: CatBehavior.Act) -> String? {
+        let action: CatAction? = switch act {
+        case .yawn: .yawn
+        case .listen: .perk
+        case .twitch: .twitch
+        case .flick: .tailFlick
+        case .groom: .groom
+        case .tilt: .headTilt
+        case .track: .look
+        case .lookUp: .lookUp
+        case .slowBlink, .curl, .shake, .chatter, .doze: nil
+        }
+        return action?.rawValue
+    }
+
     /// Her one body's moves that are no `CatAction`: the tricks she is taught.
     private enum OneMove {
         static let highFive = "highFive"

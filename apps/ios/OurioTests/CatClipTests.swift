@@ -275,10 +275,11 @@ struct CatClipTests {
         body.perform("bow")
         #expect(body.shown == CatOneBody.stand && body.isPlaying)
         // Up to standing by its clip, then the bow.
+        #expect(!body.isActing)
         body.update(1.05, look: Self.still, skinning: false)
-        #expect(body.isPlaying)
+        #expect(body.isPlaying && body.isActing)
         body.update(1.2, look: Self.still, skinning: false)
-        #expect(!body.isPlaying)
+        #expect(!body.isPlaying && !body.isActing)
     }
 
     @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {

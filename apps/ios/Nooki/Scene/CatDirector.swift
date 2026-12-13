@@ -178,7 +178,7 @@ final class CatDirector {
         if walker.lively {
             walker.behavior.notice(.partner, .heard, bearing: Bool.random() ? -2 : 2, salience: 1, hold: 2.5)
         } else {
-            walker.behavior.perform(.listen)
+            walker.perform(.listen)
         }
         glanceUntil = Date.now.timeIntervalSince1970 + 3
         lastEvent = "partner here"
@@ -200,18 +200,18 @@ final class CatDirector {
         let now = Date.now.timeIntervalSince1970
         switch hint {
         case .away:
-            walker.behavior.perform(.yawn)
+            walker.perform(.yawn)
             glanceUntil = now + 3
             lastEvent = "mouse: cold"
         case .curious:
-            walker.behavior.perform(.flick)
+            walker.perform(.flick)
             lastEvent = "mouse: cool"
         case .turns(let spot):
-            walker.behavior.perform(.listen)
+            walker.perform(.listen)
             tell(spot, until: now + 5)
             lastEvent = "mouse: warm"
         case .sniffs(let spot):
-            walker.behavior.perform(.twitch)
+            walker.perform(.twitch)
             tell(spot, until: now + 5)
             visit(spot, for: 20)
             lastEvent = "mouse: hot"
@@ -234,10 +234,10 @@ final class CatDirector {
         case .trick(.jump): walker.hop()
         case .trick(.highFive): walker.pats()
         case .trick(.bow): walker.crouch()
-        case .flub(.yawn): walker.behavior.perform(.yawn)
-        case .flub(.groom): walker.behavior.perform(.groom)
-        case .flub(.tilt): walker.behavior.perform(.tilt)
-        case .flub(.shake): walker.behavior.perform(.shake)
+        case .flub(.yawn): walker.perform(.yawn)
+        case .flub(.groom): walker.perform(.groom)
+        case .flub(.tilt): walker.perform(.tilt)
+        case .flub(.shake): walker.perform(.shake)
         }
         lastEvent = "school: \(move)"
     }
@@ -515,19 +515,19 @@ final class CatDirector {
             walker.settle(heldRest ?? pose)
         case .act(let act):
             switch act {
-            case .yawn: walker.behavior.perform(.yawn)
-            case .slowBlink: walker.behavior.perform(.slowBlink)
-            case .listen: walker.behavior.perform(.listen)
-            case .twitch: walker.behavior.perform(.twitch)
-            case .flick: walker.behavior.perform(.flick)
-            case .curl: walker.behavior.perform(.curl)
-            case .groom: walker.behavior.perform(.groom)
+            case .yawn: walker.perform(.yawn)
+            case .slowBlink: walker.perform(.slowBlink)
+            case .listen: walker.perform(.listen)
+            case .twitch: walker.perform(.twitch)
+            case .flick: walker.perform(.flick)
+            case .curl: walker.perform(.curl)
+            case .groom: walker.perform(.groom)
             case .pats: if heldRest == nil { walker.pats() }
-            case .shake: walker.behavior.perform(.shake)
-            case .tilt: walker.behavior.perform(.tilt)
-            case .chatter: walker.behavior.perform(.chatter)
-            case .track: walker.behavior.perform(.track)
-            case .lookUp: walker.behavior.perform(.lookUp)
+            case .shake: walker.perform(.shake)
+            case .tilt: walker.perform(.tilt)
+            case .chatter: walker.perform(.chatter)
+            case .track: walker.perform(.track)
+            case .lookUp: walker.perform(.lookUp)
             case .crouch: if heldRest == nil { walker.crouch() }
             case .pounce: if heldRest == nil { walker.hop() }
             case .spin: if heldRest == nil { walker.spin() }
