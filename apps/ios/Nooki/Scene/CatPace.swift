@@ -31,4 +31,11 @@ struct CatPace: Equatable {
     /// Chasing a dot or waiting on a bowl: up and down at once, a quick wiggle and a snappy spring.
     static let eager = CatPace(walkSpeed: 0.2, rampTime: 0.4, turnRate: 4.5, standUp: 0.7, sitDown: 0.85, gather: 0.2,
                                wiggle: 0.15...0.3, poise: 0.08, wiggleRate: 8, flight: 0.75)
+
+    /// The same pace walking `factor` times as fast, every other move as it was.
+    func walking(times factor: Float) -> CatPace {
+        var pace = self
+        pace.walkSpeed *= factor
+        return pace
+    }
 }

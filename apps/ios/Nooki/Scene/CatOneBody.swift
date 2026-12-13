@@ -143,6 +143,9 @@ final class CatOneBody {
     /// Whether she walks on this body: a walk loop to travel by, and clips up to standing and back down.
     var walks: Bool { walkCycle != nil && stands }
 
+    /// Model units per second the walk loop was made for, when she walks on this body.
+    var walkSpeed: Float? { walks ? walkCycle?.speed : nil }
+
     /// Whether a clip or a blend is under way.
     var isPlaying: Bool { player.isPlaying }
 
