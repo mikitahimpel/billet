@@ -12,7 +12,11 @@ import {
   text,
   textCell,
 } from "../ui/records.ts";
-import type { LedgerEntry, Purchase, StoreNotification } from "./purchases-api.ts";
+import type {
+  NotificationRow,
+  PurchaseEntryRow,
+  PurchaseRow,
+} from "@billet/contracts-admin-api/operations";
 
 /** The App Store's product ids all start with the bundle id; the panel shows the pack's name. */
 const PRODUCT_PREFIX = /^com\.mikitahimpel\.billet\./;
@@ -34,13 +38,13 @@ export interface PurchaseSummary {
   readonly flagged: number;
 }
 
-export const purchaseSummary = (purchases: ReadonlyArray<Purchase>): PurchaseSummary => ({
+export const purchaseSummary = (purchases: ReadonlyArray<PurchaseRow>): PurchaseSummary => ({
   count: purchases.length,
   refunded: purchases.filter((p) => p.status === "refunded").length,
   flagged: purchases.filter((p) => p.flagged).length,
 });
 
-export const purchaseRow = (p: Purchase): RecordRow => {
+export const purchaseRow = (p: PurchaseRow): RecordRow => {
   const tone = STATUS_TONES[p.status];
   return {
     key: p.originalTransactionId,
@@ -63,7 +67,7 @@ export const purchaseRow = (p: Purchase): RecordRow => {
   };
 };
 
-export const ledgerRow = (e: LedgerEntry): RecordRow => ({
+export const ledgerRow = (e: PurchaseEntryRow): RecordRow => ({
   key: e.id,
   search: `${e.ownerId} ${e.id} ${e.productId}`,
   tags: [],
@@ -76,7 +80,7 @@ export const ledgerRow = (e: LedgerEntry): RecordRow => ({
   ],
 });
 
-export const notificationRow = (n: StoreNotification): RecordRow => ({
+export const notificationRow = (n: NotificationRow): RecordRow => ({
   key: n.notificationUuid,
   search: `${n.type} ${n.subtype ?? ""} ${n.outcome} ${n.originalTransactionId ?? ""}`,
   tags: [],

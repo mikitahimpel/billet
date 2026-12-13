@@ -17,7 +17,8 @@ import { countDelta, tileDelta } from "../ui/delta.ts";
 import { dayLabel, formatNumber } from "../ui/format.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
-import { type AppEvent, GetAppEvents } from "./events-api.ts";
+import type { AppEvent } from "@billet/contracts-admin-api/panel";
+import { GetAppEvents } from "./events-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
 const EventRoute = AdminRoute.subset(["Event"]);

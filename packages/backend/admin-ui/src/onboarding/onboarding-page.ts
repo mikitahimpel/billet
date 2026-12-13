@@ -9,7 +9,8 @@ import { RecordTable } from "../ui/record-table.ts";
 import { column } from "../ui/records.ts";
 import { PageSection } from "../ui/section.ts";
 import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
-import { GetOnboarding, type OnboardingStep } from "./onboarding-api.ts";
+import type { OnboardingStepStats } from "@billet/contracts-admin-api/operations";
+import { GetOnboarding } from "./onboarding-api.ts";
 import {
   anyPicked,
   hasPicks,
@@ -55,7 +56,7 @@ const pageHead = OnboardingPageDef.fragment((h) =>
     ),
 );
 
-const picksSection = OnboardingPageDef.fragment((h, step: OnboardingStep) =>
+const picksSection = OnboardingPageDef.fragment((h, step: OnboardingStepStats) =>
   PageSection(h, {
     title: step.title,
     description: stepCounts(step),

@@ -16,6 +16,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Redacted from "effect/Redacted";
 import * as D1State from "./alchemy-d1-state.ts";
 
 // The stack name: the prefix of every physical name (the Worker `<stack>-api` on prod and
@@ -132,6 +133,17 @@ export default Alchemy.Stack(
         ),
       );
     }
+    // Crash reports (docs/observability.md#crash-reports). Without SENTRY_WORKER_DSN the Worker
+    // reports nothing. SENTRY_RELEASE (the commit) tags its reports; after the deploy,
+    // scripts/upload-worker-source-maps.sh uploads the bundle's maps under the same release. No
+    // bundler plugin: Alchemy 2.0.0-beta.84 builds a redeploy from props stripped of functions, so a
+    // plugin's hooks never run past the first deploy (alchemy-run/alchemy#3176).
+    // GitHub Actions passes a secret that is not set as an empty string.
+    const nonEmpty = Option.filter(
+      (value: Redacted.Redacted<string>) => Redacted.value(value) !== "",
+    );
+    const sentryDsn = nonEmpty(yield* Config.option(Config.Redacted("SENTRY_WORKER_DSN")));
+    const sentryRelease = yield* Config.String("SENTRY_RELEASE").pipe(Config.withDefault(""));
     const observability = {
       enabled: true,
       headSamplingRate: samplingRate,
@@ -164,6 +176,8 @@ export default Alchemy.Stack(
         STATUS: status,
         TITLES: titles,
         ...(Option.isSome(tmdbToken) ? { TMDB_TOKEN: tmdbToken.value } : {}),
+        ...(Option.isSome(sentryDsn) ? { SENTRY_WORKER_DSN: sentryDsn.value } : {}),
+        SENTRY_RELEASE: sentryRelease,
         EVENTS: events,
         // Shown in the admin panel's top bar, so the owner always sees which stage they change.
         // Payments read it too: only `dev` takes Xcode and mock purchases (docs/payments.md).

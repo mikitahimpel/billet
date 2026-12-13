@@ -12,16 +12,15 @@ import {
   type AccessIdentity,
   type AdminIdentity,
 } from "@billet/backend-admin/access";
+import { opaqueRef } from "@billet/backend-observability/opaque-ref";
 import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
-import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
-import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
 import {
-  AdminRoutes,
-  agentApiPrefix,
-  AgentRoutes,
+  AdminPanelRoutes,
   CurrentAdmin,
   PanelEnvironment,
-} from "@billet/backend-admin/admin-routes";
+} from "@billet/backend-admin/admin-panel-api-live";
+import { AdminReadRoutes } from "@billet/backend-admin/admin-read-api-live";
+import { agentApiPrefix, panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsService } from "@billet/backend-flags/flags-service";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
@@ -31,7 +30,7 @@ import { ShopArtLive } from "./shop-art-live.ts";
 import { ShopStoreLive } from "./shop-store-live.ts";
 import { AnalyticsEngineReaderLive } from "./analytics-engine-reader-live.ts";
 import { OnboardingCatalogue } from "@billet/backend-onboarding/catalogue";
-import { Observability } from "./observability.ts";
+import { observability } from "./observability.ts";
 import { AppStatusStoreLive } from "./app-status-live.ts";
 import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
@@ -131,7 +130,7 @@ export const verifyAccess = async (
       Effect.catchCause((cause) =>
         Effect.logError("admin access check failed", cause).pipe(Effect.as(undefined)),
       ),
-      Effect.provide(Observability),
+      Effect.provide(observability(env)),
     ),
   );
 };
@@ -197,35 +196,22 @@ const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
   );
 
 const adminLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>, admin: AdminIdentity) =>
-  Layer.mergeAll(
-    AdminRoutes.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          FlagsService.layer,
-          Layer.succeed(CurrentAdmin, admin),
-          Layer.succeed(PanelEnvironment, { name: env.STAGE || "unknown" }),
-        ).pipe(Layer.provideMerge(dataLayer(env, experiments))),
-      ),
-    ),
-    ReviewAdminRoutes.pipe(
-      Layer.provide(
-        Layer.mergeAll(ReviewServiceLive(env, experiments), Layer.succeed(CurrentAdmin, admin)),
-      ),
-    ),
-    FlowsAdminRoutes.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          FlowEditor.layer.pipe(
-            Layer.provide(Layer.mergeAll(FlowStoreLive(env.DB), FlowRunStoreLive(env.DB))),
-          ),
-          Layer.succeed(CurrentAdmin, admin),
+  Layer.mergeAll(AdminPanelRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        FlagsService.layer,
+        ReviewServiceLive(env, experiments),
+        FlowEditor.layer.pipe(
+          Layer.provide(Layer.mergeAll(FlowStoreLive(env.DB), FlowRunStoreLive(env.DB))),
         ),
-      ),
+        Layer.succeed(CurrentAdmin, admin),
+        Layer.succeed(PanelEnvironment, { name: env.STAGE || "unknown" }),
+      ).pipe(Layer.provideMerge(dataLayer(env, experiments))),
     ),
   );
 
 const agentLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
-  AgentRoutes.pipe(
+  AdminReadRoutes(agentApiPrefix).pipe(
     Layer.provide(FlagsService.layer.pipe(Layer.provideMerge(dataLayer(env, experiments)))),
   );
 
@@ -243,7 +229,8 @@ const route = async (
   }
 };
 
-/** Checked before routing: one bare 403 for any path; agents may only GET agent routes. */
+/** Checked before routing: one bare 403 for any path; agents and readers may only GET agent
+ * routes. */
 export const respondAdmin = async (
   request: Request,
   env: WorkerEnv,
@@ -256,12 +243,16 @@ export const respondAdmin = async (
   const url = new URL(request.url);
   const { pathname } = url;
 
-  if (identity.kind === "agent") {
-    if (request.method !== "GET" || !pathname.startsWith(agentApiPrefix)) return forbidden();
+  if (identity.kind !== "person") {
+    if (request.method !== "GET" || !pathname.startsWith(`${agentApiPrefix}/`)) return forbidden();
+    const who =
+      identity.kind === "agent"
+        ? { commonName: identity.commonName }
+        : { readerRef: opaqueRef(identity.email) };
     await Effect.runPromiseWith(context)(
       Effect.logInfo("admin agent read").pipe(
-        Effect.annotateLogs({ commonName: identity.commonName, pathname }),
-        Effect.provide(Observability),
+        Effect.annotateLogs({ ...who, pathname }),
+        Effect.provide(observability(env)),
       ),
     );
     return route(agentLayer(env, options.experiments), request, ctx, context);

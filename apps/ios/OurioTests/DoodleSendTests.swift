@@ -51,7 +51,7 @@ import Wire
     }
 
     @Test func aDoodleGoesToThePartnerAsADrawingAndWaitsWhileOffline() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let compact = ComposerModel.compact(Self.fingerDoodle(), canvas: Self.canvas)
         let note = try #require(
             notes.add(doodle: Self.picture, compact: compact, paper: .blush, author: "M", stamp: .paw))
@@ -104,7 +104,7 @@ import Wire
     }
 
     @Test func queuingAgainLeavesSentAndReceivedDoodlesAlone() throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let png = try #require(Self.picture.pngData())
         let mine = try #require(
             notes.add(doodle: Self.picture, compact: CompactStrokes(strokes: []), paper: .sky, author: "M"))
@@ -121,7 +121,7 @@ import Wire
     }
 
     @Test func thePartnersDrawingLandsOnTheBoardOnceItsPictureDownloads() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let suite = "doodles-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { UserDefaults().removePersistentDomain(forName: suite) }
@@ -160,13 +160,13 @@ import Wire
         #expect(drawing.paper == .sage)
         #expect(drawing.seal == .night)
         #expect(drawing.unsent == nil)
-        let url = try #require(NoteStore.doodleURL(for: drawing))
+        let url = try #require(notes.doodleURL(for: drawing))
         #expect(FileManager.default.fileExists(atPath: url.path))
         #expect(notes.note(noteID: text) != nil)
     }
 
     @Test func framesArrivingTogetherDownloadThePartnersDrawingOnce() async throws {
-        let notes = NoteStore()
+        let notes = NoteStore(directory: scratchFolder())
         let suite = "doodles-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { UserDefaults().removePersistentDomain(forName: suite) }

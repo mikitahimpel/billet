@@ -1,37 +1,28 @@
 import { Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import { describe, expect, it } from "vitest";
-import { FlowEditor } from "@billet/backend-flows/flow-editor";
-import { FlowRunStore } from "@billet/backend-flows/flow-run-store";
-import { FlowStore } from "@billet/backend-flows/flow-store";
-import { makeInMemoryFlowRunStore } from "@billet/backend-flows/test/in-memory-flow-run-store";
-import { makeInMemoryFlowStore } from "@billet/backend-flows/test/in-memory-flow-store";
 import { freshSlug, quizAs } from "@billet/backend-flows/test/quiz-fixture";
-import { FlowsAdminRoutes } from "../src/admin-flows.ts";
-import { flowsAdminApi } from "../src/admin-flows-paths.ts";
-import { CurrentAdmin } from "../src/admin-routes.ts";
+import { AdminPanelRoutes } from "../src/admin-panel-api-live.ts";
+import { quietPanelServices } from "./panel-stand-ins.ts";
 
 const origin = "https://admin.test";
 
+const flowsAdminApi = {
+  flows: "/admin/api/flows",
+  flow: "/admin/api/flows/:slug",
+  draft: "/admin/api/flows/:slug/draft",
+  publish: "/admin/api/flows/:slug/publish",
+  rollback: "/admin/api/flows/:slug/rollback",
+  live: "/admin/api/flows/:slug/live",
+  version: "/admin/api/flows/:slug/versions/:version",
+  counts: "/admin/api/flows/:slug/counts",
+  history: "/admin/api/flow-history",
+};
+
 const setup = () => {
-  const app = HttpRouter.toWebHandler(
-    FlowsAdminRoutes.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          FlowEditor.layer.pipe(
-            Layer.provide(
-              Layer.mergeAll(
-                Layer.succeed(FlowStore, makeInMemoryFlowStore()),
-                Layer.succeed(FlowRunStore, makeInMemoryFlowRunStore()),
-              ),
-            ),
-          ),
-          Layer.succeed(CurrentAdmin, { email: "owner@example.com" }),
-        ),
-      ),
-    ),
-    { disableLogger: true },
-  );
+  const app = HttpRouter.toWebHandler(AdminPanelRoutes.pipe(Layer.provide(quietPanelServices())), {
+    disableLogger: true,
+  });
   const call = async (method: string, path: string, body?: unknown) => {
     const response = await app.handler(
       new Request(`${origin}${path}`, {
@@ -103,10 +94,13 @@ describe("the admin's web flow routes", () => {
       expectedRevision: 1,
     });
     expect(refused.status).toBe(400);
-    expect(refused.body).toMatchObject({ error: "problems", problems: [{ rule: "disclaimer" }] });
+    expect(refused.body).toMatchObject({
+      _tag: "FlowHasProblems",
+      problems: [{ rule: "disclaimer" }],
+    });
   });
 
-  it("refuses a save against an old revision and says someone else changed it", async () => {
+  it("refuses a save against an old revision with the current one", async () => {
     const { call } = setup();
     const definition = quizAs(freshSlug());
     await call("POST", flowsAdminApi.flows, { title: "Couples", definition });
@@ -119,8 +113,7 @@ describe("the admin's web flow routes", () => {
     expect((await save(1)).status).toBe(200);
     const stale = await save(1);
     expect(stale.status).toBe(409);
-    expect(stale.body).toMatchObject({ error: "conflict", current: 2 });
-    expect(stale.body["message"]).toContain("Someone else changed this flow");
+    expect(stale.body).toMatchObject({ _tag: "Conflict", current: 2 });
   });
 
   it("splits visitors between published versions and refuses an unpublished one", async () => {

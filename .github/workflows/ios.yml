@@ -14,6 +14,9 @@ on:
       - .github/workflows/ios.yml
       - .github/scripts/metal-toolchain.sh
       - .github/scripts/install-xcodegen.sh
+      - .github/scripts/pick-simulator.sh
+      # The steps themselves, shared with `nix run .#test-ios`.
+      - scripts/checks.sh
       # Read by the app's bundle or the Swift tests.
       - packages/backend/flags/src/experiments.ts
       - packages/backend/dates/src/date-catalog.json
@@ -22,6 +25,11 @@ on:
   push:
     branches: [main]
     paths: *paths
+  # The UI tests (OurioUITests): every 3 hours, when main's iOS inputs changed since the last scheduled run.
+  # A red run opens or updates one issue for the owner; the next green one closes it.
+  schedule:
+    - cron: "17 */3 * * *"
+  # Every test, UI tests included.
   workflow_dispatch:
     inputs:
       shots:
@@ -36,9 +44,12 @@ on:
 env:
   # The Debug builds' compilation cache (project.yml) is for a Mac's worktrees; a runner starts empty.
   BILLET_COMPILATION_CACHE: "NO"
+  # xcodebuild buffers its output into a pipe, so the timelines stamped lines minutes after they happened.
+  NSUnbufferedIO: "YES"
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # The schedule has a group of its own, so a push never pushes a waiting UI run out of the queue.
+  group: ios-${{ github.ref }}${{ github.event_name == 'schedule' && '-ui' || '' }}
   # A pull request's newer commit supersedes its running check. On main a running check finishes, or
   # main, which moves faster than a run, never gets a verdict; only the newest waiting run is kept.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -47,9 +58,30 @@ permissions:
   contents: read
 
 jobs:
+  # On a Linux runner, so a schedule with nothing new to test never holds a Mac.
+  ui-due:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Did main change since the last scheduled run?
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "due=$(.github/scripts/ui-tests-due.sh)" | tee -a "$GITHUB_OUTPUT"
+
   # The Swift packages. No Simulator boots here: on one runner a first boot starves every other step.
   packages:
-    if: inputs.shots == ''
+    if: inputs.shots == '' && github.event_name != 'schedule'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -78,15 +110,9 @@ jobs:
           restore-keys: |
             turbo-ios-${{ runner.os }}-
 
-      - name: swift-format lint
-        run: pnpm turbo run ios:format:check
-
-      # Nobody reads an index on a runner; building it costs compile time.
-      - name: Swift tests and fixture conformance
-        run: pnpm turbo run ios:test -- --disable-index-store
-
-      - name: Xcode build
-        run: pnpm turbo run ios:build -- --disable-index-store
+      # swift-format, the Swift tests and fixture conformance, the packages' build.
+      - name: Swift packages
+        run: scripts/checks.sh ios-packages
 
       # Saved even when a step failed: the tasks that passed are still worth replaying, and the
       # cache action's own post step saves only after a fully green job.
@@ -97,12 +123,17 @@ jobs:
           path: .turbo
           key: turbo-ios-${{ runner.os }}-${{ github.sha }}
 
-  # The app's own tests on a Simulator of the newest iOS this Xcode has. Pull requests run the unit tests
-  # (OurioTests, OurioWidgetsTests); the UI tests (OurioUITests) run on main and by hand.
+  # The app's own tests on a Simulator of the newest iOS this Xcode has. Pull requests and pushes to main run the
+  # unit tests (OurioTests, OurioWidgetsTests); the schedule runs the UI tests (OurioUITests); by hand, all of them.
   app:
-    if: inputs.shots == ''
+    needs: ui-due
+    # Not cancelled() rather than the default success(): on a push or a pull request ui-due is skipped.
+    if: >-
+      !cancelled() && inputs.shots == ''
+      && (github.event_name != 'schedule' || needs.ui-due.outputs.due == 'true')
     runs-on: xcode-27
-    timeout-minutes: 65
+    # The App tests step's cap, plus a build (4 to 6 minutes with Warmbuild's cache) and the uploads after it.
+    timeout-minutes: 75
     permissions:
       contents: read
       # Warmbuild signs in with the job's OIDC token. Pushes to main fill the cache, everything else only reads.
@@ -116,7 +147,7 @@ jobs:
       # Remote compilation cache. It exports XCODE_XCCONFIG_FILE, which outranks BILLET_COMPILATION_CACHE; if it
       # cannot start, the build runs without it. On a pull request it also picks the unit tests the change can reach
       # (WARMBUILD_ONLY_TESTING); main runs them all and catches what a pull request skipped.
-      - uses: warmbuild/action@f4dd60414f3520bd4ac30f05470f4f40b4dcfbd7 # v1.13.1
+      - uses: warmbuild/action@8a826471f015ffe58b81dcd5df831c012cc7e058 # v1.14.4; flake.nix pins the same release
         id: warmbuild
         with:
           select-tests: true
@@ -133,17 +164,19 @@ jobs:
       # resizable-scene iPhone whose window is wider than the app's layout, so taps and frames miss.
       - name: Pick the test Simulator
         run: |
-          udid=$(xcrun simctl list -j devices available | jq -r '.devices | to_entries
-            | map(select((.key | test("\\.iOS-[0-9]+(-[0-9]+)*$")) and (.value | length > 0)))
-            | sort_by(.key | capture("\\.iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber) | .[:2])
-            | last // empty
-            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid // empty')
+          udid=$(.github/scripts/pick-simulator.sh)
           if [ -z "$udid" ]; then
             echo "::error::no available iPhone Simulator on this runner"
             xcrun simctl list devices available
             exit 1
           fi
           echo "TEST_SIMULATOR=$udid" >> "$GITHUB_ENV"
+          # For scripts/checks.sh: the Simulator, and where the build, its logs and result bundles go.
+          echo "IOS_SIMULATOR=$udid" >> "$GITHUB_ENV"
+          echo "IOS_OUT=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          # What the runner has, to size parallel testing by.
+          echo "Runner: $(sysctl -n hw.ncpu) CPUs, $(($(sysctl -n hw.memsize) / 1073741824)) GB"
+          xcrun simctl list devices | grep "$udid"
           # TEST_RUNNER_ variables reach the tests without the prefix. They are part of Warmbuild's test cache key,
           # so they are set for the whole job. Tests that need a Simulator that can draw skip themselves on
           # GITHUB_ACTIONS.
@@ -156,98 +189,30 @@ jobs:
       - name: Build for testing
         if: steps.warmbuild.outputs.tests != 'none'
         timeout-minutes: 45
-        run: |
-          (cd apps/ios && xcodegen generate --quiet)
-          set -o pipefail
-          status=0
-          # Seconds since the build started on every line, to see what the build and the tests wait for.
-          stamp() { perl -MTime::HiRes=time -ne 'BEGIN { $| = 1 } printf "%7.1f %s", time - $ENV{STEP_START}, $_'; }
-          started=$(date +%s)
-          export STEP_START=$started
-          echo "STEP_START=$started" >> "$GITHUB_ENV"
-          if ! xcodebuild build-for-testing -project apps/ios/Billet.xcodeproj -scheme Billet -destination "id=$TEST_SIMULATOR" \
-            -derivedDataPath "$RUNNER_TEMP/app-tests" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            -resultBundlePath "$RUNNER_TEMP/app-build.xcresult" -showBuildTimingSummary 2>&1 \
-            | tee "$RUNNER_TEMP/app-tests.log" >(stamp >> "$RUNNER_TEMP/app-timeline.log") \
-            | { grep --line-buffered -E 'error:' || true; }; then
-            status=1
-          fi
-          echo "Build: $(($(date +%s) - started)) s"
-          # Where the build's minutes go on a runner: compiling, linking, asset catalogs, the Metal shader.
-          echo "::group::Build timing summary"
-          sed -n '/Build Timing Summary/,/^\*\*/p' "$RUNNER_TEMP/app-tests.log" | head -n 60
-          echo "::endgroup::"
-          {
-            echo "### Build timing"
-            echo "build $(($(date +%s) - started)) s"
-            echo '```'
-            sed -n '/Build Timing Summary/,/^\*\*/p' "$RUNNER_TEMP/app-tests.log" | head -n 60
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$status" != 0 ]; then
-            echo "::group::Last 120 lines of the build log"
-            tail -n 120 "$RUNNER_TEMP/app-tests.log"
-            echo "::endgroup::"
-          fi
-          exit "$status"
+        run: scripts/checks.sh ios-build
 
       # Leaves out the test targets whose built products already passed (on main, or earlier in this pull request),
       # and adds test selection's arguments; WARMBUILD_ONLY_TESTING holds the result. `full-tests` or
       # "[warmbuild full tests]" in a commit message or the pull request runs every target.
-      - uses: warmbuild/action/test-cache@f4dd60414f3520bd4ac30f05470f4f40b4dcfbd7 # v1.13.1
+      - uses: warmbuild/action/test-cache@8a826471f015ffe58b81dcd5df831c012cc7e058 # v1.14.4
         id: tests
         if: steps.warmbuild.outputs.tests != 'none'
         with:
           derived-data: ${{ runner.temp }}/app-tests
           destination: id=${{ env.TEST_SIMULATOR }}
-          args: ${{ github.event_name == 'pull_request' && '-skip-testing:OurioUITests' || '' }}
+          args: >-
+            ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '-skip-testing:OurioUITests'
+            || github.event_name == 'schedule' && '-only-testing:OurioUITests' || '' }}
           cache-tests: ${{ inputs.full-tests != true }}
 
       - name: App tests (Simulator)
         if: steps.warmbuild.outputs.tests != 'none' && steps.tests.outputs.tests != 'none'
-        # A hung UI test must not hold a runner for an hour; each test is also capped below. The UI tests on main
-        # take 10 to 17 minutes (a busy runner once took 39.5 of 40), so the cap sits well above a slow but healthy run.
-        timeout-minutes: 45
-        run: |
-          udid="$TEST_SIMULATOR"
-          echo "Testing on $udid"
-          set -o pipefail
-          status=0
-          # Unquoted on purpose: one word per -only-testing/-skip-testing argument.
-          skip=(${WARMBUILD_ONLY_TESTING:-})
-          stamp() { perl -MTime::HiRes=time -ne 'BEGIN { $| = 1 } printf "%7.1f %s", time - $ENV{STEP_START}, $_'; }
-          export STEP_START
-          started=$(date +%s)
-          # Booted only now. A fresh Simulator's first boot keeps the runner's CPUs busy for minutes, and beside the
-          # build it held xcodebuild's first project load for up to 6 minutes; after the build the build time is its own.
-          xcrun simctl bootstatus "$udid" -b > "$RUNNER_TEMP/simulator-boot.log" 2>&1 || true
-          booted=$(date +%s)
-          # Each test may run 3 min (5 at most); progress streams into the job log, the full log goes to the file.
-          # Diagnostics after the tests (logs, spindumps) took minutes and nobody reads them on a green run.
-          if ! xcodebuild test-without-building -project apps/ios/Billet.xcodeproj -scheme Billet -destination "id=$udid" \
-            -derivedDataPath "$RUNNER_TEMP/app-tests" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            -collect-test-diagnostics never -resultBundlePath "$RUNNER_TEMP/app-tests.xcresult" "${skip[@]}" \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
-            -maximum-test-execution-time-allowance 300 2>&1 \
-            | tee -a "$RUNNER_TEMP/app-tests.log" >(stamp >> "$RUNNER_TEMP/app-timeline.log") \
-            | { grep --line-buffered -E "Test Case '.*' (started|passed|failed)|exceeded execution time" || true; }; then
-            status=1
-          fi
-          tested=$(date +%s)
-          # A running Simulator keeps the runner's CPUs busy, and Warmbuild's post step starts Xcode tools to read the
-          # result bundle.
-          xcrun simctl shutdown "$udid" 2>/dev/null || true
-          timing="Simulator boot $((booted - started)) s, tests $((tested - booted)) s"
-          echo "App tests: $timing"
-          echo "$timing" >> "$GITHUB_STEP_SUMMARY"
-          grep -E 'error:|✘|✔ Test run|Test .*(passed|failed)|\*\* TEST (SUCCEEDED|FAILED)' \
-            "$RUNNER_TEMP/app-tests.log" || true
-          if [ "$status" != 0 ]; then
-            echo "::group::Last 120 lines of the test log"
-            tail -n 120 "$RUNNER_TEMP/app-tests.log"
-            echo "::endgroup::"
-          fi
-          exit "$status"
+        # Each test is capped (scripts/checks.sh), so a hung one ends on its own. On main this step took 21 to 38
+        # minutes in December 2026 (a pull request's, without the UI tests, 8 to 20), and a slow runner that was still
+        # passing needed about 51 (run 48984192150); the cap sits above that.
+        timeout-minutes: 58
+        # Unquoted on purpose: one word per -only-testing/-skip-testing argument.
+        run: scripts/checks.sh ios-test ${WARMBUILD_ONLY_TESTING:-}
 
       # Looks rendered by the app tests (OurioTests/PolaroidLookTests.swift), for review without a Simulator.
       - name: Keep the rendered samples
@@ -278,6 +243,26 @@ jobs:
             ${{ runner.temp }}/app-tests.log
             ${{ runner.temp }}/app-tests.xcresult
           retention-days: 7
+
+  # The owner answers for red scheduled runs: one open issue while they are red.
+  ui-report:
+    needs: [ui-due, app]
+    if: always() && github.event_name == 'schedule' && needs.ui-due.outputs.due == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Open, update or close the red-run issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .github/scripts/ui-tests-issue.sh "${{ needs.app.result }}"
+          "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          "${{ github.repository_owner }}"
 
   # Before/after shots for UI pull requests: runs the chosen UI tests on a small and a large iPhone and keeps
   # their screenshot attachments. Dispatch with `gh workflow run ios.yml --ref <branch> -f shots=<filter>`.

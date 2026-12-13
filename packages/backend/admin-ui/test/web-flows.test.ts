@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ReloadPanel } from "../src/flags/flags-api.ts";
 import { DraftEditor, DraftEditorMessage, WriteFlow } from "../src/flows/draft-editor.ts";
 import { checkFlowText, flowText, problemsByStep } from "../src/flows/flow-check.ts";
-import type { FlowDetail, FlowSummary, StepTotals } from "../src/flows/flows-api.ts";
+import type { FlowDetail, FlowStepTotals, FlowSummary } from "@billet/contracts-admin-api/flows";
 import { checkVariants, evenSplit, liveText } from "../src/flows/flows-list.ts";
 import { ChangeLive, LivePanel, LivePanelMessage } from "../src/flows/live-panel.ts";
 import { advance, back, runThrough, startRun } from "../src/flows/preview-run.ts";
@@ -116,7 +116,7 @@ describe("the split and the counts as shown", () => {
   });
 
   it("says too few under 5 and a dash where no one did it", () => {
-    const totals: StepTotals = {
+    const totals: FlowStepTotals = {
       version: 1,
       step: "q1",
       events: { viewed: 12, answered: null },

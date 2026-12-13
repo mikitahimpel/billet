@@ -20,7 +20,8 @@ import { countDelta, shareDelta, tileDelta } from "../ui/delta.ts";
 import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
 import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
-import { GetOverview, type OverviewAnswer, type ShareStat, type Stat } from "./overview-api.ts";
+import type { Overview, ShareStat, Stat } from "@billet/contracts-admin-api/analytics";
+import { GetOverview } from "./overview-api.ts";
 import { funnelRows, funnelStarted } from "./overview-funnel.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
@@ -80,7 +81,7 @@ const shareTile = OverviewPageDef.fragment((h, label: string, stat: ShareStat, n
   });
 });
 
-const hasEvents = (overview: OverviewAnswer) =>
+const hasEvents = (overview: Overview) =>
   overview.totals.users > 0 || overview.daily.some((day) => day.dau > 0 || day.notes > 0);
 
 interface Hovered {
@@ -88,7 +89,7 @@ interface Hovered {
   readonly notes: number | null;
 }
 
-const activity = OverviewPageDef.fragment((h, overview: OverviewAnswer, hovered: Hovered) => {
+const activity = OverviewPageDef.fragment((h, overview: Overview, hovered: Hovered) => {
   const xLabels = overview.daily.map((day) => dayLabel(day.day));
   const active: ReadonlyArray<Series> = [
     { name: "Daily", tone: "s1", values: overview.daily.map((day) => day.dau) },
@@ -145,7 +146,7 @@ const activity = OverviewPageDef.fragment((h, overview: OverviewAnswer, hovered:
   );
 });
 
-const figures = OverviewPageDef.fragment((h, overview: OverviewAnswer, hovered: Hovered) => {
+const figures = OverviewPageDef.fragment((h, overview: Overview, hovered: Hovered) => {
   const { stats } = overview;
   const days = overview.range.days;
   return h.div.class("stack").children(
@@ -176,7 +177,7 @@ const figures = OverviewPageDef.fragment((h, overview: OverviewAnswer, hovered: 
   );
 });
 
-const funnel = OverviewPageDef.fragment((h, overview: OverviewAnswer) =>
+const funnel = OverviewPageDef.fragment((h, overview: Overview) =>
   ChartCard(h, {
     title: "Funnel",
     description: "All time · each step's conversion from the one before.",

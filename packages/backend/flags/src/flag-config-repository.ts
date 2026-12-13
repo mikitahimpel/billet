@@ -3,13 +3,12 @@ import type { ExperimentKey } from "@billet/contracts-domain/flags";
 import type { EpochMillis } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { FlagsUnavailable } from "./flags-error.ts";
-import type {
-  FlagChange,
-  FlagChangeAction,
-  FlagConfig,
-  PairOverride,
-  StoredFlagConfig,
-} from "./flag-config.ts";
+import type { PairOverride, StoredFlagConfig } from "./flag-config.ts";
+import {
+  type FlagChange,
+  type FlagChangeAction,
+  type FlagConfig,
+} from "@billet/contracts-domain/flag-config";
 
 /** Someone saved first: the editor's version is behind. Reload and apply the change again. */
 export class FlagConfigConflict extends Data.TaggedError("FlagConfigConflict")<{

@@ -3,24 +3,24 @@
 // validation the real routes give. Saved funnels live in memory until the stand-in stops.
 import { buildAppEvents } from "@billet/backend-admin/admin-app-events";
 import { buildFeatureUsage } from "@billet/backend-admin/admin-features";
+import { buildFunnel } from "@billet/backend-admin/admin-funnel";
+import { buildOverview } from "@billet/backend-admin/admin-overview";
+import { buildRetentionGrid } from "@billet/backend-admin/admin-retention";
+import { buildTrends } from "@billet/backend-admin/admin-trends";
+import { EventName } from "@billet/contracts-admin-api/funnel";
+import { makeSeed } from "@billet/backend-admin/seed-data";
+import { Schema } from "effect";
 import {
-  buildFunnel,
   FunnelDefinition,
   funnelEventNames,
   FunnelRange,
-} from "@billet/backend-admin/admin-funnel";
-import { buildOverview } from "@billet/backend-admin/admin-overview";
-import { buildRetentionGrid } from "@billet/backend-admin/admin-retention";
+} from "@billet/contracts-admin-api/funnel";
 import {
-  buildTrends,
-  TrendEvent,
   TrendInterval,
   TrendMetric,
   TrendRange,
   TrendSplit,
-} from "@billet/backend-admin/admin-trends";
-import { makeSeed } from "@billet/backend-admin/seed-data";
-import { Schema } from "effect";
+} from "@billet/contracts-admin-api/trends";
 
 export interface Answer {
   readonly status: number;
@@ -30,7 +30,7 @@ export interface Answer {
 const ok = (body: unknown): Answer => ({ status: 200, body });
 const invalid: Answer = {
   status: 400,
-  body: { error: "invalid", message: "The request is not in the expected shape." },
+  body: { _tag: "Refused", message: "The request is not in the expected shape." },
 };
 
 /** The same alphabet the Worker checks an experiment key and a build against. */
@@ -105,7 +105,7 @@ export const makeAnalytics = (options: { readonly empty: boolean }) => {
   };
 
   const TrendsQuery = Schema.Struct({
-    event: TrendEvent,
+    event: EventName,
     metric: TrendMetric,
     interval: TrendInterval,
     range: TrendRange,
@@ -150,7 +150,7 @@ export const makeAnalytics = (options: { readonly empty: boolean }) => {
   const deleteFunnel = (id: string): Answer => {
     if (!FUNNEL_ID.test(id)) return invalid;
     if (!saved.some((funnel) => funnel.id === id))
-      return { status: 404, body: { error: "not-found" } };
+      return { status: 404, body: { _tag: "NotFound" } };
     saved = saved.filter((funnel) => funnel.id !== id);
     return { status: 204 };
   };

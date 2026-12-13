@@ -2,7 +2,6 @@ import { Command, UiSchema } from "@effect/ui";
 import { Input } from "@effect/ui-kit";
 import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
@@ -17,6 +16,7 @@ import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { Segmented, SkeletonRows, SortHeader, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
+import { AdminClient } from "../ui/admin-client.ts";
 import { ListShopItems, type OrderOutcome, putShopOrder, ShopTag } from "./shop-api.ts";
 import {
   dealText,
@@ -53,9 +53,10 @@ export class MoveShopItems extends Command.Service<MoveShopItems>()("admin/MoveS
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ ids }) =>
-        putShopOrder(client, ids).pipe(
+        putShopOrder(ids).pipe(
+          Effect.provideService(AdminClient, admin),
           Effect.map((outcome: OrderOutcome) =>
             ShopPageMessage.CompletedMove({
               failed: outcome._tag === "Done" ? null : outcome.status,

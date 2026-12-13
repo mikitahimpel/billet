@@ -1,4 +1,6 @@
 import { Story } from "@effect/ui/testing";
+import { ReviewCode } from "@billet/contracts-domain/ids";
+import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   IssueReviewCode,
@@ -8,7 +10,11 @@ import {
 } from "../src/review/review-page.ts";
 
 const now = Date.UTC(2026, 10, 30);
-const issued = { code: "ABCDEFGHJKLMNPQRSTUV2345", lastFour: "2345", expiresAt: now };
+const issued = {
+  code: Schema.decodeSync(ReviewCode)("ABCDEFGHJKLMNPQRSTUVWX2345"),
+  lastFour: "2345",
+  expiresAt: now,
+};
 
 describe("ReviewPage", () => {
   it("refuses days out of range and sends nothing", () => {

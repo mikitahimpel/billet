@@ -1,6 +1,6 @@
 import type { BarRow } from "../ui/chart.ts";
 import { formatNumber, formatPercent } from "../ui/format.ts";
-import type { OverviewFunnelStep } from "./overview-api.ts";
+import type { OverviewFunnelStep } from "@billet/contracts-admin-api/analytics";
 
 export interface FunnelStepRate extends OverviewFunnelStep {
   /** This step's count over the last step before it that has one; null without a count. */

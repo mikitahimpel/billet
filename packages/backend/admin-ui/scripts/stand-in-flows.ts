@@ -1,8 +1,8 @@
-// The Web flows answers of the stand-in API (scripts/stand-in.mjs): the Worker's own admin routes
+// The Web flows answers of the stand-in API (scripts/stand-in.mjs): the Worker's own panel routes
 // over in-memory stores, seeded with the couples quiz published once, a draft after it and a
 // week of made-up counts, some under 5 so the page shows "too few".
-import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
-import { CurrentAdmin } from "@billet/backend-admin/admin-routes";
+import { AdminPanelRoutes, CurrentAdmin } from "@billet/backend-admin/admin-panel-api-live";
+import { quietPanelServices } from "@billet/backend-admin/test/panel-stand-ins";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
 import { FlowRunStore } from "@billet/backend-flows/flow-run-store";
 import { FlowStore } from "@billet/backend-flows/flow-store";
@@ -61,7 +61,7 @@ export const makeFlows = async () => {
       yield* runs.countSteps(increments);
     }),
   );
-  const routes = FlowsAdminRoutes.pipe(
+  const routes = AdminPanelRoutes.pipe(
     Layer.provide(
       Layer.mergeAll(
         FlowEditor.layer.pipe(
@@ -72,6 +72,7 @@ export const makeFlows = async () => {
         Layer.succeed(CurrentAdmin, { email: by }),
       ),
     ),
+    Layer.provide(quietPanelServices(by)),
   );
   const { handler } = HttpRouter.toWebHandler(routes, { disableLogger: true });
   return handler;

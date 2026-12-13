@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { dropNulls } from "../src/ui/admin-http.ts";
 import { clip, dayLabel, formatDuration, formatInterval, formatPercent } from "../src/ui/format.ts";
 
 describe("format", () => {
@@ -25,14 +24,5 @@ describe("format", () => {
   it("clips long text with an ellipsis", () => {
     expect(clip("abcdef", 4)).toBe("abc…");
     expect(clip("abc", 4)).toBe("abc");
-  });
-});
-
-describe("dropNulls", () => {
-  it("removes null fields at any depth, keeping nulls in arrays", () => {
-    expect(dropNulls({ a: null, b: { c: null, d: 1 }, e: [null, { f: null }] })).toEqual({
-      b: { d: 1 },
-      e: [null, {}],
-    });
   });
 });

@@ -1,5 +1,6 @@
 import { Context, Data, Effect, Layer, Option } from "effect";
-import type { EngineRow, TrendQuery } from "./admin-trends.ts";
+import type { EngineRow } from "./admin-trends.ts";
+import { type TrendQuery } from "@billet/contracts-admin-api/trends";
 
 /** Analytics Engine could not be read. `reason` is a fixed label; the panel falls back to D1. */
 export class EngineUnavailable extends Data.TaggedError("EngineUnavailable")<{

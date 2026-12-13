@@ -188,9 +188,9 @@ of what prod needs:
 | `CLOUDFLARE_API_TOKEN` | `Ourio Release`, `Cloudflare` | `api_token` |
 | `APNS_KEY`, `APNS_KEY_ID` | `Ourio Release`, `Apple` | same names |
 | `APPLE_SIGN_IN_KEY`, `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple` | same names |
-| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud` |
-| `TMDB_TOKEN` | `Ourio Release`, `TMDB` | `api_token` |
+| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud`, `agent_aud` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
+| `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
 
 The prod API token is its own token, separate from dev's: Account, Workers Scripts, D1 and R2, all
 Edit, on this account only. The deploy also makes KV namespaces, an Analytics Engine dataset and
@@ -225,6 +225,15 @@ The `dev` stage is deployed locally, by the manager, through `pp`:
 PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
 ```
 
+For readable stacks in Sentry, name the release and upload the bundle's source maps after it
+([Crash reports](observability.md#crash-reports)):
+
+```sh
+export SENTRY_RELEASE=$(git rev-parse HEAD)
+PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
+PROTON_PASS_AGENT_REASON="billet dev source maps" pp run --env-file .env.pass -- scripts/upload-worker-source-maps.sh dev
+```
+
 Do not pass `--env-file` to `alchemy` itself: the file would then win over the shell, and Alchemy
 would read the literal `pass://` strings.
 
@@ -236,29 +245,32 @@ never run `.env.pass.release` through `pp`, and never run the sync script.
 [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) is manual only
 (`workflow_dispatch`, stage `prod`). It never runs from a pull request or a push. It runs on a
 GitHub-hosted runner in the GitHub environment `prod`, which needs the owner's approval (required
-reviewer) and accepts only the `main` branch. Its secrets are the environment's secrets, a copy of
-the Proton Pass items above; Proton Pass stays the source of truth. The `dev` stage has no GitHub
-environment and does not run here.
+reviewer) and accepts only the `main` branch. It reads the Proton Pass items above at run time
+([`.github/actions/proton-pass-env`](../.github/actions/proton-pass-env/action.yml)): the
+environment holds one secret, `PROTON_PASS_PERSONAL_ACCESS_TOKEN`, a token that can only read the
+items `.env.pass.release` names. The `dev` stage has no GitHub environment and does not run here.
 
-The workflow checks that the six required secrets are present (names only) and warns about missing optional ones, runs
+After the install and the checks it loads the secrets, then checks that the six required ones
+are present (names only) and warns about missing optional ones, runs
 `pnpm turbo run lint typecheck test format:check`, then
 `pnpm exec alchemy deploy --stage prod --yes --no-input`, prints the log with the `workers.dev`
-address masked (public repository logs are public; the account ID is a secret, so GitHub masks it
+address masked (public repository logs are public; every loaded value is masked, the account ID
 too), smoke-tests the Worker (`https://<API_DOMAIN>` when it is set, else the `workers.dev` URL from
 the log) for HTTP 200 and `"service":"ourio-api"`, and deletes the raw log in a last step. The job
 sets `ALCHEMY_STACK=ourio` ([Stack name](#stack-name)), the same as the default, so the smoke test
 checks the name the deploy used.
 
-Owner steps, once. The secrets are copied from Proton Pass to GitHub; the Mac's `pp` session is
-the agents' session and cannot read the prod vault, so the main path is by hand.
+Owner steps, once. The Mac's `pp` session is the agents' session and cannot read the prod vault,
+so these run in the owner's own `pass-cli` login.
 
 1. Create the prod items in Proton Pass (the vault and field names are in the table above), and
    back up the Apple `.p8` keys in the item `Apple`: Apple shows each one only once.
-2. **Manual copy (main path).** GitHub, Settings, Environments, `prod`, Environment secrets, Add
-   secret, for each name below, pasting the value from Proton Pass. `APPLE_SIGN_IN_KEY` and
-   `APNS_KEY` are multi-line PEM (`.p8`) values: paste them whole, with the BEGIN and END lines.
+2. `scripts/ci-token.sh prod` creates the token `billet-ci-prod` (one year), grants it read access
+   to each item `.env.pass.release` names and nothing else, and sets it as the `prod`
+   environment's `PROTON_PASS_PERSONAL_ACCESS_TOKEN` through a pipe, never printing it.
+   `--dry-run` lists the items. It needs `pass-cli` logged in as the owner and `gh` logged in.
 
-   | Secret | Proton item and field | Needed |
+   | Variable | Proton item and field | Needed |
    | --- | --- | --- |
    | `CLOUDFLARE_ACCOUNT_ID` | `Ourio Release`, `Cloudflare`, `account_id` | required |
    | `CLOUDFLARE_API_TOKEN` | `Ourio Release`, `Cloudflare`, `api_token` | required |
@@ -268,25 +280,23 @@ the agents' session and cannot read the prod vault, so the main path is by hand.
    | `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple`, `APPLE_SIGN_IN_KEY_ID` | required |
    | `ACCESS_TEAM_DOMAIN` | `Ourio Release`, `Cloudflare Access`, `team_domain` | optional |
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
-   | `TMDB_TOKEN` | `Ourio Release`, `TMDB`, `api_token` | optional |
+   | `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access`, `agent_aud` | optional |
    | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
+   | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |
+   | `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry`, `SENTRY_AUTH_TOKEN` | optional |
 
-   The first prod deploy works without the four optional ones: the Access application needs the
-   deployed host first, so `/admin` stays closed until `ACCESS_*` are set, without `TMDB_TOKEN`
-   prod serves no titles, and without `API_DOMAIN` the Worker answers on `workers.dev` only
-   ([Custom domain](#custom-domain)). The workflow warns by name. Add them later and run Deploy
-   again.
-3. **Script (optional).** `scripts/sync-secrets.sh prod` does the same copy without printing a
-   value: `--dry-run` lists names; it skips an optional variable whose Proton item does not exist
-   yet and lists what it skipped. It needs a `pp` session that can read the prod vault, that is the
-   owner's own login (`PROTON_PASS_SESSION_DIR` pointing at a directory logged in as the owner),
-   and `gh` logged in.
-4. Actions, Deploy, Run workflow, stage `prod`. Approve the waiting run in the GitHub app or the
+   The first prod deploy works without the optional ones: the Access application needs the
+   deployed host first, so `/admin` stays closed until `ACCESS_*` are set, and without `API_DOMAIN` the Worker answers on `workers.dev` only
+   ([Custom domain](#custom-domain)); without the `SENTRY_*` pair prod reports no crashes and
+   uploads no source maps ([observability.md](observability.md#crash-reports)). The workflow warns
+   by name. Add them later and run Deploy again; an item that did not exist when the token was
+   made needs `scripts/ci-token.sh prod` again for its grant.
+3. Actions, Deploy, Run workflow, stage `prod`. Approve the waiting run in the GitHub app or the
    run page. Then check `GET /` and `/v1/flags` on the prod host.
 
-Rotation: change the value in Proton Pass first, update the secret in GitHub (by hand or with the script), then run
-the workflow so the Worker gets the new value. A new variable goes into `.env.pass.release` and
-`deploy.yml` together.
+Rotation: change the value in Proton Pass, then run the workflow so the Worker gets the new value.
+A new variable goes into `.env.pass.release` and `deploy.yml` together. The token lasts a year;
+`scripts/ci-token.sh prod` renews it (the old one stops working at once).
 
 State: the deploy keeps its state in the account's D1 database `ourio-alchemy-state`
 ([Stages and state](#stages-and-state)), not on the runner, so CI and a local deploy agree on what
