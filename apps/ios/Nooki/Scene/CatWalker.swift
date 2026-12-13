@@ -494,9 +494,13 @@ final class CatWalker {
     /// still, her behaviour still shutting her lids and moving her ears over it; otherwise drawn by her behaviour alone.
     func perform(_ act: CatBehavior.Act) {
         behavior.perform(act)
+        if case .groom = act, let wash = Self.washes.shuffled().first(where: canPlay) { return play(wash) }
         guard let action = Self.clip(for: act) else { return }
         play(action)
     }
+
+    /// The ways she washes, one picked each time she grooms.
+    private static let washes: [CatAction] = [.groom, .groomFlank, .groomTail]
 
     /// Whether her one body can play `action` now: she is still, and it has a clip for it from the pose she is in.
     func canPlay(_ action: CatAction) -> Bool { canPlay(action.rawValue) }
