@@ -209,4 +209,17 @@ struct CatClipTests {
         for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false) }
         #expect(!body.isWalking)
     }
+
+    @Test func walkingSheBendsIntoHerTurnAndStraightensOnceSheStops() throws {
+        let clips = [try Self.raw("sit", "stand", a: 0, b: 0), try Self.raw("stand", "sit", a: 0, b: 0), try Self.loop()]
+        let body = try Self.standingBody(clips)
+        body.update(0.1, look: Self.still, skinning: false, turn: 2)
+        #expect(body.bend == 0)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: 2) }
+        #expect(body.bend > 0.2 && body.bend <= CatOneBody.maxBend)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: -20) }
+        #expect(abs(body.bend + CatOneBody.maxBend) < 1e-3)
+        for _ in 0..<20 { body.update(0.1, look: Self.still, skinning: false, turn: -2) }
+        #expect(body.bend == 0)
+    }
 }

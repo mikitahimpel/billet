@@ -38,6 +38,12 @@ final class CatOneBody {
     static let walk = "walk"
     /// Seconds the walk takes to come in over her standing pose, and to go again once she stops.
     static let walkBlend: Float = 0.15
+    /// Radians her spine bends, hips to neck, per radian a second she turns while walking: at her usual pace's
+    /// fastest turn (2.5 rad/s) about 17 degrees, the front of her leading into the turn.
+    static let bendPerTurn: Float = 0.12
+    static let maxBend: Float = 0.4
+    /// Seconds the bend takes to follow her turning, so a twitch of the path doesn't twitch her spine.
+    static let bendLag: Float = 0.12
 
     private(set) var entity: Entity?
     let mount: SIMD3<Float>
@@ -55,6 +61,8 @@ final class CatOneBody {
     private let hips, chest, head, earLeft, earRight: Int?
     private let lids: [(upper: Int, lower: Int)?]
     private let tail: [Int]
+    /// The bones from the hips to the head, both left out, that share her bend.
+    private let spine: [Int]
     /// Whether `chest` hangs below `hips`, so a move of the hips already carries it.
     private let chestUnderHips: Bool
     private var player: ClipPlayer
@@ -63,6 +71,8 @@ final class CatOneBody {
     private var walkTime: Float = 0
     /// 0 standing, 1 walking.
     private var walkWeight: Float = 0
+    /// Radians her spine bends into the turn, positive turning the way her yaw grows.
+    private(set) var bend: Float = 0
 
     init(_ files: Files) throws {
         let rig = files.body.rig
@@ -100,6 +110,7 @@ final class CatOneBody {
         var ancestor = role("chest").flatMap { parents[$0] }
         while let at = ancestor, at != role("hips") { ancestor = parents[at] }
         chestUnderHips = role("hips") != nil && ancestor == role("hips")
+        spine = Self.chain(from: role("head"), up: role("hips"), parents: parents)
         let bound = try files.clips.map { try BoundClip($0, bones: names) }
         library = ClipLibrary(clips: bound.filter { $0.speed == nil })
         walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
@@ -107,6 +118,17 @@ final class CatOneBody {
         guard let sitting = library.pose(Self.home) else { throw Failure.noClips(Self.home) }
         shown = Self.home
         player = ClipPlayer(sitting)
+    }
+
+    /// The bones above `bone` up to `top`, both left out; empty when `top` isn't above it.
+    private static func chain(from bone: Int?, up top: Int?, parents: [Int?]) -> [Int] {
+        var chain: [Int] = []
+        var at = bone.flatMap { parents[$0] }
+        while let index = at, index != top {
+            chain.append(index)
+            at = parents[index]
+        }
+        return at == nil ? [] : chain
     }
 
     private static func parentsFirst(_ parents: [Int?]) -> [Int] {
@@ -185,11 +207,13 @@ final class CatOneBody {
     /// sway about each bone's rest head, `chestMove` and `hipsMove` in model space. `still` scales the head's turn, as
     /// asleep. `skinning` off advances without moving the splat or mesh. `stride`, while she walks, is how far (model
     /// units) she went this frame: the walk loop comes in over whatever the clips hold and goes as far, and eases out
-    /// once it is nil.
+    /// once it is nil. `turn` is how fast she turns (radians a second, positive as her yaw grows); walking, her spine
+    /// bends into it.
     func update(_ dt: Float, look: CatRig.Posture, still: Float = 1, skinning: Bool = true, paced: Bool = true,
-                stride: Float? = nil) {
+                stride: Float? = nil, turn: Float = 0) {
         player.advance(dt)
         advanceWalk(dt, stride: stride)
+        advanceBend(dt, turn: turn)
         guard skinning else { return }
         var pose = player.current
         if let walkCycle, walkWeight > 0 {
@@ -200,6 +224,10 @@ final class CatOneBody {
         func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {
             guard let bone else { return }
             local[bone] = Pose.about(pivot ?? heads[bone], turn).under(local[bone])
+        }
+        if !spine.isEmpty, bend != 0 {
+            let share = simd_quatf.y(bend / Float(spine.count))
+            for bone in spine { over(bone, share) }
         }
         over(head, .y(look.headYaw * still) * .x(look.headPitch * still) * .z(look.headRoll * still))
         over(earLeft, .y(-look.earTurnLeft) * .x(-look.earsBack) * .z(-look.earLeft))
@@ -235,6 +263,13 @@ final class CatOneBody {
         if let stride { walkTime = (walkTime + stride / speed).truncatingRemainder(dividingBy: walkCycle.period) }
         // Setting off again she starts the loop from its first frame, near her standing pose.
         if walkWeight == 0 { walkTime = 0 }
+    }
+
+    private func advanceBend(_ dt: Float, turn: Float) {
+        let u = walkWeight * walkWeight * (3 - 2 * walkWeight)
+        let goal = u * min(max(Self.bendPerTurn * turn, -Self.maxBend), Self.maxBend)
+        bend += (goal - bend) * min(dt / Self.bendLag, 1)
+        if abs(bend) < 1e-4, goal == 0 { bend = 0 }
     }
 
     /// Draws it with `model`, a skinned mesh whose joints carry this rig's bone names (`CatMeshRig`), from now on.
