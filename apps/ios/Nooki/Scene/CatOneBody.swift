@@ -1,4 +1,5 @@
 import Foundation
+import Pet
 import RealityKit
 import simd
 
@@ -210,6 +211,12 @@ final class CatOneBody {
 
     /// Whether she walks on this body: a walk loop to travel by, and clips up to standing and back down.
     var walks: Bool { walkCycle != nil && stands }
+
+    /// What she does standing that the standing splat does where this body has no clip for it.
+    static let standingMoves: [String] = [CatAction.jumpUp, .jumpDown, .stretch, .pounce].map(\.rawValue) + ["pat", "bow"]
+
+    /// Whether she needs no standing splat at all: she walks on this body and has a clip for every standing move.
+    var standsAlone: Bool { walks && Self.standingMoves.allSatisfy { base(of: $0) == Self.stand } }
 
     /// Model units per second the walk loop was made for, when she walks on this body.
     var walkSpeed: Float? { walks ? walkCycle?.speed : nil }
