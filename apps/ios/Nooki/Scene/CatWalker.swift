@@ -241,6 +241,9 @@ final class CatWalker {
     private var lingering = false
     /// On her feet on her one body, walking by its loop, in place of the standing splat.
     private var oneOnFoot = false
+    /// Whether the steps queued so far leave her standing on her one body; what a step being planned can count on.
+    private var queuedOnFoot = false
+    private var plannedOnFoot: Bool { steps.isEmpty ? oneOnFoot : queuedOnFoot }
     /// She has stopped for a look once on this trip already.
     private var paused = false
     /// Room units of floor in the legs queued for this trip so far.
@@ -603,6 +606,7 @@ final class CatWalker {
         last = (home, homeYaw)
         nestled = 1
         oneOnFoot = false
+        queuedOnFoot = false
         one?.show(CatOneBody.home)
         placeBodies()
         fade(1)
@@ -1162,6 +1166,7 @@ final class CatWalker {
     /// both, and one replaces the other in a frame.
     private func leaveOneOnFoot() {
         guard let one, one.walks else { return }
+        queuedOnFoot = false
         var waited: Float = 0
         add(until: { [unowned self] dt in
             guard oneOnFoot else { return true }
@@ -1287,7 +1292,7 @@ final class CatWalker {
 
     /// From the seated splat to the standing one crouched in its silhouette, then up; or up from a loaf.
     private func standUp() {
-        if oneOnFoot { return }
+        if plannedOnFoot { return }
         if lying, one == nil {
             lying = false
             add(0.9) { [unowned self] u in posture = .blend(.loaf, .stand, ease(u)) }
@@ -1322,6 +1327,7 @@ final class CatWalker {
     /// Up on her one body by its clips; then she walks on it by its loop, or without one goes onto the standing
     /// splat, which rests in the same stance.
     private func riseOnOne(_ one: CatOneBody) {
+        queuedOnFoot = one.walks
         var started = false
         add(until: { [unowned self] _ in
             if !started {
@@ -1345,7 +1351,9 @@ final class CatWalker {
     /// Down to sitting on her one body by its clips: from walking on it at once, or from the standing splat once it
     /// has squared up, cutting to her one body standing just so.
     private func sitOnOne(_ one: CatOneBody) {
-        if oneOnFoot {
+        let onFoot = plannedOnFoot
+        queuedOnFoot = false
+        if onFoot {
             var started = false
             return add(until: { [unowned self] _ in
                 if !started {
@@ -1380,7 +1388,7 @@ final class CatWalker {
     /// A front stretch before setting off: fore paws reach forward, chest goes down and rump up with the tail raised,
     /// held with a little shiver, then back up.
     private func stretch() {
-        if let one, oneOnFoot, one.base(of: CatAction.stretch.rawValue) == CatOneBody.stand {
+        if let one, plannedOnFoot, one.base(of: CatAction.stretch.rawValue) == CatOneBody.stand {
             return playOnOne(CatAction.stretch.rawValue)
         }
         leaveOneOnFoot()
@@ -1671,6 +1679,32 @@ final class CatWalker {
         posture = .blend(from, to, ease(min(max((t - t0) / (t1 - t0), 0), 1)))
     }
 
+    /// A jump by her one body's clip, which gathers, springs and lands in place: between its takeoff and its landing
+    /// (`CatClipInfo.jumpAir`) she is carried along the arc from `from` to `to`.
+    private func jumpOnOne(_ one: CatOneBody, _ clip: String, _ from: SIMD3<Float>, _ to: SIMD3<Float>, length: Float) {
+        let air = Float(CatClipInfo.jumpAir.lowerBound)...Float(CatClipInfo.jumpAir.upperBound)
+        let arc = 0.03 + 0.4 * max(0, to.y - from.y)
+        let up = to.y > from.y
+        var started = false
+        add(length) { [unowned self] u in
+            if !started {
+                started = true
+                one.perform(clip)
+            }
+            let s = min(max((u - air.lowerBound) / (air.upperBound - air.lowerBound), 0), 1)
+            free = s > 0 && s < 1
+            var at = simd_mix(from, to, SIMD3(repeating: s))
+            // Down, she leaves the edge level and falls from there, as `jump` does.
+            let drop = up ? s : s * s
+            at.y = from.y + (to.y - from.y) * drop + 4 * arc * s * (1 - s)
+            group.position = at
+            guard free else { return }
+            let edge = Self.overEdge
+            let over = min(max((s - edge.lowerBound) / (edge.upperBound - edge.lowerBound), 0), 1)
+            flightGround = from.y + (to.y - from.y) * over * over * (3 - 2 * over)
+        }
+    }
+
     /// The share of a jump's flight over which the surface beneath her changes from the one she leaves to the one
     /// she lands on: she clears the edge between them about two thirds of the way.
     private static let overEdge: ClosedRange<Float> = 0.45...0.75
@@ -1679,6 +1713,10 @@ final class CatWalker {
     /// hind paws, goes still, springs off her hind legs with the fore paws already up, reaches forward in the air, lands
     /// on her fore paws first, lets the hind paws follow, and lets both sets of legs take the weight before standing up.
     private func jump(_ from: SIMD3<Float>, _ to: SIMD3<Float>) {
+        let clip = (to.y > from.y ? CatAction.jumpUp : CatAction.jumpDown).rawValue
+        if let one, plannedOnFoot, one.base(of: clip) == CatOneBody.stand, let length = one.length(of: clip) {
+            return jumpOnOne(one, clip, from, to, length: length)
+        }
         let rise = (to.y - from.y) / scale
         let up: Float = rise > 0 ? 1 : 0
         let reach = simd_distance(from, to) / scale
