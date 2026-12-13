@@ -13,6 +13,9 @@ import simd
 /// without a parent hang from the root, a rigid motion of the whole model (`rootRotation` about the origin, then
 /// `root`). `rootRotation` and `translations` may be left out; bones the clip does not list rest. `from` and `to` name
 /// rest poses (`NookiRestPose` raw values, or `stand`); without them the file name says them.
+///
+/// A clip with `"loop": true` is played in place over and over while she travels, frame 0 following the last, at
+/// `speed` (m/s) forward: `<body>.<name>.clip.json`, named by its file and taking her between no poses.
 nonisolated struct CatClip: Decodable {
     nonisolated struct Frame: Decodable {
         let root: SIMD3<Float>?
@@ -26,6 +29,8 @@ nonisolated struct CatClip: Decodable {
     var to: String?
     let bones: [String]
     let frames: [Frame]
+    let loop: Bool?
+    let speed: Float?
 
     nonisolated enum Failure: Error {
         case malformed(String)
@@ -41,6 +46,10 @@ nonisolated struct CatClip: Decodable {
                 var clip = try JSONDecoder().decode(CatClip.self, from: Data(contentsOf: url))
                 let name = url.lastPathComponent.dropFirst(prefix.count).dropLast(suffix.count)
                 let ends = name.components(separatedBy: "_to_")
+                if clip.loop == true, ends.count == 1 {
+                    clip.from = String(name)
+                    clip.to = String(name)
+                }
                 if clip.from == nil, ends.count == 2 { clip.from = ends[0] }
                 if clip.to == nil, ends.count == 2 { clip.to = ends[1] }
                 guard clip.from != nil, clip.to != nil else { throw Failure.malformed(url.lastPathComponent) }
@@ -89,8 +98,13 @@ nonisolated struct BoundClip {
     let to: String
     let fps: Float
     let frames: [SkeletonPose]
+    /// Model units forward per second of a loop; nil for a clip between poses.
+    let speed: Float?
 
     var duration: Float { Float(max(frames.count - 1, 0)) / fps }
+
+    /// A loop's length, from frame 0 round to frame 0 again.
+    var period: Float { Float(frames.count) / fps }
 
     /// Bones the rig lacks are a mismatch; bones the clip lacks rest.
     init(_ clip: CatClip, bones: [String]) throws {
@@ -104,6 +118,12 @@ nonisolated struct BoundClip {
         self.from = from
         self.to = to
         fps = clip.fps
+        if clip.loop == true {
+            guard let speed = clip.speed, speed > 0 else { throw CatClip.Failure.malformed("\(from) speed") }
+            self.speed = speed
+        } else {
+            speed = nil
+        }
         frames = try clip.frames.map { frame in
             guard frame.rotations.count == indices.count,
                   frame.translations.map({ $0.count == indices.count }) ?? true
@@ -125,6 +145,15 @@ nonisolated struct BoundClip {
         let index = Int(position)
         guard index + 1 < frames.count else { return frames[frames.count - 1] }
         return frames[index].mix(frames[index + 1], position - Float(index))
+    }
+
+    /// A loop's pose `time` seconds in, round and round.
+    func sampleLoop(_ time: Float) -> SkeletonPose {
+        let count = Float(frames.count)
+        var position = (time * fps).truncatingRemainder(dividingBy: count)
+        if position < 0 { position += count }
+        let index = min(Int(position), frames.count - 1)
+        return frames[index].mix(frames[(index + 1) % frames.count], position - Float(index))
     }
 }
 
