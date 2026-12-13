@@ -216,4 +216,4 @@ export const pages: SitePage[] = [
   },
 ];
 
-export const supportEmail = "ourio@mikitahimpel.com";
+export const supportEmail = "support@ourio.app";
