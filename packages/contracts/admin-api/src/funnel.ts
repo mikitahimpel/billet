@@ -11,6 +11,7 @@ export const funnelEventNames: ReadonlyArray<string> = [
 export const EventName = Schema.String.check(
   Schema.makeFilter((name) => funnelEventNames.includes(name) || `${name} is not an event`),
 );
+export type EventName = typeof EventName.Type;
 
 export const FunnelWindow = Schema.Literals(["day", "1d", "7d"]);
 export type FunnelWindow = typeof FunnelWindow.Type;
@@ -28,6 +29,7 @@ export const FunnelSteps = Schema.Array(EventName).check(
       "a funnel has 2 to 6 different steps",
   ),
 );
+export type FunnelSteps = typeof FunnelSteps.Type;
 
 /** `NoteSent,NoteOpened` in a query string. */
 export const FunnelStepsFromCommas = Schema.String.pipe(
@@ -39,6 +41,7 @@ export const FunnelStepsFromCommas = Schema.String.pipe(
     }),
   ),
 );
+export type FunnelStepsFromCommas = typeof FunnelStepsFromCommas.Type;
 
 export const FunnelDefinition = Schema.Struct({
   steps: FunnelSteps,
@@ -66,12 +69,14 @@ export const FunnelStep = Schema.Struct({
   /** Milliseconds. */
   medianFromPrevious: Schema.NullOr(Schema.Number),
 });
+export type FunnelStep = typeof FunnelStep.Type;
 
 export const FunnelGroup = Schema.Struct({
   variant: Schema.NullOr(Schema.String),
   entered: Schema.NullOr(Schema.Number),
   steps: Schema.Array(FunnelStep),
 });
+export type FunnelGroup = typeof FunnelGroup.Type;
 
 export const FunnelResult = Schema.Struct({
   today: Schema.String,
@@ -98,3 +103,4 @@ export const SavedFunnels = Schema.Struct({
   funnels: Schema.Array(SavedFunnel),
   events: Schema.Array(Schema.String),
 }).annotate({ identifier: "SavedFunnels" });
+export type SavedFunnels = typeof SavedFunnels.Type;

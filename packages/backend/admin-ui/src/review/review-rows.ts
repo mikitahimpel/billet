@@ -1,5 +1,5 @@
 import { cell, mono, momentCell, numberCell, pill, type RecordRow, text } from "../ui/records.ts";
-import type { ReviewChange, ReviewCodeView } from "./review-api.ts";
+import type { ReviewChange, ReviewCodeView } from "@billet/contracts-admin-api/review";
 
 /** The longest a code may live; the Worker refuses more (`reviewCodeMaxDays`). App Review rarely
  * takes over a week. */

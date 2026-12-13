@@ -51,12 +51,12 @@ redirect to the same page under `/admin/` with a 301.
   `admin-fetch.ts` (any path under `/admin/` outside `/admin/api/` gets the page, which routes
   itself; a missing hashed file is a 404). After a change: `pnpm --filter @billet/backend-admin-ui build`, and commit the
   module. The package's `test` builds afresh and fails when the committed module is stale.
-- **Shared Schemas.** The page decodes the API's answers and checks its forms with the Schemas
-  the Worker uses (`FlagConfig`, `FlagChange` from `@billet/backend-flags`), so the two cannot
-  disagree about what is valid.
-  The analytics answers are TypeScript interfaces on the Worker, so each page's Schema carries a
-  compile-time check (`Decodes<Server, Decoded>` in `ui/answer.ts`): a field the page reads that
-  the builder stops sending, or sends in another type, fails the typecheck.
+- **One contract.** The page calls the Worker through typed clients made from the contract
+  (`AdminClient` in `ui/admin-client.ts`, over `AdminReadApi` and `AdminPanelApi` in
+  `@billet/contracts-admin-api`), so paths, queries, bodies, answers and errors are the Worker's
+  own Schemas: a field the page reads that the Worker stops sending, or a route that changes,
+  fails the typecheck. A query's failure is an `AdminApiError` with the status it stands for; a
+  write maps the contract's tagged errors (`Conflict`, `Refused`, `Exists`, …) to its outcome.
 - **State** is each component's Model, changed only through its `update`; I/O is a Command or a
   Query, and a form's stage is a tagged union (`Editing`, `Reviewing`, `Conflict`). The editor's
   transitions are tested as Stories (`test/flag-editor.test.ts`).
@@ -468,7 +468,8 @@ value is left out of the JSON rather than sent as `null`. Errors carry their `_t
 | `TooLarge` | 413 | `message`: a picture over 1 MiB |
 | `Unavailable` | 503 | storage failed; the cause is only in the log |
 
-A picture is uploaded as `image/webp`, `image/png` or `image/jpeg`; any other type is `415`.
+A picture is uploaded as `application/octet-stream`; the Worker reads its type from the bytes and
+stores only WebP, PNG or JPEG. Any other content type is `415`.
 
 ### The CLI
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nextSort, visibleEvents } from "../src/events/event-list.ts";
-import type { AppEvent } from "../src/events/events-api.ts";
+import type { AppEvent } from "@billet/contracts-admin-api/panel";
 
 const event = (name: string, source: "app" | "server", total: number, previous: number) =>
   ({

@@ -11,7 +11,6 @@
     "./admin-economy": "./src/admin-economy.ts",
     "./admin-experiment-metrics": "./src/admin-experiment-metrics.ts",
     "./admin-features": "./src/admin-features.ts",
-    "./admin-flows-paths": "./src/admin-flows-paths.ts",
     "./admin-funnel": "./src/admin-funnel.ts",
     "./admin-overview": "./src/admin-overview.ts",
     "./admin-panel-api-live": "./src/admin-panel-api-live.ts",

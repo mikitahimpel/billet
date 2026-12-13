@@ -12,7 +12,8 @@ import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states
 import { TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
 import { DraftEditor } from "./draft-editor.ts";
-import { GetFlow, GetFlowCounts, GetFlowHistory, type StepTotals } from "./flows-api.ts";
+import type { FlowStepTotals } from "@billet/contracts-admin-api/flows";
+import { GetFlow, GetFlowCounts, GetFlowHistory } from "./flows-api.ts";
 import { flowState, liveText } from "./flows-list.ts";
 import { LivePanel } from "./live-panel.ts";
 import { countText, optionsText, RESULT_EVENTS, versionsOf } from "./results-table.ts";
@@ -42,7 +43,7 @@ const WebFlowPageDef = Html.component({
 const allFlows = AdminRoute.print(AdminRoute.WebFlows());
 
 const resultsTable = WebFlowPageDef.fragment(
-  (h, version: number, steps: ReadonlyArray<StepTotals>) =>
+  (h, version: number, steps: ReadonlyArray<FlowStepTotals>) =>
     TableFrame(h).children(
       h.table.class("data", "flow-results").children(
         h.caption.children(`v${version}`),

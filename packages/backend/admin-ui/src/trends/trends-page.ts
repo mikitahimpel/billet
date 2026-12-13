@@ -28,7 +28,8 @@ import {
   trendReadout,
   trendSeries,
 } from "./trend-view.ts";
-import { GetTrends, type TrendsAnswer } from "./trends-api.ts";
+import type { Trends } from "@billet/contracts-admin-api/trends";
+import { GetTrends } from "./trends-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
 import { TrendInterval, TrendMetric, TrendRange } from "@billet/contracts-admin-api/trends";
 
@@ -74,7 +75,7 @@ const TrendsPageDef = Html.component({
 const patch = (route: TrendsRoute, search: Partial<TrendsRoute["search"]>) =>
   Router.patchSearch(AdminRoute, route, search, pushHistory).pipe(Command.asNoop);
 
-const totals = TrendsPageDef.fragment((h, answer: TrendsAnswer) => {
+const totals = TrendsPageDef.fragment((h, answer: Trends) => {
   const { metric, range } = answer.query;
   return StatGrid(h)
     .class("fitted")
@@ -90,7 +91,7 @@ const totals = TrendsPageDef.fragment((h, answer: TrendsAnswer) => {
     );
 });
 
-const trendCard = TrendsPageDef.fragment((h, answer: TrendsAnswer, hovered: number | null) => {
+const trendCard = TrendsPageDef.fragment((h, answer: Trends, hovered: number | null) => {
   const { metric, interval, event } = answer.query;
   const series = trendSeries(answer);
   const xLabels = pointLabels(answer);

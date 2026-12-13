@@ -16,26 +16,30 @@ export const ReviewCodeView = Schema.Struct({
   lastClaimedAt: Schema.NullOr(EpochMillis),
   live: Schema.Boolean,
 });
+export type ReviewCodeView = typeof ReviewCodeView.Type;
+
+export const ReviewChange = Schema.Struct({
+  id: Schema.Int,
+  at: EpochMillis,
+  by: Schema.String,
+  action: Schema.Literals(["issue", "revoke", "wipe"]),
+  lastFour: Schema.NullOr(Schema.String),
+});
+export type ReviewChange = typeof ReviewChange.Type;
 
 export const ReviewStatus = Schema.Struct({
   partner: Schema.NullOr(UserId),
   /** The pair the partner is in, if a reviewer claimed a code since the last wipe. */
   pairId: Schema.NullOr(PairId),
   codes: Schema.Array(ReviewCodeView),
-  changes: Schema.Array(
-    Schema.Struct({
-      id: Schema.Int,
-      at: EpochMillis,
-      by: Schema.String,
-      action: Schema.Literals(["issue", "revoke", "wipe"]),
-      lastFour: Schema.NullOr(Schema.String),
-    }),
-  ),
+  changes: Schema.Array(ReviewChange),
 }).annotate({ identifier: "ReviewStatus" });
+export type ReviewStatus = typeof ReviewStatus.Type;
 
 export const IssueReviewCode = Schema.Struct({
   days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: reviewCodeMaxDays })),
 });
+export type IssueReviewCode = typeof IssueReviewCode.Type;
 
 /** Shown once, to the admin who made it. */
 export const IssuedReviewCode = Schema.Struct({
@@ -43,3 +47,4 @@ export const IssuedReviewCode = Schema.Struct({
   lastFour: Schema.String,
   expiresAt: EpochMillis,
 }).annotate({ identifier: "IssuedReviewCode" });
+export type IssuedReviewCode = typeof IssuedReviewCode.Type;

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { BoundedShare, ExperimentKeyText, Share } from "./share.ts";
 
 export const DayRange = Schema.Literals(["7", "30", "90"]);
+export type DayRange = typeof DayRange.Type;
 
 export const OverviewQuery = { days: Schema.optional(DayRange) };
 
@@ -11,8 +12,10 @@ export const Stat = Schema.Struct({
   previous: Schema.NullOr(Schema.Number),
   series: Schema.Array(Schema.NullOr(Schema.Number)),
 });
+export type Stat = typeof Stat.Type;
 
 export const ShareStat = Schema.Struct({ current: Share, previous: Share });
+export type ShareStat = typeof ShareStat.Type;
 
 export const DailyPoint = Schema.Struct({
   day: Schema.String,
@@ -22,6 +25,7 @@ export const DailyPoint = Schema.Struct({
   notes: Schema.Number,
   installs: Schema.Number,
 });
+export type DailyPoint = typeof DailyPoint.Type;
 
 export const OverviewFunnelStep = Schema.Struct({
   step: Schema.Literals(["install", "signedIn", "paired", "firstNote", "secondDay"]),
@@ -29,6 +33,7 @@ export const OverviewFunnelStep = Schema.Struct({
   count: Schema.NullOr(Schema.Number),
   note: Schema.optional(Schema.String),
 });
+export type OverviewFunnelStep = typeof OverviewFunnelStep.Type;
 
 export const Overview = Schema.Struct({
   today: Schema.String,
@@ -89,8 +94,10 @@ export const RetentionCell = Schema.Union([
     partial: Schema.Boolean,
   }),
 ]);
+export type RetentionCell = typeof RetentionCell.Type;
 
-const RetentionCells = Schema.Array(RetentionCell);
+export const RetentionCells = Schema.Array(RetentionCell);
+export type RetentionCells = typeof RetentionCells.Type;
 
 export const RetentionRow = Schema.Struct({
   /** The Monday (UTC) that starts the week, or `all`. */
@@ -99,6 +106,7 @@ export const RetentionRow = Schema.Struct({
   /** One cell per entry of `days`, per mode. */
   cells: Schema.Struct({ both: RetentionCells, either: RetentionCells, bothNote: RetentionCells }),
 });
+export type RetentionRow = typeof RetentionRow.Type;
 
 export const RetentionGrid = Schema.Struct({
   today: Schema.String,
@@ -122,30 +130,36 @@ export const UsageCell = Schema.Struct({
   d7: Schema.NullOr(BoundedShare),
   d30: Schema.NullOr(BoundedShare),
 });
+export type UsageCell = typeof UsageCell.Type;
+
+export const FeatureGroup = Schema.Struct({
+  variant: Schema.NullOr(Schema.String),
+  active: Schema.Struct({
+    d7: Schema.NullOr(Schema.Number),
+    d30: Schema.NullOr(Schema.Number),
+  }),
+});
+export type FeatureGroup = typeof FeatureGroup.Type;
+
+export const FeatureRow = Schema.Struct({
+  area: Schema.String,
+  /** Null for the area's "any of these" row. */
+  event: Schema.NullOr(Schema.String),
+  /** One per group, in the order of `groups`. */
+  cells: Schema.Array(UsageCell),
+});
+export type FeatureRow = typeof FeatureRow.Type;
+
+export const FeatureArea = Schema.Struct({ area: Schema.String, label: Schema.String });
+export type FeatureArea = typeof FeatureArea.Type;
 
 export const FeatureUsage = Schema.Struct({
   today: Schema.String,
   from: Schema.Struct({ d7: Schema.String, d30: Schema.String }),
   split: Schema.NullOr(Schema.String),
-  groups: Schema.Array(
-    Schema.Struct({
-      variant: Schema.NullOr(Schema.String),
-      active: Schema.Struct({
-        d7: Schema.NullOr(Schema.Number),
-        d30: Schema.NullOr(Schema.Number),
-      }),
-    }),
-  ),
-  areas: Schema.Array(Schema.Struct({ area: Schema.String, label: Schema.String })),
-  rows: Schema.Array(
-    Schema.Struct({
-      area: Schema.String,
-      /** Null for the area's "any of these" row. */
-      event: Schema.NullOr(Schema.String),
-      /** One per group, in the order of `groups`. */
-      cells: Schema.Array(UsageCell),
-    }),
-  ),
+  groups: Schema.Array(FeatureGroup),
+  areas: Schema.Array(FeatureArea),
+  rows: Schema.Array(FeatureRow),
   experiments: Schema.Array(Schema.String),
 }).annotate({ identifier: "FeatureUsage" });
 export type FeatureUsage = typeof FeatureUsage.Type;

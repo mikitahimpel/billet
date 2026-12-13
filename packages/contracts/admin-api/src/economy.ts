@@ -13,6 +13,7 @@ export const SourceFigures = Schema.Struct({
   debited: Schema.Number,
   entries: Schema.Number,
 });
+export type SourceFigures = typeof SourceFigures.Type;
 
 /** Null under 5 pairs. */
 export const BalanceSpread = Schema.Struct({
@@ -21,8 +22,10 @@ export const BalanceSpread = Schema.Struct({
   p90: Schema.NullOr(Schema.Number),
   negative: Schema.NullOr(Schema.Number),
 });
+export type BalanceSpread = typeof BalanceSpread.Type;
 
-const CapHitRate = Schema.Record(Schema.String, Schema.NullOr(Schema.Number));
+export const CapHitRate = Schema.Record(Schema.String, Schema.NullOr(Schema.Number));
+export type CapHitRate = typeof CapHitRate.Type;
 
 export const EconomyDay = Schema.Struct({
   day: Schema.String,
@@ -34,6 +37,7 @@ export const EconomyDay = Schema.Struct({
   balance: BalanceSpread,
   capHitRate: CapHitRate,
 });
+export type EconomyDay = typeof EconomyDay.Type;
 
 export const EconomyReport = Schema.Struct({
   range: Schema.Number,
@@ -57,3 +61,4 @@ export const EconomyReport = Schema.Struct({
   caps: Schema.Record(Schema.String, Schema.Number),
   tooFew: Schema.Number,
 }).annotate({ identifier: "EconomyReport" });
+export type EconomyReport = typeof EconomyReport.Type;

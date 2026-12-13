@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
-import type { AppEvent } from "./events-api.ts";
+import type { AppEvent } from "@billet/contracts-admin-api/panel";
 
 export const SourceFilter = Schema.Literals(["all", "app", "server"]);
 export type SourceFilter = typeof SourceFilter.Type;
