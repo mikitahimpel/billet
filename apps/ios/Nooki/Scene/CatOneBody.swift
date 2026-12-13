@@ -229,6 +229,10 @@ final class CatOneBody {
 
     private var isBreathing: Bool { player.segment?.clip.action == Self.loafLoop }
 
+    /// Seconds she takes to settle into her breathing loop, and out of it: its loaf lies lower than the lie-down's end,
+    /// tail wrapped round, too far for the usual blend.
+    static let loafSettle: Float = 0.8
+
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
 
@@ -242,7 +246,7 @@ final class CatOneBody {
     private func breatheInLoaf() {
         guard !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop], shown == loop.from
         else { return }
-        player.play([ClipSegment(clip: loop, reversed: false)])
+        player.play([ClipSegment(clip: loop, reversed: false)], blend: Self.loafSettle)
     }
 
     /// Seconds `action`'s own clip lasts, without the way to its base pose.
@@ -330,10 +334,11 @@ final class CatOneBody {
                 return
             }
         }
+        let blend = isBreathing ? Self.loafSettle : ClipPlayer.blendTime
         if let straight = actions.values.first(where: { $0.from == shown && $0.to == pose && $0.from != $0.to }) {
-            player.play([ClipSegment(clip: straight, reversed: false)])
+            player.play([ClipSegment(clip: straight, reversed: false)], blend: blend)
         } else if let route = library.route(from: shown, to: pose) {
-            player.play(route)
+            player.play(route, blend: blend)
         } else if let held = library.pose(pose) {
             player.hold(held)
         } else {

@@ -231,6 +231,8 @@ nonisolated struct ClipPlayer {
     private(set) var current: SkeletonPose
     private var blendFrom: SkeletonPose
     private var blended: Float = blendTime
+    /// Seconds the blend under way takes.
+    private var blendLength: Float = blendTime
     private var queue: [ClipSegment] = []
     private var time: Float = 0
     private var target: SkeletonPose
@@ -241,17 +243,17 @@ nonisolated struct ClipPlayer {
         target = pose
     }
 
-    var isPlaying: Bool { !queue.isEmpty || blended < Self.blendTime }
+    var isPlaying: Bool { !queue.isEmpty || blended < blendLength }
 
     /// The segment under way, nil once the last one has ended.
     var segment: ClipSegment? { queue.first }
 
-    /// Plays `segments` one after another, then holds the last one's end.
-    mutating func play(_ segments: [ClipSegment]) {
+    /// Plays `segments` one after another, then holds the last one's end, blending in over `blend` seconds.
+    mutating func play(_ segments: [ClipSegment], blend: Float = blendTime) {
         guard !segments.isEmpty else { return }
         queue = segments
         time = 0
-        startBlend()
+        startBlend(blend)
     }
 
     /// Plays the segment under way backward from where it is, with no blend since the pose is the same, then `rest`.
@@ -285,13 +287,14 @@ nonisolated struct ClipPlayer {
                 if let next = queue.first { target = next.sample(time) }
             }
         }
-        blended = min(blended + dt, Self.blendTime)
-        let u = blended / Self.blendTime
+        blended = min(blended + dt, blendLength)
+        let u = blended / blendLength
         current = blendFrom.mix(target, u * u * (3 - 2 * u))
     }
 
-    private mutating func startBlend() {
+    private mutating func startBlend(_ length: Float = blendTime) {
         blendFrom = current
         blended = 0
+        blendLength = length
     }
 }
