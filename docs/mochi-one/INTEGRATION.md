@@ -93,8 +93,10 @@ body mesh's triangles, as the fur was trained, instead of each following four bo
 bone skinning speckled the chest underside, tail root and nape lying down.
 - **Passes** (`SkinSplats.metal`, `SplatSkinner`), one encoder: the mesh's ~35k vertices by
   their bones (dual quaternions); each of the ~70k triangles' deformation (SVD of
-  F = E_posed·E_rest⁻¹, stretches clamped to 0.5–2); each splat at its barycentric point and
-  normal offset, shaped exactly from its covariance.
+  F = E_posed·E_rest⁻¹); each splat at its barycentric point and normal offset, shaped exactly
+  from its covariance. A splat's place and turn follow the stretch clamped to 0.5–2, its size only
+  to 0.85–1.2 (`PLACE_STRETCH`, `SHAPE_STRETCH`), so fur on a fold that stretches its skin doesn't
+  swell (a stepping forepaw). The fur is trained with the same two limits.
 - **Floor:** a splat above her floor (model y = 0) whose 3σ edge reaches under it is pressed
   along y until it doesn't, to a fifth at most; lying, stretched underside splats otherwise show
   as grey under the floor line.

@@ -56,6 +56,12 @@ kernel void skinSplats(device const float *rest [[buffer(0)]],
 
 // MARK: - Splats bound to the triangles of a mesh (SplatBinding; night/fur/bindfile.py)
 
+// How far a triangle's stretch carries its splats. Their place and turn follow the stretch within bindfile.py's
+// STRETCH_LIMITS; their size only within SHAPE_STRETCH, since a fold that stretches skin twice over swells the fur on
+// it (a stepping forepaw) far more than fur swells. The fur is trained with the same limits.
+constant float2 PLACE_STRETCH = float2(0.5, 2.0);
+constant float2 SHAPE_STRETCH = float2(0.85, 1.2);
+
 /// The blend of a skin row's four bones as a rotation `real` and a translation `t`.
 static void blendBones(uchar4 index, float4 weight, constant DualQuat *bones, thread float4 &real, thread float3 &t) {
     float4 first = bones[index.x].real;
@@ -138,9 +144,9 @@ static void orderPair(thread float3 &values, thread float3x3 &v) {
     v[b + 1] = y;
 }
 
-/// Per triangle, 16 floats: D·frame (columns), the rest normal turned by R, the normal offset's scale s·∛|det D|, and 1 where
-/// the triangle is barely stretched (each σ within 1% of 1); for
-/// F = E_posed·E_rest⁻¹ = U·Σ·Vᵀ made proper, R = U·Vᵀ and D = U·clamp(Σ, 0.5, 2)·Vᵀ.
+/// Per triangle, 16 floats: S·frame (columns), the rest normal turned by R, the normal offset's scale s·∛|det D|, and 1
+/// where the triangle is barely stretched (each σ within 1% of 1); for F = E_posed·E_rest⁻¹ = U·Σ·Vᵀ made proper,
+/// R = U·Vᵀ, D = U·clamp(Σ, PLACE_STRETCH)·Vᵀ and S = U·clamp(Σ, SHAPE_STRETCH)·Vᵀ.
 kernel void deformTriangles(device const float4 *posed [[buffer(0)]],
                             device const uint4 *triangles [[buffer(1)]],
                             device const float *rest [[buffer(2)]],
@@ -177,14 +183,16 @@ kernel void deformTriangles(device const float4 *posed [[buffer(0)]],
     float3 u2 = cross(u0, u1);
     if (determinant(v) < 0) u2 = -u2;
     float3x3 u = float3x3(u0, u1, u2);
-    float3 clamped = clamp(sigma, 0.5, 2.0);
-    bool within = all(sigma == clamped);
-    float3x3 d = within ? f : u * float3x3(float3(clamped.x, 0, 0), float3(0, clamped.y, 0), float3(0, 0, clamped.z)) * transpose(v);
+    float3 placed = clamp(sigma, PLACE_STRETCH.x, PLACE_STRETCH.y);
+    float3x3 d = all(sigma == placed) ? f : u * float3x3(float3(placed.x, 0, 0), float3(0, placed.y, 0), float3(0, 0, placed.z)) * transpose(v);
     float3 normal = u * transpose(v) * restNormal;
     float thickness = restSize * pow(abs(determinant(d)), 1.0 / 3);
+    // The splats' shape takes the stretch only within SHAPE_STRETCH; the turn U·Vᵀ is the same.
+    float3 shaped = clamp(sigma, SHAPE_STRETCH.x, SHAPE_STRETCH.y);
+    float3x3 shape = all(sigma == shaped) ? f : u * float3x3(float3(shaped.x, 0, 0), float3(0, shaped.y, 0), float3(0, 0, shaped.z)) * transpose(v);
 
     // D with the rest frame folded in, which is all a splat needs of either.
-    float3x3 framed = d * restFrame;
+    float3x3 framed = shape * restFrame;
     device float *o = deformed + 16 * i;
     for (int col = 0; col < 3; col++) {
         for (int row = 0; row < 3; row++) o[3 * col + row] = framed[col][row];
