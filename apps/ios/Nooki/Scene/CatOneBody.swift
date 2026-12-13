@@ -89,8 +89,10 @@ final class CatOneBody {
         while let at = ancestor, at != role("hips") { ancestor = parents[at] }
         chestUnderHips = role("hips") != nil && ancestor == role("hips")
         library = ClipLibrary(clips: try files.clips.map { try BoundClip($0, bones: names) })
+        // Without a sitting pose she would sit in the rig's rest stance, standing, in the seated splat's place.
+        guard let sitting = library.pose(Self.home) else { throw Failure.noClips(Self.home) }
         shown = Self.home
-        player = ClipPlayer(library.pose(Self.home) ?? SkeletonPose(bones: names.count))
+        player = ClipPlayer(sitting)
     }
 
     private static func parentsFirst(_ parents: [Int?]) -> [Int] {
@@ -112,9 +114,24 @@ final class CatOneBody {
     var isPlaying: Bool { player.isPlaying }
 
     /// Sets off for `pose` by the fewest clips; without a way there it eases into the pose where a clip holds it, and
-    /// otherwise stays as it is.
+    /// otherwise stays as it is. Changing course mid-clip, it turns back along the clip or finishes it, whichever
+    /// reaches `pose` by fewer clips, so it never jumps.
     func go(to pose: String) {
         guard pose != shown else { return }
+        if let segment = player.segment {
+            let back = library.route(from: segment.start, to: pose)
+            let on = library.route(from: segment.end, to: pose)
+            if let back, back.count <= on?.count ?? .max {
+                player.turnBack(then: back)
+                shown = pose
+                return
+            }
+            if let on {
+                player.finish(then: on)
+                shown = pose
+                return
+            }
+        }
         if let route = library.route(from: shown, to: pose) {
             player.play(route)
         } else if let held = library.pose(pose) {

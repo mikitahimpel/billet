@@ -9,6 +9,11 @@ struct CatClipTests {
     /// A clip turning the head about x from `a` to `b` radians, with the hips lowered by `drop` at its end.
     private static func clip(_ from: String, _ to: String, frames: Int = 11, a: Float = 0, b: Float = 1,
                              drop: Float = 0) throws -> BoundClip {
+        try BoundClip(raw(from, to, frames: frames, a: a, b: b, drop: drop), bones: bones)
+    }
+
+    private static func raw(_ from: String, _ to: String, frames: Int = 11, a: Float = 0, b: Float = 1,
+                            drop: Float = 0) throws -> CatClip {
         let json = """
         {"fps": 10, "from": "\(from)", "to": "\(to)", "bones": ["head", "hips"],
          "frames": [\((0..<frames).map { i in
@@ -18,8 +23,7 @@ struct CatClipTests {
             return "{\"root\": [0, \(-drop * u), 0], \"rotations\": [\(head), [0, 0, 0, 1]]}"
         }.joined(separator: ","))]}
         """
-        let decoded = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
-        return try BoundClip(decoded, bones: bones)
+        return try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
     }
 
     private static func headAngle(_ pose: SkeletonPose) -> Float {
@@ -89,4 +93,42 @@ struct CatClipTests {
         for _ in 0..<30 { player.advance(0.1) }
         #expect(abs(Self.headAngle(player.current) - 0.5) < 1e-5)
     }
+
+    @Test func turningBackMidClipPlaysItBackwardFromWhereItIs() throws {
+        let clip = try Self.clip("sit", "loaf", a: 0, b: 1)
+        var player = ClipPlayer(clip.frames[0])
+        player.play([ClipSegment(clip: clip, reversed: false)])
+        for _ in 0..<6 { player.advance(0.1) }
+        let before = Self.headAngle(player.current)
+        player.turnBack(then: [])
+        player.advance(0.01)
+        // No jump either way: a hundredth of a second back along the clip.
+        #expect(abs(Self.headAngle(player.current) - before) < 0.05)
+        #expect(Self.headAngle(player.current) < before)
+        for _ in 0..<20 { player.advance(0.1) }
+        #expect(abs(Self.headAngle(player.current)) < 1e-5)
+    }
+
+    private static func standingBody(_ clips: [CatClip]) throws -> CatOneBody {
+        let rig = try CatRig.Files(named: "MochiStanding", drawn: false, in: .main)
+        return try CatOneBody(CatOneBody.Files(body: rig, clips: clips))
+    }
+
+    @Test func aBodyWithNoSittingPoseIsRefusedSoTheOldBodiesStay() throws {
+        #expect(throws: CatOneBody.Failure.self) { try Self.standingBody([try Self.raw("loaf", "sleep")]) }
+    }
+
+    @Test func aBodyAskedBackMidWayTurnsBackAndEndsWhereItStarted() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf")])
+        body.go(to: "loaf")
+        body.update(0.3, look: Self.still, skinning: false)
+        body.go(to: "sit")
+        #expect(body.shown == "sit")
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(body.isPlaying)
+        body.update(1, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
+    private static let still = CatRig.Posture(tail: [], feet: [])
 }
