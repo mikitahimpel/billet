@@ -49,6 +49,7 @@ export const november30: Checked = { iso: "2026-11-30", label: "November 30, 202
 export const december1: Checked = { iso: "2026-12-01", label: "December 1, 2026" };
 export const december8: Checked = { iso: "2026-12-08", label: "December 8, 2026" };
 export const december9: Checked = { iso: "2026-12-09", label: "December 9, 2026" };
+export const december13: Checked = { iso: "2026-12-13", label: "December 13, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -68,6 +69,7 @@ export const apps: App[] = [
     android: true,
     rating: "4.7 (210k ratings)",
     has: ["questions", "games", "calendar"],
+    checked: december13,
     sources: [
       "https://apps.apple.com/us/app/paired-couples-relationship/id1469609343",
       "https://www.paired.com",
@@ -111,7 +113,7 @@ export const apps: App[] = [
       "https://apps.apple.com/us/app/candle-couples-relationship/id6743355635",
       "https://www.trycandle.app",
     ],
-    checked: november13,
+    checked: december13,
   },
   {
     name: "Locket Widget",
@@ -143,6 +145,7 @@ export const apps: App[] = [
     android: true,
     rating: "4.8 (26k ratings)",
     has: ["questions"],
+    checked: december13,
     sources: [
       "https://apps.apple.com/us/app/agap%C3%A9-feel-close-when-apart/id1507907556",
       "https://www.getdailyagape.com",
@@ -151,10 +154,11 @@ export const apps: App[] = [
   {
     name: "Lovewick",
     what: "A relationship tracker with a question game, date ideas and a journal",
-    price: "Free with a daily question limit; Lovewick Plus $29.99 a year or $9.99 a month",
+    price:
+      "Free with a daily limit on question cards; Lovewick Plus $29.99 a year or $9.99 a month",
     android: true,
     rating: "4.8 (1.9k ratings)",
-    has: ["questions", "games", "calendar", "dates", "lists"],
+    has: ["games", "calendar", "dates", "lists"],
     sources: [
       "https://apps.apple.com/us/app/lovewick-relationship-tracker/id1516199115",
       "https://www.lovewick.com",
@@ -171,8 +175,9 @@ export const apps: App[] = [
       "https://apps.apple.com/us/app/cupla-couples-shared-calendar/id1557764033",
       "https://www.cupla.app",
       "https://www.cupla.app/help/en/articles/15051405-what-is-the-difference-between-the-free-and-paid-version",
+      "https://www.cupla.app/help/en/articles/15051410-how-does-the-free-trial-work",
     ],
-    checked: november30,
+    checked: december13,
   },
   {
     name: "SumOne",
@@ -186,7 +191,7 @@ export const apps: App[] = [
       "https://www.sumone.co/en",
       "https://play.google.com/store/apps/details?id=com.sumone",
     ],
-    checked: november30,
+    checked: december13,
   },
   {
     name: "Pengu",
@@ -214,10 +219,10 @@ export const apps: App[] = [
     what: "Daily questions, quizzes, widgets and an AI relationship coach for couples",
     price: "Free; Premium $6.99 a week, $12.99 a month or $44.49 to $44.99 a year",
     android: true,
-    rating: "4.7 (418 ratings)",
+    rating: "4.7 (424 ratings)",
     has: ["questions", "games", "widgets", "calendar", "lists"],
     sources: ["https://apps.apple.com/us/app/id1583601044", "https://flamme.app"],
-    checked: november19,
+    checked: december13,
   },
   {
     name: "Pokipet",
@@ -528,7 +533,7 @@ export const nearby: App[] = [
     price: "Free; $39.99 a year, $4.99 to $10.99 a month, packs from $1.99",
     android: false,
     rating: "4.5 (5.7k ratings)",
-    has: ["questions", "games", "chat"],
+    has: ["games", "chat"],
     sources: ["https://apps.apple.com/us/app/id1391022038"],
     checked: november30,
   },
@@ -605,6 +610,49 @@ export const nearby: App[] = [
     has: ["widgets", "calendar", "pet"],
     sources: ["https://apps.apple.com/us/app/couple-love-counter-widget/id1606367028"],
     checked: december1,
+  },
+  {
+    name: "Twosies",
+    what: "A nightly card where you answer for yourself, guess your partner's answer and reveal together, plus date idea swipes",
+    price:
+      "Free; Premium $29.99 a year, $4.99 a month or $79.99 lifetime, one purchase covers both",
+    android: true,
+    rating: "5.0 (1 rating)",
+    has: ["questions", "games", "dates", "lists", "chat"],
+    sources: [
+      "https://apps.apple.com/us/app/id6812375371",
+      "https://twosies.app",
+      "https://play.google.com/store/apps/details?id=app.twosies.mobile",
+    ],
+    checked: december13,
+  },
+  {
+    name: "Lovio",
+    what: "A couples app with widgets, doodles, games, a daily question and date ideas you swipe separately",
+    price: "Free; Premium $39.99 a year for two or $11.99 a month, plus streak restores",
+    android: true,
+    rating: "4.6 (510 ratings)",
+    has: ["questions", "games", "widgets", "drawing", "calendar", "dates", "lists", "chat"],
+    sources: [
+      "https://apps.apple.com/us/app/id6743631737",
+      "https://getlovio.app",
+      "https://play.google.com/store/apps/details?id=com.fourplex.lovio",
+    ],
+    checked: december13,
+  },
+  {
+    name: "Tink",
+    what: "You both swipe food and activity decks, then get three plans at real places with booking links",
+    price: "Free; no in-app purchases listed",
+    android: true,
+    rating: "New, no ratings yet",
+    has: ["dates", "chat"],
+    sources: [
+      "https://apps.apple.com/us/app/id6813415518",
+      "https://tinkdate.com",
+      "https://play.google.com/store/apps/details?id=com.tinkdate.tink",
+    ],
+    checked: december13,
   },
 ];
 
@@ -989,15 +1037,15 @@ export const alternatives: Alternative[] = [
     app: "Cupla",
     title: "Is Cupla free? Cupla pricing and a free Cupla alternative · Ourio",
     description:
-      "Cupla is free with limits; Cupla Premium is $4.99 to $7.99 a month or $34.99 to $44.99 a year. Ourio is a free couples planner with a shared calendar, lists and wishlists.",
+      "Cupla is free with limits; Cupla Premium is $4.99 to $7.99 a month or $34.99 to $59.99 a year. Ourio is a free couples planner with a shared calendar, lists and wishlists.",
     summary:
       "Ourio vs Cupla: a shared calendar, lists and wishlists for two, free with no premium tier.",
     h1: "Cupla pricing, and a free Cupla alternative.",
-    lead: "Cupla is free to download, but the free plan shows your partner's events and to-dos only for a window around today; Premium, one subscription per couple, lists at $4.99 to $7.99 a month or $34.99 to $44.99 a year on the US App Store. Ourio is a free alternative for iPhone: a shared calendar with countdowns, shared lists, wishlists with secret gifting and 150 date ideas, plus a shared cat and drawings on your partner's Lock Screen. It has no paid tier.",
+    lead: "Cupla is free to download, but the free plan shows your partner's events and to-dos only for a 30-day window around today; Premium, one subscription per couple, lists at $4.99 to $7.99 a month or $34.99 to $59.99 a year on the US App Store. Ourio is a free alternative for iPhone: a shared calendar with countdowns, shared lists, wishlists with secret gifting and 150 date ideas, plus a shared cat and drawings on your partner's Lock Screen. It has no paid tier.",
     theyFit: [
       "You want your Apple, Google or Outlook calendars in one shared view. Cupla syncs them; Ourio's calendar holds only the dates you add.",
       "You plan a busy week together: appointments, chores and to-dos with dates.",
-      "You want an AI assistant, Cupla Assist, to add plans for you.",
+      "You want an AI assistant, Cupla AI, built into the calendar.",
       "One of you uses Android.",
     ],
     oursFit: [
@@ -1009,12 +1057,12 @@ export const alternatives: Alternative[] = [
       {
         question: "Is Cupla free?",
         answer:
-          "Cupla is free to download and its help center says the free plan includes all core features, but your partner's events and to-dos show only for a window around today and Cupla AI has usage limits. Premium removes the window, raises the AI limits and covers both partners.",
+          "Cupla is free to download, with unlimited plans, dates and wishlists on the free plan, but your partner's events and to-dos show only for a 30-day window around today and Cupla AI has usage limits. Premium removes the window, raises the AI limits and covers both partners.",
       },
       {
         question: "How much is Cupla Premium?",
         answer:
-          "The US App Store listed Cupla's in-app purchases at $4.99, $5.99 and $7.99 a month, $34.99 and $44.99 a year, and $39.99 for Cupla Plus on November 30, 2026. The store page doesn't say which price belongs to which plan.",
+          "The US App Store listed Cupla's in-app purchases at $4.99, $5.99 and $7.99 a month, $34.99, $44.99 and $59.99 a year, and $39.99 for Cupla Plus on December 13, 2026. The store page doesn't say which price belongs to which plan, and Cupla's help center says prices vary by region. The annual plan starts with a 14-day free trial.",
       },
       {
         question: "Is there a free app like Cupla?",
