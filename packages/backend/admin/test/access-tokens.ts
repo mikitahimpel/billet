@@ -86,6 +86,10 @@ const agentOverrides = (overrides: Record<string, unknown>) => ({
 export const signAgent = (overrides: Record<string, unknown> = {}): Promise<string> =>
   signAccess(agentOverrides(overrides));
 
+/** Claims as Access issues them for a person signed in to the agents' application. */
+export const signReader = (overrides: Record<string, unknown> = {}): Promise<string> =>
+  signAccess({ aud: [testAccess.agentAudience], ...overrides });
+
 const base64Url = (text: string) =>
   btoa(text).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 
