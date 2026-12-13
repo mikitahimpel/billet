@@ -309,6 +309,29 @@ struct CatClipTests {
         #expect(!body.isPlaying)
     }
 
+    @Test func fromTheSphinxSheSettlesIntoTheLowLoafAndRisesOutOfItBeforeLeaving() throws {
+        let body = try Self.standingBody([
+            try Self.raw("sit", "loaf"),
+            try Self.action(CatOneBody.loafIn, base: "loaf", ends: "lowLoaf"),
+            try Self.action("loaf", base: "lowLoaf"),
+            try Self.action(CatOneBody.loafOut, base: "lowLoaf", ends: "loaf"),
+        ])
+        body.go(to: "loaf")
+        body.update(1.2, look: Self.still, skinning: false)
+        // Settling down and breathing are her rest, not a move under way.
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(!body.isPlaying && !body.isActing)
+        body.update(3, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+        body.go(to: CatOneBody.home)
+        #expect(body.shown == CatOneBody.home && body.isPlaying && body.isActing)
+        // Up out of the low loaf (1 s), then the sphinx back to sitting (1 s).
+        body.update(1.05, look: Self.still, skinning: false)
+        #expect(body.isPlaying && !body.isActing)
+        body.update(1.2, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
     @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {
         let body = try Self.walkingBody([try Self.turnClip(degrees: 90), try Self.turnClip(degrees: -90)])
         #expect(!body.canTurn(by: 1))
