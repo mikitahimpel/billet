@@ -450,6 +450,22 @@ extension Scenario {
         .act("slow blink") { $0.walker.perform(.slowBlink) }, .wait(2.5),
         .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
       ]),
+    // The body clips in the room: a stretch before setting off, a jump up onto the box, and down again home.
+    Scenario(
+      name: "body-actions", home: [-0.3, 0, 0], yaw: east, boxes: [.init(top: [0.3, 0.37, 0], half: 0.1)],
+      focus: [0, 0.22, 0], zoom: 420,
+      cues: [
+        .wait(1),
+        .act("stretch, up") {
+          $0.walker.go(
+            to: .init(id: "up", path: [.init(at: [0.05, 0, 0]), .init(at: [0.3, 0.37, 0], move: .jump)],
+                      rest: facing(-1, 0.6)),
+            stretch: true)
+        },
+        .untilStill, .wait(1.5),
+        .act("down") { $0.walker.go(to: nil) },
+        .untilStill, .wait(1),
+      ]),
     // Her taught tricks: a high five sitting, then up for a play bow and a spin, each sitting again after.
     Scenario(
       name: "tricks", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
