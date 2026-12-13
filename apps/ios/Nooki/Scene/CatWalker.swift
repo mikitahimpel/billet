@@ -511,7 +511,8 @@ final class CatWalker {
         case .tilt: .headTilt
         case .track: .look
         case .lookUp: .lookUp
-        case .slowBlink, .curl, .shake, .chatter, .doze: nil
+        case .slowBlink: .slowBlink
+        case .curl, .shake, .chatter, .doze: nil
         }
         return action?.rawValue
     }
