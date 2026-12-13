@@ -47,12 +47,26 @@ her standing pose while she travels:
   The eager pace keeps its ratio to the usual one. Trips, turns and arrivals at the bed read
   well at that speed in cat-motion (`day`, `curve`), so no distances changed.
 - **Pace:** its phase moves on by the distance she covers divided by its speed, not by the clock.
-  At any walking pace, and turning on the spot (counted as `Gait` counts it), a planted paw stays
-  where it was set down.
+  At any walking pace a planted paw stays where it was set down. A small turn on the spot (under
+  45 degrees) steps the loop in place, counted as `Gait` counts it.
 - **Blend:** it eases in and out over 0.15 s as she sets off and stops.
-- **Bend:** walking, her spine bends into her turns: 0.12 rad per rad/s she turns, at most
-  0.4 rad, shared by the bones between hips and head, easing in over 0.12 s. Her head already
-  leads the turn through its look. A `walk_bend` pose from the body agent would take its place.
+- **Bend:** walking, the `walk_bend` pose (back, neck, head and tail bent left at 1.05 rad/s) is
+  laid over the walk by her turn rate over that rate, clamped to 1 and mirrored for a right turn.
+  It eases in over 0.12 s.
+
+### Turning on the spot
+
+`turn_left_90` and `turn_right_90` (1 s each) become `MochiOne.turn_left.clip.json` and
+`MochiOne.turn_right.clip.json`, from standing to standing, with a `turn` in degrees. The clip's
+root bone carries her round about a point between her fore and hind paws:
+- **When:** standing on MochiOne with more than 45 degrees to come round, both setting off and
+  turning to face a spot. The exception is setting off when she must first step clear of a piece
+  of furniture (`CatTurn`'s shifted spin); that keeps the old spin.
+- **How:** the body plays the clip less its yaw about that point, and the walker sets her round
+  by that yaw each frame (`CatWalker.ClipTurn`), so a planted paw stays put.
+- **Other angles:** she takes as many quarter turns as come nearest the angle, each with its yaw
+  scaled to its share, between 0.5 and 1.5 times the clip's. 180 degrees is two full clips. A
+  scaled clip's planted paws slip by the difference.
 - **Slip:** follows the clip. Paced by distance, a planted paw slips only as much as it does in
   the clip.
 
@@ -132,12 +146,13 @@ Python 3.12 is needed because usd-core has no wheel for newer versions. The tool
 - `Coats/MochiOne-<coat>.fdh` and `Coats/MochiOneColor-<coat>.jpg`.
 
 A clip whose name is not in `CLIPS` in the script needs `--clip <name>=<from>_to_<to>`. Loops are
-listed in `LOOPS` (`walk`) and keep their `loop` and `speed`.
+listed in `LOOPS` (`walk`) and keep their `loop` and `speed`. Turns are listed in `TURNS` and keep
+their `turn`. The walking bend (`BENDS`) keeps only its `blend_bones`, with its rate as `bend`.
 
 To check the result:
 
 ```sh
-CAT_ONE=$PWD/apps/ios/Nooki/Resources tools/cat-motion/run.sh mochi-one day nap-jump lie
+CAT_ONE=$PWD/apps/ios/Nooki/Resources tools/cat-motion/run.sh mochi-one day curve turn-180 nap-jump lie
 xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTests/CatCoatTests
 ```
 
@@ -147,9 +162,8 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
   forearms. From the front, dark-red splats show at both eyes past the shut lids; the lid weights
   may need widening for this head angle. Deleting `MochiOne.loaf_to_sleep.clip.json` makes her sleep
   in the sphinx again.
-- **Walking:** one loop at one gait. She has no run (chases use the same loop, played faster) and
-  no turn of her own: turning on the spot steps the loop in place. Jumps and the standing tricks
-  still cut to `MochiStanding`; clips for them would let it go.
+- **Walking:** one loop at one gait. She has no run; chases use the same loop, played faster.
+  Jumps and the standing tricks still cut to `MochiStanding`; clips for them would let it go.
 - **Simulator rendering stall:** in the Simulator the room sometimes stops drawing the cat for
   10–30 s while she keeps moving underneath. The heart bubble follows her, the walker's log shows
   every step, and the entities are enabled and placed correctly. Then she reappears where she
