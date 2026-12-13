@@ -59,7 +59,7 @@ private final class StickerBrowser: MSStickerBrowserViewController {
 
 private struct NoDrawings: View {
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Space.s) {
             Text("No drawings yet")
                 .font(.ourioHeadline)
             Text("Draw something in Ourio, and every drawing you two send shows up here as a sticker.")
@@ -67,7 +67,7 @@ private struct NoDrawings: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
-        .padding(24)
+        .padding(Space.section)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
