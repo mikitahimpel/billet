@@ -155,5 +155,48 @@ struct CatClipTests {
         // Standing she is in the rig's rest, the stance the standing body walks in.
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
+        #expect(body.walks)
+        #expect(body.library.clips.allSatisfy { $0.speed == nil })
+    }
+
+    private static func loop(frames: Int = 4, speed: Float = 0.1) throws -> CatClip {
+        let json = """
+        {"fps": 10, "loop": true, "speed": \(speed), "bones": ["head"],
+         "frames": [\((0..<frames).map { i in
+            let q = simd_quatf(angle: Float(i) * 0.1, axis: [1, 0, 0])
+            return "{\"rotations\": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}"
+        }.joined(separator: ","))]}
+        """
+        var clip = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        clip.from = CatOneBody.walk
+        clip.to = CatOneBody.walk
+        return clip
+    }
+
+    @Test func aLoopComesRoundFromItsLastFrameToItsFirst() throws {
+        let walk = try BoundClip(Self.loop(), bones: Self.bones)
+        #expect(walk.period == 0.4)
+        #expect(abs(Self.headAngle(walk.sampleLoop(0.35)) - 0.15) < 1e-4)
+        #expect(abs(Self.headAngle(walk.sampleLoop(0.4))) < 1e-5)
+        #expect(abs(Self.headAngle(walk.sampleLoop(0.45)) - 0.05) < 1e-4)
+    }
+
+    @Test func aLoopWithoutASpeedIsRefused() throws {
+        let json = #"{"fps": 10, "loop": true, "from": "walk", "to": "walk", "bones": ["head"], "#
+            + #""frames": [{"rotations": [[0,0,0,1]]}]}"#
+        let decoded = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        #expect(throws: CatClip.Failure.self) { try BoundClip(decoded, bones: Self.bones) }
+    }
+
+    @Test func sheWalksByTheWaySheGoesNotByTheClockAndStopsWhenSheStops() throws {
+        let clips = [try Self.raw("sit", "stand", a: 0, b: 0), try Self.raw("stand", "sit", a: 0, b: 0), try Self.loop()]
+        let body = try Self.standingBody(clips)
+        #expect(body.walks)
+        #expect(body.canGo(to: CatOneBody.stand))
+        #expect(body.library.route(from: CatOneBody.stand, to: CatOneBody.walk) == nil)
+        body.update(0.1, look: Self.still, skinning: false, stride: 0)
+        #expect(body.isWalking)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false) }
+        #expect(!body.isWalking)
     }
 }

@@ -291,21 +291,48 @@ final class CatDirector {
         if let pose { walker.settle(pose) }
     }
 
-    /// Holds each rest pose of `script` for its seconds in turn, then lets go: "sit:4 loaf:6 sit:5". For recording
+    /// One step of a pose script: rest in a pose, or walk off to a spot or home, sitting there.
+    private enum ScriptStep {
+        case rest(NookiRestPose)
+        case away
+        case home
+    }
+
+    /// Holds each step of `script` for its seconds once she has stopped moving, then lets go: "sit:4 loaf:6 away:8",
+    /// where `away` walks her to the room's first spot (or on a short trip without one) and `home` back. For recording
     /// her changes of pose without the brain card over the room (`-catPoseScript`).
     func play(poseScript script: String) {
-        let steps = script.split(separator: " ").compactMap { step -> (NookiRestPose, Double)? in
+        let steps = script.split(separator: " ").compactMap { step -> (ScriptStep, Double)? in
             let parts = step.split(separator: ":")
-            guard parts.count == 2, let pose = NookiRestPose(rawValue: String(parts[0])),
-                  let seconds = Double(parts[1]) else { return nil }
-            return (pose, seconds)
+            guard parts.count == 2, let seconds = Double(parts[1]) else { return nil }
+            switch String(parts[0]) {
+            case "away": return (.away, seconds)
+            case "home": return (.home, seconds)
+            case let name: return NookiRestPose(rawValue: name).map { (.rest($0), seconds) }
+            }
         }
         Task { [weak self] in
-            for (pose, seconds) in steps {
-                self?.hold(rest: pose)
+            for (step, seconds) in steps {
+                // A walk takes as long as it takes; each step starts once she has arrived and stopped.
+                while self?.walker.moving == true { try? await Task.sleep(for: .seconds(0.25)) }
+                self?.play(step)
                 try? await Task.sleep(for: .seconds(seconds))
             }
             self?.hold(rest: nil)
+        }
+    }
+
+    private func play(_ step: ScriptStep) {
+        switch step {
+        case .rest(let pose):
+            hold(rest: pose)
+        case .away:
+            hold(rest: .sit)
+            let first = spots.keys.sorted { $0.rawValue < $1.rawValue }.first
+            if let first, let spot = spots[first] { walker.go(to: spot) } else { walker.trip() }
+        case .home:
+            hold(rest: .sit)
+            walker.go(to: nil)
         }
     }
 

@@ -14,7 +14,8 @@ and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
 - MochiOne.skin, with the splats round the eyes taking the lid weights of the standing splat's nearest splat; both are
   in the standing splat's model space, which body2 was registered to.
 - MochiOne.<from>_to_<to>.clip.json from each clip: the body pipeline's `local` rotations (relative to the parent, in
-  world axes at rest) are CatClip's `rotations`, and its `root` is CatClip's `root`.
+  world axes at rest) are CatClip's `rotations`, and its `root` is CatClip's `root`. An in-place loop (LOOPS) is
+  MochiOne.<name>.clip.json with its `loop` and `speed` instead of `from` and `to`.
 - MochiOne.usdz, the body2 mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
 - Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
@@ -46,6 +47,8 @@ LIDS = ["lidLeft", "lidLeftLow", "lidRight", "lidRightLow"]
 # the rig's rest, the stance the standing splat walks in.
 CLIPS = {"liedown": "sit_to_loaf", "getup": "loaf_to_sit", "sittostand": "sit_to_stand",
          "standtosit": "stand_to_sit", "curl": "loaf_to_sleep"}
+# In-place loops, played while she travels: MochiOne.<name>.clip.json keeps the clip's `loop` and `speed`.
+LOOPS = ["walk"]
 # Face colours: splats each face averages, and pixels a face's cell takes in the texture.
 COLOR_NEIGHBORS = 12
 CELL = 4
@@ -124,7 +127,10 @@ def convert_clip(source, start, end, bones):
     clip = json.loads(source.read_text())
     assert set(clip["bones"]) <= set(bones), f"{source.name}: bones the rig lacks"
     frames = [{"root": f["root"], "rotations": f["local"]} for f in clip["frames"]]
-    return {"fps": clip["fps"], "from": start, "to": end, "bones": clip["bones"], "frames": frames}
+    out = {"fps": clip["fps"], "bones": clip["bones"], "frames": frames}
+    if clip.get("loop"):
+        return out | {"loop": True, "speed": clip["speed"]}
+    return out | {"from": start, "to": end}
 
 
 def face_colors(verts, faces, splats):
@@ -273,6 +279,14 @@ def main():
         clip = convert_clip(body / "clips" / f"{stem}.json", start, end, names)
         (out / f"{NAME}.{way}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
         print(f"clip {stem} -> {way}: {len(clip['frames'])} frames at {clip['fps']} fps")
+    for stem in LOOPS:
+        source = body / "clips" / f"{stem}.json"
+        if not source.exists():
+            continue
+        clip = convert_clip(source, None, None, names)
+        assert clip.get("loop"), f"{stem}.json is not a loop"
+        (out / f"{NAME}.{stem}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
+        print(f"loop {stem}: {len(clip['frames'])} frames at {clip['fps']} fps, {clip['speed']} m/s")
 
     rest = np.load(body / "rest.npz")
     weights = np.load(body / "skin.npz")

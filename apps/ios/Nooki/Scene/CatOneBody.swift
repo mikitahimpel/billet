@@ -34,6 +34,10 @@ final class CatOneBody {
     static let home = "sit"
     /// Her standing pose: the rig's rest, the standing splat's stance, which she walks on.
     static let stand = "stand"
+    /// The loop she walks by, in place over her standing pose.
+    static let walk = "walk"
+    /// Seconds the walk takes to come in over her standing pose, and to go again once she stops.
+    static let walkBlend: Float = 0.15
 
     private(set) var entity: Entity?
     let mount: SIMD3<Float>
@@ -54,6 +58,11 @@ final class CatOneBody {
     /// Whether `chest` hangs below `hips`, so a move of the hips already carries it.
     private let chestUnderHips: Bool
     private var player: ClipPlayer
+    private let walkCycle: BoundClip?
+    /// Seconds into the walk loop, moved on by how far she goes rather than by time, so planted paws stay put.
+    private var walkTime: Float = 0
+    /// 0 standing, 1 walking.
+    private var walkWeight: Float = 0
 
     init(_ files: Files) throws {
         let rig = files.body.rig
@@ -91,7 +100,9 @@ final class CatOneBody {
         var ancestor = role("chest").flatMap { parents[$0] }
         while let at = ancestor, at != role("hips") { ancestor = parents[at] }
         chestUnderHips = role("hips") != nil && ancestor == role("hips")
-        library = ClipLibrary(clips: try files.clips.map { try BoundClip($0, bones: names) })
+        let bound = try files.clips.map { try BoundClip($0, bones: names) }
+        library = ClipLibrary(clips: bound.filter { $0.speed == nil })
+        walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
         // Without a sitting pose she would sit in the rig's rest stance, standing, in the seated splat's place.
         guard let sitting = library.pose(Self.home) else { throw Failure.noClips(Self.home) }
         shown = Self.home
@@ -129,8 +140,14 @@ final class CatOneBody {
     /// back on a frame where both stand alike.
     var stands: Bool { canGo(to: Self.stand, from: Self.home) && canGo(to: Self.home, from: Self.stand) }
 
+    /// Whether she walks on this body: a walk loop to travel by, and clips up to standing and back down.
+    var walks: Bool { walkCycle != nil && stands }
+
     /// Whether a clip or a blend is under way.
     var isPlaying: Bool { player.isPlaying }
+
+    /// Whether any of the walk loop still shows over her standing pose.
+    var isWalking: Bool { walkWeight > 0 }
 
     /// Sets off for `pose` by the fewest clips; without a way there it eases into the pose where a clip holds it, and
     /// otherwise stays as it is. Changing course mid-clip, it turns back along the clip or finishes it, whichever
@@ -163,11 +180,19 @@ final class CatOneBody {
 
     /// Advances the clips by `dt` and poses every bone with `look` over them: the head's turn, ears, lids and tail
     /// sway about each bone's rest head, `chestMove` and `hipsMove` in model space. `still` scales the head's turn, as
-    /// asleep. `skinning` off advances without moving the splat or mesh.
-    func update(_ dt: Float, look: CatRig.Posture, still: Float = 1, skinning: Bool = true, paced: Bool = true) {
+    /// asleep. `skinning` off advances without moving the splat or mesh. `stride`, while she walks, is how far (model
+    /// units) she went this frame: the walk loop comes in over whatever the clips hold and goes as far, and eases out
+    /// once it is nil.
+    func update(_ dt: Float, look: CatRig.Posture, still: Float = 1, skinning: Bool = true, paced: Bool = true,
+                stride: Float? = nil) {
         player.advance(dt)
+        advanceWalk(dt, stride: stride)
         guard skinning else { return }
-        let pose = player.current
+        var pose = player.current
+        if let walkCycle, walkWeight > 0 {
+            let u = walkWeight * walkWeight * (3 - 2 * walkWeight)
+            pose = pose.mix(walkCycle.sampleLoop(walkTime), u)
+        }
         var local = pose.bones.indices.map { pose.bones[$0].pose(about: heads[$0]) }
         func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {
             guard let bone else { return }
@@ -198,6 +223,15 @@ final class CatOneBody {
         }
         skinner?.run(world.map(DualQuat.init), paced: paced)
         mesh?.update(world)
+    }
+
+    private func advanceWalk(_ dt: Float, stride: Float?) {
+        guard let walkCycle, let speed = walkCycle.speed else { return }
+        let step = dt / Self.walkBlend
+        walkWeight = stride == nil ? max(walkWeight - step, 0) : min(walkWeight + step, 1)
+        if let stride { walkTime = (walkTime + stride / speed).truncatingRemainder(dividingBy: walkCycle.period) }
+        // Setting off again she starts the loop from its first frame, near her standing pose.
+        if walkWeight == 0 { walkTime = 0 }
     }
 
     /// Draws it with `model`, a skinned mesh whose joints carry this rig's bone names (`CatMeshRig`), from now on.
