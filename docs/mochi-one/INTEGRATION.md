@@ -90,9 +90,10 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 
 ## What is left
 
-- **Curl:** the clip turns the head about 96° onto her side, and from the front the neck and face
-  splats smear. It needs a new clip from the body agent. Deleting
-  `MochiOne.loaf_to_sleep.clip.json` makes her sleep in the sphinx again.
+- **Curl:** the clip (05:29) doesn't read as curled up yet. Her head tips back and rolls with the
+  face up, when it should tuck toward the tail; the neck bones `spine.004`–`.006` turn 15–25°
+  each. An earlier version smeared the face from the front. It needs a new clip from the body
+  agent. Deleting `MochiOne.loaf_to_sleep.clip.json` makes her sleep in the sphinx again.
 - **Walking:** she walks on `MochiStanding`. A MochiOne walk loop needs its feet planted by
   `Gait`, not played as a fixed clip.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
