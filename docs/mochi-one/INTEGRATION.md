@@ -164,14 +164,14 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
   in the sphinx again.
 - **Walking:** one loop at one gait. She has no run; chases use the same loop, played faster.
   Jumps and the standing tricks still cut to `MochiStanding`; clips for them would let it go.
-- **Simulator rendering stall:** in the Simulator the room sometimes stops drawing the cat for
-  10–30 s while she keeps moving underneath. The heart bubble follows her, the walker's log shows
-  every step, and the entities are enabled and placed correctly. Then she reappears where she
-  is. It happens with the flag off too (`sim-stall-also-on-old-path-frames.png`), so it isn't
-  MochiOne's. It is likely memory pressure on this Mac (fur training and video jobs were running).
-  Because of it the final Simulator video shows only sit → lie down → sleep in the bed. The whole
-  day (walk in, sit, lie down, sleep, get up, stand, walk away) is shown with the real splats in
-  cat-motion.
+- **Simulator rendering stall:** in the Simulator, the room's own render loop (`RoomRenderLoop`,
+  #899, the default) often stops drawing for 10-40 s while she moves on underneath; the heart
+  bubble, which SwiftUI draws, follows her. It happens with the old bodies too, on a fresh
+  Simulator with plenty of free memory, and not at all with Labs → Performance → "Room on its own
+  capped frame loop" off (`RealityView`). So it is the loop's drawing in the Simulator (likely
+  waiting on its two drawables), not MochiOne, and not memory. Recordings turn the loop off:
+  `xcrun simctl spawn <sim> defaults write com.ourio.app labs.perf -data <hex of
+  {"changed":["ownLoop"],"meter":false}>`. Whether it happens on a phone is unchecked.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
   nearest splat, not recoloured from scratch. They look right in renders but haven't been checked
   on a phone.
