@@ -106,8 +106,8 @@ bone skinning speckled the chest underside, tail root and nape lying down.
   percentile.
 - **Cost on an M5 Pro:** 0.30–0.34 ms a pass in real poses, against 0.08 ms for bones; about
   220 bytes read a splat against about 70. Not yet measured on a phone; scaled by bandwidth,
-  an A15 might pay about +1–2 ms a pass. Passes run only when a bone moves, at most 30 times a
-  second under the quality governor.
+  an A15 might pay about +1–2 ms a pass. A pass runs only when a bone has moved, and
+  `SplatSkinner.limit(toHertz:)` can cap how often.
 
 ## Where she still shows in the old models
 
