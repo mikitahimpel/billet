@@ -296,6 +296,19 @@ struct CatClipTests {
         #expect(!body.isPlaying && !body.isActing)
     }
 
+    @Test func inHerLoafSheBreathesByItsLoopAndLeavesItAtOnceWhenAsked() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf"), try Self.action("loaf", base: "loaf")])
+        body.go(to: "loaf")
+        body.update(1.2, look: Self.still, skinning: false)
+        // The loop has begun: she rests, neither playing nor acting.
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(!body.isPlaying && !body.isActing)
+        body.go(to: CatOneBody.home)
+        #expect(body.shown == CatOneBody.home && body.isPlaying)
+        body.update(1.5, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
     @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {
         let body = try Self.walkingBody([try Self.turnClip(degrees: 90), try Self.turnClip(degrees: -90)])
         #expect(!body.canTurn(by: 1))

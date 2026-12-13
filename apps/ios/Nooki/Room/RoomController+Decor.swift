@@ -8,6 +8,7 @@ import SwiftUI
 /// puts a piece. The arrangement itself lives with the shell; the room draws what it is told.
 extension RoomController {
     func showDecor(_ next: RoomDecor) {
+        let before = Set(decor.layout.placements.map(\.item))
         decor = next
         guard let home else { return }
         decorStage.apply(next, receiver: home.iblReceiver)
@@ -20,6 +21,7 @@ extension RoomController {
         }
         let occupancy = next.layout.occupancy()
         if occupancy != home.avoid { home.avoid = occupancy }
+        noticeNewPiece(in: next, before: before, home: home)
         var cut: Set<NookiSpot> = []
         for (name, spot) in [("ball", NookiSpot.ball), ("basket", .basket), ("sill", .sill)]
         where !next.layout.canVisit(name) { cut.insert(spot) }
@@ -37,6 +39,27 @@ extension RoomController {
         #if DEBUG || LABS_YES
         perfDecorChanged()
         #endif
+    }
+
+    /// A piece newly stood on the floor: once the player is done arranging, she goes over and sniffs it.
+    private func noticeNewPiece(in next: RoomDecor, before: Set<String>, home: CatRoom) {
+        let firstLook = !decorShown
+        decorShown = true
+        let added = next.layout.placements.first { $0.surface == .floor && !before.contains($0.item) }
+        if !firstLook, let added { decorNew = added.item }
+        guard !next.isArranging, let item = decorNew else { return }
+        decorNew = nil
+        guard let piece = next.layout.placement(of: item) else { return }
+        let at = (DecorGrid.metres(piece.u), DecorGrid.metres(piece.v))
+        guard let stop = next.layout.occupancy().nearestFree(to: at) else { return }
+        let floor: Float = 0.023
+        let spawn = next.layout.spawnSpot()
+        let path: [CatWalker.Waypoint] = [
+            .init(at: [Float(spawn.x), floor, Float(spawn.z)], move: .jump),
+            .init(at: [Float(stop.x), floor, Float(stop.z)], move: .walk),
+        ]
+        let yaw = Float(atan2(-(at.0 - stop.x), -(at.1 - stop.z)))
+        home.director?.sniffNew(CatWalker.Destination(id: "sniff.\(item)", path: path, rest: yaw, sniff: true))
     }
 
     /// Where the cat goes to use each kind of piece the player stood: down from her bed, to the floor beside the

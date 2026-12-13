@@ -108,6 +108,10 @@ final class CatDirector {
     @ObservationIgnored private var restAfterKnead: (pose: NookiRestPose, at: Double)?
     @ObservationIgnored private var lastKnead = -Double.infinity
     @ObservationIgnored private var ateThisMeal = false
+    @ObservationIgnored private var fedAt = -Double.infinity
+    @ObservationIgnored private var lastSniffTrip = -Double.infinity
+    /// Whether she loafs rather than sits at the spot she stopped at last.
+    @ObservationIgnored private var loafChoice: (spot: NookiSpot, loafs: Bool)?
     /// While the partner's mouse is hunted, where her head points to give it away.
     @ObservationIgnored private var tellTale: (spot: NookiSpot, until: Double)?
     @ObservationIgnored private var nextThink = 0.0
@@ -402,7 +406,8 @@ final class CatDirector {
     }
 
     func feed() {
-        cues.ask(.happy, at: Date.now.timeIntervalSince1970, after: 0.5)
+        fedAt = Date.now.timeIntervalSince1970
+        cues.ask(.happy, at: fedAt, after: 0.5)
         source.record(.feed)
         analytics.coupleEvent("feed")
     }
@@ -438,6 +443,19 @@ final class CatDirector {
         return true
     }
 
+    /// Asked to sit somewhere that is not her bed, she sometimes loafs instead, deciding once each place she stops.
+    private func loafs(for pose: NookiRestPose) -> NookiRestPose {
+        guard pose == .sit, here != .home, walker.canLoaf else { return pose }
+        let spot = here
+        if loafChoice?.spot != spot {
+            loafChoice = (spot, Double.random(in: 0..<1) < Self.loafChance)
+        }
+        return loafChoice?.loafs == true ? .loaf : pose
+    }
+
+    /// The share of stops away from her bed where she loafs rather than sits.
+    private static let loafChance = 0.3
+
     /// The rest the brain asked for once her kneading is over.
     private func restAfterKneading(at real: Double) {
         guard let pending = restAfterKnead, real >= pending.at else { return }
@@ -452,9 +470,25 @@ final class CatDirector {
             return
         }
         guard !ateThisMeal, here == .bowl, !walker.moving else { return }
-        ateThisMeal = walker.eat(rounds: Self.eatRounds)
+        let fresh = Date.now.timeIntervalSince1970 - fedAt < Self.freshFood
+        ateThisMeal = walker.eat(rounds: Self.eatRounds, sniffing: fresh)
     }
 
+    /// A piece just stood in the room: she goes to it and sniffs it, at most every couple of minutes, and the brain
+    /// leaves her there a little.
+    func sniffNew(_ way: CatWalker.Destination) {
+        let now = Date.now.timeIntervalSince1970
+        guard heldRest == nil, now - lastSniffTrip >= Self.sniffGap else { return }
+        lastSniffTrip = now
+        holdUntil = now + Self.sniffStay
+        walker.go(to: way)
+        lastEvent = "sniff a new piece"
+    }
+
+    /// Seconds after food is put down that it is new to her, worth a sniff before she eats.
+    private static let freshFood: Double = 600
+    private static let sniffGap: Double = 120
+    private static let sniffStay: Double = 20
     private static let kneadGap: Double = 300
     private static let kneadChance = 0.5
     /// Loops of her eating clip a meal takes.
@@ -596,6 +630,7 @@ final class CatDirector {
             self.mind = mind
         }
         eatAtBowl()
+        if walker.moving { loafChoice = nil }
         let body = NookiCatBody(moving: walker.moving, at: here, rest: walker.rest)
         for intent in script.next(frame, mind: mind, body: body, now: now) { apply(intent, now: now) }
         publish(frame, now: now)
@@ -612,7 +647,7 @@ final class CatDirector {
             guard now >= holdUntil, heldRest == nil else { return }
             walker.go(to: spot == .home ? nil : spots[spot], stretch: stretch)
         case .rest(let pose):
-            let pose = heldRest ?? pose
+            let pose = heldRest ?? loafs(for: pose)
             if kneads(before: pose, at: now) { return }
             walker.settle(pose)
         case .act(let act):

@@ -58,6 +58,8 @@ final class CatWalker {
         var rest: Float
         /// A couple of paw pats on whatever she landed on, before she sits.
         var play = false
+        /// A sniff at what she came to, on her feet, before she sits.
+        var sniff = false
         var arrive: (() -> Void)?
     }
 
@@ -517,6 +519,9 @@ final class CatWalker {
     /// Whether her one body can play `action` now: she is still, and it has a clip for it from the pose she is in.
     func canPlay(_ action: CatAction) -> Bool { canPlay(action.rawValue) }
 
+    /// Whether she can rest in a loaf with her breathing loop: her one body has one.
+    var canLoaf: Bool { one?.length(of: CatAction.loaf.rawValue) != nil }
+
     /// Seconds `action`'s clip lasts on her one body, nil where it has none.
     func length(of action: CatAction) -> Float? { one?.length(of: action.rawValue) }
 
@@ -547,12 +552,14 @@ final class CatWalker {
         }
     }
 
-    /// Up from sitting to eat by her one body's clip, `rounds` times over, then down again. False where it has none.
-    func eat(rounds: Int) -> Bool {
+    /// Up from sitting to eat by her one body's clip, `rounds` times over, then down again; `sniffing` first, at food
+    /// just put down. False where it has no eating clip.
+    func eat(rounds: Int, sniffing: Bool = false) -> Bool {
         let eat = CatAction.eat.rawValue
         guard !moving, let one, one.walks, one.base(of: eat) == CatOneBody.stand else { return false }
         leaveBody()
         standUp()
+        if sniffing { sniffOnOne() }
         for _ in 0..<rounds { playOnOne(eat) }
         sitDown()
         return true
@@ -565,6 +572,13 @@ final class CatWalker {
         guard !moving else { return false }
         leaveBody()
         return moveOnOne(action.rawValue)
+    }
+
+    /// A sniff at what is before her, on her feet, where her one body has the clip.
+    private func sniffOnOne() {
+        let sniff = CatAction.sniff.rawValue
+        guard let one, plannedOnFoot, one.base(of: sniff) == CatOneBody.stand else { return }
+        playOnOne(sniff)
     }
 
     /// Now and then, facing a tall piece she is about to jump onto, she first rears up against it.
@@ -739,7 +753,9 @@ final class CatWalker {
         standUp()
         if stretch { self.stretch() }
         for leg in legs { self.leg(leg.from, leg.to, leg.move) }
-        if let last = legs.last {
+        if destination?.sniff == true {
+            sniffOnOne()
+        } else if let last = legs.last {
             rubAlong(at: last.to, facing: facing(last.to.x - last.from.x, last.to.z - last.from.z))
         }
         if let arrive = destination?.arrive { add(0.01) { _ in arrive() } }
