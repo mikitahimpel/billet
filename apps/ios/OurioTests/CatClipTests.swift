@@ -166,7 +166,9 @@ struct CatClipTests {
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
         #expect(body.walks)
-        #expect(body.library.clips.allSatisfy { $0.speed == nil })
+        #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil })
+        body.show(CatOneBody.stand)
+        #expect(body.canTurn(by: .pi / 2) && body.canTurn(by: -.pi))
     }
 
     private static func loop(frames: Int = 4, speed: Float = 0.1) throws -> CatClip {
@@ -210,16 +212,66 @@ struct CatClipTests {
         #expect(!body.isWalking)
     }
 
-    @Test func walkingSheBendsIntoHerTurnAndStraightensOnceSheStops() throws {
-        let clips = [try Self.raw("sit", "stand", a: 0, b: 0), try Self.raw("stand", "sit", a: 0, b: 0), try Self.loop()]
-        let body = try Self.standingBody(clips)
-        body.update(0.1, look: Self.still, skinning: false, turn: 2)
+    /// A one-frame bend pose: the head turned left by `angle` as she turns left at `rate` rad/s.
+    private static func bendPose(angle: Float = 0.2, rate: Float = 1) throws -> CatClip {
+        let q = simd_quatf(angle: angle, axis: [0, 1, 0])
+        let json = """
+        {"fps": 30, "bend": \(rate), "bones": ["head"],
+         "frames": [{"rotations": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}]}
+        """
+        var clip = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        clip.from = "walk_bend"
+        clip.to = "walk_bend"
+        return clip
+    }
+
+    /// A turn on the spot from standing: the hips turned about y by `degrees` over a second, about their own head.
+    private static func turnClip(degrees: Float) throws -> CatClip {
+        let json = """
+        {"fps": 10, "from": "stand", "to": "stand", "turn": \(degrees), "bones": ["hips"],
+         "frames": [\((0...10).map { i in
+            let q = simd_quatf(angle: degrees * .pi / 180 * Float(i) / 10, axis: [0, 1, 0])
+            return "{\"rotations\": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}"
+        }.joined(separator: ","))]}
+        """
+        return try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+    }
+
+    private static func walkingBody(_ more: [CatClip]) throws -> CatOneBody {
+        try standingBody([try raw("sit", "stand", a: 0, b: 0), try raw("stand", "sit", a: 0, b: 0), try loop()] + more)
+    }
+
+    @Test func walkingSheBendsIntoHerTurnByItsRateAndStraightensOnceSheStops() throws {
+        let body = try Self.walkingBody([try Self.bendPose(rate: 1)])
+        body.update(0.1, look: Self.still, skinning: false, turn: 0.5)
         #expect(body.bend == 0)
-        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: 2) }
-        #expect(body.bend > 0.2 && body.bend <= CatOneBody.maxBend)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: 0.5) }
+        #expect(abs(body.bend - 0.5) < 0.01)
         for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: -20) }
-        #expect(abs(body.bend + CatOneBody.maxBend) < 1e-3)
+        #expect(abs(body.bend + 1) < 1e-3)
         for _ in 0..<20 { body.update(0.1, look: Self.still, skinning: false, turn: -2) }
         #expect(body.bend == 0)
+    }
+
+    @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {
+        let body = try Self.walkingBody([try Self.turnClip(degrees: 90), try Self.turnClip(degrees: -90)])
+        #expect(!body.canTurn(by: 1))
+        body.show(CatOneBody.stand)
+        #expect(!body.canTurn(by: 0.3))
+        #expect(body.canTurn(by: -1))
+        let angle: Float = 1.2
+        #expect(body.startTurn(by: angle) == 1)
+        var carry = try #require(body.advanceTurn(0.5))
+        #expect(!carry.done && body.isTurning)
+        #expect(abs(carry.yaw - angle / 2) < 1e-3)
+        carry = try #require(body.advanceTurn(1))
+        #expect(carry.done && !body.isTurning)
+        #expect(abs(carry.yaw - angle) < 1e-4)
+        // She comes round about the hips' head, which stays where it was.
+        let hips = try CatRig.Files(named: "MochiStanding", drawn: false, in: .main).rig.bones
+            .first { $0.name == "hips" }?.head ?? .zero
+        let pivot = SIMD3(hips.x, 0, hips.z)
+        #expect(simd_distance(carry.motion.apply(pivot), pivot) < 1e-4)
+        #expect(body.advanceTurn(0.1) == nil)
     }
 }

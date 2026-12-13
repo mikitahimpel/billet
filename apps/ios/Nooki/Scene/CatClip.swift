@@ -16,6 +16,10 @@ import simd
 ///
 /// A clip with `"loop": true` is played in place over and over while she travels, frame 0 following the last, at
 /// `speed` (m/s) forward: `<body>.<name>.clip.json`, named by its file and taking her between no poses.
+///
+/// A clip with a `turn` (degrees, positive to her left, about +Y) turns her on the spot from standing to standing,
+/// its root bone and `root` carrying her round. A one-frame clip with a `bend` is a pose laid over the walk: the
+/// clip's bones bent as when she turns left at `bend` rad/s.
 nonisolated struct CatClip: Decodable {
     nonisolated struct Frame: Decodable {
         let root: SIMD3<Float>?
@@ -31,6 +35,8 @@ nonisolated struct CatClip: Decodable {
     let frames: [Frame]
     let loop: Bool?
     let speed: Float?
+    let turn: Float?
+    let bend: Float?
 
     nonisolated enum Failure: Error {
         case malformed(String)
@@ -46,7 +52,7 @@ nonisolated struct CatClip: Decodable {
                 var clip = try JSONDecoder().decode(CatClip.self, from: Data(contentsOf: url))
                 let name = url.lastPathComponent.dropFirst(prefix.count).dropLast(suffix.count)
                 let ends = name.components(separatedBy: "_to_")
-                if clip.loop == true, ends.count == 1 {
+                if clip.loop == true || clip.bend != nil, ends.count == 1 {
                     clip.from = String(name)
                     clip.to = String(name)
                 }
@@ -100,6 +106,10 @@ nonisolated struct BoundClip {
     let frames: [SkeletonPose]
     /// Model units forward per second of a loop; nil for a clip between poses.
     let speed: Float?
+    /// Radians a turn on the spot comes round by, positive to her left.
+    let turn: Float?
+    /// Radians a second of turning the bend pose is bent at.
+    let bend: Float?
 
     var duration: Float { Float(max(frames.count - 1, 0)) / fps }
 
@@ -124,6 +134,9 @@ nonisolated struct BoundClip {
         } else {
             speed = nil
         }
+        turn = clip.turn.map { $0 * .pi / 180 }
+        if let bend = clip.bend, !(bend > 0) { throw CatClip.Failure.malformed("\(from) bend") }
+        self.bend = clip.bend
         frames = try clip.frames.map { frame in
             guard frame.rotations.count == indices.count,
                   frame.translations.map({ $0.count == indices.count }) ?? true

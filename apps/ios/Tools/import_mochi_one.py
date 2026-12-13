@@ -15,7 +15,9 @@ and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
   in the standing splat's model space, which body2 was registered to.
 - MochiOne.<from>_to_<to>.clip.json from each clip: the body pipeline's `local` rotations (relative to the parent, in
   world axes at rest) are CatClip's `rotations`, and its `root` is CatClip's `root`. An in-place loop (LOOPS) is
-  MochiOne.<name>.clip.json with its `loop` and `speed` instead of `from` and `to`.
+  MochiOne.<name>.clip.json with its `loop` and `speed` instead of `from` and `to`. A turn on the spot (TURNS) goes
+  from standing to standing and keeps its `turn` in degrees (positive to her left). The walking bend (BENDS) is one
+  pose of only its `blend_bones`, with the turn rate it is bent at as `bend`.
 - MochiOne.usdz, the body2 mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
 - Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
@@ -49,6 +51,10 @@ CLIPS = {"liedown": "sit_to_loaf", "getup": "loaf_to_sit", "sittostand": "sit_to
          "standtosit": "stand_to_sit", "curl": "loaf_to_sleep"}
 # In-place loops, played while she travels: MochiOne.<name>.clip.json keeps the clip's `loop` and `speed`.
 LOOPS = ["walk"]
+# Turns on the spot from standing, by file stem: MochiOne.<name>.clip.json, from and to `stand`.
+TURNS = {"turn_left_90": "turn_left", "turn_right_90": "turn_right"}
+# One-frame poses laid over the walk by how fast she turns.
+BENDS = ["walk_bend"]
 # Face colours: splats each face averages, and pixels a face's cell takes in the texture.
 COLOR_NEIGHBORS = 12
 CELL = 4
@@ -279,6 +285,25 @@ def main():
         clip = convert_clip(body / "clips" / f"{stem}.json", start, end, names)
         (out / f"{NAME}.{way}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
         print(f"clip {stem} -> {way}: {len(clip['frames'])} frames at {clip['fps']} fps")
+    for stem, name in TURNS.items():
+        source = body / "clips" / f"{stem}.json"
+        if not source.exists():
+            continue
+        degrees = json.loads(source.read_text())["turn_degrees"]
+        clip = convert_clip(source, "stand", "stand", names) | {"turn": degrees}
+        (out / f"{NAME}.{name}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
+        print(f"turn {stem} -> {name}: {len(clip['frames'])} frames at {clip['fps']} fps, {degrees} degrees")
+    for stem in BENDS:
+        source = body / "clips" / f"{stem}.json"
+        if not source.exists():
+            continue
+        pose = json.loads(source.read_text())
+        frame = pose["frames"][0]
+        rotations = [frame["local"][pose["bones"].index(bone)] for bone in pose["blend_bones"]]
+        clip = {"fps": pose["fps"], "bones": pose["blend_bones"], "frames": [{"rotations": rotations}],
+                "bend": pose["turn_rate"]}
+        (out / f"{NAME}.{stem}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
+        print(f"bend {stem}: {len(rotations)} bones at {pose['turn_rate']} rad/s")
     for stem in LOOPS:
         source = body / "clips" / f"{stem}.json"
         if not source.exists():

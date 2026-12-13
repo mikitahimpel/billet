@@ -38,12 +38,10 @@ final class CatOneBody {
     static let walk = "walk"
     /// Seconds the walk takes to come in over her standing pose, and to go again once she stops.
     static let walkBlend: Float = 0.15
-    /// Radians her spine bends, hips to neck, per radian a second she turns while walking: at her usual pace's
-    /// fastest turn (2.5 rad/s) about 17 degrees, the front of her leading into the turn.
-    static let bendPerTurn: Float = 0.12
-    static let maxBend: Float = 0.4
-    /// Seconds the bend takes to follow her turning, so a twitch of the path doesn't twitch her spine.
+    /// Seconds the walking bend takes to follow her turning, so a twitch of the path doesn't twitch her spine.
     static let bendLag: Float = 0.12
+    /// Turns on the spot smaller than this (radians) she makes by stepping round, without a turn clip.
+    static let leastClipTurn: Float = .pi / 4
 
     private(set) var entity: Entity?
     let mount: SIMD3<Float>
@@ -61,8 +59,6 @@ final class CatOneBody {
     private let hips, chest, head, earLeft, earRight: Int?
     private let lids: [(upper: Int, lower: Int)?]
     private let tail: [Int]
-    /// The bones from the hips to the head, both left out, that share her bend.
-    private let spine: [Int]
     /// Whether `chest` hangs below `hips`, so a move of the hips already carries it.
     private let chestUnderHips: Bool
     private var player: ClipPlayer
@@ -71,8 +67,21 @@ final class CatOneBody {
     private var walkTime: Float = 0
     /// 0 standing, 1 walking.
     private var walkWeight: Float = 0
-    /// Radians her spine bends into the turn, positive turning the way her yaw grows.
+    /// Her back, neck, head and tail bent to her left as she walks a curve, and the turn rate it is bent at.
+    private let bendPose: (bones: [(index: Int, q: simd_quatf)], rate: Float)?
+    /// How far into her bend pose she is: 1 bent left as far as it goes, -1 as far right.
     private(set) var bend: Float = 0
+    /// Her turns on the spot, left and right, each with the point (model space, on the floor) it turns her about.
+    private let turnClips: [(clip: BoundClip, angle: Float, pivot: SIMD2<Float>)]
+    /// The turn under way: its clip, how far to scale its turning, and seconds in.
+    private var turning: Turning?
+
+    private struct Turning {
+        let clip: BoundClip
+        let pivot: SIMD2<Float>
+        let scale: Float
+        var time: Float = 0
+    }
 
     init(_ files: Files) throws {
         let rig = files.body.rig
@@ -110,25 +119,47 @@ final class CatOneBody {
         var ancestor = role("chest").flatMap { parents[$0] }
         while let at = ancestor, at != role("hips") { ancestor = parents[at] }
         chestUnderHips = role("hips") != nil && ancestor == role("hips")
-        spine = Self.chain(from: role("head"), up: role("hips"), parents: parents)
         let bound = try files.clips.map { try BoundClip($0, bones: names) }
-        library = ClipLibrary(clips: bound.filter { $0.speed == nil })
+        library = ClipLibrary(clips: bound.filter { $0.speed == nil && $0.turn == nil && $0.bend == nil })
         walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
+        bendPose = bound.first { $0.bend != nil }.flatMap { clip in
+            guard let rate = clip.bend, let frame = clip.frames.first else { return nil }
+            let bent = frame.bones.indices.compactMap { i in
+                abs(frame.bones[i].q.real) < 1 - 1e-6 ? (i, frame.bones[i].q) : nil
+            }
+            return bent.isEmpty ? nil : (bent, rate)
+        }
+        let root = role("hips") ?? 0
+        turnClips = bound.compactMap { clip in
+            guard let angle = clip.turn, angle != 0, clip.from == Self.stand, clip.to == Self.stand else { return nil }
+            return (clip, angle, Self.pivot(of: clip, root: root, head: rig.bones[root].head))
+        }
         // Without a sitting pose she would sit in the rig's rest stance, standing, in the seated splat's place.
         guard let sitting = library.pose(Self.home) else { throw Failure.noClips(Self.home) }
         shown = Self.home
         player = ClipPlayer(sitting)
     }
 
-    /// The bones above `bone` up to `top`, both left out; empty when `top` isn't above it.
-    private static func chain(from bone: Int?, up top: Int?, parents: [Int?]) -> [Int] {
-        var chain: [Int] = []
-        var at = bone.flatMap { parents[$0] }
-        while let index = at, index != top {
-            chain.append(index)
-            at = parents[index]
-        }
-        return at == nil ? [] : chain
+    /// How far round `pose` has carried her on the floor: the yaw of the root bone, which carries every other, and
+    /// where it took the root bone's head, resting at `head`.
+    private static func carried(_ pose: SkeletonPose, root: Int, head: SIMD3<Float>) -> (yaw: Float, at: SIMD2<Float>) {
+        let world = pose.bones[root].pose(about: head).under(pose.root)
+        let q = world.q.real < 0 ? -world.q.vector : world.q.vector
+        let at = world.apply(head)
+        return (2 * atan2(q.y, q.w), SIMD2(at.x, at.z))
+    }
+
+    /// The floor point a turn clip comes round about: where its end leaves her the same, turned.
+    private static func pivot(of clip: BoundClip, root: Int, head: SIMD3<Float>) -> SIMD2<Float> {
+        guard let last = clip.frames.last else { return .zero }
+        let end = carried(last, root: root, head: head)
+        // Solves (I - R) p = at - R head for the point p a turn by `yaw` leaves where it was.
+        let (c, s) = (cos(end.yaw), sin(end.yaw))
+        let rest = SIMD2(head.x, head.z)
+        let shift = end.at - SIMD2(c * rest.x + s * rest.y, -s * rest.x + c * rest.y)
+        let det = (1 - c) * (1 - c) + s * s
+        guard det > 1e-6 else { return rest }
+        return SIMD2(((1 - c) * shift.x + s * shift.y) / det, (-s * shift.x + (1 - c) * shift.y) / det)
     }
 
     private static func parentsFirst(_ parents: [Int?]) -> [Int] {
@@ -154,6 +185,7 @@ final class CatOneBody {
     /// Puts her in `pose` at once, as a clip holds it, for taking over from another body standing just so.
     func show(_ pose: String) {
         guard let held = library.pose(pose) else { return }
+        turning = nil
         player = ClipPlayer(held)
         shown = pose
     }
@@ -174,10 +206,61 @@ final class CatOneBody {
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
 
+    /// Whether she is turning on the spot by a clip.
+    var isTurning: Bool { turning != nil }
+
+    /// Whether she can turn on the spot by `angle` radians (positive to her left) with a clip: standing still, and
+    /// the turn large enough that stepping round would show.
+    func canTurn(by angle: Float) -> Bool {
+        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !player.isPlaying && turning == nil
+            && turnClips.contains { ($0.angle > 0) == (angle > 0) }
+    }
+
+    /// Starts a turn on the spot by `angle` radians with the clip turning her that way, its turning scaled to the
+    /// angle; the caller moves her by `advanceTurn` as it plays. Returns its seconds, nil without a clip that way.
+    func startTurn(by angle: Float) -> Float? {
+        guard let turn = turnClips.first(where: { ($0.angle > 0) == (angle > 0) }) else { return nil }
+        turning = Turning(clip: turn.clip, pivot: turn.pivot, scale: angle / turn.angle)
+        return turn.clip.duration
+    }
+
+    /// Advances the turn under way by `dt` and says how far it has brought her round: the yaw and the motion of model
+    /// space to set her by, from where she stood, and whether it is over. Nil with no turn under way.
+    func advanceTurn(_ dt: Float) -> (yaw: Float, motion: Pose, done: Bool)? {
+        guard var turn = turning else { return nil }
+        turn.time = min(turn.time + dt, turn.clip.duration)
+        let done = turn.time >= turn.clip.duration
+        turning = done ? nil : turn
+        let root = hips ?? 0
+        let yaw = turn.scale * Self.carried(turn.clip.sample(turn.time), root: root, head: heads[root]).yaw
+        return (yaw, Self.turnMotion(yaw, about: turn.pivot), done)
+    }
+
+    /// Ends the turn under way where it is, the pose it showed held, for what comes next to blend from.
+    private func endTurn() {
+        guard let turn = turning else { return }
+        turning = nil
+        player = ClipPlayer(turnPose(turn))
+    }
+
+    /// The turn clip's pose less how far it has carried her round, which the walker has set her by.
+    private func turnPose(_ turn: Turning) -> SkeletonPose {
+        var pose = turn.clip.sample(turn.time)
+        let root = hips ?? 0
+        let yaw = Self.carried(pose, root: root, head: heads[root]).yaw
+        pose.root = pose.root.under(Self.turnMotion(yaw, about: turn.pivot).inverse)
+        return pose
+    }
+
+    private static func turnMotion(_ yaw: Float, about pivot: SIMD2<Float>) -> Pose {
+        Pose.about(SIMD3(pivot.x, 0, pivot.y), .y(yaw))
+    }
+
     /// Sets off for `pose` by the fewest clips; without a way there it eases into the pose where a clip holds it, and
     /// otherwise stays as it is. Changing course mid-clip, it turns back along the clip or finishes it, whichever
     /// reaches `pose` by fewer clips, so it never jumps.
     func go(to pose: String) {
+        endTurn()
         guard pose != shown else { return }
         if let segment = player.segment {
             let back = library.route(from: segment.start, to: pose)
@@ -216,6 +299,7 @@ final class CatOneBody {
         advanceBend(dt, turn: turn)
         guard skinning else { return }
         var pose = player.current
+        if let turning { pose = turnPose(turning) }
         if let walkCycle, walkWeight > 0 {
             let u = walkWeight * walkWeight * (3 - 2 * walkWeight)
             pose = pose.mix(walkCycle.sampleLoop(walkTime), u)
@@ -225,9 +309,12 @@ final class CatOneBody {
             guard let bone else { return }
             local[bone] = Pose.about(pivot ?? heads[bone], turn).under(local[bone])
         }
-        if !spine.isEmpty, bend != 0 {
-            let share = simd_quatf.y(bend / Float(spine.count))
-            for bone in spine { over(bone, share) }
+        if let bendPose, bend != 0 {
+            for (bone, q) in bendPose.bones {
+                // Bent right is bent left mirrored: the turn about y and the roll about z change sign.
+                let side = bend > 0 ? q : simd_quatf(ix: q.imag.x, iy: -q.imag.y, iz: -q.imag.z, r: q.real)
+                over(bone, simd_slerp(simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), side, abs(bend)))
+            }
         }
         over(head, .y(look.headYaw * still) * .x(look.headPitch * still) * .z(look.headRoll * still))
         over(earLeft, .y(-look.earTurnLeft) * .x(-look.earsBack) * .z(-look.earLeft))
@@ -266,8 +353,9 @@ final class CatOneBody {
     }
 
     private func advanceBend(_ dt: Float, turn: Float) {
+        guard let rate = bendPose?.rate else { return }
         let u = walkWeight * walkWeight * (3 - 2 * walkWeight)
-        let goal = u * min(max(Self.bendPerTurn * turn, -Self.maxBend), Self.maxBend)
+        let goal = u * min(max(turn / rate, -1), 1)
         bend += (goal - bend) * min(dt / Self.bendLag, 1)
         if abs(bend) < 1e-4, goal == 0 { bend = 0 }
     }
