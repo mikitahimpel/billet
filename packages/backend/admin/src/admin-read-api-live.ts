@@ -1,7 +1,7 @@
 import { Clock, Effect, Layer, Option } from "effect";
 import { Digest } from "effect/crypto";
-import { HttpRouter, HttpServer } from "effect/http";
-import { HttpApiBuilder } from "effect/http-api";
+import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
+import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import { AdminReadApi } from "@billet/contracts-admin-api/admin-read-api";
 import { NotFound, Unavailable } from "@billet/contracts-admin-api/errors";
 import { funnelEventNames } from "@billet/contracts-admin-api/funnel";
@@ -293,7 +293,7 @@ const Shop = HttpApiBuilder.group(
   }),
 );
 
-const prefixedRouter = (prefix: string) =>
+export const prefixedRouter = (prefix: string) =>
   Layer.effect(
     HttpRouter.HttpRouter,
     Effect.gen(function* () {
@@ -302,10 +302,41 @@ const prefixedRouter = (prefix: string) =>
     }),
   );
 
+/** Long enough to say which field is wrong, short enough for the panel's error line. */
+const REFUSAL_MAX = 600;
+
+const requestParts: ReadonlyArray<string> = ["Params", "Headers", "Query", "Payload"];
+
+/**
+ * HttpApi answers a request that doesn't decode with an empty 400; this answers the contract's
+ * `Refused` instead, with what the Schema says, so the panel and the CLI can show why.
+ */
+export const RefuseMisshapenRequests = HttpRouter.use((router) =>
+  router.addGlobalMiddleware((effect) =>
+    effect.pipe(
+      Effect.catchDefect((defect) => {
+        if (!HttpApiError.HttpApiSchemaError.is(defect) || !requestParts.includes(defect.kind)) {
+          return Effect.die(defect);
+        }
+        const message = `The ${defect.kind.toLowerCase()} doesn't fit: ${defect.cause.message}`;
+        return Effect.succeed(
+          HttpServerResponse.text(
+            JSON.stringify({ _tag: "Refused", message: message.slice(0, REFUSAL_MAX) }),
+            { status: 400, contentType: "application/json" },
+          ),
+        );
+      }),
+    ),
+  ),
+);
+
 /** Who may call it is decided before routing, in `admin-fetch`. */
 export const AdminReadRoutes = (prefix: string) =>
-  HttpApiBuilder.layer(AdminReadApi).pipe(
-    Layer.provide(Layer.mergeAll(Analytics, ExperimentsReads, Pairs, Operations, Shop)),
-    Layer.provide(HttpServer.layerServices),
-    Layer.provide(prefixedRouter(prefix)),
+  Layer.mergeAll(
+    HttpApiBuilder.layer(AdminReadApi).pipe(
+      Layer.provide(Layer.mergeAll(Analytics, ExperimentsReads, Pairs, Operations, Shop)),
+      Layer.provide(HttpServer.layerServices),
+      Layer.provide(prefixedRouter(prefix)),
+    ),
+    RefuseMisshapenRequests,
   );

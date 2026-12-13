@@ -74,6 +74,9 @@ describe("billet-admin", () => {
 
   it("says what went wrong in one sentence", () => {
     expect(failureText({ _tag: "NotFound" })).toBe("Not found.");
+    expect(failureText({ _tag: "Refused", message: "The query doesn't fit" })).toBe(
+      "The query doesn't fit",
+    );
     expect(failureText({ _tag: "HttpClientError", reason: { response: { status: 403 } } })).toMatch(
       /^Cloudflare Access refused the request \(HTTP 403\)/,
     );

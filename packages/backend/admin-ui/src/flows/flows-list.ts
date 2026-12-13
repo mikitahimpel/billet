@@ -1,4 +1,4 @@
-import type { LiveVariant } from "@billet/backend-flows/flow-store";
+import { type LiveVariant } from "@billet/contracts-flows/live-variants";
 
 /** "v3", "v2 50% · v3 50%", or "Not live" before the first publish. */
 export const liveText = (live: ReadonlyArray<LiveVariant> | null): string => {

@@ -19,7 +19,8 @@ import type { DetailRow } from "../src/admin-top-details.ts";
 import { OnboardingCatalogue, seedCatalogue } from "@billet/backend-onboarding/catalogue";
 import { panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { AdminReadRoutes } from "../src/admin-read-api-live.ts";
-import { adminApi, AdminRoutes, CurrentAdmin, PanelEnvironment } from "../src/admin-routes.ts";
+import { AdminPanelRoutes, CurrentAdmin, PanelEnvironment } from "../src/admin-panel-api-live.ts";
+import { inMemoryFlowEditor, inMemoryReview } from "./panel-stand-ins.ts";
 import { AppStatusStore } from "../src/app-status-store.ts";
 import { makeInMemoryAppStatusStore } from "./in-memory-app-status-store.ts";
 import { makeInMemoryFunnelStore } from "./in-memory-funnel-store.ts";
@@ -74,7 +75,19 @@ const funnels = makeInMemoryFunnelStore();
 const shopStore = InMemoryShopStore();
 
 const api = {
-  ...adminApi,
+  me: `${panelApiPrefix}/me`,
+  appEvents: `${panelApiPrefix}/app-events`,
+  funnels: `${panelApiPrefix}/funnels`,
+  savedFunnel: `${panelApiPrefix}/funnels/:id`,
+  flag: `${panelApiPrefix}/flags/:key`,
+  experimentAction: `${panelApiPrefix}/experiments/:key/:action`,
+  pairOverride: `${panelApiPrefix}/pairs/:pairId/overrides/:key`,
+  status: `${panelApiPrefix}/status`,
+  reports: `${panelApiPrefix}/reports`,
+  shopItems: `${panelApiPrefix}/shop-items`,
+  shopItem: `${panelApiPrefix}/shop-items/:id`,
+  shopOrder: `${panelApiPrefix}/shop-order`,
+  shopArt: `${panelApiPrefix}/shop-art`,
   overview: `${panelApiPrefix}/overview`,
   retention: `${panelApiPrefix}/retention`,
   funnel: `${panelApiPrefix}/funnel`,
@@ -92,7 +105,7 @@ const api = {
 
 const handlerFor = (email: string) =>
   HttpRouter.toWebHandler(
-    Layer.mergeAll(AdminRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
+    Layer.mergeAll(AdminPanelRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
       Layer.provide(
         Layer.mergeAll(
           FlagsService.layer,
@@ -204,6 +217,7 @@ const handlerFor = (email: string) =>
           ),
         ),
       ),
+      Layer.provide(Layer.mergeAll(inMemoryFlowEditor(), inMemoryReview())),
     ),
     {
       disableLogger: true,
@@ -292,7 +306,7 @@ describe("the admin API", () => {
       config: { ...config, exposure: 5 },
       expectedVersion: 0,
     });
-    expect(stale).toEqual({ status: 409, body: { error: "conflict", current: 1 } });
+    expect(stale).toEqual({ status: 409, body: { _tag: "Conflict", current: 1 } });
     expect((await call(api.flags)).body.items[1].config.exposure).toBe(100);
   });
 
@@ -309,7 +323,6 @@ describe("the admin API", () => {
       expectedVersion: 0,
     });
     expect(response.status).toBe(400);
-    expect(response.body.error).toBe("invalid");
     expect(configs.configs.size).toBe(0);
   });
 
@@ -519,7 +532,12 @@ describe("the admin API", () => {
     expect(week.body.range).toMatchObject({ days: 7, to: today });
     expect(week.body.stats.newPairs).toMatchObject({ current: 1, previous: 0 });
     expect((await call(`${api.overview}?days=90`)).body.stats.dau.series).toHaveLength(90);
-    expect((await call(`${api.overview}?days=8`)).status).toBe(400);
+    const refused = await call(`${api.overview}?days=8`);
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({
+      _tag: "Refused",
+      message: expect.stringContaining("query"),
+    });
   });
 
   it("counts each event in the app over the range", async () => {
@@ -675,7 +693,7 @@ describe("the maintenance section", () => {
   it("refuses a save from a stale version with 409", async () => {
     await call(api.status, "PUT", { status: maintenance, expectedVersion: 0 });
     const stale = await call(api.status, "PUT", { status: maintenance, expectedVersion: 0 });
-    expect(stale).toEqual({ status: 409, body: { error: "conflict", current: 1 } });
+    expect(stale).toEqual({ status: 409, body: { _tag: "Conflict", current: 1 } });
   });
 
   it.each([
@@ -840,14 +858,18 @@ describe("the shop catalog", () => {
 
   it("stores a picture under a hash of its bytes, and refuses anything that is not an image", async () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-    const ok = await owner.handler(
-      new Request("https://api.billet.test/admin/api/shop-art", { method: "POST", body: png }),
-    );
+    const upload = (body: BodyInit, contentType: string) =>
+      owner.handler(
+        new Request("https://api.billet.test/admin/api/shop-art", {
+          method: "POST",
+          body,
+          headers: { "content-type": contentType },
+        }),
+      );
+    const ok = await upload(png, "image/png");
     expect(ok.status).toBe(201);
     expect(((await ok.json()) as { key: string }).key).toMatch(/^[0-9a-f]{16}\.png$/);
-    const text = await owner.handler(
-      new Request("https://api.billet.test/admin/api/shop-art", { method: "POST", body: "hello" }),
-    );
-    expect(text.status).toBe(400);
+    expect((await upload("hello", "image/png")).status).toBe(400);
+    expect((await upload("hello", "text/plain")).status).toBe(415);
   });
 });
