@@ -39,11 +39,11 @@ Asleep, her eyes are shut, her head look is damped and she breathes at the slowe
 
 ### Walking
 
-`walk.json` (`"loop": true` with a `"speed"`; today 26 frames at 60 fps, 0.407 m/s, retargeted
+`walk.json` (`"loop": true` with a `"speed"`; today 31 frames at 60 fps, 0.342 m/s, retargeted
 from a real cat) becomes `MochiOne.walk.clip.json`. It stays out of the pose routes and plays over
 her standing pose while she travels:
-- **Speed:** her usual pace walks at the clip's own speed (`CatWalker.pace`): 0.407 model m/s,
-  0.28 room units a second at the home room's scale (0.68), against 0.14 on the standing body.
+- **Speed:** her usual pace walks at the clip's own speed (`CatWalker.pace`): 0.342 model m/s,
+  0.23 room units a second at the home room's scale (0.68), against 0.14 on the standing body.
   The eager pace keeps its ratio to the usual one. Trips, turns and arrivals at the bed read
   well at that speed in cat-motion (`day`, `curve`), so no distances changed.
 - **Pace:** its phase moves on by the distance she covers divided by its speed, not by the clock.
