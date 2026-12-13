@@ -39,16 +39,22 @@ Asleep, her eyes are shut, her head look is damped and she breathes at the slowe
 
 ### Walking
 
-`walk.json` (24 frames, 0.8 s, `"loop": true`, `"speed": 0.0938` m/s) becomes
-`MochiOne.walk.clip.json`. It stays out of the pose routes and plays over her standing pose while
-she travels:
+`walk.json` (`"loop": true` with a `"speed"`; today 26 frames at 60 fps, 0.407 m/s, retargeted
+from a real cat) becomes `MochiOne.walk.clip.json`. It stays out of the pose routes and plays over
+her standing pose while she travels:
+- **Speed:** her usual pace walks at the clip's own speed (`CatWalker.pace`): 0.407 model m/s,
+  0.28 room units a second at the home room's scale (0.68), against 0.14 on the standing body.
+  The eager pace keeps its ratio to the usual one. Trips, turns and arrivals at the bed read
+  well at that speed in cat-motion (`day`, `curve`), so no distances changed.
 - **Pace:** its phase moves on by the distance she covers divided by its speed, not by the clock.
   At any walking pace, and turning on the spot (counted as `Gait` counts it), a planted paw stays
   where it was set down.
 - **Blend:** it eases in and out over 0.15 s as she sets off and stops.
-- **Slip:** measured from the clip itself, a paw in stance slips 2–4 mm/s on her right and
-  10–12 mm/s on her left, against 94 mm/s of travel. That ratio holds at any speed; the left-side
-  slip is the clip's to fix.
+- **Bend:** walking, her spine bends into her turns: 0.12 rad per rad/s she turns, at most
+  0.4 rad, shared by the bones between hips and head, easing in over 0.12 s. Her head already
+  leads the turn through its look. A `walk_bend` pose from the body agent would take its place.
+- **Slip:** follows the clip. Paced by distance, a planted paw slips only as much as it does in
+  the clip.
 
 ### Handover to the standing body
 
@@ -65,6 +71,28 @@ on a frame where both stand alike:
 In cat-motion every such cut changes the outline by 1.5–4.3%, about one ordinary frame's motion.
 Without a walk loop she walks on the standing body with the same cuts. Without stand clips the
 swap falls back to a 0.25 s dissolve.
+
+## Where she still shows in the old models
+
+Every live 3D view (home, City, Board, the tabletop corner and the mini-games) goes through
+`CatRoom.loadMochi`, so all of them show MochiOne. Behind it, the standing splat is still loaded
+for jumps and tricks, the seated rig is still read for its measures, and in the Simulator
+`CatStanding.usdz` stays.
+
+The stills all come from the old models or are drawn:
+
+| Still | Shown in | Made from |
+| --- | --- | --- |
+| `Resources/Hero/Hero*-<coat>.webp` | Launch splash, onboarding welcome, every widget with her body (`CatFigure`), the Us game posters, the puzzle cat line and intro, the story case sheet | Seated `Mochi.ply` by `Tools/bake_hero.py` |
+| `Shared/Resources/MochiPortrait[-<coat>].png` | Pet button and Mochi sheet, inbox, shop, Plus, Pick Tonight, onboarding speech bubble | `Cat.usdz` (seated mesh) by `Tools/make_portrait.py` |
+| `Resources/Coats/Coat-<coat>.png` | Onboarding coat picker | The seated splat (#480) |
+| WhoKnows, DrawGuess and DateScene art | The Us games | Drawn |
+| Mood faces, SF Symbols | Widgets, mood picker, Lock Screen | Drawn |
+
+The notification and share extensions, polaroids and moments show no cat. Outside the app, the App
+Store shots (`docs/images/app-store/source/assets`) and the landing page's Mochi images were taken
+from the old models; they need capturing again. To move the stills over, `bake_hero.py`,
+`make_portrait.py` and `make_coat_card.py` need a MochiOne source, in her seated clip pose.
 
 ## The Labs switch
 
