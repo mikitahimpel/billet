@@ -514,7 +514,7 @@ final class CatWalker {
     }
 
     /// The ways she washes, one picked each time she grooms.
-    private static let washes: [CatAction] = [.groom, .groomFlank, .groomTail]
+    private static let washes: [CatAction] = [.groom, .groomFlank]
 
     /// Whether her one body can play `action` now: she is still, and it has a clip for it from the pose she is in.
     func canPlay(_ action: CatAction) -> Bool { canPlay(action.rawValue) }
