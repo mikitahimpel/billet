@@ -164,7 +164,8 @@ final class CatDirector {
     func petted() {
         let now = Date.now.timeIntervalSince1970
         strokes = strokes.filter { now - $0 < Self.longStroke.seconds } + [now]
-        if strokes.count >= Self.longStroke.count { cues.ask(.happy, at: now, after: 0.8) }
+        if strokes.count >= Self.longStroke.count { askLongStroke(at: now) }
+        if walker.canPlay(.headbutt) { cues.ask(.headbutt, at: now) }
         live(.petted(.head), for: 2.5)
         source.record(.pet)
         analytics.coupleEvent("pet")
@@ -421,6 +422,14 @@ final class CatDirector {
         }
     }
 
+    /// After a long stroke she wriggles happily, and now and then rolls onto her back for more instead.
+    private func askLongStroke(at now: Double) {
+        let rolls = cues.allows(.rollOver, at: now) && Double.random(in: 0..<1) < Self.rollOverChance
+        cues.ask(rolls ? .rollOver : .happy, at: now, after: 0.8)
+    }
+
+    /// The share of long strokes she rolls over for, when a roll is not too recent.
+    private static let rollOverChance = 0.3
     /// Strokes within so many seconds that make a long stroke.
     private static let longStroke = (count: 4, seconds: 8.0)
     /// Seconds the partner is away before coming back gets a wave.
