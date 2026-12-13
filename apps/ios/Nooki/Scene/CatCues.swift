@@ -3,8 +3,8 @@ import Pet
 
 /// The rare gestures the room asks of her on its own events: a wave hello, a lick of the lips after eating, a happy
 /// wriggle or a roll onto her back under a long stroke, a happy wriggle at a meal, a headbutt into a stroke while she
-/// stands, a startle at a tap beside her. Each waits a little for her to be free to do it
-/// and is dropped after that, and none comes again within its own gap, so they stay rare.
+/// stands, a startle at a tap beside her. Each waits a little for her to be free to do it and is dropped after that,
+/// and none comes again within its own gap, so they stay rare.
 struct CatCues {
     enum Cue: CaseIterable {
         case wave, lickLips, happy, rollOver, headbutt, startle
