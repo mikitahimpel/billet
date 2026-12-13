@@ -30,6 +30,7 @@ export const TrendPoint = Schema.Struct({
   previous: Schema.NullOr(Schema.Number),
   source: Schema.Literals(["d1", "analytics-engine"]),
 });
+export type TrendPoint = typeof TrendPoint.Type;
 
 export const TrendGroup = Schema.Struct({
   group: Schema.String,
@@ -37,6 +38,7 @@ export const TrendGroup = Schema.Struct({
   previousTotal: Schema.NullOr(Schema.Number),
   points: Schema.Array(TrendPoint),
 });
+export type TrendGroup = typeof TrendGroup.Type;
 
 export const Trends = Schema.Struct({
   today: Schema.String,

@@ -18,7 +18,8 @@ import {
   type StateTone,
   visibleFlags,
 } from "./flag-list.ts";
-import { type FlagItem, ListFlags, ReloadPanel } from "./flags-api.ts";
+import type { FlagItem } from "@billet/contracts-admin-api/experiments";
+import { ListFlags, ReloadPanel } from "./flags-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
 export const FlagsPageMessage = UiSchema.TaggedEnum({

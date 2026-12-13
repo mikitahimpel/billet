@@ -23,7 +23,8 @@ import {
   verdictSummary,
   visibleExperiments,
 } from "./experiment-list.ts";
-import { type ExperimentItem, ListExperiments } from "./experiments-api.ts";
+import type { ExperimentItem } from "@billet/contracts-admin-api/experiments";
+import { ListExperiments } from "./experiments-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
 export const ExperimentsPageMessage = UiSchema.TaggedEnum({

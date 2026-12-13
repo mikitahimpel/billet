@@ -18,14 +18,14 @@ import { SortDirection } from "../ui/sort.ts";
 import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { Segmented, SkeletonRows, SortHeader, TableFrame } from "../ui/table.ts";
 import { EventColumn, nextSort, SourceFilter, visibleEvents } from "./event-list.ts";
-import {
-  type AppEvent,
-  type AppEventsAnswer,
-  GetAppEvents,
-  type HintArm,
-  type HintRate,
-  type TopDetails,
-} from "./events-api.ts";
+import type {
+  AppEvent,
+  AppEvents,
+  HintArm,
+  HintRate,
+  TopDetails,
+} from "@billet/contracts-admin-api/panel";
+import { GetAppEvents } from "./events-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
 const EventsRoute = AdminRoute.subset(["Events"]);
@@ -156,7 +156,7 @@ const eventRow = EventsPageDef.fragment((h, event: AppEvent) =>
 );
 
 const eventTable = EventsPageDef.fragment(
-  (h, answer: AsyncResult.AsyncResult<AppEventsAnswer, AdminApiError>, model: EventsModel) => {
+  (h, answer: AsyncResult.AsyncResult<AppEvents, AdminApiError>, model: EventsModel) => {
     const days = h.props.route.search.days;
     const events = AsyncResult.isSuccess(answer) ? answer.value.events : [];
     const rows = visibleEvents(events, model);
@@ -300,7 +300,7 @@ const topCard = EventsPageDef.fragment((h, top: TopDetails) =>
     ),
 );
 
-const mostChosen = EventsPageDef.fragment((h, answer: AppEventsAnswer, range: string) => {
+const mostChosen = EventsPageDef.fragment((h, answer: AppEvents, range: string) => {
   const shown = answer.top.filter((top) => top.items.length > 0);
   return PageSection(h, {
     title: "Most chosen",

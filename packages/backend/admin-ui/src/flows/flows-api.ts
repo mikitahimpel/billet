@@ -1,91 +1,30 @@
 import { Query } from "@effect/ui";
-import { flowsAdminApi } from "@billet/backend-admin/admin-flows-paths";
-import { Flow, FlowSlug } from "@billet/contracts-flows/flow";
-import { Effect, Option, Schema } from "effect";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { PanelTag } from "../shell/me-api.ts";
-import { AdminApiError, getJson, putJson } from "../ui/admin-http.ts";
+import {
+  FlowChange,
+  FlowCounts,
+  FlowDetail,
+  FlowHasProblems,
+  FlowProblem,
+  FlowSummary,
+} from "@billet/contracts-admin-api/flows";
+import { Conflict, Exists, NotFound } from "@billet/contracts-admin-api/errors";
+
+import { FlowSlug } from "@billet/contracts-flows/flow";
+import type { LiveVariant } from "@billet/contracts-flows/live-variants";
+import { Effect, Schema } from "effect";
 import { DayRange } from "../routes.ts";
-import { LiveVariant } from "@billet/contracts-flows/live-variants";
-
-/** One row of `GET /admin/api/flows`. */
-export const FlowSummary = Schema.Struct({
-  slug: FlowSlug,
-  title: Schema.String,
-  live: Schema.NullOr(Schema.Array(LiveVariant)),
-  revision: Schema.Int,
-  latest: Schema.Int,
-  hasDraft: Schema.Boolean,
-  createdAt: Schema.Number,
-  createdBy: Schema.String,
-  updatedAt: Schema.Number,
-  updatedBy: Schema.String,
-});
-export type FlowSummary = typeof FlowSummary.Type;
-
-export const FlowProblem = Schema.Struct({
-  rule: Schema.String,
-  step: Schema.NullOr(Schema.String),
-  message: Schema.String,
-});
-export type FlowProblem = typeof FlowProblem.Type;
-
-export const VersionRow = Schema.Struct({
-  version: Schema.Int,
-  status: Schema.Literals(["draft", "published"]),
-  savedAt: Schema.Number,
-  savedBy: Schema.String,
-});
-export type VersionRow = typeof VersionRow.Type;
-
-/** `GET /admin/api/flows/:slug`: the flow, what the editor opens (the draft, or the latest
- * version when there is none, `saved` false) and every version. */
-export const FlowDetail = Schema.Struct({
-  flow: FlowSummary,
-  draft: Schema.Struct({
-    definition: Flow,
-    saved: Schema.Boolean,
-    problems: Schema.Array(FlowProblem),
-  }),
-  versions: Schema.Array(VersionRow),
-});
-export type FlowDetail = typeof FlowDetail.Type;
-
-/** A count is null where fewer than 5 visitors did it. */
-const Shown = Schema.NullOr(Schema.Number);
-
-export const StepTotals = Schema.Struct({
-  version: Schema.Int,
-  step: Schema.String,
-  events: Schema.Record(Schema.String, Shown),
-  options: Schema.Array(Schema.Struct({ option: Schema.String, count: Shown })),
-});
-export type StepTotals = typeof StepTotals.Type;
-
-export const FlowCounts = Schema.Struct({ days: Schema.Int, steps: Schema.Array(StepTotals) });
-export type FlowCounts = typeof FlowCounts.Type;
-
-export const FlowChange = Schema.Struct({
-  id: Schema.Number,
-  flow: Schema.String,
-  at: Schema.Number,
-  by: Schema.String,
-  action: Schema.String,
-  before: Schema.Unknown,
-  after: Schema.Unknown,
-});
-export type FlowChange = typeof FlowChange.Type;
-
-const FlowList = Schema.Struct({ flows: Schema.Array(FlowSummary) });
-const ChangeList = Schema.Struct({ changes: Schema.Array(FlowChange) });
+import { PanelTag } from "../shell/me-api.ts";
+import { AdminApiError } from "../ui/admin-http.ts";
+import { AdminClient, asAdminApiError, refusalOf, statusOf } from "../ui/admin-client.ts";
 
 /** As many changes as a flow's page reads. */
 const HISTORY_LIMIT = 200;
 
 export const FlowsTag = Query.Tag("flows");
 
-const pathOf = (template: string, slug: string) =>
-  template.replace(":slug", encodeURIComponent(slug));
+/** A slug from the address bar that no flow could have is a flow that isn't there. */
+const slugOf = (slug: string) =>
+  Schema.decodeUnknownEffect(FlowSlug)(slug).pipe(Effect.mapError(() => new NotFound()));
 
 export class ListFlows extends Query.Service<ListFlows>()("admin/ListFlows", {
   success: Schema.Array(FlowSummary),
@@ -95,9 +34,12 @@ export class ListFlows extends Query.Service<ListFlows>()("admin/ListFlows", {
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const { panel } = yield* AdminClient;
       return () =>
-        getJson(client, flowsAdminApi.flows, FlowList).pipe(Effect.map(({ flows }) => flows));
+        panel.flows.list().pipe(
+          Effect.map(({ flows }) => flows),
+          asAdminApiError,
+        );
     }),
   );
 }
@@ -111,8 +53,12 @@ export class GetFlow extends Query.Service<GetFlow>()("admin/GetFlow", {
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      return ({ slug }) => getJson(client, pathOf(flowsAdminApi.flow, slug), FlowDetail);
+      const { panel } = yield* AdminClient;
+      return ({ slug }) =>
+        slugOf(slug).pipe(
+          Effect.flatMap((flow) => panel.flows.detail({ params: { slug: flow } })),
+          asAdminApiError,
+        );
     }),
   );
 }
@@ -126,9 +72,12 @@ export class GetFlowCounts extends Query.Service<GetFlowCounts>()("admin/GetFlow
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const { panel } = yield* AdminClient;
       return ({ slug, days }) =>
-        getJson(client, `${pathOf(flowsAdminApi.counts, slug)}?days=${days}`, FlowCounts);
+        slugOf(slug).pipe(
+          Effect.flatMap((flow) => panel.flows.counts({ params: { slug: flow }, query: { days } })),
+          asAdminApiError,
+        );
     }),
   );
 }
@@ -142,13 +91,15 @@ export class GetFlowHistory extends Query.Service<GetFlowHistory>()("admin/GetFl
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const { panel } = yield* AdminClient;
       return ({ slug }) =>
-        getJson(
-          client,
-          `${flowsAdminApi.history}?slug=${encodeURIComponent(slug)}&limit=${HISTORY_LIMIT}`,
-          ChangeList,
-        ).pipe(Effect.map(({ changes }) => changes));
+        slugOf(slug).pipe(
+          Effect.flatMap((flow) =>
+            panel.flows.history({ query: { slug: flow, limit: HISTORY_LIMIT } }),
+          ),
+          Effect.map(({ changes }) => changes),
+          asAdminApiError,
+        );
     }),
   );
 }
@@ -164,97 +115,81 @@ export const FlowWriteOutcome = Schema.Union([
 ]);
 export type FlowWriteOutcome = typeof FlowWriteOutcome.Type;
 
-/** The contract's errors: `Exists`, `Conflict`, `Refused`, `FlowHasProblems`, each by its tag. */
-const ErrorBody = Schema.Struct({
-  _tag: Schema.String,
-  message: Schema.optional(Schema.String),
-  problems: Schema.optional(Schema.Array(FlowProblem)),
-});
+const failureOf = (error: unknown): FlowWriteOutcome => {
+  if (error instanceof Exists) return { _tag: "Exists" };
+  if (error instanceof Conflict) return { _tag: "Conflict" };
+  if (error instanceof FlowHasProblems) return { _tag: "Problems", problems: error.problems };
+  const refusal = refusalOf(error);
+  if (refusal !== undefined) return { _tag: "Refused", message: refusal };
+  return { _tag: "Failed", status: statusOf(error) };
+};
 
-/** Create and save answer the flow with its problems; the other writes answer the flow alone. */
-const Written = Schema.Union([Schema.Struct({ flow: FlowSummary }), FlowSummary]);
+const written = <A extends FlowSummary | { readonly flow: FlowSummary }, E>(
+  write: Effect.Effect<A, E, AdminClient>,
+): Effect.Effect<FlowWriteOutcome, never, AdminClient> =>
+  write.pipe(
+    Effect.map((answer): FlowWriteOutcome => ({
+      _tag: "Done",
+      flow: "flow" in answer ? answer.flow : answer,
+    })),
+    Effect.catch((error) => Effect.succeed(failureOf(error))),
+  );
 
-const HTTP_INVALID = 400;
-const HTTP_CONFLICT = 409;
-
-const outcomeOf = (response: HttpClientResponse.HttpClientResponse) =>
-  Effect.gen(function* () {
-    if (response.status === 200 || response.status === 201) {
-      const written = yield* Schema.decodeUnknownEffect(Written)(yield* response.json);
-      return { _tag: "Done", flow: "flow" in written ? written.flow : written } as const;
-    }
-    const body = yield* HttpClientResponse.schemaBodyJson(ErrorBody)(response).pipe(Effect.option);
-    if (response.status === HTTP_CONFLICT) {
-      return Option.exists(body, ({ _tag }) => _tag === "Exists")
-        ? ({ _tag: "Exists" } as const)
-        : ({ _tag: "Conflict" } as const);
-    }
-    if (response.status === HTTP_INVALID && Option.isSome(body)) {
-      const { problems, message } = body.value;
-      if (problems !== undefined) return { _tag: "Problems", problems } as const;
-      return { _tag: "Refused", message: message ?? "The Worker refused it." } as const;
-    }
-    return { _tag: "Failed", status: response.status } as const;
-  });
-
-const networkFailure = (): FlowWriteOutcome => ({ _tag: "Failed", status: 0 });
-
-const send = (
-  client: HttpClient.HttpClient,
-  method: "POST" | "PUT",
-  path: string,
-  body: unknown,
-): Effect.Effect<FlowWriteOutcome> =>
-  (method === "PUT"
-    ? putJson(client, path, body)
-    : HttpClientRequest.post(path).pipe(
-        HttpClientRequest.bodyJson(body),
-        Effect.flatMap((request) => client.execute(request)),
-      )
-  ).pipe(Effect.flatMap(outcomeOf), Effect.orElseSucceed(networkFailure));
-
-/** `definition` is the editor's parsed JSON; the Worker decodes and answers why it doesn't fit. */
-export const createFlow = (client: HttpClient.HttpClient, title: string, definition: unknown) =>
-  send(client, "POST", flowsAdminApi.flows, { title, definition });
+/** `definition` is the editor's parsed JSON; the Worker decodes it and says why it doesn't fit. */
+export const createFlow = (title: string, definition: unknown) =>
+  written(
+    Effect.flatMap(AdminClient, ({ panel }) =>
+      panel.flows.create({ payload: { title, definition } }),
+    ),
+  );
 
 export const saveDraft = (
-  client: HttpClient.HttpClient,
   slug: string,
   input: {
     readonly title: string;
     readonly definition: unknown;
     readonly expectedRevision: number;
   },
-) => send(client, "PUT", pathOf(flowsAdminApi.draft, slug), input);
-
-export const publishFlow = (
-  client: HttpClient.HttpClient,
-  slug: string,
-  expectedRevision: number,
-) => send(client, "POST", pathOf(flowsAdminApi.publish, slug), { expectedRevision });
-
-export const rollbackFlow = (
-  client: HttpClient.HttpClient,
-  slug: string,
-  version: number,
-  expectedRevision: number,
-) => send(client, "POST", pathOf(flowsAdminApi.rollback, slug), { version, expectedRevision });
-
-export const setLive = (
-  client: HttpClient.HttpClient,
-  slug: string,
-  live: ReadonlyArray<LiveVariant>,
-  expectedRevision: number,
-) => send(client, "PUT", pathOf(flowsAdminApi.live, slug), { live, expectedRevision });
-
-/** A version's definition, for the diff before a publish or a rollback. */
-export const getVersionDefinition = (
-  client: HttpClient.HttpClient,
-  slug: string,
-  version: number,
 ) =>
-  getJson(
-    client,
-    pathOf(flowsAdminApi.version, slug).replace(":version", String(version)),
-    Schema.Struct({ definition: Flow }),
-  ).pipe(Effect.map(({ definition }) => definition));
+  written(
+    Effect.gen(function* () {
+      const { panel } = yield* AdminClient;
+      return yield* panel.flows.saveDraft({
+        params: { slug: yield* slugOf(slug) },
+        payload: input,
+      });
+    }),
+  );
+
+export const publishFlow = (slug: string, expectedRevision: number) =>
+  written(
+    Effect.gen(function* () {
+      const { panel } = yield* AdminClient;
+      return yield* panel.flows.publish({
+        params: { slug: yield* slugOf(slug) },
+        payload: { expectedRevision },
+      });
+    }),
+  );
+
+export const rollbackFlow = (slug: string, version: number, expectedRevision: number) =>
+  written(
+    Effect.gen(function* () {
+      const { panel } = yield* AdminClient;
+      return yield* panel.flows.rollback({
+        params: { slug: yield* slugOf(slug) },
+        payload: { version, expectedRevision },
+      });
+    }),
+  );
+
+export const setLive = (slug: string, live: ReadonlyArray<LiveVariant>, expectedRevision: number) =>
+  written(
+    Effect.gen(function* () {
+      const { panel } = yield* AdminClient;
+      return yield* panel.flows.setLive({
+        params: { slug: yield* slugOf(slug) },
+        payload: { live, expectedRevision },
+      });
+    }),
+  );

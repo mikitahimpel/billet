@@ -866,10 +866,10 @@ describe("the shop catalog", () => {
           headers: { "content-type": contentType },
         }),
       );
-    const ok = await upload(png, "image/png");
+    const ok = await upload(png, "application/octet-stream");
     expect(ok.status).toBe(201);
     expect(((await ok.json()) as { key: string }).key).toMatch(/^[0-9a-f]{16}\.png$/);
-    expect((await upload("hello", "image/png")).status).toBe(400);
-    expect((await upload("hello", "text/plain")).status).toBe(415);
+    expect((await upload("hello", "application/octet-stream")).status).toBe(400);
+    expect((await upload(png, "image/png")).status).toBe(415);
   });
 });

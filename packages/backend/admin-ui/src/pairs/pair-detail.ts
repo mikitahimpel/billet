@@ -3,7 +3,6 @@ import { Html } from "@effect/ui/html";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { FlagsTag, ListFlags, ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
@@ -26,7 +25,9 @@ import {
   startingPick,
   visiblePairFlags,
 } from "./pair-rows.ts";
-import { GetPair, type OverrideOutcome, type Pair, sendOverride } from "./pairs-api.ts";
+import type { PairDetail as Pair } from "@billet/contracts-admin-api/pairs";
+import { AdminClient } from "../ui/admin-client.ts";
+import { GetPair, type OverrideOutcome, sendOverride } from "./pairs-api.ts";
 
 const Outcome = Schema.Union([
   Schema.TaggedStruct("Done", {}),
@@ -63,9 +64,10 @@ export class SetPairOverride extends Command.Service<SetPairOverride>()("admin/S
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ pairId, key, variant }) =>
-        sendOverride(client, pairId, key, variant).pipe(
+        sendOverride(pairId, key, variant).pipe(
+          Effect.provideService(AdminClient, admin),
           Effect.map((outcome: OverrideOutcome) =>
             PairDetailMessage.CompletedOverride({ key, variant, outcome }),
           ),

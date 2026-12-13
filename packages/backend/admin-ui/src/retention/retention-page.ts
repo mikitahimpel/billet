@@ -9,7 +9,8 @@ import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
 import { formatNumber } from "../ui/format.ts";
 import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { Segmented } from "../ui/table.ts";
-import { GetRetention, type RetentionAnswer, type RetentionRow } from "./retention-api.ts";
+import type { RetentionGrid, RetentionRow } from "@billet/contracts-admin-api/analytics";
+import { GetRetention } from "./retention-api.ts";
 import { cellView, highestShare, RETENTION_MODES, weekLabel } from "./retention-grid.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
@@ -58,7 +59,7 @@ const gridRow = RetentionPageDef.fragment(
       ),
 );
 
-const grid = RetentionPageDef.fragment((h, answer: RetentionAnswer, mode: RetentionMode) => {
+const grid = RetentionPageDef.fragment((h, answer: RetentionGrid, mode: RetentionMode) => {
   const highest = highestShare(answer.rows, mode);
   const modeInfo = RETENTION_MODES.find((entry) => entry.mode === mode);
   return ChartCard(h, {
