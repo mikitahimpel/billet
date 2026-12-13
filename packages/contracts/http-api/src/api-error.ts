@@ -3,6 +3,7 @@ import { LocalDay } from "@billet/contracts-domain/coins";
 import { InkId } from "@billet/contracts-domain/inks";
 import { PostageId } from "@billet/contracts-domain/postage";
 import { CollectionId } from "@billet/contracts-domain/shop";
+import { InviteRefusal } from "./invite.ts";
 
 /** Errors named by the auth, pairing, notes and payments flows. Each can grow fields later. */
 export const ApiError = Schema.TaggedUnion({
@@ -12,7 +13,8 @@ export const ApiError = Schema.TaggedUnion({
   /** A dependency is down, so the server refused rather than guess. Safe to retry. */
   Unavailable: {},
   NotFound: {},
-  InvalidInvite: {},
+  /** `reason` is absent from servers before it existed; read that as `unknown`. */
+  InvalidInvite: { reason: Schema.optionalKey(InviteRefusal) },
   AlreadyPaired: {},
   /** This Apple ID is already linked to another account, so it can't be linked to the caller's. */
   AppleIdInUse: {},

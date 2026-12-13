@@ -199,11 +199,14 @@ one. Pairing keeps two tables in D1:
 A claim is one D1 batch. The first statement adds the claimer only if the invite is live, belongs to
 someone else, and neither user has a partner. The next adds the owner only if the first wrote a row,
 and the next deletes both users' invites. Batches run one at a time, so the claim that comes second
-finds no invite and gets `InvalidInvite`. A last statement reads the claimer's row to tell the outcomes
-apart.
+finds no invite and gets `InvalidInvite`. The last statements read the claimer's row to tell the
+outcomes apart, and the invite and any block by the claimer to say why a claim was refused.
 
-Failures are `InvalidInvite` (404) for any code that can't be claimed, with no hint why, and
-`AlreadyPaired` (409) for a caller with a partner. Unpair removes both rows, and succeeds for a user
+Failures are `InvalidInvite` (404) for any code that can't be claimed, and `AlreadyPaired` (409) for a
+caller with a partner. `InvalidInvite` carries a `reason`: `expired`, `own-code`, `blocked` (the
+caller blocked the code's owner) or `unknown` (a wrong, used or replaced code). A partner who was
+blocked hears `unknown`, so a block never shows itself to them. Servers before the field sent none,
+which reads as `unknown`. Unpair removes both rows, and succeeds for a user
 with no partner so that a client can retry it. Pairing again gives a new `pair_id`, so a new room.
 
 `packages/backend/pairing` holds this logic on an injected `PairingRepository`, which `platform`
