@@ -558,10 +558,10 @@ host and vault `Ourio`, then prod's host and vault `Ourio Release`.
 4. **Deploy with it.** Without `ACCESS_AGENT_AUD` the agent API stays closed; the panel is
    unaffected.
    - dev: `pp run --env-file .env.pass --env-file .env.pass.agent-access -- pnpm exec alchemy deploy --stage dev`
-   - prod (the owner only; agents never deploy prod): add the GitHub `prod` environment secret
-     `ACCESS_AGENT_AUD` with the value of `agent_aud`, by hand or with `scripts/sync-secrets.sh prod`
-     (which copies all of `.env.pass.release`), then Actions → Deploy → Run workflow, stage `prod`,
-     and approve the run ([alchemy.md](alchemy.md#deploy-workflow)).
+   - prod (the owner only; agents never deploy prod): the Deploy workflow reads `agent_aud` from
+     Proton Pass at run time (its token reads the whole `Ourio Release` vault). Then Actions →
+     Deploy → Run
+     workflow, stage `prod`, and approve the run ([alchemy.md](alchemy.md#deploy-workflow)).
 5. **Check it.** `pnpm -s admin experiments flags` opens the browser once, then prints JSON. A 403
    after signing in means the Worker's `ACCESS_AGENT_AUD` doesn't match step 3.
 

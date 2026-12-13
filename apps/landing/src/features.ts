@@ -623,6 +623,7 @@ export const featureList: Feature[] = [
       },
     ],
     related: [
+      "date-ideas-app-for-couples",
       "date-night-ideas-at-home",
       "long-distance-date-ideas",
       "movie-night",
@@ -1194,6 +1195,7 @@ export const featureList: Feature[] = [
     ],
     related: [
       "couples-games-app",
+      "daily-questions-app-for-couples",
       "questions-to-ask-your-partner",
       "love-streak",
       "room-and-mochi",

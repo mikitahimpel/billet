@@ -1,8 +1,8 @@
 import {
   apps,
   december1,
-  december8,
   december9,
+  december13,
   nearby,
   november19,
   november28,
@@ -216,12 +216,12 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "virtual-pet-app-for-couples",
-    title: "Virtual pet apps for couples: 7 you can raise together",
+    title: "Couple pet apps: 7 virtual pets to raise together, free and paid",
     description:
-      "Yes: Ourio, Widgetable, SumOne, FurTwo, Cozy Couples, Pengu and Pokipet let two people raise one virtual pet. Prices, Android and what each pet does.",
+      "7 couple pet apps where two people raise one virtual pet: Ourio (free, no ads), Widgetable, SumOne, FurTwo, Cozy Couples, Pengu and Pokipet. Prices and Android.",
     summary: "Seven apps where two people raise one virtual pet, compared.",
     label: "Pet apps for couples",
-    h1: "Virtual pet apps for couples",
+    h1: "Virtual pet apps for couples: 7 couple pet apps, free and paid",
     lead: "Yes. Ourio, Widgetable, SumOne and FurTwo all let two people raise one virtual pet on two phones. Ourio's Mochi is a cat in a room you share, with nothing to buy; Widgetable keeps pets in Home Screen widgets and adds friends; SumOne pairs its pet with a daily question; FurTwo gives each partner different care jobs.",
     method:
       "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages and websites.",
@@ -274,8 +274,22 @@ export const roundups: Roundup[] = [
         answer:
           "It depends on the app. In Ourio the cat never gets sick, runs away or dies; her needs go down slowly and nothing is lost if you miss a day.",
       },
+      {
+        question: "Is there a couple pet app with no ads?",
+        answer:
+          "Ourio has no ads, no subscription and no in-app purchases. FurTwo is a subscription after a free trial, from $7.99 a week or $59.99 a year for both partners.",
+      },
+      {
+        question: "Is Pokipet a couples app?",
+        answer: `Pokipet is made for a group: friends, family or a partner raise one cat or dog together, with match puzzles and a chat. It is on iPhone and Android. Price: ${price("Pokipet")}. For a pet shared by exactly two people, Ourio, SumOne and FurTwo are built for a couple.`,
+      },
+      {
+        question: "Which couple pet apps work on iPhone and Android together?",
+        answer:
+          "Widgetable, SumOne, Cozy Couples and Pokipet are on Google Play as well as the App Store. Ourio is iPhone-only for now, so both partners need an iPhone, and we didn't find FurTwo or Pengu on Google Play.",
+      },
     ],
-    updated: december9,
+    updated: december13,
   },
   {
     slug: "best-couple-widget-apps",
@@ -631,9 +645,9 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "couples-games-app",
-    title: "Best couple games apps for iPhone: 7 to play together",
+    title: "Best couples game apps for iPhone: 7 games to play together",
     description:
-      "7 apps with games for couples on iPhone: Ourio, Paired, GamePigeon, Couple Game, Plato, Lovewick and Evergreen. Quizzes, drawing games and classics, compared.",
+      "7 couples game apps for iPhone: Ourio (free), Couple Game, Paired, GamePigeon, Plato, Lovewick and Evergreen. Quizzes, drawing games and classics, with prices.",
     summary:
       "Seven iPhone apps with games for couples, from daily quizzes to iMessage classics, compared.",
     label: "Couple games on your phone",
@@ -673,11 +687,68 @@ export const roundups: Roundup[] = [
         bestFor: "Quizzes next to lessons from relationship experts.",
       },
     ],
+    sections: [
+      {
+        id: "kinds",
+        heading: "Which couples game app fits: quiz, drawing, classic or cards",
+        body: [
+          "Pick by the game you want: a quiz about each other (Ourio's Who knows who, Couple Game), a drawing game (Ourio's Draw & guess), a classic you play against each other (GamePigeon in iMessage, Plato) or conversation cards with no score (Paired, Lovewick).",
+          "Ourio's games are turn-based: you play your part when you have a minute, and a notification tells your partner it's their turn. That's why they work when you're apart or on different schedules, not only side by side on the couch.",
+        ],
+        table: {
+          caption: "Couples game apps for iPhone: the game, who it's for and the price.",
+          head: ["App", "Kind of game", "Made for", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "Who knows who, a daily 5-question quiz about one of you, and Draw & guess",
+              "Two partners",
+              price("Ourio"),
+            ],
+            [
+              "Couple Game",
+              "Quizzes where you both answer, then guess each other's answers",
+              "Couples",
+              price("Couple Game"),
+            ],
+            [
+              "Paired",
+              "Daily questions and quizzes with expert guides",
+              "Couples",
+              price("Paired"),
+            ],
+            [
+              "GamePigeon",
+              "8-Ball, Mini Golf, Word Hunt and more inside iMessage",
+              "Anyone on iMessage",
+              price("GamePigeon"),
+            ],
+            [
+              "Plato",
+              "About 50 multiplayer games in a chat",
+              "Friends or a partner",
+              price("Plato"),
+            ],
+            ["Lovewick", "Question cards and date ideas, no score", "Couples", price("Lovewick")],
+            ["Evergreen", "Quizzes next to expert lessons", "Couples", price("Evergreen")],
+          ],
+        },
+        see: [
+          { href: "/questions-to-ask-your-partner/", label: "150 questions to ask your partner" },
+          { href: "/date-night-ideas-at-home/", label: "date night ideas at home" },
+        ],
+      },
+    ],
     questions: [
       {
         question: "What is the best couple games app?",
         answer:
           "For guessing how well you know each other, Ourio (free) or Couple Game; for classic two-player games, GamePigeon in iMessage or Plato; for talking rather than scoring, Paired or Lovewick. Ourio is the only one of the 7 with no paid tier.",
+      },
+      {
+        question: "Is there a couples game app with daily questions about each other?",
+        answer:
+          "Yes. Ourio's Who knows who asks five questions a day about one of you, from 150, and the other guesses; the answers open together, free. Couple Game also has quizzes where you guess each other's answers, with a paid tier.",
       },
       {
         question: "Are there two-player games for couples on iPhone?",
@@ -705,7 +776,7 @@ export const roundups: Roundup[] = [
           "Paired, Plato, Lovewick and Evergreen are on Google Play. GamePigeon runs only in iMessage, and Ourio is iPhone-only for now.",
       },
     ],
-    updated: november30,
+    updated: december13,
     rows: ["games", "questions", "chat"],
     feature: { slug: "games", label: "Ourio's couples games" },
   },
@@ -789,14 +860,14 @@ export const roundups: Roundup[] = [
   },
   {
     slug: "long-distance-couples-apps",
-    title: "Best apps for long distance couples: 8 picks for iPhone",
+    title: "Best apps for long distance couples: 9 picks for iPhone",
     description:
-      "The best apps for long distance couples: Ourio, Agapé, Paired, Couple Joy, Between, Locket Widget, Widgetable and SumOne, with prices and what each does between calls.",
+      "The best apps for long distance couples: Ourio, Agapé, Paired, Couple Joy, Between, Locket Widget, Widgetable, SumOne and noteit, with prices and what each does every day.",
     summary:
       "The best apps for long distance couples on iPhone, by what each does between calls, with prices.",
     label: "Long distance couples apps",
     h1: "The best apps for long distance couples",
-    lead: "The best app for long distance couples depends on what you miss most: talking, seeing each other's day or doing things together. We compared 8 apps for iPhone: Agapé and Paired for a daily question, Between for a private chat, Locket Widget and Couple Joy for photos and widgets, and Ourio, Widgetable and SumOne for things to do together, like a shared pet. Ourio is the only one with no paid tier.",
+    lead: "The best app for long distance couples depends on what you miss most: talking, seeing each other's day or doing things together. We compared 9 apps for iPhone: Agapé and Paired for a daily question, Between for a private chat, Locket Widget, Couple Joy and noteit for photos, notes and widgets, and Ourio, Widgetable and SumOne for things to do together, like a shared pet. Ourio is the only one with no paid tier.",
     method:
       "We make Ourio, so it's first and you should read this as our view. Everything else comes from each app's US App Store page and website, on the dates in the table. The rest is ordered by what long-distance couples ask for most: a daily question, then a chat, then photos and widgets, then things to do together.",
     picks: [
@@ -831,8 +902,54 @@ export const roundups: Roundup[] = [
         bestFor: "Shared widgets, doodles and a pet you raise together, with friends too.",
       },
       { app: "SumOne", bestFor: "A daily question and a pet you raise together." },
+      {
+        app: "noteit",
+        bestFor: "Handwritten notes, pics and drawings that land on your partner's Home Screen.",
+      },
+    ],
+    sections: [
+      {
+        id: "every-day",
+        heading: "What each app gives you between calls",
+        body: [
+          "Long distance apps keep you connected every day in four ways: a daily question to answer (Agapé, Paired, SumOne), a private chat (Between), something of yours on your partner's screen (Locket Widget, Couple Joy, noteit, Ourio) and something to do together (Ourio, Widgetable, SumOne). Most couples pair one app for talking with one for small daily signs.",
+          "Ourio puts your drawing or note on your partner's Lock Screen, counts down to your next visit, and gives you a cat to look after and a daily quiz to play whenever each of you has a minute. It is iPhone-only, so it fits when you both have an iPhone.",
+        ],
+        table: {
+          caption: "Long distance couples apps: what lands on your partner's phone, and the price.",
+          head: ["App", "What your partner gets from you every day", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "Your drawing or note on their Lock Screen, a countdown to your next visit, a shared cat and a daily quiz",
+              price("Ourio"),
+            ],
+            ["Agapé", "One question a day you both answer", price("Agapé")],
+            ["Paired", "Daily questions, quizzes and guided journeys", price("Paired")],
+            ["Between", "A private chat, shared calendar and memories", price("Between")],
+            ["Locket Widget", "Your photos on their Home Screen", price("Locket Widget")],
+            [
+              "Couple Joy",
+              "Your mood and the distance between you in a widget",
+              price("Couple Joy"),
+            ],
+            ["Widgetable", "Shared widgets, doodles and a pet", price("Widgetable")],
+            ["SumOne", "A daily question and a pet you raise together", price("SumOne")],
+            ["noteit", "Your notes, pics and drawings on their Home Screen", price("noteit")],
+          ],
+        },
+        see: [
+          { href: "/long-distance-date-ideas/", label: "long distance date ideas" },
+          { href: "/long-distance-relationship-app/", label: "how Ourio works for long distance" },
+        ],
+      },
     ],
     questions: [
+      {
+        question: "What app keeps long distance couples connected every day?",
+        answer:
+          "Pick one that leaves something on your partner's phone without a call: Ourio puts your drawing or note on their Lock Screen, Locket Widget your photos, noteit your notes, Couple Joy your mood. For a daily conversation starter, Agapé or Paired.",
+      },
       {
         question: "What is the best app for long distance couples?",
         answer:
@@ -841,12 +958,12 @@ export const roundups: Roundup[] = [
       {
         question: "Is there a free long distance relationship app?",
         answer:
-          "Ourio is free for both of you with no subscription, no in-app purchases and no ads. The other 7 are free to download with a paid tier: Between Plus from $13.99 a year, Agapé Premium from $19.99 a year, Paired Premium from $39.99 a year.",
+          "Ourio is free for both of you with no subscription, no in-app purchases and no ads. The other 8 are free to download with a paid tier: Between Plus from $13.99 a year, Agapé Premium from $19.99 a year, Paired Premium from $39.99 a year.",
       },
       {
         question: "Which long distance apps work on iPhone and Android together?",
         answer:
-          "Agapé, Paired, Between, Locket Widget, Couple Joy, Widgetable and SumOne run on both. Ourio is iPhone-only for now, so both of you need an iPhone.",
+          "Agapé, Paired, Between, Locket Widget, Couple Joy, Widgetable, SumOne and noteit run on both. Ourio is iPhone-only for now, so both of you need an iPhone.",
       },
       {
         question: "Which app shows the distance between you?",
@@ -854,6 +971,273 @@ export const roundups: Roundup[] = [
           "Couple Joy has a distance tracker in its widgets. Ourio doesn't show distance; it counts down the days to your next visit.",
       },
     ],
-    updated: december8,
+    updated: december13,
+  },
+  {
+    slug: "daily-questions-app-for-couples",
+    title: "Daily questions apps for couples: 7 compared, free and paid",
+    description:
+      "7 daily questions apps for couples: Ourio (free), Paired, Agapé, SumOne, Candle, Flamme and Twosies. Which open answers together, which let you guess, and prices.",
+    summary:
+      "Seven apps that send a couple one question a day, compared by how the answers open, guessing and price.",
+    label: "Daily questions apps",
+    h1: "The best daily questions apps for couples",
+    lead: "A daily questions app for couples gives you both a question each day and shows the answers once you've both replied. We compared 7 for iPhone: Paired and Agapé are the most rated, with one question a day; Ourio and Twosies also make you guess your partner's answer; SumOne adds a pet. Ourio is the only one of the 7 with no paid tier.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play, read on December 13, 2026. The rest is ordered by App Store ratings. Lovewick and Couply have question cards, not one question a day, so they are left out.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "A daily guessing game, free: five questions a day about one of you, from 150; the other guesses, and the answers open together.",
+      },
+      {
+        app: "Paired",
+        bestFor:
+          "One question a day with expert-written guides; the free plan keeps the daily question.",
+      },
+      {
+        app: "Agapé",
+        bestFor:
+          "One personalized question a day, with topics you opt into, like long distance or engaged.",
+      },
+      { app: "SumOne", bestFor: "A daily question next to a pet you raise together." },
+      {
+        app: "Candle",
+        bestFor:
+          "A one-minute daily ritual: a question, a photo prompt and a small game, with a streak.",
+      },
+      {
+        app: "Flamme",
+        bestFor:
+          "The same question for both of you, sealed until you've both answered, plus an AI coach.",
+      },
+      {
+        app: "Twosies",
+        bestFor:
+          "A nightly card where you answer for yourself, guess your partner's answer and see how well you know them. New, with one rating.",
+      },
+    ],
+    sections: [
+      {
+        id: "how-answers-open",
+        heading: "How each app's daily question works",
+        body: [
+          "Ourio, Paired, Agapé, Candle, Flamme and Twosies hide your partner's answer until you've given yours, so neither of you copies the other. Two go further: in Ourio and Twosies you also guess what your partner answered, which turns the question into a game with a score.",
+          "Ourio's daily round is Who knows who: one of you answers five questions about yourself, the other guesses, and both see the answers side by side. You play it when you have a minute, so it works across time zones.",
+        ],
+        table: {
+          caption:
+            "Daily questions apps for couples: how the question works, guessing and price, checked December 13, 2026.",
+          head: ["App", "The daily question", "Guess your partner's answer", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "Five questions a day about one of you, from 150; answers open together",
+              "Yes",
+              price("Ourio"),
+            ],
+            [
+              "Paired",
+              "One question a day; your partner's answer unlocks after yours",
+              "Games, but no guessing we could confirm",
+              price("Paired"),
+            ],
+            [
+              "Agapé",
+              "One personalized question a day; answers show once you've both replied",
+              "Not listed",
+              price("Agapé"),
+            ],
+            ["SumOne", "A daily question for the two of you", "Not listed", price("SumOne")],
+            [
+              "Candle",
+              "Questions you swipe through, unlocking your partner's answers",
+              "Not listed",
+              price("Candle"),
+            ],
+            [
+              "Flamme",
+              "The same question for both, sealed until you've both answered",
+              "Not listed",
+              price("Flamme"),
+            ],
+            [
+              "Twosies",
+              "A nightly card; nothing shows until you've both answered",
+              "Yes, with a how-well-you-know-them score",
+              price("Twosies"),
+            ],
+          ],
+        },
+        see: [
+          { href: "/questions-to-ask-your-partner/", label: "150 questions to ask your partner" },
+          { href: "/couples-games-app/", label: "couples game apps" },
+        ],
+      },
+    ],
+    questions: [
+      {
+        question: "What is the best daily questions app for couples?",
+        answer:
+          "For one deep question a day, Paired or Agapé, the two most rated. For a daily question you turn into a guessing game, Ourio (free) or Twosies. For a question next to a shared pet, SumOne.",
+      },
+      {
+        question: "Is there a free daily questions app for couples?",
+        answer:
+          "Ourio is free, with no subscription and no in-app purchases. Paired, Agapé and Flamme keep a daily question on their free plans and sell Premium for the rest, for example Agapé Premium from $19.99 a year and Paired Premium from $39.99 a year.",
+      },
+      {
+        question: "Is there a couples app with daily questions about each other that you guess?",
+        answer:
+          "Yes. In Ourio's Who knows who one of you answers five questions about yourself and the other guesses; in Twosies you answer for yourself and guess your partner's answer on each card. Couple Game has guessing quizzes too, outside a daily question.",
+      },
+      {
+        question: "Do daily questions apps work for long distance couples?",
+        answer:
+          "Yes. You each answer when you have a minute, and the answers open once you both have. Agapé has a long distance topic you can opt into.",
+      },
+      {
+        question: "Which daily questions apps work on Android?",
+        answer:
+          "Paired, Agapé, SumOne, Candle, Flamme and Twosies are on Google Play as well as the App Store. Ourio is iPhone-only for now, so both partners need an iPhone.",
+      },
+    ],
+    updated: december13,
+    rows: ["questions", "games", "pet", "widgets"],
+    feature: { slug: "games", label: "how Who knows who works" },
+  },
+  {
+    slug: "date-ideas-app-for-couples",
+    title: "Date ideas apps for couples where you both swipe: 6 compared",
+    description:
+      "Date night apps where you both swipe and match: Ourio (free), Lovio, Twosies, Candle, Tink and Lovewick. How the match works, how many ideas, prices and Android.",
+    summary:
+      "Six apps where two people swipe on date ideas and match on the ones they both want, compared.",
+    label: "Date ideas apps for couples",
+    h1: "Date ideas apps for couples where you both swipe and match",
+    lead: "In a date ideas swipe app, you each swipe on ideas on your own phone and only the ones you both like show up as matches. We compared 6 for iPhone: Ourio has 150 ideas and no paid tier, Lovio puts your matches on a shared calendar, Twosies never shows a no, Candle and Tink suggest real places near you, and Lovewick has 750+ ideas without matching.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play, read on December 13, 2026. The rest is ordered by how directly two people match on an idea. We left out apps with three ratings or fewer that do the same, like Tandem and CouplesMatch, and DateMatch, which has no US App Store page.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "150 ideas for home, going out and long distance, free: the ones you both love land in one list you can plan, with reminders a day and an hour before.",
+      },
+      {
+        app: "Lovio",
+        bestFor:
+          "Swiping separately, then putting what you both liked on a shared calendar, with a long distance mode.",
+      },
+      {
+        app: "Twosies",
+        bestFor:
+          "Yes, maybe or no on date, dinner and trip cards; a card is a match only if you both say yes, and a no is never shown. New, with one rating.",
+      },
+      {
+        app: "Candle",
+        bestFor:
+          "Swiping to match on local date ideas, part of a one-minute daily ritual. The feature is in beta.",
+      },
+      {
+        app: "Tink",
+        bestFor:
+          "A plan for tonight at a real place: you both swipe food and activity decks and get three plans with booking links. US and Australia.",
+      },
+      {
+        app: "Lovewick",
+        bestFor:
+          "The biggest free library, 750+ date ideas by time and cost, saved to a shared wishlist. There's no matching.",
+      },
+    ],
+    sections: [
+      {
+        id: "how-matching",
+        heading: "How the match works in each app",
+        body: [
+          "Ourio, Lovio, Twosies, Candle and Tink show you what you both liked. They differ in what comes after a match: Ourio and Lovio put it on your shared plans, Tink books a real place, Twosies turns it into a plan in one tap.",
+          "Ourio's ideas are a fixed deck of 150, and 74 of them cost nothing to do. 15 are made for long distance, like a synced movie night or cooking the same recipe on a call.",
+        ],
+        table: {
+          caption:
+            "Date ideas apps for couples: how matching works and the price, checked December 13, 2026.",
+          head: ["App", "How you match", "The ideas", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "Each swipes on their own iPhone; ideas you both love land in \u201cYou both loved these\u201d",
+              "150 for home, out and long distance",
+              price("Ourio"),
+            ],
+            [
+              "Lovio",
+              "Swipe separately, see what you both liked, add it to the shared calendar",
+              "Ideas for your city, plus a long distance mode",
+              price("Lovio"),
+            ],
+            [
+              "Twosies",
+              "Yes, maybe or no; only a double yes is a match",
+              "Date ideas, dinners, trips and gestures; 10 cards a day free",
+              price("Twosies"),
+            ],
+            [
+              "Candle",
+              "Swipe to match on something new to try",
+              "60+ local ideas, refreshed weekly",
+              price("Candle"),
+            ],
+            [
+              "Tink",
+              "Both swipe food and activity decks, then get three plans",
+              "Real places with booking links, in the US and Australia",
+              price("Tink"),
+            ],
+            [
+              "Lovewick",
+              "No matching; save ideas to a shared wishlist",
+              "750+ ideas by time and cost",
+              price("Lovewick"),
+            ],
+          ],
+        },
+        see: [
+          { href: "/date-night-ideas-at-home/", label: "date night ideas at home" },
+          { href: "/long-distance-date-ideas/", label: "long distance date ideas" },
+          { href: "/movie-picker-app-for-couples/", label: "movie picker apps for couples" },
+        ],
+      },
+    ],
+    questions: [
+      {
+        question: "What is the best date night app for couples where you both swipe?",
+        answer:
+          "For a free deck of 150 ideas you both swipe, Ourio. For matches on a shared calendar, Lovio. For a booked plan at a real place tonight, Tink. For the biggest library to browse together, Lovewick, though it has no matching.",
+      },
+      {
+        question: "How do date idea swipe apps work?",
+        answer:
+          "Each of you swipes yes or no on date ideas on your own phone, and the app shows only the ideas you both said yes to. In Ourio those land in \u201cYou both loved these\u201d; plan one for a day and you get a reminder a day and an hour before.",
+      },
+      {
+        question: "Is there a free date ideas app for couples?",
+        answer:
+          "Ourio is free, with no subscription and no in-app purchases. Tink lists no in-app purchases; it sometimes earns a small commission when you book. Lovio, Twosies, Candle and Lovewick are free to download with a paid tier.",
+      },
+      {
+        question: "Is there a date ideas app for long distance couples?",
+        answer:
+          "Yes. 15 of Ourio's 150 ideas are made for long distance, and Lovio has a long distance mode. Tink can link two phones by a link instead of in person.",
+      },
+      {
+        question: "Which date ideas apps work on Android?",
+        answer:
+          "Lovio, Twosies, Candle, Tink and Lovewick are on Google Play as well as the App Store. Ourio is iPhone-only for now, so both partners need an iPhone.",
+      },
+    ],
+    updated: december13,
+    rows: ["dates", "questions", "games", "calendar"],
+    feature: { slug: "date-night", label: "how Ourio's date night works" },
   },
 ];
