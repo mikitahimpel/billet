@@ -61,8 +61,10 @@ macOS runners are few and shared by every agent.
   `ios-build`, `ios-test`), on the Simulator CI picks (`.github/scripts/pick-simulator.sh`). It waits
   for a quiet Mac and the shared build lock, and runs the app tests your change can reach
   (`warmbuild tests --changed`); `--all` runs every one.
-- UI tests (`OurioUITests`) run on main only, and some skip on GitHub Actions. Run the ones your
-  change can reach locally: `nix run .#test-ios -- --app -only-testing:OurioUITests/<Class>`.
+- Pull requests and pushes to main run the unit tests. UI tests (`OurioUITests`) run on a schedule
+  every 3 hours when main changed, and some skip on GitHub Actions. A red scheduled run opens one
+  `area:ci` issue for the owner; the next green one closes it ([docs/ci.md](docs/ci.md)). Run the
+  ones your change can reach locally: `nix run .#test-ios -- --app -only-testing:OurioUITests/<Class>`.
 - Before you debug a red run, compare it with the latest `iOS` run on main
   (`gh run list --workflow ios.yml --branch main`). A test that fails there with the same error
   isn't yours: report it, don't rerun.
