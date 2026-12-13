@@ -438,6 +438,16 @@ extension Scenario {
         go("turn 180, walk", [.init(at: [-0.2, 0, 0])], rest: facing(-1, 0)),
         .untilStill, .wait(1),
       ]),
+    // Her habits sitting, each by its MochiOne clip where she has one: yawn, perk, head tilt, tail flick.
+    Scenario(
+      name: "habits", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("yawn") { $0.walker.perform(.yawn) }, .wait(3.5),
+        .act("perk") { $0.walker.perform(.listen) }, .wait(2.5),
+        .act("tilt") { $0.walker.perform(.tilt) }, .wait(3),
+        .act("flick") { $0.walker.perform(.flick) }, .wait(3),
+      ]),
     // A walk round an arc, where she turns as she goes, then back the way she came: her spine bends into the turns.
     Scenario(
       name: "curve", home: [-0.35, 0, 0.1], yaw: facing(0.3, -1), focus: [0, 0.08, 0], zoom: 380,
