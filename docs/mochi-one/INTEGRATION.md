@@ -90,9 +90,9 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 
 ## What is left
 
-- **Curl:** the clip (05:33) reads as asleep, with her head tucked onto her forepaws. From the
-  front, a few dark-red splats still show at her right eye past the shut lid; the lid weights may
-  need widening for this head angle. Deleting `MochiOne.loaf_to_sleep.clip.json` makes her sleep
+- **Curl:** the clip (mochi-rig e4142cb) reads as asleep, with her head pitched onto her
+  forearms. From the front, dark-red splats show at both eyes past the shut lids; the lid weights
+  may need widening for this head angle. Deleting `MochiOne.loaf_to_sleep.clip.json` makes her sleep
   in the sphinx again.
 - **Walking:** she walks on `MochiStanding`. A MochiOne walk loop needs its feet planted by
   `Gait`, not played as a fixed clip.
