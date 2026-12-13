@@ -188,7 +188,7 @@ of what prod needs:
 | `CLOUDFLARE_API_TOKEN` | `Ourio Release`, `Cloudflare` | `api_token` |
 | `APNS_KEY`, `APNS_KEY_ID` | `Ourio Release`, `Apple` | same names |
 | `APPLE_SIGN_IN_KEY`, `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple` | same names |
-| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud` |
+| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud`, `agent_aud` |
 | `TMDB_TOKEN` | `Ourio Release`, `TMDB` | `api_token` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
 | `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
@@ -278,6 +278,7 @@ the agents' session and cannot read the prod vault, so the main path is by hand.
    | `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple`, `APPLE_SIGN_IN_KEY_ID` | required |
    | `ACCESS_TEAM_DOMAIN` | `Ourio Release`, `Cloudflare Access`, `team_domain` | optional |
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
+   | `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access`, `agent_aud` | optional |
    | `TMDB_TOKEN` | `Ourio Release`, `TMDB`, `api_token` | optional |
    | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
    | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |

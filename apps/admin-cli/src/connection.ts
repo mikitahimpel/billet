@@ -3,11 +3,7 @@ import { CliError } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import {
-  AdminReadApi,
-  agentApiPrefix,
-  panelApiPrefix,
-} from "@billet/contracts-admin-api/admin-read-api";
+import { AdminReadApi, agentApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 
 export type AdminReadClient = HttpApiClient.ForApi<typeof AdminReadApi>;
 
@@ -39,7 +35,11 @@ export const adminHost = Effect.gen(function* () {
   const host = Option.isSome(fromEnv) ? fromEnv : yield* hostFromFile;
   if (Option.isNone(host) || !HOST_PATTERN.test(host.value)) {
     return yield* userError(
-      `Set BILLET_ADMIN_HOST to the API's bare host name, here or in ~/${HOST_FILE}.`,
+      [
+        `No admin host. Put the API's bare host name in ~/${HOST_FILE}, one line:`,
+        "  BILLET_ADMIN_HOST=api.example.com",
+        "or set BILLET_ADMIN_HOST in the environment.",
+      ].join("\n"),
     );
   }
   return host.value;
@@ -67,19 +67,55 @@ const serviceToken = Effect.gen(function* () {
   });
 });
 
-const signInHint = (host: string) =>
-  `Sign in to Cloudflare Access first: cloudflared access login https://${host}/admin`;
+/**
+ * Everyone reads the agent routes. A person signs in to the agents' Access application there,
+ * never the panel's, so the Worker lets them only read.
+ */
+export const baseUrlOf = (host: string) => `https://${host}${agentApiPrefix}`;
 
-/** The token `cloudflared access login` saved for the panel. */
-const personToken = (host: string) =>
+const cloudflaredMissing = () =>
+  userError("cloudflared is not on PATH: run the command inside `nix develop`.");
+
+// Three base64url parts; anything else is cloudflared's complaint, not a token.
+const jwtShape = /^[\w-]+\.[\w-]+\.[\w-]+$/;
+
+const savedToken = (url: string) =>
   Effect.gen(function* () {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const output = yield* spawner
-      .string(ChildProcess.make("cloudflared", ["access", "token", `-app=https://${host}/admin`]))
-      .pipe(Effect.mapError(() => userError(`${signInHint(host)} (needs cloudflared on PATH)`)));
-    const token = String.trim(output);
-    if (token === "" || token.includes(" ")) return yield* userError(signInHint(host));
-    return { kind: "person", token } satisfies Credentials;
+      .string(ChildProcess.make("cloudflared", ["access", "token", `-app=${url}`]))
+      .pipe(Effect.mapError(cloudflaredMissing));
+    return Option.liftPredicate(String.trim(output), (token) => jwtShape.test(token));
+  });
+
+// cloudflared opens the browser and says so on stderr; it prints the token on stdout, so that
+// stays out of the terminal.
+const signIn = (url: string) =>
+  Effect.gen(function* () {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const login = ChildProcess.make("cloudflared", ["access", "login", url], {
+      stdin: "inherit",
+      stdout: "ignore",
+      stderr: "inherit",
+    });
+    const exitCode = yield* spawner.exitCode(login).pipe(Effect.mapError(cloudflaredMissing));
+    if (exitCode !== 0) {
+      return yield* userError(`Signing in failed. Try by hand: cloudflared access login ${url}`);
+    }
+  });
+
+/** The person's token for the agents' application, signing in through the browser when none. */
+const personToken = (host: string) =>
+  Effect.gen(function* () {
+    const url = baseUrlOf(host);
+    const saved = yield* savedToken(url);
+    if (Option.isSome(saved)) return { kind: "person", token: saved.value } satisfies Credentials;
+    yield* signIn(url);
+    const fresh = yield* savedToken(url);
+    if (Option.isNone(fresh)) {
+      return yield* userError(`No token after signing in: cloudflared access login ${url}`);
+    }
+    return { kind: "person", token: fresh.value } satisfies Credentials;
   });
 
 /** A service token from the environment (agents), else the person's `cloudflared` login. */
@@ -92,10 +128,6 @@ export const credentials = (host: string) =>
       userError("The service token in the environment is unreadable."),
     ),
   );
-
-/** Service tokens may only read the agent routes; a person reads the panel's own. */
-export const baseUrlOf = (host: string, credentials: Credentials) =>
-  `https://${host}${credentials.kind === "service-token" ? agentApiPrefix : panelApiPrefix}`;
 
 export const headersOf = (credentials: Credentials): Record<string, string> => {
   switch (credentials.kind) {
@@ -141,7 +173,7 @@ export class AdminConnection extends Context.Service<
       const connect = Effect.gen(function* () {
         const host = yield* adminHost;
         const who = yield* credentials(host);
-        return yield* makeClient(baseUrlOf(host, who), headersOf(who));
+        return yield* makeClient(baseUrlOf(host), headersOf(who));
       }).pipe(Effect.provide(fetchWithoutRedirects), Effect.provideContext(context));
       return { client: yield* Effect.cached(connect) };
     }),
