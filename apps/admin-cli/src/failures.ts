@@ -20,6 +20,8 @@ export const failureText = (error: unknown): string => {
       return "Not found.";
     case "Unavailable":
       return "The Worker couldn't read its data (D1 may be down). Try again in a minute.";
+    case "Refused":
+      return String((error as { readonly message: unknown }).message);
     case "SchemaError":
       return `The request or the answer doesn't fit the contract: ${String(error)}`;
   }

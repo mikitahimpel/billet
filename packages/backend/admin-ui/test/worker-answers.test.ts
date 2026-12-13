@@ -10,11 +10,13 @@ import { AdminData } from "@billet/backend-admin/admin-data";
 import { AnalyticsEngineReader } from "@billet/backend-admin/analytics-engine-reader";
 import { AppStatusStore } from "@billet/backend-admin/app-status-store";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
-import { AdminRoutes, CurrentAdmin, PanelEnvironment } from "@billet/backend-admin/admin-routes";
+import {
+  AdminPanelRoutes,
+  CurrentAdmin,
+  PanelEnvironment,
+} from "@billet/backend-admin/admin-panel-api-live";
 import { AdminReadRoutes } from "@billet/backend-admin/admin-read-api-live";
 import { panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
-import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
-import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
 import { InMemoryFlowRunStore } from "@billet/backend-flows/test/in-memory-flow-run-store";
 import { InMemoryFlowStore } from "@billet/backend-flows/test/in-memory-flow-store";
@@ -192,25 +194,13 @@ const makeWorker = (seeded: boolean) => {
   const pairing = makeInMemoryPairingRepository();
   const appStatus = makeInMemoryAppStatusStore();
   const funnels = makeInMemoryFunnelStore();
-  const flowRoutes = FlowsAdminRoutes.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        FlowEditor.layer.pipe(
-          Layer.provide(Layer.mergeAll(InMemoryFlowStore(), InMemoryFlowRunStore())),
-        ),
-        Layer.succeed(CurrentAdmin, { email: "owner@example.com" }),
-      ),
-    ),
-  );
-  const routes = Layer.mergeAll(
-    AdminRoutes,
-    AdminReadRoutes(panelApiPrefix),
-    ReviewAdminRoutes,
-    flowRoutes,
-  ).pipe(
+  const routes = Layer.mergeAll(AdminPanelRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
     Layer.provide(
       Layer.mergeAll(
         FlagsService.layer,
+        FlowEditor.layer.pipe(
+          Layer.provide(Layer.mergeAll(InMemoryFlowStore(), InMemoryFlowRunStore())),
+        ),
         Layer.succeed(CurrentAdmin, { email: "owner@example.com" }),
         Layer.succeed(PanelEnvironment, { name: "dev" }),
       ).pipe(

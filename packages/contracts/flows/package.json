@@ -19,6 +19,7 @@
     "./quiz-catalog": "./src/quiz-catalog.ts",
     "./quiz-api": "./src/quiz-api.ts",
     "./couples-quiz.json": "./flows/couples-quiz.json",
+    "./live-variants": "./src/live-variants.ts",
     "./web-api": "./src/web-api.ts"
   },
   "scripts": {
