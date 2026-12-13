@@ -494,10 +494,12 @@ final class CatDirector {
     /// Loops of her eating clip a meal takes.
     private static let eatRounds = 3
 
-    /// After a long stroke she wriggles happily, and now and then rolls onto her back for more instead.
+    /// After a long stroke she wriggles happily, and now and then rolls onto her back for more instead, or hugs the
+    /// hand there and kicks.
     private func askLongStroke(at now: Double) {
-        let rolls = cues.allows(.rollOver, at: now) && Double.random(in: 0..<1) < Self.rollOverChance
-        cues.ask(rolls ? .rollOver : .happy, at: now, after: 0.8)
+        let roll = Double.random(in: 0..<1) < Self.rollOverChance
+        let hug = roll && Bool.random() ? CatCues.Cue.grab : .rollOver
+        cues.ask(roll && cues.allows(hug, at: now) ? hug : .happy, at: now, after: 0.8)
     }
 
     /// The share of long strokes she rolls over for, when a roll is not too recent.
