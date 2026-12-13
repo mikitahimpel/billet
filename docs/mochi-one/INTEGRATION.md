@@ -95,6 +95,9 @@ bone skinning speckled the chest underside, tail root and nape lying down.
   their bones (dual quaternions); each of the ~70k triangles' deformation (SVD of
   F = E_posed·E_rest⁻¹, stretches clamped to 0.5–2); each splat at its barycentric point and
   normal offset, shaped exactly from its covariance.
+- **Floor:** a splat above her floor (model y = 0) whose 3σ edge reaches under it is pressed
+  along y until it doesn't, to a fifth at most; lying, stretched underside splats otherwise show
+  as grey under the floor line.
 - **Unbound splats** keep their skin row: the collar and bell (rigid), and the splats round the
   eyes, which the importer unbinds so the lids still blink.
 - **Layout:** the moving buffer carries the log scale too (12 floats a splat), since a splat on a
