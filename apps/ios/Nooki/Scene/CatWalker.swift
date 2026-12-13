@@ -462,7 +462,15 @@ final class CatWalker {
     func hop() {
         guard !moving else { return }
         leaveBody()
-        if moveOnOne(CatAction.pounce.rawValue) { return }
+        if let one, one.walks, one.base(of: CatAction.pounce.rawValue) == CatOneBody.stand,
+           let length = one.length(of: CatAction.pounce.rawValue) {
+            let from = group.position
+            let ahead = simd_quatf.y(yaw).act([0, 0, -Self.hopReach * scale])
+            standUp()
+            jumpOnOne(one, CatAction.pounce.rawValue, from, from + ahead, length: length)
+            sitDown()
+            return
+        }
         standUp()
         var air = Posture.stand
         air.lift = 0.035
@@ -505,6 +513,9 @@ final class CatWalker {
     /// Whether her one body can play `action` now: she is still, and it has a clip for it from the pose she is in.
     func canPlay(_ action: CatAction) -> Bool { canPlay(action.rawValue) }
 
+    /// Seconds `action`'s clip lasts on her one body, nil where it has none.
+    func length(of action: CatAction) -> Float? { one?.length(of: action.rawValue) }
+
     /// Plays `action` on her one body, if she can now.
     func play(_ action: CatAction) {
         guard canPlay(action) else { return }
@@ -530,6 +541,17 @@ final class CatWalker {
         case .slowBlink: .slowBlink
         case .curl, .shake, .chatter, .doze: nil
         }
+    }
+
+    /// Up from sitting to eat by her one body's clip, `rounds` times over, then down again. False where it has none.
+    func eat(rounds: Int) -> Bool {
+        let eat = CatAction.eat.rawValue
+        guard !moving, let one, one.walks, one.base(of: eat) == CatOneBody.stand else { return false }
+        leaveBody()
+        standUp()
+        for _ in 0..<rounds { playOnOne(eat) }
+        sitDown()
+        return true
     }
 
     /// Her one body's moves that are no `CatAction`: the tricks she is taught.
@@ -1695,6 +1717,25 @@ final class CatWalker {
         posture = .blend(from, to, ease(min(max((t - t0) / (t1 - t0), 0), 1)))
     }
 
+    /// Her one body's clip for a jump from `from` to `to`: down where she lands well below, a pounce across the floor
+    /// where she has one, else up.
+    private func jumpClip(_ one: CatOneBody, _ from: SIMD3<Float>, _ to: SIMD3<Float>) -> String? {
+        let rise = to.y - from.y
+        let level = abs(rise) <= Self.jumpDownDrop
+        let pounce = CatAction.pounce.rawValue
+        let clip = if rise < -Self.jumpDownDrop {
+            CatAction.jumpDown.rawValue
+        } else if level, one.base(of: pounce) == CatOneBody.stand {
+            pounce
+        } else {
+            CatAction.jumpUp.rawValue
+        }
+        return one.base(of: clip) == CatOneBody.stand ? clip : nil
+    }
+
+    /// Model units forward a hop takes her: the pounce clip's own reach.
+    private static let hopReach: Float = 0.14
+
     /// Room units below her a landing has to be for her to jump down to it, nose first.
     private static let jumpDownDrop: Float = 0.03
 
@@ -1732,9 +1773,10 @@ final class CatWalker {
     /// hind paws, goes still, springs off her hind legs with the fore paws already up, reaches forward in the air, lands
     /// on her fore paws first, lets the hind paws follow, and lets both sets of legs take the weight before standing up.
     private func jump(_ from: SIMD3<Float>, _ to: SIMD3<Float>) {
-        // Down only where she lands well below where she leaves; a spring across the floor gathers like one up.
-        let clip = (to.y < from.y - Self.jumpDownDrop ? CatAction.jumpDown : CatAction.jumpUp).rawValue
-        if let one, plannedOnFoot, one.base(of: clip) == CatOneBody.stand, let length = one.length(of: clip) {
+        if let one, plannedOnFoot, let clip = jumpClip(one, from, to), let length = one.length(of: clip) {
+            if clip == CatAction.pounce.rawValue, one.base(of: CatAction.crouchWiggle.rawValue) == CatOneBody.stand {
+                playOnOne(CatAction.crouchWiggle.rawValue)
+            }
             return jumpOnOne(one, clip, from, to, length: length)
         }
         let rise = (to.y - from.y) / scale
