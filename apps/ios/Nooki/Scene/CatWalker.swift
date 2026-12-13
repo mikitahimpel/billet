@@ -243,6 +243,10 @@ final class CatWalker {
     private var oneOnFoot = false
     /// Whether the steps queued so far leave her standing on her one body; what a step being planned can count on.
     private var queuedOnFoot = false
+    /// The share of stops beside a piece she rubs along it, and of jumps onto a tall one she first reaches up.
+    var furnitureChance: Float = 0.35
+    private var lastRub = -Float.infinity
+    private var lastReach = -Float.infinity
     private var plannedOnFoot: Bool { steps.isEmpty ? oneOnFoot : queuedOnFoot }
     /// She has stopped for a look once on this trip already.
     private var paused = false
@@ -563,6 +567,39 @@ final class CatWalker {
         return moveOnOne(action.rawValue)
     }
 
+    /// Now and then, facing a tall piece she is about to jump onto, she first rears up against it.
+    private func reachUp() {
+        let reach = CatAction.reachUp.rawValue
+        guard let one, plannedOnFoot, one.base(of: reach) == CatOneBody.stand, time - lastReach >= Self.reachGap,
+              behavior.draw(0...1) < furnitureChance
+        else { return }
+        lastReach = time
+        playOnOne(reach)
+    }
+
+    /// Now and then, stopping on the floor with a piece right at her left, she rubs her side along it.
+    private func rubAlong(at point: SIMD3<Float>, facing heading: Float) {
+        let rub = CatAction.rubSide.rawValue
+        guard let one, let avoid, plannedOnFoot, point.y < floorTop, one.base(of: rub) == CatOneBody.stand,
+              time - lastRub >= Self.rubGap, behavior.draw(0...1) < furnitureChance
+        else { return }
+        let side = point + simd_quatf.y(heading).act([-Self.rubReach, 0, 0])
+        guard avoid.isSolid(at: (Double(side.x), Double(side.z))) else { return }
+        lastRub = time
+        playOnOne(rub)
+    }
+
+    /// Room units a jump has to rise for the piece to be tall enough to reach up against.
+    private static let tallRise: Float = 0.25
+    /// Room units at most from where she springs to where she lands for the piece to be within her reach.
+    private static let reachAcross: Float = 0.3
+    /// Room units from her middle to her left at which a piece is near enough to rub against: her shoulder and the
+    /// margin her stops keep from pieces, and a little.
+    private static let rubReach: Float = 0.11
+    /// Seconds between rubs, and between reaches up, at the least.
+    private static let rubGap: Float = 300
+    private static let reachGap: Float = 600
+
     /// Her one body's moves that are no `CatAction`: the tricks she is taught.
     private enum OneMove {
         static let highFive = "highFive"
@@ -702,6 +739,9 @@ final class CatWalker {
         standUp()
         if stretch { self.stretch() }
         for leg in legs { self.leg(leg.from, leg.to, leg.move) }
+        if let last = legs.last {
+            rubAlong(at: last.to, facing: facing(last.to.x - last.from.x, last.to.z - last.from.z))
+        }
         if let arrive = destination?.arrive { add(0.01) { _ in arrive() } }
         if destination?.play == true { pat() }
         if lively { survey() }
@@ -1312,6 +1352,8 @@ final class CatWalker {
     private func leg(_ from: SIMD3<Float>, _ to: SIMD3<Float>, _ move: Waypoint.Move) {
         if move == .jump {
             turn(facing(to.x - from.x, to.z - from.z))
+            let across = simd_distance(SIMD2(from.x, from.z), SIMD2(to.x, to.z))
+            if to.y - from.y >= Self.tallRise, across <= Self.reachAcross { reachUp() }
             jump(from, to)
         } else {
             // Now and then, at a corner with a stretch behind her, she stops on her feet for a look at something
