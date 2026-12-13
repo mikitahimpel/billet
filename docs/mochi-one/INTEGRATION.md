@@ -86,6 +86,29 @@ In cat-motion every such cut changes the outline by 1.5–4.3%, about one ordina
 Without a walk loop she walks on the standing body with the same cuts. Without stand clips the
 swap falls back to a 0.25 s dissolve.
 
+## Splats on the mesh's triangles
+
+With `MochiOne.mesh` and `MochiOne.bind` (night/fur/bindfile.py) in the bundle, her splats ride the
+body mesh's triangles, as the fur was trained, instead of each following four bones. Per-splat
+bone skinning speckled the chest underside, tail root and nape lying down.
+- **Passes** (`SkinSplats.metal`, `SplatSkinner`), one encoder: the mesh's ~35k vertices by
+  their bones (dual quaternions); each of the ~70k triangles' deformation (SVD of
+  F = E_posed·E_rest⁻¹, stretches clamped to 0.5–2); each splat at its barycentric point and
+  normal offset, shaped exactly from its covariance.
+- **Unbound splats** keep their skin row: the collar and bell (rigid), and the splats round the
+  eyes, which the importer unbinds so the lids still blink.
+- **Layout:** the moving buffer carries the log scale too (12 floats a splat), since a splat on a
+  stretched triangle stretches.
+- **Fallback:** without the two files, or with Labs → Performance → "Cat splats on her mesh's
+  triangles" off, the one bone pass draws her as before.
+- **Checked:** `tools/cat-motion/run.sh bind-check` then `bind_check.py` against bindfile.py's
+  own posing: centres within 0.0003 mm, covariances within 2% at most, 0.00% at the 99th
+  percentile.
+- **Cost on an M5 Pro:** 0.30–0.34 ms a pass in real poses, against 0.08 ms for bones; about
+  220 bytes read a splat against about 70. Not yet measured on a phone; scaled by bandwidth,
+  an A15 might pay about +1–2 ms a pass. Passes run only when a bone moves, at most 30 times a
+  second under the quality governor.
+
 ## Where she still shows in the old models
 
 Every live 3D view (home, City, Board, the tabletop corner and the mini-games) goes through
