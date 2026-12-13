@@ -194,12 +194,28 @@ nonisolated struct ClipPlayer {
 
     var isPlaying: Bool { !queue.isEmpty || blended < Self.blendTime }
 
+    /// The segment under way, nil once the last one has ended.
+    var segment: ClipSegment? { queue.first }
+
     /// Plays `segments` one after another, then holds the last one's end.
     mutating func play(_ segments: [ClipSegment]) {
         guard !segments.isEmpty else { return }
         queue = segments
         time = 0
         startBlend()
+    }
+
+    /// Plays the segment under way backward from where it is, with no blend since the pose is the same, then `rest`.
+    mutating func turnBack(then rest: [ClipSegment]) {
+        guard let segment = queue.first else { return play(rest) }
+        queue = [ClipSegment(clip: segment.clip, reversed: !segment.reversed)] + rest
+        time = max(segment.clip.duration - time, 0)
+    }
+
+    /// Finishes the segment under way, then plays `rest` in place of what was queued after it.
+    mutating func finish(then rest: [ClipSegment]) {
+        guard let segment = queue.first else { return play(rest) }
+        queue = [segment] + rest
     }
 
     /// Eases into `pose` and holds it.
