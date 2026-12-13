@@ -201,6 +201,7 @@ final class CatOneBody {
     func show(_ pose: String) {
         guard let held = library.pose(pose) else { return }
         turning = nil
+        lowered = false
         player = ClipPlayer(held)
         shown = pose
     }
@@ -226,11 +227,21 @@ final class CatOneBody {
 
     /// The clip she breathes by, over and over, while she rests in her loaf.
     static let loafLoop = CatAction.loaf.rawValue
+    /// Down from the sphinx her loaf pose is into the low loaf her breathing loop lies in, and back up before she
+    /// leaves it.
+    static let loafIn = "loafIn"
+    static let loafOut = "loafOut"
 
-    private var isBreathing: Bool { player.segment?.clip.action == Self.loafLoop }
+    private var isBreathing: Bool {
+        guard let action = player.segment?.clip.action else { return false }
+        return action == Self.loafLoop || action == Self.loafIn
+    }
 
-    /// Seconds she takes to settle into her breathing loop, and out of it: its loaf lies lower than the lie-down's end,
-    /// tail wrapped round, too far for the usual blend.
+    /// Whether she lies in the low loaf, down from the sphinx by `loafIn`, so leaving takes `loafOut` first.
+    private var lowered = false
+
+    /// Seconds she takes to settle into a breathing loop that starts away from the sphinx, and out of it, where there
+    /// are no clips down into it and back.
     static let loafSettle: Float = 0.8
 
     /// Whether any of the walk loop still shows over her standing pose.
@@ -242,11 +253,24 @@ final class CatOneBody {
         return clip.from
     }
 
-    /// Resting in her loaf, she plays her breathing loop again each time it ends.
+    /// Resting in her loaf she breathes by its loop, each time it ends again: from the sphinx she first settles down
+    /// into the low loaf the loop lies in, where she has the clip for that.
     private func breatheInLoaf() {
-        guard !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop], shown == loop.from
-        else { return }
-        player.play([ClipSegment(clip: loop, reversed: false)], blend: Self.loafSettle)
+        guard !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop] else { return }
+        let breath = ClipSegment(clip: loop, reversed: false)
+        if lowered { return player.play([breath]) }
+        if let settle = actions[Self.loafIn], settle.from == shown, settle.to == loop.from {
+            lowered = true
+            return player.play([ClipSegment(clip: settle, reversed: false), breath])
+        }
+        guard shown == loop.from else { return }
+        player.play([breath], blend: Self.loafSettle)
+    }
+
+    /// The way up out of the low loaf to the sphinx, when she lies in it.
+    private var risingFromLoaf: ClipSegment? {
+        guard lowered, let rise = actions[Self.loafOut] else { return nil }
+        return ClipSegment(clip: rise, reversed: false)
     }
 
     /// Seconds `action`'s own clip lasts, without the way to its base pose.
@@ -333,6 +357,12 @@ final class CatOneBody {
                 shown = pose
                 return
             }
+        }
+        if let rise = risingFromLoaf, let route = library.route(from: rise.end, to: pose) {
+            lowered = false
+            player.play([rise] + route)
+            shown = pose
+            return
         }
         let blend = isBreathing ? Self.loafSettle : ClipPlayer.blendTime
         if let straight = actions.values.first(where: { $0.from == shown && $0.to == pose && $0.from != $0.to }) {
