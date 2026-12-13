@@ -101,6 +101,10 @@ final class CatDirector {
     private(set) var heldRest: NookiRestPose?
     /// Until then her head turns toward the room's back, where the partner would come in.
     @ObservationIgnored private var glanceUntil = 0.0
+    @ObservationIgnored private var cues = CatCues()
+    /// When strokes on this phone came, the last few seconds of them, to tell a long stroke.
+    @ObservationIgnored private var strokes: [Double] = []
+    @ObservationIgnored private var partnerLastArrived = -Double.infinity
     /// While the partner's mouse is hunted, where her head points to give it away.
     @ObservationIgnored private var tellTale: (spot: NookiSpot, until: Double)?
     @ObservationIgnored private var nextThink = 0.0
@@ -158,6 +162,9 @@ final class CatDirector {
 
     /// A stroke on this phone: she leans in now and the brain hears of it.
     func petted() {
+        let now = Date.now.timeIntervalSince1970
+        strokes = strokes.filter { now - $0 < Self.longStroke.seconds } + [now]
+        if strokes.count >= Self.longStroke.count { cues.ask(.happy, at: now, after: 0.8) }
         live(.petted(.head), for: 2.5)
         source.record(.pet)
         analytics.coupleEvent("pet")
@@ -169,12 +176,16 @@ final class CatDirector {
         defaults.set(now, forKey: Self.lastSeenKey)
         guard let last, now.timeIntervalSince(last) >= Self.greetAfter else { return }
         live(.greeting, for: 4)
+        cues.ask(.wave, at: now.timeIntervalSince1970, after: 2)
         lastEvent = "greeting after \(Int(now.timeIntervalSince(last) / 3600)) h"
         analytics.coupleEvent("greeting")
     }
 
     /// The partner opened the app on their phone: her ears go up and she looks toward the door for a moment.
     func partnerArrived() {
+        let now = Date.now.timeIntervalSince1970
+        if now - partnerLastArrived >= Self.partnerBackAfter { cues.ask(.wave, at: now, after: 1.5) }
+        partnerLastArrived = now
         if walker.lively {
             walker.behavior.notice(.partner, .heard, bearing: Bool.random() ? -2 : 2, salience: 1, hold: 2.5)
         } else {
@@ -387,13 +398,51 @@ final class CatDirector {
     }
 
     func feed() {
+        cues.ask(.happy, at: Date.now.timeIntervalSince1970, after: 0.5)
         source.record(.feed)
         analytics.coupleEvent("feed")
     }
 
     func greet() {
         live(.greeting, for: 4)
+        cues.ask(.wave, at: Date.now.timeIntervalSince1970, after: 2)
         lastEvent = "greeting"
+    }
+
+    /// A sudden tap beside her: standing, she startles; sitting, her ears go to it. At most once in a few minutes.
+    func startled() {
+        let now = Date.now.timeIntervalSince1970
+        guard cues.allows(.startle, at: now), heldRest == nil else { return }
+        if walker.canPlay(.startle) {
+            cues.ask(.startle, at: now)
+        } else {
+            cues.mark(.startle, at: now)
+            walker.perform(.listen)
+        }
+    }
+
+    /// Strokes within so many seconds that make a long stroke.
+    private static let longStroke = (count: 4, seconds: 8.0)
+    /// Seconds the partner is away before coming back gets a wave.
+    private static let partnerBackAfter: Double = 1800
+    /// Radians off facing the camera within which she waves hello.
+    private static let waveFacing: Float = 1.0
+
+    /// Plays a room cue that is due and she can do now; a wave only while she faces whoever watches.
+    private func playCue(at now: Double) {
+        let cue = cues.next(at: now) { cue in
+            guard walker.canPlay(cue.action) else { return false }
+            return cue != .wave || facesCamera()
+        }
+        guard let cue else { return }
+        walker.play(cue.action)
+        lastEvent = "cue \(cue)"
+    }
+
+    private func facesCamera() -> Bool {
+        let d = cameraDirection()
+        let toward = atan2(-d.x, -d.z)
+        return abs(atan2(sin(toward - walker.heading), cos(toward - walker.heading))) < Self.waveFacing
     }
 
     private func restart(events: [LifeEvent], context: LifeContext? = nil, lastEvent: String) {
@@ -420,6 +469,7 @@ final class CatDirector {
             nextSeen = real + 60
         }
         if runner.live != nil, real >= liveUntil { runner.live = nil }
+        playCue(at: real)
         guard real >= nextThink else { return }
         nextThink = real + Self.thinkEvery
         liven(at: real)
@@ -492,6 +542,7 @@ final class CatDirector {
             timeline = observatory.episodes
         }
         if mind != self.mind {
+            if self.mind == .eating { cues.ask(.lickLips, at: Date.now.timeIntervalSince1970, after: 0.8) }
             let cause = runner.brain.transitions.last?.cause.rawValue ?? (frame.stack.interaction == nil ? "start" : "touch")
             analytics.catChanged(from: self.mind, to: mind, cause: cause)
             self.mind = mind

@@ -26,6 +26,7 @@ extension RoomController {
 
     /// A tap anywhere on the Living room: one on the piece opens its games.
     func roomTapped(at point: CGPoint) {
+        if game == nil, !decor.isArranging { current?.tapped(at: point) }
         guard case .at(let piece, _, _, _) = play, shown == .home, !decor.isArranging, game == nil,
               decorPiece(at: point) == piece
         else { return }

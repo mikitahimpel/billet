@@ -156,6 +156,21 @@ class CatRoom {
     }
 
     func tapped(_ entity: Entity) {}
+
+    /// Room units from her within which a tap on the floor beside her startles her, and within which it is on her.
+    private static let startleReach: ClosedRange<Float> = 0.06...0.25
+
+    /// A tap at a screen point: on the floor beside her, not on her, it may startle her.
+    func tapped(at point: CGPoint) {
+        guard let walker, let director, let unprojector else { return }
+        var floor = matrix_identity_float4x4
+        floor.columns.3 = SIMD4(0, walker.ground, 0, 1)
+        guard let hit = unprojector(point, pivot.transformMatrix(relativeTo: nil) * floor) else { return }
+        let at = pivot.convert(position: hit, from: nil)
+        let distance = simd_distance(SIMD2(at.x, at.z), SIMD2(walker.at.x, walker.at.z))
+        guard Self.startleReach.contains(distance) else { return }
+        director.startled()
+    }
     func doubleTapped(_ entity: Entity) {}
 
     static func tappable(_ entity: Entity, size: SIMD3<Float>, at center: SIMD3<Float>) {

@@ -494,15 +494,27 @@ final class CatWalker {
     /// still, her behaviour still shutting her lids and moving her ears over it; otherwise drawn by her behaviour alone.
     func perform(_ act: CatBehavior.Act) {
         behavior.perform(act)
-        guard let one, !moving, !one.isPlaying, let clip = Self.clip(for: act), one.base(of: clip) == one.shown else {
-            return
-        }
-        one.perform(clip)
+        guard let action = Self.clip(for: act) else { return }
+        play(action)
+    }
+
+    /// Whether her one body can play `action` now: she is still, and it has a clip for it from the pose she is in.
+    func canPlay(_ action: CatAction) -> Bool { canPlay(action.rawValue) }
+
+    /// Plays `action` on her one body, if she can now.
+    func play(_ action: CatAction) {
+        guard canPlay(action) else { return }
+        one?.perform(action.rawValue)
+    }
+
+    private func canPlay(_ clip: String) -> Bool {
+        guard let one, !moving, !one.isPlaying else { return false }
+        return one.base(of: clip) == one.shown
     }
 
     /// The `CatAction` clip that plays `act` on her one body, if any does.
-    private static func clip(for act: CatBehavior.Act) -> String? {
-        let action: CatAction? = switch act {
+    private static func clip(for act: CatBehavior.Act) -> CatAction? {
+        switch act {
         case .yawn: .yawn
         case .listen: .perk
         case .twitch: .twitch
@@ -514,7 +526,6 @@ final class CatWalker {
         case .slowBlink: .slowBlink
         case .curl, .shake, .chatter, .doze: nil
         }
-        return action?.rawValue
     }
 
     /// Her one body's moves that are no `CatAction`: the tricks she is taught.
