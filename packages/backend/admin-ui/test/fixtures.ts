@@ -1,5 +1,5 @@
 import type { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
-import type { FlagItem } from "../src/flags/flags-api.ts";
+import type { FlagItem } from "@billet/contracts-admin-api/experiments";
 import { type FlagConfig } from "@billet/contracts-domain/flag-config";
 
 export const config: FlagConfig = {

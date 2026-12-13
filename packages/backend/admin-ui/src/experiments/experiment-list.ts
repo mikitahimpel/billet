@@ -2,12 +2,14 @@ import { Schema } from "effect";
 import { stateOf } from "../flags/flag-list.ts";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
 import type {
-  ExperimentAction,
   ExperimentItem,
-  MetricUnit,
-  Results,
+  ExperimentMetric,
+  ExperimentResults as Results,
   Verdict,
-} from "./experiments-api.ts";
+} from "@billet/contracts-admin-api/experiments";
+import type { ExperimentAction } from "./experiments-api.ts";
+
+type MetricUnit = ExperimentMetric["unit"];
 import { type FlagConfig } from "@billet/contracts-domain/flag-config";
 
 export const StatusFilter = Schema.Literals(["all", "running", "stopped", "draft", "killed"]);

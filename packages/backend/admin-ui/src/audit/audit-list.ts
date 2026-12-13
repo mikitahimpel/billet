@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { diffRows } from "../flags/config-diff.ts";
-import type { StatusChange } from "../maintenance/status-api.ts";
+import type { StatusChange } from "@billet/contracts-admin-api/operations";
 import { type StatusRow, statusRows } from "../maintenance/status-history.ts";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
 import { type FlagChange } from "@billet/contracts-domain/flag-config";

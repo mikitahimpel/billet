@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { retentionQuery, type RetentionRow } from "../src/retention/retention-api.ts";
+import type { RetentionRow } from "@billet/contracts-admin-api/analytics";
 import { cellView, highestShare, weekLabel } from "../src/retention/retention-grid.ts";
 
 const value = (share: number, partial = false) =>
@@ -41,14 +41,5 @@ describe("weekLabel", () => {
   it("names a week by its Monday and the total row by name", () => {
     expect(weekLabel("2026-11-02")).toBe("Nov 2 week");
     expect(weekLabel("all")).toBe("All weeks");
-  });
-});
-
-describe("retentionQuery", () => {
-  it("leaves an absent filter out", () => {
-    expect(retentionQuery({ variant: undefined, version: undefined })).toBe("");
-    expect(retentionQuery({ variant: "home-layout=classic", version: "1.2" })).toBe(
-      "?variant=home-layout%3Dclassic&version=1.2",
-    );
   });
 });

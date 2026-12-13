@@ -1,12 +1,10 @@
 import { Query } from "@effect/ui";
+import { FlagChange } from "@billet/contracts-domain/flag-config";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { FlagsTag } from "../flags/flags-api.ts";
 import { PanelTag } from "../shell/me-api.ts";
-import { AdminApiError, getJson } from "../ui/admin-http.ts";
-import { FlagChange } from "@billet/contracts-domain/flag-config";
-
-const ChangeList = Schema.Struct({ changes: Schema.Array(FlagChange) });
+import { AdminApiError } from "../ui/admin-http.ts";
+import { AdminClient, asAdminApiError } from "../ui/admin-client.ts";
 
 /** The most the Worker sends of the flag history at once. */
 export const FLAG_CHANGES_LIMIT = 500;
@@ -22,10 +20,11 @@ export class ListAudit extends Query.Service<ListAudit>()("admin/ListAudit", {
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const { read } = yield* AdminClient;
       return () =>
-        getJson(client, `/admin/api/flag-history?limit=${FLAG_CHANGES_LIMIT}`, ChangeList).pipe(
+        read.experiments.flagHistory({ query: { limit: FLAG_CHANGES_LIMIT } }).pipe(
           Effect.map(({ changes }) => changes),
+          asAdminApiError,
         );
     }),
   );

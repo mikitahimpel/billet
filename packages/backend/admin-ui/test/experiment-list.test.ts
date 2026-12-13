@@ -8,7 +8,10 @@ import {
   verdictSummary,
   visibleExperiments,
 } from "../src/experiments/experiment-list.ts";
-import type { ExperimentItem, Results } from "../src/experiments/experiments-api.ts";
+import type {
+  ExperimentItem,
+  ExperimentResults as Results,
+} from "@billet/contracts-admin-api/experiments";
 import { config, flagItem } from "./fixtures.ts";
 
 const results = (overrides: Partial<Results> = {}): Results => ({
@@ -17,7 +20,6 @@ const results = (overrides: Partial<Results> = {}): Results => ({
       variant: "classic",
       pairs: 12,
       northStar: { of: 10, count: 4, share: 0.4, interval: { low: 0.2, high: 0.6 } },
-      medianToFirstNote: null,
     },
   ],
   caution: "",
