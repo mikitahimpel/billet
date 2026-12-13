@@ -70,7 +70,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
         case .splatCat: "Cat as splats (mesh when off; next launch)"
         case .drift: "Backdrop bokeh drift"
         case .splatLean: "Cat splats cut to 55% (next launch)"
-        case .splatBound: "Cat splats on her mesh's triangles (bones when off; next launch)"
+        case .splatBound: "Cat splats on the body mesh's triangles (bones when off; next launch)"
         case .splatRate: "Cat splats updated at 30 Hz"
         case .sway: "Room sway and light pulse"
         case .msaa: "Antialiasing (4 samples)"

@@ -408,7 +408,7 @@ class CatRoom {
             }
             return one
         } catch {
-            print("\(name) failed to load, so she keeps a body per pose: \(error)")
+            print("\(name) failed to load, so the cat keeps a body per pose: \(error)")
             return nil
         }
     }
