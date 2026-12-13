@@ -283,13 +283,14 @@ so these run in the owner's own `pass-cli` login.
    | `ACCESS_TEAM_DOMAIN` | `Ourio Release`, `Cloudflare Access`, `team_domain` | optional |
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
    | `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access`, `agent_aud` | optional |
-   | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
+   | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | yes: the app's API host |
    | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |
    | `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry`, `SENTRY_AUTH_TOKEN` | optional |
 
    The first prod deploy works without the optional ones: the Access application needs the
-   deployed host first, so `/admin` stays closed until `ACCESS_*` are set, and without `API_DOMAIN` the Worker answers on `workers.dev` only
-   ([Custom domain](#custom-domain)); without the `SENTRY_*` pair prod reports no crashes and
+   deployed host first, so `/admin` stays closed until `ACCESS_*` are set. `API_DOMAIN` is required
+   for prod: the app calls that host, and a deploy without it would take the custom domain off the
+   Worker ([Custom domain](#custom-domain)). Without the `SENTRY_*` pair prod reports no crashes and
    uploads no source maps ([observability.md](observability.md#crash-reports)). The workflow warns
    by name. Add them later and run Deploy again; the token reads the whole vault, so a new item
    needs no new grant.

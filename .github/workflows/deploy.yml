@@ -73,8 +73,10 @@ jobs:
         run: |
           set -uo pipefail
           missing=""
+          # API_DOMAIN too: the app talks to that hostname, and a deploy without it would take
+          # the custom domain the last deploy attached off the Worker.
           for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN APNS_KEY APNS_KEY_ID \
-            APPLE_SIGN_IN_KEY APPLE_SIGN_IN_KEY_ID; do
+            APPLE_SIGN_IN_KEY APPLE_SIGN_IN_KEY_ID API_DOMAIN; do
             if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
@@ -83,9 +85,8 @@ jobs:
           fi
           # Optional: the first deploy runs before the Access application exists.
           # Empty ACCESS_* keep /admin closed (an empty ACCESS_AGENT_AUD only /admin/api/agent);
-          # without API_DOMAIN the Worker stays on its workers.dev address; without
-          # SENTRY_WORKER_DSN it reports no crashes.
-          optional="ACCESS_TEAM_DOMAIN ACCESS_AUD ACCESS_AGENT_AUD API_DOMAIN"
+          # without SENTRY_WORKER_DSN it reports no crashes.
+          optional="ACCESS_TEAM_DOMAIN ACCESS_AUD ACCESS_AGENT_AUD"
           optional+=" SENTRY_WORKER_DSN"
           for name in $optional; do
             if [ -z "${!name:-}" ]; then echo "::warning::Optional secret $name is not set; deploying without it."; fi
