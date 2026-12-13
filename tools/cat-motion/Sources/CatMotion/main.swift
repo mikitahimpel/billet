@@ -27,7 +27,9 @@ let panel = CGSize(width: 480, height: 540)
 let renderer = try SplatRenderer(width: Int(panel.width), height: Int(panel.height), splats: 200_000)
 let dt: Float = 1 / 60
 let roomDirection = SIMD3<Float>(1, 0.82, 1)
-let sideZoom: Float = 1150
+/// CAT_ZOOM=<factor> brings both cameras closer by that much, for showing her rather than measuring the room.
+let closer = ProcessInfo.processInfo.environment["CAT_ZOOM"].flatMap(Float.init) ?? 1
+let sideZoom: Float = 1150 * closer
 
 if label == "report" {
   // Works the numbers out again from the samples a run left.
@@ -140,7 +142,7 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
   SplatLoader.drawn = [:]
   let stage = try Stage(
     resources: resources, at: scenario.home, yaw: scenario.yaw, lyingBodies: scenario.lyingBodies)
-  let room = Camera(target: scenario.focus, from: roomDirection, pixelsPerUnit: scenario.zoom)
+  let room = Camera(target: scenario.focus, from: roomDirection, pixelsPerUnit: scenario.zoom * closer)
   stage.walker.interests = scenario.interests
   // CAT_NUMBERS=1 draws nothing: samples and the report only, in seconds instead of minutes.
   let numbersOnly = ProcessInfo.processInfo.environment["CAT_NUMBERS"] != nil
