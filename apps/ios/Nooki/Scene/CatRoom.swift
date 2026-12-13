@@ -365,7 +365,8 @@ class CatRoom {
     private struct Mochi {
         let standing: CatRig
         let seated: CatRig
-        /// With Labs → One-body Mochi: the body she rests in, in place of the seated and lying splats.
+        /// The body she rests and walks in, in place of the seated and lying splats; nil when Labs turns it off or
+        /// it failed to load.
         let one: CatOneBody?
     }
 
@@ -373,7 +374,7 @@ class CatRoom {
     /// MochiOne.usdz where splats aren't drawn.
     private static let oneBodyName = "MochiOne"
 
-    /// Her one body when Labs asks for it and the app has it; nil keeps her body per pose.
+    /// Her one body unless Labs turns it off or the app lacks it; nil keeps her body per pose.
     private static func loadOneBody(drawn: Bool) async -> CatOneBody? {
         guard AppSettings.oneBody else { return nil }
         let name = oneBodyName

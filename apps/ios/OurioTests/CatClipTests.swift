@@ -1,3 +1,4 @@
+import Design
 import Foundation
 import simd
 import Testing
@@ -112,6 +113,15 @@ struct CatClipTests {
     private static func standingBody(_ clips: [CatClip]) throws -> CatOneBody {
         let rig = try CatRig.Files(named: "MochiStanding", drawn: false, in: .main)
         return try CatOneBody(CatOneBody.Files(body: rig, clips: clips))
+    }
+
+    @Test func sheLivesInHerOneBodyUnlessLabsTurnsItOff() {
+        let defaults = UserDefaults.standard
+        defer { defaults.removeObject(forKey: AppSettings.oneBodyKey) }
+        defaults.removeObject(forKey: AppSettings.oneBodyKey)
+        #expect(AppSettings.oneBody)
+        defaults.set(false, forKey: AppSettings.oneBodyKey)
+        #expect(!AppSettings.oneBody)
     }
 
     @Test func aBodyWithNoSittingPoseIsRefusedSoTheOldBodiesStay() throws {

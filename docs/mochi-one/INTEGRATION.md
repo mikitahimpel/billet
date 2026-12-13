@@ -1,9 +1,10 @@
 # MochiOne: one rigged body in place of a splat per pose
 
-Mochi can live in one rigged splat body, MochiOne, that changes pose by playing skeletal clips
-and walks by a looped clip. The old way swaps between a seated splat, lying splats and a standing
-splat (`MochiStanding`) that walks by `Gait`. With the flag on she uses MochiOne for everything
-but a few standing tricks (see below).
+Mochi lives in one rigged splat body, MochiOne, that changes pose by playing skeletal clips and
+walks by a looped clip. It replaces the old four models: a seated splat, two lying splats and a
+standing splat (`MochiStanding`) that walks by `Gait`. MochiOne is the default; Labs can turn it
+off, and the old path stays as a fallback for one release. She uses MochiOne for everything but a
+few standing tricks (see below).
 
 ## What changed
 
@@ -14,7 +15,7 @@ but a few standing tricks (see below).
 | `Nooki/Scene/CatWalker.swift` | In one-body mode, `settle`, lying down, getting up and sleeping go through `CatOneBody.go(to:)`. Standing up and sitting down play the stand clips, and she walks on MochiOne by its loop. |
 | `Nooki/Scene/CatGait.swift` | `isSquare`: every paw is back on its rest spot. |
 | `Nooki/Scene/CatRig.swift` | `.rig.json` `roles` (which bone is the head, chest, hips, ears, lids and tail). |
-| `Nooki/Scene/CatRoom.swift` | Loads MochiOne when the flag is on, wearing the current coat (`CatCoat.bundle(poses:)` on device, a mesh texture in the Simulator). |
+| `Nooki/Scene/CatRoom.swift` | Loads MochiOne unless Labs turns it off, wearing the current coat (`CatCoat.bundle(poses:)` on device, a mesh texture in the Simulator). |
 | `Nooki/Scene/CatDirector.swift` | `hold(rest:)` and `-catPoseScript`, which hold poses and send her off and home for recordings. A held pose also holds off the brain's trips and tricks. |
 | `Nooki/Room/BrainCard.swift`, `Nooki/UI/Settings/LabsSections.swift` | The Labs switch and a "Hold pose" menu on the brain card. |
 | `Tools/import_mochi_one.py` | Brings the night pipeline's files into `Nooki/Resources` (see below). |
@@ -65,12 +66,13 @@ In cat-motion every such cut changes the outline by 1.5–4.3%, about one ordina
 Without a walk loop she walks on the standing body with the same cuts. Without stand clips the
 swap falls back to a 0.25 s dissolve.
 
-## The Labs flag
+## The Labs switch
 
 - **Settings:** Labs → "One-body Mochi (next launch)". The key is `labs.oneBody`, read when she
   loads.
-- **Off by default.** Off, the old seated and lying splats are used unchanged. The old path also
-  takes over if MochiOne's files are missing, or if no clip holds a sitting pose.
+- **On by default** (an unset key reads as on). Off, the old seated and lying splats are used
+  unchanged. The old path also takes over if MochiOne's files are missing, or if no clip holds a
+  sitting pose. Release builds have no Labs, so there only missing files bring the old path back.
 - **Launch arguments for recordings** (Debug or Labs builds):
 
   ```sh
@@ -134,5 +136,5 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 - **No phone run yet:** splats draw only on iOS 27 devices with Apple7 GPUs. The Simulator shows
   the mesh, and cat-motion shows the splats. A phone run should also check frame time and memory
   (159k splats skinned each frame).
-- **Before a PR:** decide whether the flag stays in Labs or becomes the default, and when the
-  lying splats it replaces are deleted.
+- **After one release:** delete the old path (`Mochi`, `MochiLoaf`, `MochiSleep`, the seated mesh
+  `Cat`) and the Labs switch.
