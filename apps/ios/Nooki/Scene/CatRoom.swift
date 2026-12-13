@@ -315,6 +315,9 @@ class CatRoom {
             director = CatDirector(walker: walker, spots: catSpots, source: Self.catLife, analytics: Self.catAnalytics,
                                    cameraDirection: { [unowned self] in cameraDirection })
             director?.appOpened()
+            #if DEBUG || LABS_YES
+            if let script = UserDefaults.standard.string(forKey: "catPoseScript") { director?.play(poseScript: script) }
+            #endif
             catHeadTop = 0.3 * scale
             if subscription != nil { adoptCat() }
             OurioPerf.catPlaced()
