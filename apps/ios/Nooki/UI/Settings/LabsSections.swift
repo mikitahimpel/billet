@@ -152,7 +152,8 @@ struct LabsSections: View {
             ToggleRow("Follow Mochi", symbol: "camera.viewfinder", tint: UsTint.sky.color, isOn: $followMochi)
             ToggleRow("Soft sit and stand", symbol: "circle.lefthalf.filled", tint: UsTint.honey.color, isOn: $softSwap)
             ToggleRow("Lively cat", symbol: "eye", tint: UsTint.sage.color, isOn: $livelyCat)
-            ToggleRow("One-body Mochi (next launch)", symbol: "figure.walk.motion", tint: UsTint.honey.color, isOn: $oneBody)
+            ToggleRow("One-body Mochi (next launch)", symbol: "figure.walk.motion", tint: UsTint.honey.color,
+                      isOn: $oneBody)
         }
 
         if let perfLab {
