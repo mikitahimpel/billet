@@ -31,12 +31,14 @@ under the same answers. The invite page's daily count of openings keeps nothing 
 **Crash and performance reports, not linked to the user** (Sentry, `docs/analytics.md#crashes`):
 declare **Diagnostics > Crash Data** (crashes, from the SDK's crash handler and MetricKit) and
 **Diagnostics > Performance Data** (hangs, slow launches, CPU and disk write exceptions from
-MetricKit), each App Functionality, not linked to the user, not used for tracking. A report carries
-Sentry's random install id, never an id, name or content of ours; that id stays with Sentry and is
-never joined to an account. Only builds made with a DSN send them (TestFlight and App Store builds
-from the workflow once `SENTRY_IOS_DSN` is set).
+MetricKit), each App Functionality, not linked to the user, not used for tracking. Sentry keeps the
+IP address each report arrives from and derives a coarse location from it, so also declare
+**Location > Coarse Location** (App Functionality, not linked to the user, not used for tracking).
+A report carries no id, name or content of ours and no install id, so it is never joined to an
+account. Only builds made with a DSN send them (TestFlight and App Store builds from the workflow
+once `SENTRY_IOS_DSN` is set).
 
-**Not collected:** email address (Sign in with Apple is asked for no scopes, so Apple sends no name or email; the server keeps a placeholder address, never the user's), phone number, location, contacts, browsing or search history,
+**Not collected:** email address (Sign in with Apple is asked for no scopes, so Apple sends no name or email; the server keeps a placeholder address, never the user's), phone number, precise location (the coarse location above comes from crash reports only), contacts, browsing or search history,
 purchases (coins are earned in the app; buying them is off in the first release, so revisit
 **Purchases** when `payments` is turned on), financial info, health, sensitive info, other diagnostic data.
 

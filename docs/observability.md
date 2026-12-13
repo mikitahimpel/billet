@@ -147,12 +147,22 @@ failures are in the logs only. Everything else, typed failures included, stays i
 
 A report is the error's type and stack and these tags: `where`, and for a request `route` (the
 template), `request_id` (the ray id) and `trace_id`, which find its log lines and `trace` line
-here; the event's trace context is the Effect span that crashed. It never holds the error's message, which can quote the input, nor the URL, query, headers,
-cookies, body, user or IP: the client is never given the request, `sendDefaultPii` is off, the
-only integrations are dedupe, event filters and linked errors, there are no breadcrumbs or
-tracing, and `scrubEvent` drops those fields again before sending. A typed failure without a thrown error is
-named by its `_tag` alone. `test/crash-reports.test.ts` crashes a request that carries a token,
-cookie, email, IP and note text, and checks that none of it is in the envelope sent.
+here; the event's trace context is the Effect span that crashed.
+
+A report from a request also holds the client's IP address, `CF-Connecting-IP`, as the event's
+`user.ip_address`, and Sentry derives a coarse location from it ([privacy.md](privacy.md)).
+`withRequestSpan` provides it as `ClientAddress`, which only the crash reporters read; spans and
+log lines never carry it. A report outside a request, such as a Durable Object alarm, has no
+address, and `scrubEvent` sets `sdk.settings.infer_ip` to `never` so Sentry does not take the one
+the event was posted from, which is Cloudflare's.
+
+It never holds the error's message, which can quote the input, nor the URL, query, headers,
+cookies, body or any other user field: the client is never given the request, `dataCollection` is
+off, the only integrations are dedupe, event filters and linked errors, there are no breadcrumbs or
+tracing, and `scrubEvent` drops those fields again before sending. A typed failure without a thrown
+error is named by its `_tag` alone. `test/crash-reports.test.ts` crashes a request that carries a
+token, cookie, email, `X-Forwarded-For` and note text, and checks that none of it is in the
+envelope sent and that the address is `CF-Connecting-IP`'s.
 
 Source maps: a deploy sets `SENTRY_RELEASE` to the commit, which the Worker puts on each report,
 and the client renames every frame's file `app:///<file>`. After the deploy,
