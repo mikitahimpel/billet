@@ -102,7 +102,7 @@ bone skinning speckled the chest underside, tail root and nape lying down.
   eyes, which the importer unbinds so the lids still blink.
 - **Layout:** the moving buffer carries the log scale too (12 floats a splat), since a splat on a
   stretched triangle stretches.
-- **Fallback:** without the two files, or with Labs → Performance → "Cat splats on her mesh's
+- **Fallback:** without the two files, or with Labs → Performance → "Cat splats on the body mesh's
   triangles" off, the one bone pass draws her as before.
 - **Checked:** `tools/cat-motion/run.sh bind-check` then `bind_check.py` against bindfile.py's
   own posing: centres within 0.0003 mm, covariances within 2% at most, 0.00% at the 99th
