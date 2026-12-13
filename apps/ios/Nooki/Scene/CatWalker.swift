@@ -1828,9 +1828,6 @@ final class CatWalker {
     /// on her fore paws first, lets the hind paws follow, and lets both sets of legs take the weight before standing up.
     private func jump(_ from: SIMD3<Float>, _ to: SIMD3<Float>) {
         if let one, plannedOnFoot, let clip = jumpClip(one, from, to), let length = one.length(of: clip) {
-            if clip == CatAction.pounce.rawValue, one.base(of: CatAction.crouchWiggle.rawValue) == CatOneBody.stand {
-                playOnOne(CatAction.crouchWiggle.rawValue)
-            }
             return jumpOnOne(one, clip, from, to, length: length)
         }
         let rise = (to.y - from.y) / scale
