@@ -536,6 +536,46 @@ struct AnswerQueueTests {
     #expect(InviteCode.cleaned(String(repeating: "A", count: 30)).count == InviteCode.reviewLength)
   }
 
+  @Test(arguments: [
+    ("join me on Ourio: K9R5 DBXQ QT", "K9R5DBXQQT"),
+    ("join me on Ourio: k9r5 dbxq qt", "K9R5DBXQQT"),
+    ("my code K9R5 DBXQ QT", "K9R5DBXQQT"),
+    ("hey babe K9R5 DBXQ QT", "K9R5DBXQQT"),
+    (
+      "Join me in Ourio! https://api.example.com/i/K7QM4R2XHP or enter my code: K7QM4R2XHP",
+      "K7QM4R2XHP"
+    ),
+    ("Code: K7QM4 R2XHP. See you!", "K7QM4R2XHP"),
+    ("K7QM4-R2XHP", "K7QM4R2XHP"),
+    ("K9R5 DBXQ QT is my code", "K9R5DBXQQT"),
+  ])
+  func aSharedMessageGivesUpItsCode(message: String, code: String) {
+    #expect(InviteInput.pasted(message) == code)
+  }
+
+  @Test func aLongMessageWithoutACodeGivesNothingRatherThanItsLetters() {
+    #expect(InviteInput.pasted("see you at the cafe tonight after work") == "")
+    #expect(InviteInput.pasted("K7QM4") == "K7QM4")
+  }
+
+  @Test func typingIntoTheGroupedFieldKeepsTheCodeAsFarAsItGoes() {
+    #expect(InviteInput.pasted("K7QM4 R2") == "K7QM4R2")
+    #expect(InviteInput.pasted("K7QM4 R2XHPA") == "K7QM4R2XHPA")
+    #expect(InviteInput.pasted("K7QM4 R2XH0") == "K7QM4R2XH")
+    #expect(
+      InviteInput.pasted("ABCDE FGHJK LMNPQ RSTUV WXYZ2 3") == "ABCDEFGHJKLMNPQRSTUVWXYZ23")
+  }
+
+  @Test func aLookalikeTheFieldDropsIsNoticed() {
+    #expect(InviteInput.Entry("K7QM4 R2XH0").droppedLookalike)
+    #expect(InviteInput.Entry("ko").droppedLookalike)
+    #expect(!InviteInput.Entry("k7qm4 r2xhp").droppedLookalike)
+    // A message's own letters are no typing mistake.
+    #expect(!InviteInput.Entry("join me on Ourio: K9R5 DBXQ QT").droppedLookalike)
+    #expect(InviteInput.Entry("see you at the cafe tonight after work").isMessageWithoutCode)
+    #expect(!InviteInput.Entry("K7QM").isMessageWithoutCode)
+  }
+
   @Test func theWelcomeScriptIsDeterministicAndEndsSettled() {
     let script = WelcomeScript.standard
     for beat in script.cues.map(\.beat) {

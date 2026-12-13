@@ -531,6 +531,14 @@ final class ServerSession {
         whoKnows = Self.whoKnowsModel(backend, paired: true)
         drawGuess = Self.drawGuessModel(backend, paired: true)
         if resetsPairing { pairing = PairingModel(api: backend.api, invites: Self.invites(defaults)) }
+        Task { await registerPushTokens() }
+    }
+
+    /// A token belongs to the device, not the pair: sent from sign-in on, so the partner's first push after pairing
+    /// finds one.
+    func registerPushTokens() async {
+        guard isSignedIn else { return }
+        await DrawingSync.app(api: backend.api, accounts: backend.accounts).registerPushTokens()
     }
 
     nonisolated static let inviteKey = "pairing.shownInvite"
