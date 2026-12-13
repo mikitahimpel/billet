@@ -260,7 +260,7 @@ has no custom crypto: invite codes and sessions are hashed on the server, not in
 | Contact first name | Mikita |
 | Contact last name | Himpel |
 | Contact phone | TODO-OWNER (with country code; Apple calls it only if review is blocked) |
-| Contact email | `support@ourio.app` (Cloudflare Email Routing; routes to the owner's mailbox; test mail before submitting) |
+| Contact email | `support@ourio.app` (Cloudflare Email Routing on the `ourio.app` zone; its `support` rule names the mailbox; test mail before submitting) |
 | Notes | the template below |
 | Attachment | none needed; optionally a short screen recording of pairing with the code |
 
@@ -322,7 +322,7 @@ placeholders; the account wording there is corrected the same way as the landing
 
 ## Open legal questions (owner checklist)
 
-**Answered 2026-11-15** (read from the owner's Apple Developer account, individual enrolment, with his consent): 1 provider Mikita Himpel; 2 the home address on the account, published on purpose: Kamionkowska 9, apt. 97, 03-805 Warsaw; 3 Poland; 4 Polish law, courts of Warsaw; 5 `support@ourio.app` (Cloudflare Email Routing to the owner's mailbox); 6 and 7 the defaults below; 9 trader. The account's phone number is NOT written anywhere in this public repository: the owner enters it in App Store Connect (Contact phone and the EU trader card).
+**Answered 2026-11-15** (read from the owner's Apple Developer account, individual enrolment, with his consent): 1 provider Mikita Himpel; 2 the home address on the account, published on purpose: Kamionkowska 9, apt. 97, 03-805 Warsaw; 3 Poland; 4 Polish law, courts of Warsaw; 5 `support@ourio.app` (Cloudflare Email Routing; the zone's `support` rule names the mailbox); 6 and 7 the defaults below; 9 trader. The account's phone number is NOT written anywhere in this public repository: the owner enters it in App Store Connect (Contact phone and the EU trader card).
 
 Each is needed before or at submission; the recommended default is what to enter if there is no
 reason to choose otherwise.
