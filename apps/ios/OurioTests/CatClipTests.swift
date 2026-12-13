@@ -241,6 +241,19 @@ struct CatClipTests {
         try standingBody([try raw("sit", "stand", a: 0, b: 0), try raw("stand", "sit", a: 0, b: 0), try loop()] + more)
     }
 
+    @Test func fastSheGallopsAndAtAWalkingPaceSheWalks() throws {
+        var gallop = try Self.loop(speed: 0.4)
+        gallop.from = CatOneBody.run
+        gallop.to = CatOneBody.run
+        let body = try Self.walkingBody([gallop])
+        for _ in 0..<20 { body.update(0.05, look: Self.still, skinning: false, stride: 0.1 * 0.05) }
+        #expect(body.runShare == 0)
+        for _ in 0..<20 { body.update(0.05, look: Self.still, skinning: false, stride: 0.4 * 0.05) }
+        #expect(body.runShare > 0.95)
+        for _ in 0..<20 { body.update(0.05, look: Self.still, skinning: false) }
+        #expect(body.runShare < 0.01 && !body.isWalking)
+    }
+
     @Test func walkingSheBendsIntoHerTurnByItsRateAndStraightensOnceSheStops() throws {
         let body = try Self.walkingBody([try Self.bendPose(rate: 1)])
         body.update(0.1, look: Self.still, skinning: false, turn: 0.5)
