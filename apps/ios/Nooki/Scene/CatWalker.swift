@@ -1072,7 +1072,7 @@ final class CatWalker {
             look.lidRight = 1
         }
         one.update(dt, look: look, still: asleep ? 0.3 : 1, skinning: seatAmount > 0.5 || mixing != nil,
-                   paced: isStill, stride: oneOnFoot ? pawTravel(dt) : nil)
+                   paced: isStill, stride: oneOnFoot ? pawTravel(dt) : nil, turn: frame.yawRate)
     }
 
     /// How far her paws carry her this frame, in model units, turning on the spot counting as the gait counts it;

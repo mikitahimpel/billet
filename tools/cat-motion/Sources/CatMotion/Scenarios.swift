@@ -438,6 +438,17 @@ extension Scenario {
         go("turn 180, walk", [.init(at: [-0.2, 0, 0])], rest: facing(-1, 0)),
         .untilStill, .wait(1),
       ]),
+    // A walk round an arc, where she turns as she goes, then back the way she came: her spine bends into the turns.
+    Scenario(
+      name: "curve", home: [-0.35, 0, 0.1], yaw: facing(0.3, -1), focus: [0, 0.08, 0], zoom: 380,
+      cues: [
+        .wait(1),
+        go("arc", [[-0.25, 0, -0.15], [0, 0, -0.25], [0.25, 0, -0.12], [0.32, 0, 0.12]].map { .init(at: $0) },
+           rest: facing(0, 1)),
+        .untilStill, .wait(1),
+        .act("back") { $0.walker.go(to: nil) },
+        .untilStill, .wait(1),
+      ]),
     Scenario(
       name: "route", home: [-0.3, 0, -0.15], yaw: east, focus: [-0.05, 0.08, 0.05],
       cues: [
