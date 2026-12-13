@@ -220,6 +220,9 @@ final class CatOneBody {
         return clip.from
     }
 
+    /// Seconds `action`'s own clip lasts, without the way to its base pose.
+    func length(of action: String) -> Float? { actions[action]?.duration }
+
     /// Plays `action`, by the fewest clips to its base pose first, and ends where it ends.
     func perform(_ action: String) {
         guard let clip = actions[action], let route = library.route(from: shown, to: clip.from) else { return }
