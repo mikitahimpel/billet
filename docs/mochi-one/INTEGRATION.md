@@ -198,6 +198,9 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
     the fur retrained. Long strokes get the happy wriggle only.
   - Grooming the tail: grooming picks the face or the flank.
   - Licking the lips after eating: the rig has no mouth, so it doesn't read.
+  - The low loaf and its breathing loop: in the committed clip her fore and hind legs pass
+    through her body, which shows as a white blob. Left out of the bundle (`MochiOne.loaf.clip.json`;
+    re-importing it wires it again). Resting off her bed she sits, and her loaf is the sphinx.
 - **Curl:** she doesn't curl round yet. Her head drops onto a sleep much like the sphinx, and her
   tail stays out. A real curl comes after the release.
 - **Sitting down and standing up:** for about a frame at mid-fold (about 0.47 s into sitting
