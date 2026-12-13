@@ -1,5 +1,5 @@
-# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#warmbuild-setup (once
-# per Mac). Xcode stays outside Nix.
+# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#test-ios (Mac),
+# nix run .#warmbuild-setup (once per Mac). Xcode stays outside Nix. The checks: scripts/checks.sh.
 {
   description = "billet's development tools";
 
@@ -87,11 +87,14 @@
           exec ${pcEnvFor linuxPkgs}/bin/pc-env scripts/checks.sh ${suite}
         ''}";
       };
+      darwinCheckTools = commonTools darwinPkgs ++ [ warmbuildCli ];
+      # Run in a checkout: the checks are the checkout's own. "$@" passes nix run's arguments on.
       darwinCheck = suite: {
         type = "app";
         program = "${darwinPkgs.writeShellScript "test-${suite}" ''
-          export PATH="${darwinPkgs.lib.makeBinPath (commonTools darwinPkgs)}:$PATH"
-          exec scripts/checks.sh ${suite}
+          export PATH="${darwinPkgs.lib.makeBinPath darwinCheckTools}:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          exec scripts/checks.sh ${suite} "$@"
         ''}";
       };
     in
@@ -103,6 +106,7 @@
         };
         aarch64-darwin = {
           test-backend = darwinCheck "backend";
+          test-ios = darwinCheck "ios";
           warmbuild-setup = {
             type = "app";
             program = "${darwinPkgs.writeShellScript "warmbuild-setup" ''
