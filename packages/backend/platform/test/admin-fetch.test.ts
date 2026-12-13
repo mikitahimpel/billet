@@ -6,11 +6,13 @@ import {
   longAgo,
   signAccess,
   signAgent,
+  signReader,
   teamKeys,
   testAgent,
   testAccess,
   unsignedAccess,
 } from "@billet/backend-admin/test/access-tokens";
+import { opaqueRef } from "@billet/backend-observability/opaque-ref";
 import { respondAdmin } from "../src/admin-fetch.ts";
 import type { WorkerEnv } from "../src/worker-env.ts";
 import { resetDirectory } from "./directory-migrations.ts";
@@ -294,38 +296,77 @@ describe("the read-only agent API", () => {
     ]);
   });
 
-  it.each([
-    ["PUT", "/admin/api/flags/split"],
-    ["POST", "/admin/api/experiments/split/kill"],
-    ["PUT", "/admin/api/pairs/p1/overrides/split"],
-    ["DELETE", "/admin/api/pairs/p1/overrides/split"],
-    ["POST", "/admin/api/agent/flags"],
-    ["PUT", "/admin/api/agent/flags"],
-    ["DELETE", "/admin/api/agent/flags"],
-    ["POST", "/admin/api/funnels"],
-    ["DELETE", "/admin/api/funnels/00000000-0000-4000-8000-000000000001"],
-    ["POST", "/admin/api/agent/funnels"],
-  ])(
-    "refuses a service token's %s %s with 403, even from the panel's origin",
-    async (method, path) => {
+  it("lets a person signed in to the agents' application read, logged by its email's ref", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const response = await admin("/admin/api/agent/flags", { token: await signReader() });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(await (await admin("/admin/api/flags")).json());
+    const reads = log.mock.calls
+      .map((call) => JSON.parse(String(call[0])) as Record<string, unknown>)
+      .filter((line) => line["message"] === "admin agent read");
+    expect(reads).toEqual([
+      {
+        level: "info",
+        message: "admin agent read",
+        readerRef: opaqueRef("owner@example.com"),
+        pathname: "/admin/api/agent/flags",
+      },
+    ]);
+  });
+
+  it("refuses a reader when the Worker has no agent AUD", async () => {
+    const response = await admin(
+      "/admin/api/agent/flags",
+      { token: await signReader() },
+      { ...configured, ACCESS_AGENT_AUD: "" },
+    );
+    expect(response.status).toBe(403);
+  });
+
+  const readOnly = [
+    ["a service token", () => signAgent()],
+    ["a reader", () => signReader()],
+  ] as const;
+
+  describe.each(readOnly)("%s", (_, token) => {
+    it.each([
+      ["PUT", "/admin/api/flags/split"],
+      ["POST", "/admin/api/experiments/split/kill"],
+      ["PUT", "/admin/api/pairs/p1/overrides/split"],
+      ["DELETE", "/admin/api/pairs/p1/overrides/split"],
+      ["POST", "/admin/api/agent/flags"],
+      ["PUT", "/admin/api/agent/flags"],
+      ["DELETE", "/admin/api/agent/flags"],
+      ["POST", "/admin/api/funnels"],
+      ["DELETE", "/admin/api/funnels/00000000-0000-4000-8000-000000000001"],
+      ["POST", "/admin/api/agent/funnels"],
+      ["PUT", "/admin/api/status"],
+      ["POST", "/admin/api/review/code"],
+      ["POST", "/admin/api/flows"],
+    ])("refuses %s %s with 403, even from the panel's origin", async (method, path) => {
       const response = await admin(path, {
         method,
-        token: await signAgent(),
+        token: await token(),
         body: JSON.stringify({ expectedVersion: 0, variant: "a" }),
         headers: { "content-type": "application/json", origin, "sec-fetch-site": "same-origin" },
       });
       expect(response.status).toBe(403);
       expect(await response.text()).toBe("Forbidden");
       expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flag_changes").first("n")).toBe(0);
-    },
-  );
+    });
 
-  it.each(["/admin", "/admin/flags", "/admin/api/me", "/admin/api/flags", "/admin/api/overview"])(
-    "refuses a service token outside the agent API: GET %s",
-    async (path) => {
-      expect((await admin(path, { token: await signAgent() })).status).toBe(403);
-    },
-  );
+    it.each([
+      "/admin",
+      "/admin/",
+      "/admin/flags",
+      "/admin/assets/nothing.js",
+      "/admin/api/me",
+      "/admin/api/flags",
+      "/admin/api/overview",
+    ])("refuses it outside the agent API: GET %s", async (path) => {
+      expect((await admin(path, { token: await token() })).status).toBe(403);
+    });
+  });
 
   it("refuses a service token when the Worker has no agent AUD", async () => {
     const response = await admin(

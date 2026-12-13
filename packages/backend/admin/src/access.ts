@@ -6,7 +6,8 @@ import { Jwks, Jwt } from "effect/jose";
 export const accessJwtHeader = "cf-access-jwt-assertion";
 
 /**
- * From the Worker's config, never the request. Without `agentAudience`, no service token passes.
+ * From the Worker's config, never the request. Without `agentAudience`, only the panel's people
+ * pass: no service token and no reader.
  */
 export interface AccessConfig {
   readonly teamDomain: string;
@@ -45,9 +46,13 @@ export interface AdminIdentity {
   readonly email: string;
 }
 
-/** A person may use the panel; an agent (service token) may only read `/admin/api/agent`. */
+/**
+ * A person may use the panel. A reader (a person signed in to the agents' application) and an
+ * agent (a service token) may only read `/admin/api/agent`.
+ */
 export type AccessIdentity =
   | ({ readonly kind: "person" } & AdminIdentity)
+  | ({ readonly kind: "reader" } & AdminIdentity)
   | { readonly kind: "agent"; readonly commonName: string };
 
 /** The request is not from someone Access let in for this application. `reason` is a fixed label. */
@@ -66,13 +71,17 @@ const identityOf = (
   config: AccessConfig,
 ): Effect.Effect<AccessIdentity, AccessDenied> => {
   const audiences = typeof claims.aud === "string" ? [claims.aud] : claims.aud;
+  const forAgents = config.agentAudience !== undefined && audiences.includes(config.agentAudience);
   if (claims.email !== undefined) {
+    const email = claims.email.toLowerCase();
+    // The agents' audience wins over the panel's: a token for both must not unlock writes.
+    if (forAgents) return Effect.succeed({ kind: "reader", email });
     return audiences.includes(config.audience)
-      ? Effect.succeed({ kind: "person", email: claims.email.toLowerCase() })
+      ? Effect.succeed({ kind: "person", email })
       : Effect.fail(new AccessDenied({ reason: "person-audience" }));
   }
   if (claims.common_name !== undefined) {
-    return config.agentAudience !== undefined && audiences.includes(config.agentAudience)
+    return forAgents
       ? Effect.succeed({ kind: "agent", commonName: claims.common_name })
       : Effect.fail(new AccessDenied({ reason: "agent-audience" }));
   }
@@ -85,7 +94,8 @@ export class AccessVerifier extends Context.Service<
 >()("@billet/backend-admin/AccessVerifier") {}
 
 /**
- * RS256 only. A token with an email needs the panel audience; a `common_name` one, the agents'.
+ * RS256 only. A token with an email is a person for the panel audience and a reader for the
+ * agents'; a `common_name` one needs the agents'.
  */
 export const accessVerifierLayer = (
   config: AccessConfig,
