@@ -67,7 +67,7 @@ export const apps: App[] = [
     what: "Daily questions, quizzes and guided journeys for couples, about five minutes a day",
     price: "Free; Paired Premium from $39.99 a year or $14.99 a month",
     android: true,
-    rating: "4.7 (210k ratings)",
+    rating: "4.7 (213k ratings)",
     has: ["questions", "games", "calendar"],
     checked: december13,
     sources: [
@@ -103,12 +103,12 @@ export const apps: App[] = [
   },
   {
     name: "Candle",
-    what: "One-minute daily rituals: questions, photo prompts, games and local date ideas",
+    what: "One-minute daily rituals: questions, photo prompts, games, local date ideas and a shared pet, Ember",
     price:
       "Free; Premium $4.99 a week, $12.99 a month or $39.99 to $49.99 a year, plus Sparks and streak reignites",
     android: true,
     rating: "4.8 (12k ratings)",
-    has: ["questions", "games", "dates"],
+    has: ["questions", "games", "dates", "widgets", "pet"],
     sources: [
       "https://apps.apple.com/us/app/candle-couples-relationship/id6743355635",
       "https://www.trycandle.app",
@@ -120,7 +120,7 @@ export const apps: App[] = [
     what: "Live photos from your best friends on your Home Screen",
     price: "Free; Locket Gold from $1.99",
     android: true,
-    rating: "4.8 (590k ratings)",
+    rating: "4.8 (602k ratings)",
     has: ["widgets"],
     sources: ["https://apps.apple.com/us/app/locket-widget/id1600525061", "https://locket.camera"],
   },
@@ -155,14 +155,16 @@ export const apps: App[] = [
     name: "Lovewick",
     what: "A relationship tracker with a question game, date ideas and a journal",
     price:
-      "Free with a daily limit on question cards; Lovewick Plus $29.99 a year or $9.99 a month",
+      "Free with a daily limit on questions; Lovewick Plus $29.99 a year, $14.99 a quarter or $9.99 a month",
     android: true,
     rating: "4.8 (1.9k ratings)",
     has: ["games", "calendar", "dates", "lists"],
     sources: [
       "https://apps.apple.com/us/app/lovewick-relationship-tracker/id1516199115",
       "https://www.lovewick.com",
+      "https://play.google.com/store/apps/details?id=com.lovewick.app",
     ],
+    checked: december13,
   },
   {
     name: "Cupla",
@@ -235,7 +237,7 @@ export const apps: App[] = [
       "https://apps.apple.com/us/app/id6443760470",
       "https://play.google.com/store/apps/details?id=com.Moonbear.Pokipet",
     ],
-    checked: november19,
+    checked: december13,
   },
   {
     name: "noteit",
@@ -248,17 +250,21 @@ export const apps: App[] = [
       "https://apps.apple.com/us/app/id1570369625",
       "https://play.google.com/store/apps/details?id=me.bukovitz.noteit",
     ],
-    checked: november28,
+    checked: december13,
   },
   {
     name: "Cozy Couples",
     what: "Mood sharing, love notes, daily questions, games and a virtual cat or dog in a home you decorate",
     price: "Free; Cozy Couples Plus $4.99 to $39.99, stars and streak repairs from $1.99",
     android: true,
-    rating: "4.8 (47k ratings)",
+    rating: "4.8 (48k ratings)",
     has: ["questions", "games", "pet", "calendar"],
-    sources: ["https://apps.apple.com/us/app/id6463766369", "https://www.cozycouples.co"],
-    checked: november22,
+    sources: [
+      "https://apps.apple.com/us/app/id6463766369",
+      "https://www.cozycouples.co",
+      "https://play.google.com/store/apps/details?id=com.clarity.cozycouples",
+    ],
+    checked: december13,
   },
   {
     name: "Couply",
@@ -854,7 +860,7 @@ export const alternatives: Alternative[] = [
       "Looking for a free alternative to the Candle couples app? Ourio has daily questions, games, date ideas, a shared cat and Lock Screen drawings. No subscription.",
     summary: "Ourio vs Candle: daily questions, games and date ideas without a subscription.",
     h1: "A Candle alternative that stays free.",
-    lead: "Candle is a couples app of one-minute daily rituals: questions, photo prompts, games and local date ideas. A year of Candle Premium costs $39.99 to $49.99. Ourio is a free alternative for iPhone: five daily questions in Who knows who, Draw & guess, 150 date ideas you swipe together, a shared cat and drawings on your partner's Lock Screen. The same year costs nothing.",
+    lead: "Candle is a couples app of one-minute daily rituals: questions, photo prompts, games, local date ideas and a shared pet, Ember, with photo and streak widgets. A year of Candle Premium costs $39.99 to $49.99. Ourio is a free alternative for iPhone: five daily questions in Who knows who, Draw & guess, 150 date ideas you swipe together, a shared cat and drawings on your partner's Lock Screen. The same year costs nothing.",
     theyFit: [
       "You want a daily photo prompt, BeReal-style, for the two of you.",
       "You want date ideas near you: Candle suggests local ones each week. Ourio's ideas don't use your location.",
@@ -862,7 +868,7 @@ export const alternatives: Alternative[] = [
     ],
     oursFit: [
       "You don't want a subscription. Everything in Ourio is free for both of you.",
-      "You want something on your Lock Screen: your partner's drawings and notes, your shared cat, days together.",
+      "You want to draw on your partner's Lock Screen: your drawings and notes land in their widgets.",
       "You want to plan, not only talk: wishlists, shared lists, a shared calendar and countdowns.",
     ],
     questions: [
@@ -1029,6 +1035,174 @@ export const alternatives: Alternative[] = [
         question: "Does the cat die if we forget her?",
         answer:
           "No. Mochi never gets sick, runs away or dies. Her needs go down slowly, and nothing is lost if you miss a day.",
+      },
+    ],
+  },
+  {
+    slug: "noteit-alternative",
+    app: "noteit",
+    others: ["Locket Widget", "Widgetable"],
+    title: "noteit alternative for couples: drawing widgets with no subscription · Ourio",
+    description:
+      "A noteit alternative for couples on iPhone: draw on your partner's Lock Screen, send notes to their widget and share a cat. Free, no Diamond subscription, no paid streak repairs.",
+    summary: "Ourio vs noteit: drawings and notes on your partner's widgets, with nothing to buy.",
+    h1: "A noteit alternative made for couples.",
+    lead: "noteit puts notes, photos and drawings from your partner or best friend on your Home Screen; it's free, with a Diamond subscription from $1.99 to $7.99 and streak repairs from $2.99 to $6.99 on the US App Store. Ourio is a free alternative for couples on iPhone: you draw on a canvas that shows your partner's Lock Screen, and the drawing lands in their Drawing widget on the Lock Screen or Home Screen. There's no subscription, and a broken love streak can be restored once a month for free.",
+    theyFit: [
+      "You want to send notes to best friends too, not only a partner.",
+      "One of you uses Android: noteit is on Google Play, Ourio is iPhone-only.",
+      "You want to send a photo as well as a drawing.",
+    ],
+    oursFit: [
+      "It's made for two: drawings, notes and your mood go to one partner.",
+      "Nothing to buy: no Diamond subscription, and a broken streak comes back once a month for free.",
+      "The widget is one part: a shared cat, two daily games, 150 date ideas, lists and countdowns are in the same app.",
+    ],
+    questions: [
+      {
+        question: "Is there a free app like noteit for couples?",
+        answer:
+          "Yes. Ourio is free, with no subscription and no in-app purchases. You draw on a canvas that shows your partner's Lock Screen, and the drawing appears in their Drawing widget; notes go to a widget too.",
+      },
+      {
+        question: "Does noteit cost money?",
+        answer:
+          "noteit is free to download. On December 13, 2026 the US App Store listed a Diamond subscription at $1.99 to $7.99, a gift Diamond subscription at $4.99 and Streak Repair at $2.99 to $6.99.",
+      },
+      {
+        question: "Can Ourio draw on my partner's Lock Screen?",
+        answer:
+          "Yes. Your drawing shows in Ourio's Drawing widget, which your partner adds to their Lock Screen or Home Screen once. When you send one, they get a notification.",
+      },
+      {
+        question: "Is Ourio on Android?",
+        answer: "Not yet. Ourio is iPhone-only for now; noteit runs on iPhone and Android.",
+      },
+    ],
+  },
+  {
+    slug: "cozy-couples-alternative",
+    app: "Cozy Couples",
+    others: ["SumOne", "Pengu"],
+    title: "Cozy Couples alternative: a free couples app with a shared pet · Ourio",
+    description:
+      "A Cozy Couples alternative with nothing behind a paywall: a shared cat in a room you decorate, mood and notes on widgets, daily games and date ideas. Free on iPhone, no Plus subscription.",
+    summary:
+      "Ourio vs Cozy Couples: a shared pet, mood and daily games for two, with no Plus tier.",
+    h1: "A Cozy Couples alternative with nothing to buy.",
+    lead: "Cozy Couples is a couples app with mood sharing, love notes, daily questions, games and a virtual cat or dog in a home you decorate; Cozy Couples Plus lists at $4.99 to $39.99 on the US App Store, with stars and streak repairs sold separately. Ourio is a free alternative for iPhone: one cat, Mochi, in a room you decorate together, your mood and notes on each other's widgets, two daily games and 150 date ideas, with no subscription and no in-app purchases.",
+    theyFit: [
+      "You want daily questions to talk about; Ourio's daily round is a guessing game, not open questions.",
+      "You'd rather have a dog, or a bonsai you grow together, than a cat.",
+      "One of you uses Android.",
+    ],
+    oursFit: [
+      "Nothing is behind a paywall: no Plus tier, no stars to buy, and your notes and photos stay open.",
+      "Furniture and treats come from coins you earn together, not a store.",
+      "Drawings on your partner's Lock Screen, shared lists, wishlists and countdowns are in the same app.",
+    ],
+    questions: [
+      {
+        question: "Is Cozy Couples free?",
+        answer:
+          "Cozy Couples is free to download. On December 13, 2026 the US App Store listed Cozy Couples Plus at $4.99 to $39.99, stars from $2.99 to $9.99 and a streak repair at $1.99.",
+      },
+      {
+        question: "Is there a free app like Cozy Couples?",
+        answer:
+          "Ourio is free, with no subscription and no in-app purchases. You raise one cat together in a shared room, set your mood from a widget, send notes and drawings, and play Who knows who and Draw & guess.",
+      },
+      {
+        question: "Does Ourio have a pet like Cozy Couples?",
+        answer:
+          "Yes, a cat named Mochi who lives on both your iPhones. Either of you can feed, play with, brush or pet her, and she never gets sick when you're busy.",
+      },
+      {
+        question: "Is Ourio on Android?",
+        answer: "Not yet. Ourio is iPhone-only for now; Cozy Couples runs on iPhone and Android.",
+      },
+    ],
+  },
+  {
+    slug: "pokipet-alternative",
+    app: "Pokipet",
+    others: ["SumOne", "Cozy Couples", "Pengu"],
+    title: "Pokipet alternative for couples: a shared pet with no ads · Ourio",
+    description:
+      "A Pokipet alternative for couples: one shared cat for exactly two people, no ads, no Pet pass, no coins to buy. Ourio, SumOne, Cozy Couples and Pengu compared.",
+    summary: "Ourio vs Pokipet: a shared pet for two with no ads and nothing to buy.",
+    h1: "A Pokipet alternative made for two.",
+    lead: "Pokipet lets a group of friends, family or a partner raise one cat or dog, with match puzzles and a chat; it's free to play, with a Pet pass at $9.99 and coin bags and packs from $0.99 on the US App Store, and Google Play lists ads. Ourio is a free alternative for couples on iPhone: one cat, Mochi, shared by exactly two people, with no ads, no pass and no in-app purchases. Mochi never gets sick, so there's nothing to cure.",
+    theyFit: [
+      "You want to raise a pet with a group: friends, family or co-workers.",
+      "You want a dog, or match puzzles and leaderboards.",
+      "One of you uses Android.",
+    ],
+    oursFit: [
+      "It's made for couples: a pair is exactly two people.",
+      "No ads and nothing to buy: food, treats and furniture come from coins you earn together.",
+      "The pet is one part: Lock Screen drawings, widgets, two daily games, date ideas, lists and countdowns are in the same app.",
+    ],
+    questions: [
+      {
+        question: "Is Pokipet good for couples?",
+        answer:
+          "Pokipet works for a couple, but it's made for groups too: friends, family or co-workers raise one pet together. For a pet shared by exactly two people, Ourio, SumOne, Cozy Couples and Pengu are built for a couple.",
+      },
+      {
+        question: "Does Pokipet have ads?",
+        answer: "Google Play lists ads for Pokipet. Ourio has no ads.",
+      },
+      {
+        question: "Does the pet get sick in Ourio?",
+        answer:
+          "No. Mochi never gets sick when you're busy. Her needs go down slowly, and either of you can feed, play with or pet her.",
+      },
+      {
+        question: "Is Ourio on Android?",
+        answer: "Not yet. Ourio is iPhone-only for now; Pokipet runs on iPhone and Android.",
+      },
+    ],
+  },
+  {
+    slug: "lovewick-alternative",
+    app: "Lovewick",
+    others: ["Paired", "Agapé", "Candle"],
+    title: "Lovewick alternatives: Ourio, Paired, Agapé and Candle compared",
+    description:
+      "Lovewick alternatives for couples: Ourio (free, no subscription), Paired, Agapé and Candle. Lovewick Plus is $29.99 a year; see what each app has for questions, date ideas and widgets.",
+    summary: "Lovewick alternatives compared: Ourio, Paired, Agapé and Candle.",
+    h1: "Lovewick alternatives, side by side.",
+    lead: "Lovewick is a relationship tracker with 1,000+ free couples questions, 750+ date ideas, wishlists and a memory timeline; Lovewick Plus, for premium question sets and no daily question limit, is $29.99 a year, $14.99 a quarter or $9.99 a month on the US App Store. Ourio is a free alternative for iPhone with no subscription: 150 date ideas you both swipe and match on, a daily guessing game, shared wishlists and countdowns, plus a cat you raise together and drawings on your partner's Lock Screen.",
+    theyFit: [
+      "You want a big deck of conversation questions: Lovewick has 1,000+ free, in card decks rather than one question a day.",
+      "You want notes on your partner's likes and a timeline of memories with photos.",
+      "One of you uses Android.",
+    ],
+    oursFit: [
+      "No subscription and no daily limit: everything in Ourio is free.",
+      "You both swipe date ideas, and only the ones you both love show up as matches.",
+      "Something to do every day: a shared cat, two games, widgets and a love streak.",
+    ],
+    questions: [
+      {
+        question: "Is Lovewick free?",
+        answer:
+          "Lovewick is free with a daily question limit. On December 13, 2026 Lovewick Plus was $29.99 a year, $14.99 a quarter or $9.99 a month on the US App Store, for premium question sets and no daily limit.",
+      },
+      {
+        question: "What is a free alternative to Lovewick?",
+        answer:
+          "Ourio is free, with no subscription and no in-app purchases: 150 date ideas you swipe together, a daily guessing game, shared wishlists and countdowns. For conversation questions, Paired and Agapé keep a daily question on their free plans.",
+      },
+      {
+        question: "Does Ourio have date ideas like Lovewick?",
+        answer:
+          "Yes, 150, for home, going out and long distance. You each swipe on your own iPhone, and ideas you both love land in \u201cYou both loved these\u201d. Lovewick has more ideas, 750+, but no matching.",
+      },
+      {
+        question: "Is Ourio on Android?",
+        answer: "Not yet. Ourio is iPhone-only for now; Lovewick runs on iPhone and Android.",
       },
     ],
   },
