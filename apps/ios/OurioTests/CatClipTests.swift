@@ -143,13 +143,15 @@ struct CatClipTests {
         #expect(!both.isPlaying)
     }
 
-    @Test func theShippedOneBodyStandsSitsAndLiesByItsOwnClips() throws {
+    @Test func theShippedOneBodyStandsSitsLiesAndSleepsByItsOwnClips() throws {
         let rig = try CatRig.Files(named: "MochiOne", drawn: false, in: .main)
         let body = try CatOneBody(CatOneBody.Files(body: rig, clips: try CatClip.all(of: "MochiOne", in: .main)))
         let forward = { (from: String, to: String) in body.library.route(from: from, to: to)?.map(\.reversed) }
         #expect(forward(CatOneBody.home, CatOneBody.stand) == [false])
         #expect(forward(CatOneBody.stand, CatOneBody.home) == [false])
         #expect(forward(CatOneBody.home, "loaf") == [false])
+        #expect(forward("loaf", CatOneBody.home) == [false])
+        #expect(forward("loaf", "sleep") == [false])
         // Standing she is in the rig's rest, the stance the standing body walks in.
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
