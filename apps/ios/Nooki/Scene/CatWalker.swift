@@ -1078,6 +1078,7 @@ final class CatWalker {
     /// How far her paws carry her this frame, in model units, turning on the spot counting as the gait counts it;
     /// nil standing still, so the walk eases out.
     private func pawTravel(_ dt: Float) -> Float? {
+        if one?.isTurning == true { return nil }
         let pace = max(simd_length(frame.velocity) / scale, abs(frame.yawRate) * Self.turnStride)
         guard pace > Self.stillPace else { return nil }
         return pace * dt
@@ -1366,10 +1367,24 @@ final class CatWalker {
     }
 
     /// Turns on the spot at her pace's rate, the head ahead of the body, with small steps unless the turn is slight.
+    /// Standing on her one body, a large turn plays its turn clips instead, a quarter turn each, scaled to the angle.
     private func turn(_ target: Float) {
         planYaw = shortest(planYaw, target)
         var plan: (from: Float, to: Float, duration: Float, time: Float)?
+        var byClip: ClipTurn?
         add { [unowned self] dt in
+            if plan == nil, byClip == nil, let one, oneOnFoot {
+                byClip = ClipTurn(from: (group.position, yaw), by: shortest(yaw, target) - yaw, one: one)
+            }
+            if var clipTurn = byClip, let one {
+                let done = clipTurn.advance(dt, one: one, scale: scale)
+                byClip = clipTurn
+                group.position = clipTurn.at
+                yaw = clipTurn.yaw
+                lead = 0
+                stepping = false
+                return done
+            }
             var p = plan ?? (yaw, shortest(yaw, target), 0, 0)
             let angle = abs(p.to - p.from)
             guard angle >= 0.01 else { return true }
@@ -1396,6 +1411,7 @@ final class CatWalker {
         // The side she comes round to, and how far she has come, once she sets off from standing on the floor.
         var side: (sweep: Float, turned: Float)?
         var spin: Spin?
+        var byClip: ClipTurn?
         add(until: { [unowned self] dt in
             let here = group.position
             let ahead = SIMD2(to.x - here.x, to.z - here.z)
@@ -1410,8 +1426,19 @@ final class CatWalker {
             }
             if next != nil, left < Self.cornerCut { return true }
             let heading = left > 0.012 ? facing(ahead.x, ahead.y) : yaw
-            if looked == nil, travel.speed < 1e-3, let turn = setOff(toward: to) {
+            let setting = looked == nil && travel.speed < 1e-3
+            let planned = setting ? setOff(toward: to) : nil
+            // On her one body she comes round on the spot by its turn clips and walks off straight, unless she has to
+            // step clear of a piece first.
+            let inPlace = planned.map { $0.way == .asSheWalks || $0.way == .onTheSpot(shift: .zero) } ?? true
+            if setting, inPlace, let one, oneOnFoot {
+                let sweep = planned.map { Float($0.sweep) } ?? shortest(yaw, heading) - yaw
+                byClip = ClipTurn(from: (here, yaw), by: sweep, one: one)
+            }
+            if let turn = planned {
                 switch turn.way {
+                case _ where byClip != nil:
+                    break
                 case .asSheWalks:
                     side = (Float(turn.sweep), 0)
                 case .onTheSpot(let shift):
@@ -1430,6 +1457,15 @@ final class CatWalker {
             if looked == nil { looked = !chase && travel.speed < 1e-3 && abs(error) > 0.5 ? 0 : 1 }
             if let l = looked, l < 0.28 {
                 looked = l + dt
+                return false
+            }
+            if var clipTurn = byClip, let one {
+                let done = clipTurn.advance(dt, one: one, scale: scale)
+                byClip = done ? nil : clipTurn
+                group.position = clipTurn.at
+                yaw = clipTurn.yaw
+                lead = 0
+                stepping = false
                 return false
             }
             stepping = true
@@ -1493,6 +1529,38 @@ final class CatWalker {
                                   turnRate: Double(pace.turnRate))
         return avoid.turn(at: (Double(here.x), Double(here.z)), from: Double(yaw),
                           toward: (Double(to.x), Double(to.z)), outline: outline, pace: speeds)
+    }
+
+    /// A turn on the spot on her one body by its turn clips: a quarter turn each, as many as come nearest the angle,
+    /// each scaled to its share. Each clip carries her round about her middle; she is set where it takes her.
+    private struct ClipTurn {
+        private var from: (at: SIMD3<Float>, yaw: Float)
+        private let piece: Float
+        private var left: Int
+        private(set) var at: SIMD3<Float>
+        private(set) var yaw: Float
+
+        /// Nil where the body has no clip for it or the turn is small enough to step round.
+        init?(from: (at: SIMD3<Float>, yaw: Float), by angle: Float, one: CatOneBody) {
+            guard one.canTurn(by: angle) else { return nil }
+            let pieces = max(Int((abs(angle) / (.pi / 2)).rounded()), 1)
+            self.from = from
+            piece = angle / Float(pieces)
+            left = pieces
+            (at, yaw) = from
+        }
+
+        /// Moves her on by `dt`; true once the last clip has ended.
+        mutating func advance(_ dt: Float, one: CatOneBody, scale: Float) -> Bool {
+            if !one.isTurning, one.startTurn(by: piece) == nil { return true }
+            guard let carry = one.advanceTurn(dt) else { return true }
+            at = from.at + simd_quatf.y(from.yaw).act(carry.motion.t * scale)
+            yaw = from.yaw + carry.yaw
+            guard carry.done else { return false }
+            from = (at, yaw)
+            left -= 1
+            return left == 0
+        }
     }
 
     /// A step away without turning and then a turn on the spot, before she walks off facing the way: where she
