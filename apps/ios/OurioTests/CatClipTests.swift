@@ -166,7 +166,8 @@ struct CatClipTests {
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
         #expect(body.walks)
-        #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil })
+        #expect(body.standsAlone)
+        #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil })
         body.show(CatOneBody.stand)
         #expect(body.canTurn(by: .pi / 2) && body.canTurn(by: -.pi))
     }

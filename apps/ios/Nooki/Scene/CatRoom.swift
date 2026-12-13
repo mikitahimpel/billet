@@ -470,18 +470,24 @@ class CatRoom {
         let task = Task {
             let drawn = SplatLoader.isSupported
             let one = await loadOneBody(drawn: drawn)
-            // With her one body the seated splat only lends its skeleton's measures; it is never drawn.
+            // With her one body the seated splat only lends its skeleton's measures; it is never drawn. Nor is the
+            // standing one once her one body has a clip for everything she does standing.
             let seatedDrawn = drawn && one == nil
+            let standingDrawn = drawn && one?.standsAlone != true
             let files = try await Task.detached {
                 // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
                 let coat = try drawn ? CatCoat.current().bundle(poses: ["MochiStanding", "Mochi"]) : .main
                 let detail = SplatDetail.chosen()
-                return (try CatRig.Files(named: "MochiStanding", drawn: drawn, in: coat).reduced(to: detail),
+                return (try CatRig.Files(named: "MochiStanding", drawn: standingDrawn, in: coat).reduced(to: detail),
                         try CatRig.Files(named: "Mochi", drawn: seatedDrawn, in: coat).reduced(to: detail))
             }.value
             let standing = try CatRig(files.0), seated = try CatRig(files.1)
             if !drawn {
-                let meshes = one == nil ? [(seated, "Cat"), (standing, "CatStanding")] : [(standing, "CatStanding")]
+                let meshes: [(CatRig, String)] = if let one {
+                    one.standsAlone ? [] : [(standing, "CatStanding")]
+                } else {
+                    [(seated, "Cat"), (standing, "CatStanding")]
+                }
                 for (rig, file) in meshes {
                     do {
                         let model = try await Entity(named: file, in: .main)
