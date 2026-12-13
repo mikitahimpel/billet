@@ -554,6 +554,15 @@ final class CatWalker {
         return true
     }
 
+    /// `action` on her one body from sitting: played there, or up for it and down again after. False where it has no
+    /// clip for it.
+    @discardableResult
+    func perform(move action: CatAction) -> Bool {
+        guard !moving else { return false }
+        leaveBody()
+        return moveOnOne(action.rawValue)
+    }
+
     /// Her one body's moves that are no `CatAction`: the tricks she is taught.
     private enum OneMove {
         static let highFive = "highFive"

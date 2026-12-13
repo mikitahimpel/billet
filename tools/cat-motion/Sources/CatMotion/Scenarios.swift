@@ -466,6 +466,19 @@ extension Scenario {
         .act("down") { $0.walker.go(to: nil) },
         .untilStill, .wait(1),
       ]),
+    // Clip moves one after another, sitting between them: a swat, a sniff, a crouch and wiggle, a hop, kneading and
+    // eating.
+    Scenario(
+      name: "moves", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("bat") { $0.walker.perform(move: .bat) }, .untilStill, .wait(1),
+        .act("sniff") { $0.walker.perform(move: .sniff) }, .untilStill, .wait(1),
+        .act("crouch wiggle") { $0.walker.perform(move: .crouchWiggle) }, .untilStill, .wait(1),
+        .act("hop") { $0.walker.hop() }, .untilStill, .wait(1),
+        .act("knead") { $0.walker.perform(move: .knead) }, .untilStill, .wait(1),
+        .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
+      ]),
     // Her taught tricks: a high five sitting, then up for a play bow and a spin, each sitting again after.
     Scenario(
       name: "tricks", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
