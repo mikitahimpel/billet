@@ -37,7 +37,10 @@ const envelopeClient = () => {
 const eventEnvelopes = (sent: ReadonlyArray<Sent>) =>
   sent.filter((one) => one.body.includes('"type":"event"'));
 
-/** A request carrying everything a report must leave out. */
+/** The client's address, the one thing of the request a report carries. */
+const clientAddress = "198.51.100.23";
+
+/** A request carrying everything a report must leave out, and the client's address. */
 const personalRequest = () =>
   new Request("https://billet.test/v1/notes?code=QUOKKA42&email=ana%40example.com", {
     method: "POST",
@@ -46,6 +49,7 @@ const personalRequest = () =>
       authorization: "Bearer s3cret-session-token",
       cookie: "session=s3cret-cookie",
       "x-forwarded-for": "203.0.113.7",
+      "cf-connecting-ip": clientAddress,
     },
     body: JSON.stringify({ text: "note body quokka" }),
   });
@@ -117,6 +121,9 @@ describe("crash reports", () => {
     expect(event.body).toContain('"release":"0123abc"');
     expect(event.body).toContain('"name":"sentry.javascript.cloudflare"');
     expect(event.body).toMatch(/"filename":"app:\/\/\/[^"/]+\.(?:ts|js)"/);
+    // Outside a request there is no address, and Sentry must not take Cloudflare's.
+    expect(event.body).not.toContain("ip_address");
+    expect(event.body).toContain('"infer_ip":"never"');
     for (const text of personal) expect(event.body).not.toContain(text);
   });
 
@@ -186,6 +193,30 @@ describe("crash reports", () => {
     expect(event.body).toContain('"where":"request crashed"');
     expect(event.body).toContain('"route":"POST /v1/notes"');
     expect(event.body).toContain('"request_id":"8d2f0a1b2c3d4e5f-LHR"');
+    expect(event.body).toContain(`"user":{"ip_address":"${clientAddress}"}`);
+    expect(event.body).toContain('"infer_ip":"never"');
+    for (const text of personal) expect(event.body).not.toContain(text);
+  });
+
+  it("give an unhandled failure in a request the client's address", async () => {
+    const sent: Array<Sent> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      sent.push({ url: String(input), body: decode(init?.body) });
+      return new Response("{}");
+    });
+    await withRequestSpan(personalRequest(), { SENTRY_WORKER_DSN: dsn }, (context) =>
+      Effect.runPromiseWith(context)(
+        Effect.exit(Effect.die(new TypeError("quokka")).pipe(Effect.withErrorReporting)).pipe(
+          Effect.as(new Response(null, { status: 500 })),
+        ),
+      ),
+    );
+
+    const events = eventEnvelopes(sent);
+    expect(events).toHaveLength(1);
+    const event = events[0]!;
+    expect(event.body).toContain('"where":"unhandled failure"');
+    expect(event.body).toContain(`"user":{"ip_address":"${clientAddress}"}`);
     for (const text of personal) expect(event.body).not.toContain(text);
   });
 

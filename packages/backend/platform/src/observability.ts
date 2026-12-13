@@ -7,6 +7,8 @@ import { flowRoutes } from "@billet/contracts-flows/web-api";
 import { routes } from "@billet/contracts-http-api/routes";
 import { socketRoute } from "@billet/contracts-realtime/socket-route";
 import {
+  ClientAddress,
+  clientAddressOf,
   type CrashLabels,
   CrashReports,
   type CrashReportsEnv,
@@ -129,6 +131,8 @@ export const withRequestSpan = (
       Effect.annotateLogs({ requestId }),
       Effect.catchCause(() => Effect.succeed(new Response(null, { status: 500 }))),
       Effect.ensuring(flushCrashReports),
+      // Read only by crash reports, here and in the router; spans and logs never get it.
+      Effect.provideService(ClientAddress, clientAddressOf(request)),
       Effect.provide(observability(env)),
     ),
   );

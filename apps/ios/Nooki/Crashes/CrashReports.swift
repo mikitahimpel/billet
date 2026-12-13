@@ -5,9 +5,9 @@ import Sentry
 /// Info.plist `SentryDSN`); a build without one never starts the SDK. A Debug build starts it only when also built
 /// with `BILLET_SENTRY_IN_DEBUG=YES`.
 ///
-/// A report carries the crash, its stack and the device and app versions, never who the person is: no account, pair or
-/// name, no breadcrumbs, screenshots, view hierarchy, replay, requests or sessions. Sentry's own random install id
-/// stays.
+/// A report carries the crash, its stack, the device and app versions and the IP address Sentry sees it arrive from,
+/// from which Sentry derives a coarse location (docs/privacy.md). Nothing else about the person: no account, pair,
+/// name or install id, no breadcrumbs, screenshots, view hierarchy, replay, requests or sessions.
 nonisolated enum CrashReports {
     static let dsnKey = "SentryDSN"
     static let inDebugKey = "SentryInDebug"
@@ -63,7 +63,9 @@ nonisolated enum CrashReports {
     static func configure(_ options: Options, dsn: String, build: Build) {
         options.dsn = dsn
         options.environment = build.environment
-        options.sendDefaultPii = false
+        // With it off the SDK tells Sentry not to take the sender's IP address. In this SDK it touches nothing else that
+        // is on here (logs, metrics and replay are off below), and `scrub` drops the install id it would add.
+        options.sendDefaultPii = true
 
         options.enableCrashHandler = true
         options.enableAppHangTracking = true
@@ -96,17 +98,18 @@ nonisolated enum CrashReports {
         options.beforeSend = { scrub($0) }
     }
 
+    /// Sentry replaces this with the address the event arrives from.
+    static let inferredAddress = "{{auto}}"
+
     /// Whatever the SDK or a future integration adds, the event leaves with no request, breadcrumbs or extras, and a user
-    /// that is only the install id.
+    /// that is only the address Sentry fills in: no id, name or email.
     static func scrub(_ event: Event) -> Event {
         event.request = nil
         event.breadcrumbs = nil
         event.extra = nil
-        event.user = event.user.map { user in
-            let installation = User()
-            installation.userId = user.userId
-            return installation
-        }
+        let sender = User()
+        sender.ipAddress = inferredAddress
+        event.user = sender
         return event
     }
 }
