@@ -438,7 +438,7 @@ extension Scenario {
         go("turn 180, walk", [.init(at: [-0.2, 0, 0])], rest: facing(-1, 0)),
         .untilStill, .wait(1),
       ]),
-    // Her habits sitting, each by its MochiOne clip where she has one: yawn, perk, head tilt, tail flick.
+    // Her habits sitting, each by its MochiOne clip where she has one.
     Scenario(
       name: "habits", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
       cues: [
@@ -447,6 +447,8 @@ extension Scenario {
         .act("perk") { $0.walker.perform(.listen) }, .wait(2.5),
         .act("tilt") { $0.walker.perform(.tilt) }, .wait(3),
         .act("flick") { $0.walker.perform(.flick) }, .wait(3),
+        .act("slow blink") { $0.walker.perform(.slowBlink) }, .wait(2.5),
+        .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
       ]),
     // A walk round an arc, where she turns as she goes, then back the way she came: her spine bends into the turns.
     Scenario(
