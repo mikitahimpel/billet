@@ -8,7 +8,7 @@ work: GitHub issues, tracker #46.
 
 | Path | What |
 | --- | --- |
-| `apps/ios` | App, widgets, notification and share extensions. XcodeGen (`project.yml`). |
+| `apps/ios` | App, widgets, notification, share and Messages extensions. XcodeGen (`project.yml`). |
 | `apps/api` | Worker entry. |
 | `packages/ios/<layer>` | Swift packages: `contracts`, `core`, `design`, `pet`, `features`, `payments`. |
 | `packages/backend/<context>` | Backend contexts and `platform`. |
