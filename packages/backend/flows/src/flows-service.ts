@@ -40,7 +40,7 @@ import {
   type StoredRun,
   type WebPeriod,
 } from "./flow-run-store.ts";
-import { FlowStore, type LiveVariant } from "./flow-store.ts";
+import { FlowStore } from "./flow-store.ts";
 import { FlowsConfig } from "./flows-config.ts";
 import {
   FlowInvalid,
@@ -57,6 +57,7 @@ import { WebPlus, type WebSubscription } from "./web-plus.ts";
 import { ageAccess } from "@billet/contracts-flows/age-rules";
 import { isQuestion } from "@billet/contracts-flows/steps";
 import { readBack } from "@billet/contracts-flows/read-back";
+import { type LiveVariant } from "@billet/contracts-flows/live-variants";
 
 const DAY_MS = 86_400_000;
 /** Kept answers, partner links and claim codes live 30 days (docs/web-flows.md#where-the-answers-live-gdpr). */

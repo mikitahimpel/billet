@@ -20,9 +20,7 @@ import {
   ReviewRepository,
   type StoredReviewChange,
 } from "./review-repository.ts";
-
-/** How long a new code lives, at most. App Review rarely takes more than a week. */
-export const reviewCodeMaxDays = 30;
+import { reviewCodeMaxDays } from "@billet/contracts-admin-api/review";
 
 /** What the review partner has already written when the reviewer first opens the room. */
 export const reviewWelcomeNotes = Schema.decodeSync(Schema.NonEmptyArray(NoteText))([

@@ -1,12 +1,12 @@
 import { Query } from "@effect/ui";
 import { flowsAdminApi } from "@billet/backend-admin/admin-flows-paths";
-import { LiveVariant } from "@billet/backend-flows/flow-store";
 import { Flow, FlowSlug } from "@billet/contracts-flows/flow";
 import { Effect, Option, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { PanelTag } from "../shell/me-api.ts";
 import { AdminApiError, getJson, putJson } from "../ui/admin-http.ts";
 import { DayRange } from "../routes.ts";
+import { LiveVariant } from "@billet/contracts-flows/live-variants";
 
 /** One row of `GET /admin/api/flows`. */
 export const FlowSummary = Schema.Struct({
@@ -164,8 +164,9 @@ export const FlowWriteOutcome = Schema.Union([
 ]);
 export type FlowWriteOutcome = typeof FlowWriteOutcome.Type;
 
+/** The contract's errors: `Exists`, `Conflict`, `Refused`, `FlowHasProblems`, each by its tag. */
 const ErrorBody = Schema.Struct({
-  error: Schema.String,
+  _tag: Schema.String,
   message: Schema.optional(Schema.String),
   problems: Schema.optional(Schema.Array(FlowProblem)),
 });
@@ -184,7 +185,7 @@ const outcomeOf = (response: HttpClientResponse.HttpClientResponse) =>
     }
     const body = yield* HttpClientResponse.schemaBodyJson(ErrorBody)(response).pipe(Effect.option);
     if (response.status === HTTP_CONFLICT) {
-      return Option.exists(body, ({ error }) => error === "exists")
+      return Option.exists(body, ({ _tag }) => _tag === "Exists")
         ? ({ _tag: "Exists" } as const)
         : ({ _tag: "Conflict" } as const);
     }

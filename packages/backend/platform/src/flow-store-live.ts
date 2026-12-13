@@ -6,7 +6,6 @@ import {
   type FlowChangeAction,
   FlowStore,
   type FlowSummary,
-  LiveVariants,
   type StoredVersion,
 } from "@billet/backend-flows/flow-store";
 import {
@@ -18,6 +17,7 @@ import {
 import { spanMethods } from "@billet/backend-observability/span-methods";
 import { atomically, type DirectoryDatabase, openDirectoryDatabase } from "./directory-database.ts";
 import { flowChanges, flows, flowVersions } from "./directory-schema.ts";
+import { LiveVariants } from "@billet/contracts-flows/live-variants";
 
 // A storage error can quote bound values, so nothing from it survives this label.
 const guarded = <A, E>(effect: Effect.Effect<A, E>) =>
