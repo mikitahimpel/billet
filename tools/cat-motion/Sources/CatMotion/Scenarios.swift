@@ -396,6 +396,20 @@ extension Scenario {
         .untilStill, .wait(1.5),
         .act("home") { $0.walker.go(to: nil) }, .untilStill, .wait(1.5),
       ]),
+    // Her whole day on her one body, in the order the app's recordings show it: she walks in and sits, lies down,
+    // sleeps, gets up, stands and walks away.
+    Scenario(
+      name: "day", home: [-0.2, 0, 0], yaw: east, focus: [0, 0.08, 0],
+      cues: [
+        go("off", [.init(at: [0.3, 0, 0])], rest: facing(-1, 0)),
+        .untilStill, .wait(1),
+        .act("walk in") { $0.walker.go(to: nil) }, .untilStill, .wait(2),
+        .act("loaf") { $0.walker.settle(.loaf) }, .wait(3.5),
+        .act("sleep") { $0.walker.settle(.sleep) }, .wait(4.5),
+        .act("sit") { $0.walker.settle(.sit) }, .wait(3.5),
+        go("walk away", [.init(at: [0.3, 0, 0])], rest: east),
+        .untilStill, .wait(1.5),
+      ]),
     // Up onto a box, a nap there, and down again: getting off from a nap starts with a jump.
     Scenario(
       name: "nap-jump", home: [-0.3, 0, 0], yaw: east, boxes: [.init(top: [0.3, 0.37, 0], half: 0.1)],

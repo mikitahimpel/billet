@@ -1,24 +1,25 @@
 # MochiOne: one rigged body in place of a splat per pose
 
-Mochi can rest in one rigged splat body, MochiOne, that changes pose by playing skeletal clips.
-The old way swaps between a seated splat and lying splats. Walking still uses the old standing
-splat (`MochiStanding`) until a MochiOne walk clip exists.
+Mochi can live in one rigged splat body, MochiOne, that changes pose by playing skeletal clips
+and walks by a looped clip. The old way swaps between a seated splat, lying splats and a standing
+splat (`MochiStanding`) that walks by `Gait`. With the flag on she uses MochiOne for everything
+but a few standing tricks (see below).
 
 ## What changed
 
 | File (`apps/ios`) | What it does |
 | --- | --- |
-| `Nooki/Scene/CatClip.swift` | Clip format, sampling, routes between poses (`ClipLibrary`) and the player (`ClipPlayer`). The player blends 0.15 s into each new clip from wherever the skeleton is. |
-| `Nooki/Scene/CatOneBody.swift` | The body: splat with GPU skinning on device, or the skinned USDZ mesh in the Simulator. It plays clips and lays breath, blinks, head look, ears and tail over them. |
-| `Nooki/Scene/CatWalker.swift` | In one-body mode, `settle`, lying down, getting up and sleeping go through `CatOneBody.go(to:)`. Standing up and sitting down play the stand clips. |
+| `Nooki/Scene/CatClip.swift` | Clip format, sampling, loops, routes between poses (`ClipLibrary`) and the player (`ClipPlayer`). The player blends 0.15 s into each new clip from wherever the skeleton is. |
+| `Nooki/Scene/CatOneBody.swift` | The body: splat with GPU skinning on device, or the skinned USDZ mesh in the Simulator. It plays clips and the walk loop and lays breath, blinks, head look, ears and tail over them. |
+| `Nooki/Scene/CatWalker.swift` | In one-body mode, `settle`, lying down, getting up and sleeping go through `CatOneBody.go(to:)`. Standing up and sitting down play the stand clips, and she walks on MochiOne by its loop. |
 | `Nooki/Scene/CatGait.swift` | `isSquare`: every paw is back on its rest spot. |
 | `Nooki/Scene/CatRig.swift` | `.rig.json` `roles` (which bone is the head, chest, hips, ears, lids and tail). |
 | `Nooki/Scene/CatRoom.swift` | Loads MochiOne when the flag is on, wearing the current coat (`CatCoat.bundle(poses:)` on device, a mesh texture in the Simulator). |
-| `Nooki/Scene/CatDirector.swift` | `hold(rest:)` and `-catPoseScript`, which hold poses for recordings. |
+| `Nooki/Scene/CatDirector.swift` | `hold(rest:)` and `-catPoseScript`, which hold poses and send her off and home for recordings. A held pose also holds off the brain's trips and tricks. |
 | `Nooki/Room/BrainCard.swift`, `Nooki/UI/Settings/LabsSections.swift` | The Labs switch and a "Hold pose" menu on the brain card. |
 | `Tools/import_mochi_one.py` | Brings the night pipeline's files into `Nooki/Resources` (see below). |
 | `OurioTests/CatClipTests.swift`, `CatCoatTests.swift` | Clip sampling, routes, turning back mid-clip, the shipped clips connecting every pose, and every coat. |
-| `tools/cat-motion` | `CAT_ONE=<folder>` renders MochiOne with real splats on the Mac. |
+| `tools/cat-motion` | `CAT_ONE=<folder>` renders MochiOne with real splats on the Mac. Scenarios `day`, `nap-walk` and `nap-jump` cover the one body. |
 
 ### Poses and clips
 
@@ -35,15 +36,34 @@ backward only where no clip goes that way.
 
 Asleep, her eyes are shut, her head look is damped and she breathes at the slowest rate.
 
-### Handover to the walking body
+### Walking
 
-The stand pose is the rig's rest, which is the standing splat's stance. The two bodies swap with a
-hard cut on a frame where both stand alike:
-- **Rising:** the cut comes at the end of `sittostand`.
-- **Sitting:** her walk first eases into the rest stance, she waits (up to 1 s) until every paw is
-  back on its spot, and then the cut comes.
+`walk.json` (24 frames, 0.8 s, `"loop": true`, `"speed": 0.0938` m/s) becomes
+`MochiOne.walk.clip.json`. It stays out of the pose routes and plays over her standing pose while
+she travels:
+- **Pace:** its phase moves on by the distance she covers divided by its speed, not by the clock.
+  At any walking pace, and turning on the spot (counted as `Gait` counts it), a planted paw stays
+  where it was set down.
+- **Blend:** it eases in and out over 0.15 s as she sets off and stops.
+- **Slip:** measured from the clip itself, a paw in stance slips 2–4 mm/s on her right and
+  10–12 mm/s on her left, against 94 mm/s of travel. That ratio holds at any speed; the left-side
+  slip is the clip's to fix.
 
-If a body has no stand clips, it falls back to a 0.25 s dissolve.
+### Handover to the standing body
+
+With a walk loop and stand clips, she rises, walks and sits on MochiOne and never shows
+`MochiStanding`. The exceptions are what only the standing body animates: jumps, the stretch
+before setting off, crouch, hop and pats. There the two bodies swap with a hard cut (no dissolve),
+on a frame where both stand alike:
+- **To the standing body:** once the walk has eased out and the standing body's paws are square
+  (at most 1 s), both stand in the rig's rest.
+- **Back to MochiOne:** her walk on the standing body first eases into the rest stance. She waits
+  (up to 1 s) until every paw is back on its spot, then the cut comes and she sits down by
+  `standtosit`.
+
+In cat-motion every such cut changes the outline by 1.5–4.3%, about one ordinary frame's motion.
+Without a walk loop she walks on the standing body with the same cuts. Without stand clips the
+swap falls back to a 0.25 s dissolve.
 
 ## The Labs flag
 
@@ -54,10 +74,12 @@ If a body has no stand clips, it falls back to a 0.25 s dissolve.
 - **Launch arguments for recordings** (Debug or Labs builds):
 
   ```sh
-  -labs.oneBody YES -labs.brainCard NO -catPoseScript "sit:10 loaf:10 sit:12"
+  -labs.oneBody YES -labs.brainCard NO -catPoseScript "away:6 home:8 loaf:7 sleep:10 sit:7 away:20"
   ```
 
-  This holds each pose in turn for the given seconds.
+  This holds each pose in turn for the given seconds. `away` walks her to the room's first spot and
+  `home` back. Each step starts once she has stopped moving, and she is held from the start, so
+  the brain sends her nowhere in between.
 
 ## Regenerating the assets
 
@@ -79,12 +101,13 @@ Python 3.12 is needed because usd-core has no wheel for newer versions. The tool
 - The clips.
 - `Coats/MochiOne-<coat>.fdh` and `Coats/MochiOneColor-<coat>.jpg`.
 
-A clip whose name is not in `CLIPS` in the script needs `--clip <name>=<from>_to_<to>`.
+A clip whose name is not in `CLIPS` in the script needs `--clip <name>=<from>_to_<to>`. Loops are
+listed in `LOOPS` (`walk`) and keep their `loop` and `speed`.
 
 To check the result:
 
 ```sh
-CAT_ONE=$PWD/apps/ios/Nooki/Resources tools/cat-motion/run.sh mochi-one lie sit-walk-sit
+CAT_ONE=$PWD/apps/ios/Nooki/Resources tools/cat-motion/run.sh mochi-one day nap-jump lie
 xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTests/CatCoatTests
 ```
 
@@ -94,15 +117,22 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
   forearms. From the front, dark-red splats show at both eyes past the shut lids; the lid weights
   may need widening for this head angle. Deleting `MochiOne.loaf_to_sleep.clip.json` makes her sleep
   in the sphinx again.
-- **Walking:** she walks on `MochiStanding`. A MochiOne walk loop needs its feet planted by
-  `Gait`, not played as a fixed clip.
+- **Walking:** one loop at one gait. She has no run (chases use the same loop, played faster) and
+  no turn of her own: turning on the spot steps the loop in place. Jumps and the standing tricks
+  still cut to `MochiStanding`; clips for them would let it go.
+- **Simulator rendering stall:** in the Simulator the room sometimes stops drawing the cat for
+  10–30 s while she keeps moving underneath. The heart bubble follows her, the walker's log shows
+  every step, and the entities are enabled and placed correctly. Then she reappears where she
+  is. It happens with the flag off too (`sim-stall-also-on-old-path-frames.png`), so it isn't
+  MochiOne's. It is likely memory pressure on this Mac (fur training and video jobs were running).
+  Because of it the final Simulator video shows only sit → lie down → sleep in the bed. The whole
+  day (walk in, sit, lie down, sleep, get up, stand, walk away) is shown with the real splats in
+  cat-motion.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
   nearest splat, not recoloured from scratch. They look right in renders but haven't been checked
   on a phone.
 - **No phone run yet:** splats draw only on iOS 27 devices with Apple7 GPUs. The Simulator shows
   the mesh, and cat-motion shows the splats. A phone run should also check frame time and memory
   (159k splats skinned each frame).
-- **No proof since the stand clips and the cut:** the last Simulator video (sit → sphinx → sit) was
-  recorded before them. Proof of those is in cat-motion only.
 - **Before a PR:** decide whether the flag stays in Labs or becomes the default, and when the
   lying splats it replaces are deleted.
