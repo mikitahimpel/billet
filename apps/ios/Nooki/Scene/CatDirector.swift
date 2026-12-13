@@ -291,6 +291,24 @@ final class CatDirector {
         if let pose { walker.settle(pose) }
     }
 
+    /// Holds each rest pose of `script` for its seconds in turn, then lets go: "sit:4 loaf:6 sit:5". For recording
+    /// her changes of pose without the brain card over the room (`-catPoseScript`).
+    func play(poseScript script: String) {
+        let steps = script.split(separator: " ").compactMap { step -> (NookiRestPose, Double)? in
+            let parts = step.split(separator: ":")
+            guard parts.count == 2, let pose = NookiRestPose(rawValue: String(parts[0])),
+                  let seconds = Double(parts[1]) else { return nil }
+            return (pose, seconds)
+        }
+        Task { [weak self] in
+            for (pose, seconds) in steps {
+                self?.hold(rest: pose)
+                try? await Task.sleep(for: .seconds(seconds))
+            }
+            self?.hold(rest: nil)
+        }
+    }
+
     /// Sends the couple's `kind` of event as if one of them had.
     func send(_ kind: LifeEvent.Kind) {
         source.record(kind)

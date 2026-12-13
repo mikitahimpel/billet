@@ -24,7 +24,7 @@ if label == "seats" {
 }
 
 let panel = CGSize(width: 480, height: 540)
-let renderer = try SplatRenderer(width: Int(panel.width), height: Int(panel.height), splats: 140_000)
+let renderer = try SplatRenderer(width: Int(panel.width), height: Int(panel.height), splats: 200_000)
 let dt: Float = 1 / 60
 let roomDirection = SIMD3<Float>(1, 0.82, 1)
 let sideZoom: Float = 1150
