@@ -36,6 +36,8 @@ final class CatOneBody {
     static let stand = "stand"
     /// The loop she walks by, in place over her standing pose.
     static let walk = "walk"
+    /// The gallop she runs by in place, faster than the walk, over her standing pose.
+    static let run = "run"
     /// Seconds the walk takes to come in over her standing pose, and to go again once she stops.
     static let walkBlend: Float = 0.15
     /// Seconds the walking bend takes to follow her turning, so a twitch of the path doesn't twitch her spine.
@@ -67,7 +69,10 @@ final class CatOneBody {
     private var walkTime: Float = 0
     /// 0 standing, 1 walking.
     private var walkWeight: Float = 0
-    /// Her back, neck, head and tail bent to her left as she walks a curve, and the turn rate it is bent at.
+    private let runCycle: BoundClip?
+    private var runTime: Float = 0
+    /// 0 walking, 1 running: how much of the gallop shows over the walk, by how fast she goes.
+    private(set) var runShare: Float = 0    /// Her back, neck, head and tail bent to her left as she walks a curve, and the turn rate it is bent at.
     private let bendPose: (bones: [(index: Int, q: simd_quatf)], rate: Float)?
     /// How much of her look (head turn, tail sway) shows over the clips: none while an action clip moves them itself.
     private var looking: Float = 1
@@ -130,6 +135,7 @@ final class CatOneBody {
         library = ClipLibrary(clips: ways)
         actions = Dictionary(bound.compactMap { clip in clip.action.map { ($0, clip) } }) { first, _ in first }
         walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
+        runCycle = bound.first { $0.speed != nil && $0.from == Self.run }
         bendPose = bound.first { $0.bend != nil }.flatMap { clip in
             guard let rate = clip.bend, let frame = clip.frames.first else { return nil }
             let bent = frame.bones.indices.compactMap { i in
@@ -304,7 +310,9 @@ final class CatOneBody {
                 return
             }
         }
-        if let route = library.route(from: shown, to: pose) {
+        if let straight = actions.values.first(where: { $0.from == shown && $0.to == pose && $0.from != $0.to }) {
+            player.play([ClipSegment(clip: straight, reversed: false)])
+        } else if let route = library.route(from: shown, to: pose) {
             player.play(route)
         } else if let held = library.pose(pose) {
             player.hold(held)
@@ -331,7 +339,9 @@ final class CatOneBody {
         if let turning { pose = turnPose(turning) }
         if let walkCycle, walkWeight > 0 {
             let u = walkWeight * walkWeight * (3 - 2 * walkWeight)
-            pose = pose.mix(walkCycle.sampleLoop(walkTime), u)
+            var gait = walkCycle.sampleLoop(walkTime)
+            if let runCycle, runShare > 0 { gait = gait.mix(runCycle.sampleLoop(runTime), runShare) }
+            pose = pose.mix(gait, u)
         }
         var local = pose.bones.indices.map { pose.bones[$0].pose(about: heads[$0]) }
         func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {
@@ -378,8 +388,24 @@ final class CatOneBody {
         let step = dt / Self.walkBlend
         walkWeight = stride == nil ? max(walkWeight - step, 0) : min(walkWeight + step, 1)
         if let stride { walkTime = (walkTime + stride / speed).truncatingRemainder(dividingBy: walkCycle.period) }
+        advanceRun(dt, stride: stride, walking: speed)
         // Setting off again she starts the loop from its first frame, near her standing pose.
-        if walkWeight == 0 { walkTime = 0 }
+        if walkWeight == 0 {
+            walkTime = 0
+            runTime = 0
+        }
+    }
+
+    /// The gallop comes in from half again her walking speed and has taken over by its own, each loop moved on by how
+    /// far she goes.
+    private func advanceRun(_ dt: Float, stride: Float?, walking: Float) {
+        guard let runCycle, let running = runCycle.speed, running > walking, dt > 0 else { return }
+        let pace = (stride ?? 0) / dt
+        let from = 1.5 * walking
+        let u = min(max((pace - from) / max(running - from, 1e-3), 0), 1)
+        let goal = stride == nil ? 0 : u * u * (3 - 2 * u)
+        runShare += (goal - runShare) * min(dt / Self.walkBlend, 1)
+        if let stride { runTime = (runTime + stride / running).truncatingRemainder(dividingBy: runCycle.period) }
     }
 
     private func advanceBend(_ dt: Float, turn: Float) {

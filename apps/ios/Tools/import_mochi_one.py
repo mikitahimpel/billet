@@ -5,6 +5,7 @@
 """Brings the one-body Mochi from the mochi-rig night pipeline into the app, as CatOneBody reads it.
 
     uv run apps/ios/Tools/import_mochi_one.py [--night ~/Developer/mochi-rig/night] [--clip liedown=sit_to_loaf ...]
+        [--action jumpUp ...]
 
 Reads night/fur/export/MochiOne.{ply,skin,rig.json} (the fur bound to the body2 mesh), night/body/clips/<name>.json
 and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
@@ -51,7 +52,7 @@ LIDS = ["lidLeft", "lidLeftLow", "lidRight", "lidRightLow"]
 CLIPS = {"liedown": "sit_to_loaf", "getup": "loaf_to_sit", "sittostand": "sit_to_stand",
          "standtosit": "stand_to_sit", "curl": "loaf_to_sleep"}
 # In-place loops, played while she travels: MochiOne.<name>.clip.json keeps the clip's `loop` and `speed`.
-LOOPS = ["walk"]
+LOOPS = ["walk", "run"]
 # Turns on the spot from standing, by file stem: MochiOne.<name>.clip.json, from and to `stand`.
 TURNS = {"turn_left_90": "turn_left", "turn_right_90": "turn_right"}
 # One-frame poses laid over the walk by how fast she turns.
@@ -257,6 +258,8 @@ def main():
     parser.add_argument("--night", type=Path, default=Path.home() / "Developer/mochi-rig/night")
     parser.add_argument("--clip", action="append", default=[],
                         help="<file stem>=<from>_to_<to>; without any, every clip in CLIPS that night/body/clips has")
+    parser.add_argument("--action", action="append", default=[],
+                        help="a CatAction to import; without any, every clip with an `action`")
     parser.add_argument("--resources", type=Path, default=RESOURCES)
     args = parser.parse_args()
     export, body, out = args.night / "fur/export", args.night / "body", args.resources
@@ -308,7 +311,8 @@ def main():
     for source in sorted((body / "clips").glob("*.json")):
         head = json.loads(source.read_text())
         action = head.get("action")
-        if not action:
+        # A loop she travels by (with a `speed`) is one of LOOPS, not a move in place.
+        if not action or source.stem in LOOPS or (args.action and action not in args.action):
             continue
         start, end = head["base"], head.get("ends") or head["base"]
         assert set(head["bones"]) <= set(names), f"{source.name}: bones the rig lacks"
