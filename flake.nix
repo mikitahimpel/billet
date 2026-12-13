@@ -1,12 +1,18 @@
-# nix develop, nix run .#test-backend, nix run .#test-swift (Linux). Xcode stays outside Nix.
+# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#test-ios (Mac),
+# nix run .#warmbuild-setup (once per Mac). Xcode stays outside Nix. The checks: scripts/checks.sh.
 {
   description = "billet's development tools";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together, then run
+  # `warmbuild start` again on each Mac.
+  inputs.warmbuild.url = "github:warmbuild/action/v1.14.4";
+  inputs.warmbuild.inputs.nixpkgs.follows = "nixpkgs";
 
-  outputs = { nixpkgs, ... }:
+  outputs = { nixpkgs, warmbuild, ... }:
     let
       darwinPkgs = nixpkgs.legacyPackages.aarch64-darwin;
+      warmbuildCli = warmbuild.packages.aarch64-darwin.warmbuild;
       linuxPkgs = nixpkgs.legacyPackages.x86_64-linux;
 
       # pnpm switches itself to package.json's packageManager version.
@@ -15,6 +21,8 @@
         pnpm_10
         jq
         libwebp
+        # `pnpm admin` signs a person in to Cloudflare Access with it.
+        cloudflared
       ];
 
       # Xcode 27.2's Swift. nixpkgs' Swift is years behind, so this is swift.org's Ubuntu build.
@@ -79,11 +87,14 @@
           exec ${pcEnvFor linuxPkgs}/bin/pc-env scripts/checks.sh ${suite}
         ''}";
       };
+      darwinCheckTools = commonTools darwinPkgs ++ [ warmbuildCli ];
+      # Run in a checkout: the checks are the checkout's own. "$@" passes nix run's arguments on.
       darwinCheck = suite: {
         type = "app";
         program = "${darwinPkgs.writeShellScript "test-${suite}" ''
-          export PATH="${darwinPkgs.lib.makeBinPath (commonTools darwinPkgs)}:$PATH"
-          exec scripts/checks.sh ${suite}
+          export PATH="${darwinPkgs.lib.makeBinPath darwinCheckTools}:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          exec scripts/checks.sh ${suite} "$@"
         ''}";
       };
     in
@@ -93,12 +104,24 @@
           test-backend = linuxCheck "backend";
           test-swift = linuxCheck "swift";
         };
-        aarch64-darwin.test-backend = darwinCheck "backend";
+        aarch64-darwin = {
+          test-backend = darwinCheck "backend";
+          test-ios = darwinCheck "ios";
+          warmbuild-setup = {
+            type = "app";
+            program = "${darwinPkgs.writeShellScript "warmbuild-setup" ''
+              export PATH="${darwinPkgs.lib.makeBinPath [ warmbuildCli ]}:$PATH"
+              exec ${./scripts/warmbuild-setup.sh}
+            ''}";
+          };
+        };
       };
 
       devShells = {
         # NoCC keeps Xcode's clang and swift first.
-        aarch64-darwin.default = darwinPkgs.mkShellNoCC { packages = commonTools darwinPkgs; };
+        aarch64-darwin.default = darwinPkgs.mkShellNoCC {
+          packages = commonTools darwinPkgs ++ [ warmbuildCli ];
+        };
         x86_64-linux.default = (pcEnvFor linuxPkgs).env;
       };
 

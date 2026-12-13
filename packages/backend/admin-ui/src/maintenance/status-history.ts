@@ -1,7 +1,7 @@
 import { normalStatus } from "@billet/contracts-http-api/status";
 import { Schema } from "effect";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
-import type { StatusChange } from "./status-api.ts";
+import type { StatusChange } from "@billet/contracts-admin-api/operations";
 import { statusSummary } from "./status-summary.ts";
 
 export interface StatusRow {

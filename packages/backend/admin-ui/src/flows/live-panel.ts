@@ -1,8 +1,6 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { LiveVariant } from "@billet/backend-flows/flow-store";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { writeFailureText } from "../ui/admin-http.ts";
 import { Badge } from "../ui/badge.ts";
@@ -10,8 +8,11 @@ import { Dialog } from "../ui/dialog.ts";
 import { Banner } from "../ui/field.ts";
 import { TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
-import { FlowDetail, FlowsTag, FlowWriteOutcome, rollbackFlow, setLive } from "./flows-api.ts";
+import { FlowDetail } from "@billet/contracts-admin-api/flows";
+import { AdminClient } from "../ui/admin-client.ts";
+import { FlowsTag, FlowWriteOutcome, rollbackFlow, setLive } from "./flows-api.ts";
 import { checkVariants, evenSplit, liveText } from "./flows-list.ts";
+import { LiveVariant } from "@billet/contracts-flows/live-variants";
 
 const VariantRow = Schema.Struct({ version: Schema.Int, weight: Schema.String });
 
@@ -48,12 +49,15 @@ export class ChangeLive extends Command.Service<ChangeLive>()("admin/ChangeLive"
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ slug, expectedRevision, rollback, live }) =>
         (rollback === null
-          ? setLive(client, slug, live, expectedRevision)
-          : rollbackFlow(client, slug, rollback, expectedRevision)
-        ).pipe(Effect.map((outcome) => LivePanelMessage.CompletedWrite({ outcome })));
+          ? setLive(slug, live, expectedRevision)
+          : rollbackFlow(slug, rollback, expectedRevision)
+        ).pipe(
+          Effect.map((outcome) => LivePanelMessage.CompletedWrite({ outcome })),
+          Effect.provideService(AdminClient, admin),
+        );
     }),
   );
 }

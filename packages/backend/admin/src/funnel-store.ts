@@ -1,5 +1,5 @@
 import { Context, Data, type Effect } from "effect";
-import type { FunnelDefinition } from "./admin-funnel.ts";
+import { type FunnelDefinition } from "@billet/contracts-admin-api/funnel";
 
 /** A funnel the owner saved, with who saved it. */
 export interface SavedFunnel {

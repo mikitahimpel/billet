@@ -11,6 +11,7 @@
     "./guess": "./src/guess.ts",
     "./pair-id": "./src/pair-id.ts",
     "./flags": "./src/flags.ts",
+    "./flag-config": "./src/flag-config.ts",
     "./ids": "./src/ids.ts",
     "./ink": "./src/ink.ts",
     "./list": "./src/list.ts",

@@ -3,16 +3,21 @@
 // `null` passes against the stand-in and fails behind Access.
 import { Clock, type Context, Effect, Exit, Layer, Schema } from "effect";
 import { Digest } from "effect/crypto";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpRouter } from "effect/http";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeSeed } from "@billet/backend-admin/seed-data";
 import { AdminData } from "@billet/backend-admin/admin-data";
 import { AnalyticsEngineReader } from "@billet/backend-admin/analytics-engine-reader";
 import { AppStatusStore } from "@billet/backend-admin/app-status-store";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
-import { AdminRoutes, CurrentAdmin, PanelEnvironment } from "@billet/backend-admin/admin-routes";
-import { ReviewAdminRoutes } from "@billet/backend-admin/admin-review";
-import { FlowsAdminRoutes } from "@billet/backend-admin/admin-flows";
+import {
+  AdminPanelRoutes,
+  CurrentAdmin,
+  PanelEnvironment,
+} from "@billet/backend-admin/admin-panel-api-live";
+import { AdminReadRoutes } from "@billet/backend-admin/admin-read-api-live";
+import { panelApiPrefix } from "@billet/contracts-admin-api/admin-read-api";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
 import { InMemoryFlowRunStore } from "@billet/backend-flows/test/in-memory-flow-run-store";
 import { InMemoryFlowStore } from "@billet/backend-flows/test/in-memory-flow-store";
@@ -35,6 +40,7 @@ import { ReviewCode, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { ShopCatalogItem } from "@billet/contracts-domain/shop-catalog";
 import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
+import { AdminClient } from "../src/ui/admin-client.ts";
 import { ListAudit } from "../src/audit/audit-api.ts";
 import { GetAppEvents } from "../src/events/events-api.ts";
 import { ListExperiments } from "../src/experiments/experiments-api.ts";
@@ -190,20 +196,13 @@ const makeWorker = (seeded: boolean) => {
   const pairing = makeInMemoryPairingRepository();
   const appStatus = makeInMemoryAppStatusStore();
   const funnels = makeInMemoryFunnelStore();
-  const flowRoutes = FlowsAdminRoutes.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        FlowEditor.layer.pipe(
-          Layer.provide(Layer.mergeAll(InMemoryFlowStore(), InMemoryFlowRunStore())),
-        ),
-        Layer.succeed(CurrentAdmin, { email: "owner@example.com" }),
-      ),
-    ),
-  );
-  const routes = Layer.mergeAll(AdminRoutes, ReviewAdminRoutes, flowRoutes).pipe(
+  const routes = Layer.mergeAll(AdminPanelRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
     Layer.provide(
       Layer.mergeAll(
         FlagsService.layer,
+        FlowEditor.layer.pipe(
+          Layer.provide(Layer.mergeAll(InMemoryFlowStore(), InMemoryFlowRunStore())),
+        ),
         Layer.succeed(CurrentAdmin, { email: "owner@example.com" }),
         Layer.succeed(PanelEnvironment, { name: "dev" }),
       ).pipe(
@@ -249,11 +248,8 @@ const makeWorker = (seeded: boolean) => {
     web.handler(new Request(new URL(String(input), origin), init))) as typeof fetch;
   // The panel asks for paths, as a page does; outside a browser there is no origin to resolve
   // them against.
-  const client = Layer.effect(
-    HttpClient.HttpClient,
-    Effect.map(HttpClient.HttpClient, HttpClient.mapRequest(HttpClientRequest.prependUrl(origin))),
-  ).pipe(
-    Layer.provide(FetchHttpClient.layer),
+  const client = AdminClient.layerAt(origin).pipe(
+    Layer.provideMerge(FetchHttpClient.layer),
     Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetchWorker)),
   );
   const write = (path: string, method: string, body: unknown) =>
@@ -307,8 +303,8 @@ const makeWorker = (seeded: boolean) => {
 
 /** Runs the panel's own fetcher of a query, as the page would, against one Worker. */
 const ask = (
-  client: Layer.Layer<HttpClient.HttpClient>,
-  query: Effect.Effect<unknown, unknown, HttpClient.HttpClient>,
+  client: Layer.Layer<AdminClient | HttpClient.HttpClient>,
+  query: Effect.Effect<unknown, unknown, AdminClient | HttpClient.HttpClient>,
 ) => Effect.runPromise(query.pipe(Effect.provide(client), Effect.exit));
 
 const valueOf = (exit: Exit.Exit<unknown, unknown>) =>
@@ -382,11 +378,10 @@ describe.each([
 
   it("reads App Review's answers to a new code, a revoke and a wipe", async () => {
     const actions = Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
       return [
-        yield* postIssue(client, 7),
-        yield* postReviewAction(client, "revoke"),
-        yield* postReviewAction(client, "wipe"),
+        yield* postIssue(7),
+        yield* postReviewAction("revoke"),
+        yield* postReviewAction("wipe"),
       ];
     });
     const value = await valueOf(await ask(worker.client, actions));
@@ -412,15 +407,14 @@ describe.each([
       asset: { _tag: "Bundled", id: "test-lamp" },
     });
     const writes = Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const created = yield* createShopItem(client, lamp, true);
+      const created = yield* createShopItem(lamp, true);
       const version = created._tag === "Saved" ? created.saved.version : -1;
       return [
         created,
-        yield* saveShopItem(client, { ...lamp, price: 120 }, false, version),
-        yield* saveShopItem(client, { ...lamp, price: 140 }, false, version),
-        yield* createShopItem(client, lamp, true),
-        yield* putShopOrder(client, [lamp.id]),
+        yield* saveShopItem({ ...lamp, price: 120 }, false, version),
+        yield* saveShopItem({ ...lamp, price: 140 }, false, version),
+        yield* createShopItem(lamp, true),
+        yield* putShopOrder([lamp.id]),
       ];
     });
     const value = await valueOf(await ask(worker.client, writes));
@@ -448,30 +442,28 @@ describe.each([
       ];
     });
     const writes = Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const created = yield* createFlow(client, "Panel quiz", definition);
+      const created = yield* createFlow("Panel quiz", definition);
       const revision = created._tag === "Done" ? created.flow.revision : -1;
       const draft = { title: "Panel quiz", definition, expectedRevision: revision };
-      const saved = yield* saveDraft(client, slug, draft);
-      const stale = yield* saveDraft(client, slug, draft);
-      const used = yield* createFlow(client, "Again", definition);
-      const unfit = yield* saveDraft(client, slug, {
+      const saved = yield* saveDraft(slug, draft);
+      const stale = yield* saveDraft(slug, draft);
+      const used = yield* createFlow("Again", definition);
+      const unfit = yield* saveDraft(slug, {
         ...draft,
         definition: { ...definition, theme: "neon" },
         expectedRevision: revision + 1,
       });
-      const broken = yield* saveDraft(client, slug, {
+      const broken = yield* saveDraft(slug, {
         ...draft,
         definition: { ...definition, disclaimer: "Just for fun." },
         expectedRevision: revision + 1,
       });
-      const refused = yield* publishFlow(client, slug, revision + 2);
-      const fixed = yield* saveDraft(client, slug, { ...draft, expectedRevision: revision + 2 });
-      const first = yield* publishFlow(client, slug, revision + 3);
-      yield* saveDraft(client, slug, { ...draft, expectedRevision: revision + 4 });
-      const second = yield* publishFlow(client, slug, revision + 5);
+      const refused = yield* publishFlow(slug, revision + 2);
+      const fixed = yield* saveDraft(slug, { ...draft, expectedRevision: revision + 2 });
+      const first = yield* publishFlow(slug, revision + 3);
+      yield* saveDraft(slug, { ...draft, expectedRevision: revision + 4 });
+      const second = yield* publishFlow(slug, revision + 5);
       const split = yield* setLive(
-        client,
         slug,
         [
           { version: 1, weight: 50 },
@@ -479,7 +471,7 @@ describe.each([
         ],
         revision + 6,
       );
-      const back = yield* rollbackFlow(client, slug, 1, revision + 7);
+      const back = yield* rollbackFlow(slug, 1, revision + 7);
       return [
         created,
         saved,
@@ -525,7 +517,7 @@ describe.each([
   });
 
   it("refuses more days than a code may live with the Worker's reason", async () => {
-    const refused = Effect.flatMap(HttpClient.HttpClient, (client) => postIssue(client, 31));
+    const refused = postIssue(31);
     const value = await valueOf(await ask(worker.client, refused));
     expect(value).toMatchObject({ _tag: "Refused", message: expect.any(String) });
   });

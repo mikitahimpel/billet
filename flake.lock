@@ -18,7 +18,29 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "warmbuild": "warmbuild"
+      }
+    },
+    "warmbuild": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797118539,
+        "narHash": "sha256-fTa+7W03cTSSz8HPi1EkSrMq6bqZ6/ITGm4xOgyEzGw=",
+        "owner": "warmbuild",
+        "repo": "action",
+        "rev": "8a826471f015ffe58b81dcd5df831c012cc7e058",
+        "type": "github"
+      },
+      "original": {
+        "owner": "warmbuild",
+        "ref": "v1.14.4",
+        "repo": "action",
+        "type": "github"
       }
     }
   },

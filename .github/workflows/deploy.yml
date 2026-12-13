@@ -67,6 +67,9 @@ jobs:
       # account ID is masked by the Secrets step; it is registered again here in case a value
       # reaches the log in another form. Names of missing secrets are printed, never values.
       - name: Deploy
+        env:
+          # Crash reports carry the commit; the next step uploads the source maps under it.
+          SENTRY_RELEASE: ${{ github.sha }}
         run: |
           set -uo pipefail
           missing=""
@@ -80,8 +83,10 @@ jobs:
           fi
           # Optional: the first deploy runs before the Access application and the TMDB key exist.
           # Empty ACCESS_* keep /admin closed; without TMDB_TOKEN prod serves no titles; without
-          # API_DOMAIN the Worker stays on its workers.dev address.
-          for name in ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN; do
+          # API_DOMAIN the Worker stays on its workers.dev address; without SENTRY_WORKER_DSN it
+          # reports no crashes.
+          optional="ACCESS_TEAM_DOMAIN ACCESS_AUD TMDB_TOKEN API_DOMAIN SENTRY_WORKER_DSN"
+          for name in $optional; do
             if [ -z "${!name:-}" ]; then echo "::warning::Optional secret $name is not set; deploying without it."; fi
           done
           echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
@@ -89,6 +94,14 @@ jobs:
           pnpm exec alchemy deploy --stage "$STAGE" --yes --no-input > "$RUNNER_TEMP/deploy.log" 2>&1 || status=$?
           sed -E 's#https://[A-Za-z0-9.-]*workers\.dev#https://<masked>.workers.dev#g' "$RUNNER_TEMP/deploy.log"
           exit "$status"
+
+      # The bundle Alchemy just deployed is in .alchemy/bundles; its maps go to Sentry under the
+      # same release. SENTRY_AUTH_TOKEN comes from the Secrets step; without it the script uploads
+      # nothing and says so.
+      - name: Upload source maps to Sentry
+        env:
+          SENTRY_RELEASE: ${{ github.sha }}
+        run: scripts/upload-worker-source-maps.sh "$STAGE"
 
       # With a custom domain the Worker's primary URL is that domain, so the test calls it; the
       # domain is public, the workers.dev address is not.

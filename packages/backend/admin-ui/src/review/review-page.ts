@@ -1,7 +1,6 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { StatGrid, StatTile } from "../ui/chart.ts";
@@ -13,14 +12,14 @@ import { column } from "../ui/records.ts";
 import { PageSection } from "../ui/section.ts";
 import { ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
+import { IssuedReviewCode, type ReviewStatus } from "@billet/contracts-admin-api/review";
+import { AdminClient } from "../ui/admin-client.ts";
 import {
   ActionOutcome,
   GetReview,
-  IssuedCode,
   IssueOutcome,
   postIssue,
   postReviewAction,
-  type ReviewAnswer,
   ReviewTag,
 } from "./review-api.ts";
 import {
@@ -62,10 +61,11 @@ export class IssueReviewCode extends Command.Service<IssueReviewCode>()("admin/I
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ days }) =>
-        postIssue(client, days).pipe(
+        postIssue(days).pipe(
           Effect.map((outcome) => ReviewPageMessage.CompletedIssue({ outcome })),
+          Effect.provideService(AdminClient, admin),
         );
     }),
   );
@@ -79,10 +79,11 @@ export class RunReviewAction extends Command.Service<RunReviewAction>()("admin/R
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ action }) =>
-        postReviewAction(client, action).pipe(
+        postReviewAction(action).pipe(
           Effect.map((outcome) => ReviewPageMessage.CompletedAction({ action, outcome })),
+          Effect.provideService(AdminClient, admin),
         );
     }),
   );
@@ -107,7 +108,7 @@ const ReviewPageDef = Html.component({
     /** Why the days box can't be sent, after a try. */
     problem: Schema.NullOr(Schema.String),
     /** The code the last issue made, shown until hidden: the Worker never sends it again. */
-    issued: Schema.NullOr(IssuedCode),
+    issued: Schema.NullOr(IssuedReviewCode),
     confirming: Schema.NullOr(ReviewStep),
     /** The days the pending "issue" confirmation will send. */
     pendingDays: Schema.NullOr(Schema.Int),
@@ -188,7 +189,7 @@ const pageHead = ReviewPageDef.fragment((h) =>
     ),
 );
 
-const stats = ReviewPageDef.fragment((h, answer: ReviewAnswer) => {
+const stats = ReviewPageDef.fragment((h, answer: ReviewStatus) => {
   const live = liveCode(answer.codes);
   return StatGrid(h)
     .class("fitted")
@@ -214,7 +215,7 @@ const stats = ReviewPageDef.fragment((h, answer: ReviewAnswer) => {
     );
 });
 
-const issuedBanner = ReviewPageDef.fragment((h, issued: IssuedCode) =>
+const issuedBanner = ReviewPageDef.fragment((h, issued: IssuedReviewCode) =>
   Banner(h, {
     tone: "good",
     children: [

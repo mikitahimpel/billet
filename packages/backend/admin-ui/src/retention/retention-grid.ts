@@ -1,7 +1,7 @@
 import type { RetentionMode } from "../routes.ts";
 import { heatLevel } from "../ui/chart.ts";
 import { dayLabel, formatInterval, formatPercent } from "../ui/format.ts";
-import type { RetentionCell, RetentionRow } from "./retention-api.ts";
+import type { RetentionCell, RetentionRow } from "@billet/contracts-admin-api/analytics";
 
 export const RETENTION_MODES: ReadonlyArray<{
   readonly mode: RetentionMode;

@@ -83,24 +83,25 @@ struct HomeStores {
     let school: SchoolStore
     let schoolLink: SchoolLink
 
-    static func live(events: EventReporter, haptics: Haptics = .setting) -> HomeStores {
+    /// `directory` is the App Group in the app; every file-backed store below keeps its files there.
+    static func live(events: EventReporter, haptics: Haptics = .setting, directory: URL) -> HomeStores {
         #if DEBUG
         LandingDemo.prepare()
         #endif
-        let profile = CoupleStore()
-        let wallet = WalletStore()
-        let streak = StreakStore()
-        let moments = MomentStore()
-        let notes = NoteStore()
+        let profile = CoupleStore(directory: directory)
+        let wallet = WalletStore(directory: directory)
+        let streak = StreakStore(directory: directory)
+        let moments = MomentStore(directory: directory)
+        let notes = NoteStore(directory: directory)
         let care = CatCare(wallet: wallet, streak: streak, events: events)
         let shop = ShopModel(wallet: wallet, couple: profile, care: care, events: events) { CatProfile.name() }
-        let us = UsStore { shop.earn($0) }
+        let us = UsStore(directory: directory) { shop.earn($0) }
         let mischief = MischiefModel.live(profile: profile, events: events)
         let members: GiftsModel.Members = { profile.couple.pair.map { (profile.couple.viewer, $0.users) } }
         let decorSync = DecorSync()
         let decor = DecorStore.decor(
             DecorServices(
-                storage: decorStorage(),
+                storage: decorStorage(directory: directory),
                 feedback: { feedback in
                     switch feedback {
                     case .placed, .slid, .swapped, .reset: haptics.play(.confirm)
@@ -129,7 +130,7 @@ struct HomeStores {
         LandingDemo.seed(profile: profile, wallet: wallet, moments: moments, us: us)
         #endif
         return HomeStores(
-            profile: profile, wallet: wallet, us: us, partnerMoods: MoodStore(), streak: streak,
+            profile: profile, wallet: wallet, us: us, partnerMoods: MoodStore(directory: directory), streak: streak,
             moments: moments, notes: notes, rooms: RoomsChoice(), care: care, shop: shop,
             gifts: GiftsModel(us: us, members: members), lists: ListsModel(us: us, members: members),
             journal: Journal(moments: moments, notes: notes, streak: streak, couple: profile) { shop.earn($0) },
@@ -139,9 +140,9 @@ struct HomeStores {
 
     /// `-uitestFreshRoom YES` starts from the room as it first was and keeps no change: a Simulator keeps the App
     /// Group between UI tests, so a piece one test turned or moved would stand elsewhere for the next.
-    private static func decorStorage() -> DecorStorage {
+    private static func decorStorage(directory: URL) -> DecorStorage {
         guard UserDefaults.standard.bool(forKey: "uitestFreshRoom") else {
-            return .appGroup(.directory(AppGroup.container))
+            return .appGroup(.directory(directory))
         }
         return DecorStorage(load: { nil }, save: { _ in })
     }

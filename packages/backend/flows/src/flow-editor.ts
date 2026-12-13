@@ -2,13 +2,7 @@ import { Clock, Context, Effect, Layer, Option } from "effect";
 import type { Flow, FlowSlug } from "@billet/contracts-flows/flow";
 import { type FlowProblem, validateFlow } from "@billet/contracts-flows/validate-flow";
 import { FlowRunStore } from "./flow-run-store.ts";
-import {
-  type FlowChange,
-  FlowStore,
-  type FlowSummary,
-  type LiveVariant,
-  type StoredVersion,
-} from "./flow-store.ts";
+import { type FlowChange, FlowStore, type FlowSummary, type StoredVersion } from "./flow-store.ts";
 import {
   type FlowConflict,
   type FlowExists,
@@ -18,6 +12,7 @@ import {
   type FlowsUnavailable,
 } from "./flows-error.ts";
 import { type StepTotals, stepTotals } from "./step-counts.ts";
+import { type LiveVariant } from "@billet/contracts-flows/live-variants";
 
 const DAY_MS = 86_400_000;
 const TITLE_MAX = 80;

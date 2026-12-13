@@ -191,6 +191,7 @@ of what prod needs:
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud` |
 | `TMDB_TOKEN` | `Ourio Release`, `TMDB` | `api_token` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
+| `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
 
 The prod API token is its own token, separate from dev's: Account, Workers Scripts, D1 and R2, all
 Edit, on this account only. The deploy also makes KV namespaces, an Analytics Engine dataset and
@@ -223,6 +224,15 @@ The `dev` stage is deployed locally, by the manager, through `pp`:
 
 ```sh
 PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
+```
+
+For readable stacks in Sentry, name the release and upload the bundle's source maps after it
+([Crash reports](observability.md#crash-reports)):
+
+```sh
+export SENTRY_RELEASE=$(git rev-parse HEAD)
+PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
+PROTON_PASS_AGENT_REASON="billet dev source maps" pp run --env-file .env.pass -- scripts/upload-worker-source-maps.sh dev
 ```
 
 Do not pass `--env-file` to `alchemy` itself: the file would then win over the shell, and Alchemy
@@ -273,13 +283,16 @@ so these run in the owner's own `pass-cli` login.
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
    | `TMDB_TOKEN` | `Ourio Release`, `TMDB`, `api_token` | optional |
    | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
+   | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |
+   | `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry`, `SENTRY_AUTH_TOKEN` | optional |
 
-   The first prod deploy works without the four optional ones: the Access application needs the
+   The first prod deploy works without the optional ones: the Access application needs the
    deployed host first, so `/admin` stays closed until `ACCESS_*` are set, without `TMDB_TOKEN`
    prod serves no titles, and without `API_DOMAIN` the Worker answers on `workers.dev` only
-   ([Custom domain](#custom-domain)). The workflow warns by name. Add them later and run Deploy
-   again; an item that did not exist when the token was made needs `scripts/ci-token.sh prod`
-   again for its grant.
+   ([Custom domain](#custom-domain)); without the `SENTRY_*` pair prod reports no crashes and
+   uploads no source maps ([observability.md](observability.md#crash-reports)). The workflow warns
+   by name. Add them later and run Deploy again; an item that did not exist when the token was
+   made needs `scripts/ci-token.sh prod` again for its grant.
 3. Actions, Deploy, Run workflow, stage `prod`. Approve the waiting run in the GitHub app or the
    run page. Then check `GET /` and `/v1/flags` on the prod host.
 

@@ -170,9 +170,10 @@ export const answerShop = async (request, response, url, stand) => {
   }
   if (pathname === "/admin/api/shop-items" && request.method === "POST") {
     const { item, active } = await readBody(request);
-    if (items.some((entry) => entry.item.id === item.id)) return respond(409, { error: "exists" });
+    if (items.some((entry) => entry.item.id === item.id))
+      return respond(409, { _tag: "Exists", message: "An item with this id exists already." });
     const problem = problemOf(item);
-    if (problem !== undefined) return respond(400, { error: "invalid", message: problem });
+    if (problem !== undefined) return respond(400, { _tag: "Refused", message: problem });
     const at = Date.now();
     const made = {
       item,
@@ -192,14 +193,14 @@ export const answerShop = async (request, response, url, stand) => {
     const id = decodeURIComponent(one[1]);
     const { item, active, expectedVersion } = await readBody(request);
     const before = items.find((entry) => entry.item.id === id);
-    if (before === undefined) return respond(404, { error: "not-found" });
+    if (before === undefined) return respond(404, { _tag: "NotFound" });
     if (item.id !== id)
-      return respond(400, { error: "invalid", message: "An item's id never changes." });
+      return respond(400, { _tag: "Refused", message: "An item's id never changes." });
     const problem = problemOf(item);
-    if (problem !== undefined) return respond(400, { error: "invalid", message: problem });
+    if (problem !== undefined) return respond(400, { _tag: "Refused", message: problem });
     if (options.conflict || expectedVersion !== before.version) {
       return respond(409, {
-        error: "conflict",
+        _tag: "Conflict",
         current: before.version + (options.conflict ? 1 : 0),
       });
     }
@@ -239,13 +240,13 @@ export const answerShop = async (request, response, url, stand) => {
   }
   if (pathname === "/admin/api/shop-art" && request.method === "POST") {
     if (Number(request.headers["content-length"] ?? "0") > MAX_ART_BYTES) {
-      return respond(413, { error: "invalid", message: "The picture is over 1 MiB." });
+      return respond(413, { _tag: "TooLarge", message: "The picture is over 1 MiB." });
     }
     const bytes = await readBytes(request);
     const type = typeOf(bytes);
     if (type === undefined || bytes.length === 0 || bytes.length > MAX_ART_BYTES) {
       return respond(400, {
-        error: "invalid",
+        _tag: "Refused",
         message: "Send a WebP, PNG or JPEG of at most 1 MiB.",
       });
     }

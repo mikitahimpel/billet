@@ -57,20 +57,22 @@
       return cache
     }()
 
-    private static let folder = AppGroup.container.appending(
-      path: "Moments", directoryHint: .isDirectory)
-    private static let index = "Moments/moments.json"
+    private let folder: URL
+    private let index: URL
 
-    public init() {
+    /// `directory` is the App Group in the app and its extensions; the photos go in its Moments folder.
+    public init(directory: URL) {
+      folder = directory.appending(path: "Moments", directoryHint: .isDirectory)
+      index = folder.appending(path: "moments.json")
       reload()
     }
 
     /// Picks up changes made outside this process.
     public func reload() {
-      moments = SharedFile.read([Moment].self, from: Self.index) ?? []
+      moments = SharedFile.read([Moment].self, at: index) ?? []
     }
 
-    public static func imageURL(for moment: Moment) -> URL { folder.appending(path: moment.file) }
+    public func imageURL(for moment: Moment) -> URL { folder.appending(path: moment.file) }
 
     /// Newest first, pinned ones capped at the longest wall, so those pinned while Plus was on stay up.
     public var pinned: [Moment] { Array(moments.filter(\.pinned).prefix(MomentWall.plusSlots)) }
@@ -82,7 +84,7 @@
     /// Decoded off the main thread at `maxPixels` on the long side, then cached.
     public func thumbnail(for moment: Moment, maxPixels: Int) async -> UIImage? {
       if let hit = cachedThumbnail(for: moment, maxPixels: maxPixels) { return hit }
-      let url = Self.imageURL(for: moment)
+      let url = imageURL(for: moment)
       let image = await Task.detached(priority: .userInitiated) {
         Downsample.image(at: url, maxPixels: maxPixels)
       }.value
@@ -144,7 +146,7 @@
           of: CGSize(width: image.size.width * scale, height: image.size.height * scale)) ?? image
         : image
       guard let data = fitted.jpegData(compressionQuality: 0.85),
-        let file = Self.write(data, in: Self.folder)
+        let file = Self.write(data, in: folder)
       else { return nil }
       return insert(
         file: file, caption: caption, author: author, date: date, noteID: noteID, unsent: unsent)
@@ -156,7 +158,7 @@
     public func addReceived(
       _ data: Data, caption: String, author: String, date: Date, noteID: String
     ) async -> Moment? {
-      let folder = Self.folder
+      let folder = self.folder
       let maxPixels = Self.storedPixels
       let file = await Task.detached(priority: .utility) {
         MomentStore.store(received: data, maxPixels: maxPixels, in: folder)
@@ -264,12 +266,12 @@
 
     public func delete(_ moment: Moment) {
       moments.removeAll { $0.id == moment.id }
-      try? FileManager.default.removeItem(at: Self.folder.appending(path: moment.file))
+      try? FileManager.default.removeItem(at: folder.appending(path: moment.file))
       save()
     }
 
     private func save() {
-      SharedFile.write(moments, to: Self.index)
+      SharedFile.write(moments, to: index)
     }
   }
 

@@ -1,5 +1,5 @@
 import { formatDuration, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
-import type { FunnelGroup } from "./funnels-api.ts";
+import type { FunnelGroup } from "@billet/contracts-admin-api/funnel";
 
 /** The funnel the page opens with. */
 export const DEFAULT_STEPS: ReadonlyArray<string> = ["PairClaimed", "NoteSent", "WidgetAdded"];

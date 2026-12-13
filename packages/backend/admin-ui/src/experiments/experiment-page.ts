@@ -2,7 +2,6 @@ import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
 import { FlagHistoryList } from "../flags/flag-history.ts";
 import { splitShares, stateOf } from "../flags/flag-list.ts";
@@ -27,18 +26,23 @@ import {
   formatMetricDiff,
   verdictLines,
 } from "./experiment-list.ts";
+import type {
+  ExperimentItem,
+  ExperimentMetric,
+  ExperimentResults as Results,
+  VariantMetric,
+  Verdict,
+} from "@billet/contracts-admin-api/experiments";
+import { AdminClient } from "../ui/admin-client.ts";
 import {
   type ActionOutcome,
-  type Change,
   ExperimentAction,
-  type ExperimentItem,
-  type ExperimentMetric,
   ListExperiments,
   postExperimentAction,
-  type Results,
-  type VariantMetric,
-  type VerdictKind,
 } from "./experiments-api.ts";
+
+type Change = NonNullable<VariantMetric["change"]>;
+type VerdictKind = Verdict["kind"];
 import { pageTitle } from "../ui/page-title.ts";
 
 const Outcome = Schema.Union([
@@ -73,9 +77,10 @@ export class RunExperimentAction extends Command.Service<RunExperimentAction>()(
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ key, action, expectedVersion }) =>
-        postExperimentAction(client, key, action, expectedVersion).pipe(
+        postExperimentAction(key, action, expectedVersion).pipe(
+          Effect.provideService(AdminClient, admin),
           Effect.map((outcome: ActionOutcome) =>
             ExperimentPageMessage.CompletedAction({ action, outcome }),
           ),
@@ -137,20 +142,20 @@ const forest = ExperimentPageDef.fragment((h, results: Results, leader: string |
           const value =
             northStar.of === 0
               ? "no pairs at day 7"
-              : `${formatPercent(northStar.share)} · ${formatInterval(northStar.interval)}`;
+              : `${formatPercent(northStar.share ?? null)} · ${formatInterval(northStar.interval ?? null)}`;
           return h.li
             .key(variant.variant)
             .class(variant.variant === leader && "leader")
             .children(
               h.span.class("mono", "forest-name").children(variant.variant),
-              northStar.share !== null
+              northStar.share !== undefined
                 ? IntervalBar(h, {
                     // Without an interval the share still gets its dot, on a bar of no width.
                     low: scaled(northStar.interval?.low ?? northStar.share),
                     high: scaled(northStar.interval?.high ?? northStar.share),
                     point: scaled(northStar.share),
                     label:
-                      northStar.interval === null
+                      northStar.interval === undefined
                         ? `${variant.variant}: ${formatPercent(northStar.share)}`
                         : `${variant.variant}: ${formatPercent(northStar.share)}, 95% ${formatInterval(northStar.interval)}`,
                   })
@@ -306,14 +311,14 @@ const variantCards = ExperimentPageDef.fragment(
               h.div.children(
                 h.dt.children("North star"),
                 h.dd.children(
-                  report === undefined ? "—" : formatPercent(report.northStar.share),
+                  report === undefined ? "—" : formatPercent(report.northStar.share ?? null),
                   report !== undefined &&
                     h.span
                       .class("cell-sub")
                       .children(
                         report.northStar.of === 0
                           ? "no pairs at day 7"
-                          : `95% ${formatInterval(report.northStar.interval)} · ${report.northStar.count} of ${report.northStar.of}`,
+                          : `95% ${formatInterval(report.northStar.interval ?? null)} · ${report.northStar.count} of ${report.northStar.of}`,
                       ),
                 ),
               ),

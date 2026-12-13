@@ -22,6 +22,7 @@
     "@billet/backend-onboarding": "workspace:*",
     "@billet/backend-review": "workspace:*",
     "@billet/backend-shop": "workspace:*",
+    "@billet/contracts-admin-api": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-flows": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",

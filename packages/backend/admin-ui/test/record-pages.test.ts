@@ -1,25 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { onboardingSummary, pickBars, stepRow } from "../src/onboarding/onboarding-rows.ts";
-import type { OnboardingAnswer, OnboardingStep } from "../src/onboarding/onboarding-api.ts";
+import type { OnboardingStats, OnboardingStepStats } from "@billet/contracts-admin-api/operations";
 import {
   ownerCell,
   packName,
   purchaseRow,
   purchaseSummary,
 } from "../src/purchases/purchase-rows.ts";
-import type { Purchase } from "../src/purchases/purchases-api.ts";
+import type { PurchaseRow } from "@billet/contracts-admin-api/operations";
 import { onANote, reportRow } from "../src/reports/report-rows.ts";
 import { checkDays, liveCode } from "../src/review/review-rows.ts";
 
-const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
+const purchase = (overrides: Partial<PurchaseRow> = {}): PurchaseRow => ({
   originalTransactionId: "2000001",
+  transactionId: "2000001",
   ownerId: "pair-1",
   productId: "com.mikitahimpel.billet.coins.small",
   coins: 100,
   environment: "Production",
   status: "credited",
+  refunds: 0,
   flagged: false,
   purchasedAt: 1_000,
+  createdAt: 1_000,
   updatedAt: 2_000,
   ...overrides,
 });
@@ -54,6 +57,7 @@ describe("purchases", () => {
 describe("reports", () => {
   const report = {
     id: "r1",
+    reporterId: "user-1",
     reportedId: "user-2",
     pairId: "pair-1",
     reason: "spam",
@@ -83,6 +87,7 @@ describe("review", () => {
       createdAt: 1,
       createdBy: "a",
       expiresAt: 2,
+      revokedAt: null,
       claims: 0,
       lastClaimedAt: null,
     };
@@ -96,7 +101,7 @@ describe("review", () => {
   });
 });
 
-const step = (overrides: Partial<OnboardingStep> = {}): OnboardingStep => ({
+const step = (overrides: Partial<OnboardingStepStats> = {}): OnboardingStepStats => ({
   id: "distance",
   kind: "Single",
   title: "Do you live together?",
@@ -114,14 +119,14 @@ const step = (overrides: Partial<OnboardingStep> = {}): OnboardingStep => ({
 
 describe("onboarding", () => {
   it("has no skip rate before anyone reached a step", () => {
-    const empty: OnboardingAnswer = {
+    const empty: OnboardingStats = {
       version: "v",
       accounts: 0,
       steps: [step({ answered: 0, skipped: 0, skipRate: null })],
       retired: [],
     };
     expect(onboardingSummary(empty).skipRate).toBeNull();
-    expect(stepRow(empty.steps[0] as OnboardingStep).cells[5]?.parts).toHaveLength(0);
+    expect(stepRow(empty.steps[0] as OnboardingStepStats).cells[5]?.parts).toHaveLength(0);
   });
 
   it("scales bars to the most picked and reads shares over the step's answers", () => {

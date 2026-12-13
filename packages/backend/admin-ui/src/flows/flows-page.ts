@@ -13,7 +13,8 @@ import { PageSection } from "../ui/section.ts";
 import { EmptyState, ErrorState, failedStatus } from "../ui/states.ts";
 import { SkeletonRows, TableFrame } from "../ui/table.ts";
 import { exactTime, relativeTime } from "../ui/time.ts";
-import { type FlowSummary, ListFlows } from "./flows-api.ts";
+import type { FlowSummary } from "@billet/contracts-admin-api/flows";
+import { ListFlows } from "./flows-api.ts";
 import { flowState, liveText } from "./flows-list.ts";
 
 export const WebFlowsPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} });

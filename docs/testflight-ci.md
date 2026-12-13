@@ -24,6 +24,12 @@ only read the items that file names. The owner runs `scripts/ci-token.sh testfli
 `main`). To rotate the key: put the new key in the Proton Pass item, start a run, then revoke the
 old key in App Store Connect. An item added to `.env.pass.testflight` needs the script run again.
 
+`SENTRY_IOS_DSN` and `SENTRY_AUTH_TOKEN` (item `Sentry` in the vault `Ourio`) are optional. The
+first is built into the app as `BILLET_SENTRY_DSN`, so the build sends crash reports
+([analytics.md](analytics.md#crashes)); the second uploads the archive's dSYMs to the Sentry
+project `ios`. Without them the build reports nothing and the upload step only says so. The run
+summary says `Crash reports: on` or `off`.
+
 ## Set up once, by hand
 
 Apple has no API for these:

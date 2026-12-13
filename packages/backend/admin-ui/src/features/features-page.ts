@@ -8,7 +8,7 @@ import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
 import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
 import { ErrorState, failedStatus } from "../ui/states.ts";
 import { SkeletonRows, TableFrame } from "../ui/table.ts";
-import type { FeatureGroup, FeaturesAnswer, UsageShare } from "./features-api.ts";
+import type { FeatureGroup, FeatureUsage, UsageCell } from "@billet/contracts-admin-api/analytics";
 import { GetFeatures } from "./features-api.ts";
 import { pageTitle } from "../ui/page-title.ts";
 
@@ -37,7 +37,7 @@ const activeText = (pairs: number | null) =>
   pairs === null ? "too few" : `${formatNumber(pairs, 0)} pairs`;
 
 const usageCell = FeaturesPageDef.fragment(
-  (h, key: string, usage: UsageShare, group: string, window: string) => {
+  (h, key: string, usage: UsageCell["d7"], group: string, window: string) => {
     if (usage === null) return h.td.key(key).class("num", "faint").children("too few");
     return h.td
       .key(key)
@@ -57,7 +57,7 @@ const usageCell = FeaturesPageDef.fragment(
   },
 );
 
-const usageTable = FeaturesPageDef.fragment((h, usage: FeaturesAnswer) => {
+const usageTable = FeaturesPageDef.fragment((h, usage: FeatureUsage) => {
   const areaLabel = new Map(usage.areas.map((area) => [area.area, area.label]));
   return TableFrame(h).children(
     h.table.class("data", "features").children(

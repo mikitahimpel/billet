@@ -51,12 +51,12 @@ redirect to the same page under `/admin/` with a 301.
   `admin-fetch.ts` (any path under `/admin/` outside `/admin/api/` gets the page, which routes
   itself; a missing hashed file is a 404). After a change: `pnpm --filter @billet/backend-admin-ui build`, and commit the
   module. The package's `test` builds afresh and fails when the committed module is stale.
-- **Shared Schemas.** The page decodes the API's answers and checks its forms with the Schemas
-  the Worker uses (`FlagConfig`, `FlagChange` from `@billet/backend-flags`), so the two cannot
-  disagree about what is valid.
-  The analytics answers are TypeScript interfaces on the Worker, so each page's Schema carries a
-  compile-time check (`Decodes<Server, Decoded>` in `ui/answer.ts`): a field the page reads that
-  the builder stops sending, or sends in another type, fails the typecheck.
+- **One contract.** The page calls the Worker through typed clients made from the contract
+  (`AdminClient` in `ui/admin-client.ts`, over `AdminReadApi` and `AdminPanelApi` in
+  `@billet/contracts-admin-api`), so paths, queries, bodies, answers and errors are the Worker's
+  own Schemas: a field the page reads that the Worker stops sending, or a route that changes,
+  fails the typecheck. A query's failure is an `AdminApiError` with the status it stands for; a
+  write maps the contract's tagged errors (`Conflict`, `Refused`, `Exists`, …) to its outcome.
 - **State** is each component's Model, changed only through its `update`; I/O is a Command or a
   Query, and a form's stage is a tagged union (`Editing`, `Reviewing`, `Conflict`). The editor's
   transitions are tested as Stories (`test/flag-editor.test.ts`).
@@ -263,7 +263,7 @@ panel's **Shop** page edits them; the app reads the active ones from `GET /v1/sh
   409 and the page asks you to reload. Every create, edit, activation, deactivation and reorder is
   a row in `shop_item_changes` with the Access email, the time and the item before and after, shown
   on the item's page. Writes need the panel's origin, like every other write.
-- **Agents** read `GET /admin/api/agent/shop-items` and `shop-history[?limit=<1-500>]`.
+- **Agents** read the items and the history (`pnpm admin shop items`, `shop history [--limit <1-500>]`).
 
 ### Sand3D items
 
@@ -436,44 +436,76 @@ does not match the application (step 3).
 
 ## Agent API
 
-Agents (Claude Code sessions working on billet) read the same data the panel shows, as JSON, with
-a Cloudflare Access **service token**. They can't change anything.
+The Worker's whole admin API is defined once in `@billet/contracts-admin-api`
+(`packages/contracts/admin-api`) as two Effect `HttpApi`s, with the query, path, body and answer
+Schemas and the errors of every route:
 
-| Route (`GET /admin/api/agent/...`) | Same as the panel's |
-| --- | --- |
-| `overview[?days=7\|30\|90]` | Overview (30 days by default) |
-| `retention[?variant=<key>=<variant>&version=<build>]` | Retention |
-| `funnel?steps=…&window=…&unit=…[&range=…&split=…]` | Funnels: one funnel |
-| `funnels` | Funnels: the saved ones, and the event names a step may be |
-| `trends?event=…&metric=…&interval=…&range=…&split=…[&key=…]` | Trends |
-| `features[?split=…]` | Feature usage |
-| `experiments` | Experiments, with per-variant results |
-| `flags` | Flags: configuration, version, who changed it last |
-| `flag-history[?key=<key>&limit=<1-500>]` | the history of changes (default 100) |
-| `shop-items` | Shop: every item with its state and audit fields |
-| `shop-history[?limit=<1-500>]` | Shop: the audit log (default 100) |
-| `pairs/<pair id>` | Pairs: one pair by id only, at the panel's detail |
-| `status` | Maintenance: the current service status, version, who set it |
-| `status-history[?limit=<1-200>]` | Maintenance: the changes, newest first (default 50) |
-| `purchases[?limit=<1-1000>]` | Purchases: purchases, coin ledger and App Store notifications, newest first (default 200) |
-| `economy[?range=<1-90>&hold=<1-365>]` | Economy: coins by day and source, balance spread, hoarding and cap hit rate over `range` days (30 by default; `hold` is N days of earnings, 14 by default) |
+- `AdminReadApi`: the reads both the panel and agents make (analytics, experiments and flags, a
+  pair, status, purchases, economy, onboarding, shop). The Worker serves it twice: under
+  `/admin/api` to a person (the panel), and under `/admin/api/agent` to a Cloudflare Access
+  **service token** (agents), and to nothing else.
+- `AdminPanelApi`: what only a person may do, under `/admin/api`: who is signed in, app events,
+  reports, and every write (flags, experiments, overrides, saved funnels, status, the shop, web
+  flows, the App Review pair).
 
-- The answers carry the same fields as the panel's, so the Overview's `range` and `stats` and an
-  experiment's `results.verdict` are there too. Routes and access are as before.
-- The Worker serves these only to a token whose `common_name` is set and whose audience is the
-  agent application's AUD. Only `GET`; every write route, the page and the panel's own API answer
-  `403` to a service token. Changes stay with the owner's email.
-- Each read is logged (Workers logs) as `admin agent read` with the token's `common_name` (its
-  client id, not the secret) and the path.
-- `scripts/admin-read.sh <route>` sends the `CF-Access-Client-Id` / `CF-Access-Client-Secret`
-  headers and prints the JSON. The credentials come from `.env.pass.agents`; the API host from a
-  local file that is never committed (`~/.config/billet/admin.env`, a line
-  `BILLET_ADMIN_HOST=<host>`, or `BILLET_ADMIN_HOST` in the environment):
+The Worker implements them in `admin-read-api-live.ts` and `admin-panel-api-live.ts`
+(`backend-admin`). A service token gets `403` for anything outside the agent reads, and writes must
+come from the panel's origin, so changes stay with the owner's email. Each agent read is logged
+(Workers logs) as `admin agent read` with the token's `common_name` (its client id, not the
+secret) and the path.
+
+An answer is encoded with the contract's Schema, so a field the Worker computes but the contract
+doesn't name is not sent; the handlers' types fail to compile when they no longer fit. A missing
+value is left out of the JSON rather than sent as `null`. Errors carry their `_tag`:
+
+| Error | Status | Body |
+| --- | --- | --- |
+| `Refused` | 400 | `message`: a rule the request breaks, or what the Schema says about a query, path or body that doesn't decode |
+| `FlowHasProblems` | 400 | `message`, `problems`: a publish of a draft `validateFlow` refuses |
+| `NotFound` | 404 | |
+| `Conflict` | 409 | `current`: someone saved since the version or revision read |
+| `Exists` | 409 | `message`: a create under a taken id or slug |
+| `TooLarge` | 413 | `message`: a picture over 1 MiB |
+| `Unavailable` | 503 | storage failed; the cause is only in the log |
+
+A picture is uploaded as `application/octet-stream`; the Worker reads its type from the bytes and
+stores only WebP, PNG or JPEG. Any other content type is `415`.
+
+### The CLI
+
+`pnpm admin` (`apps/admin-cli`) is `billet-admin`, built with `effect/cli` on the same contract:
+one command per route, grouped as the contract groups them, with each route's description as its
+help. `pnpm admin --help` and `pnpm admin <group> --help` list what there is; an agent starts there.
 
 ```sh
-PROTON_PASS_AGENT_REASON="read experiment results" pp run --env-file .env.pass.agents -- \
-  scripts/admin-read.sh experiments
+pnpm -s admin analytics overview --days 7
+pnpm -s admin analytics funnel --steps PairClaimed,NoteSent --window 7d
+pnpm -s admin experiments experiments
+pnpm -s admin pairs pair <pair id>
 ```
+
+| Group | Commands |
+| --- | --- |
+| `analytics` | `overview`, `retention`, `funnel`, `funnels`, `trends`, `features` |
+| `experiments` | `experiments` (with results and verdict), `flags`, `flag-history` |
+| `pairs` | `pair <pair id>` |
+| `operations` | `status`, `status-history`, `purchases`, `economy`, `onboarding` |
+| `shop` | `items`, `history` |
+
+It prints the answer as JSON. The host comes from `BILLET_ADMIN_HOST`, or that line in
+`~/.config/billet/admin.env` (never committed). Who it reads as:
+
+- **An agent:** with `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in the environment it
+  sends the service token and reads `/admin/api/agent`:
+
+  ```sh
+  PROTON_PASS_AGENT_REASON="read experiment results" pp run --env-file .env.pass.agents -- \
+    pnpm -s admin experiments experiments
+  ```
+
+- **The owner:** without them it asks `cloudflared` (in the repo's `nix develop`) for the token of
+  your Access login and reads `/admin/api`, as the panel does. Sign in once per Access session:
+  `cloudflared access login https://<host>/admin`.
 
 ### Owner steps for the agent API (once)
 
