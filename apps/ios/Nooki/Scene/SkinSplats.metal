@@ -227,7 +227,8 @@ static float4 rotationQuat(float3x3 m) {
 /// Every splat's moving part in `out`, 12 floats each: center, a pad, log scale, a pad, rotation (w first). A splat on a
 /// triangle sits at its barycentric point plus its offset along the turned normal; its axes A = D·frame·rot·exp(scale)
 /// give its covariance A·Aᵀ, whose eigenvectors are its turn and the roots of whose eigenvalues its scale, so a shear
-/// of the triangle shapes it exactly. One on no triangle follows its skin row from `rest`, laid out as `out`.
+/// of the triangle shapes it exactly. A splat above the floor whose 3σ edge reaches under it is pressed along y until it
+/// doesn't, to a fifth at most. One on no triangle follows its skin row from `rest`, laid out as `out`.
 kernel void skinBoundSplats(device const uint *records [[buffer(0)]],
                             device const uint4 *triangles [[buffer(1)]],
                             device const float4 *posed [[buffer(2)]],
@@ -267,7 +268,9 @@ kernel void skinBoundSplats(device const uint *records [[buffer(0)]],
     float3x3 framed = float3x3(float3(d[0], d[1], d[2]), float3(d[3], d[4], d[5]), float3(d[6], d[7], d[8]));
     float3 center = onSurface + offset * d[12] * float3(d[9], d[10], d[11]);
     float3x3 turned = framed * rotationMatrix(normalize(local));
-    if (d[13] > 0.5) {
+    // Model space has her floor at y = 0, under her paws wherever the room sets her down.
+    bool nearFloor = center.y - 3 * exp(max(logScale.x, max(logScale.y, logScale.z))) * 2 < 0;
+    if (d[13] > 0.5 && !nearFloor) {
         // On a triangle that only turned, the splat turns with it and keeps its size.
         float3 a0 = normalize(turned[0]);
         float3 a1 = normalize(turned[1] - dot(turned[1], a0) * a0);
@@ -282,9 +285,20 @@ kernel void skinBoundSplats(device const uint *records [[buffer(0)]],
     // In units of the splat's own largest axis, so its smallest variance stays well inside float range.
     float unit = max(size.x, max(size.y, size.z));
     float3x3 scaled = axes * (1 / unit);
+    float3x3 covariance = scaled * transpose(scaled);
+    // A soft edge reaching under the floor is pressed flat along y instead, as a splat lying on it would be.
+    float sigmaY = sqrt(covariance[1][1]) * unit;
+    if (center.y > 0 && center.y - 3 * sigmaY < 0) {
+        float press = clamp(center.y / (3 * sigmaY), 0.2, 1.0);
+        covariance[0][1] *= press;
+        covariance[1][0] *= press;
+        covariance[2][1] *= press;
+        covariance[1][2] *= press;
+        covariance[1][1] *= press * press;
+    }
     float3 values;
     float3x3 turn;
-    symmetricEigen(scaled * transpose(scaled), values, turn);
+    symmetricEigen(covariance, values, turn);
     if (determinant(turn) < 0) turn[2] = -turn[2];
     float4 q = rotationQuat(turn);
     float3 scale = log(unit) + 0.5 * log(max(values, 1e-24));
