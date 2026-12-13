@@ -37,32 +37,28 @@ private struct HintRing<T: HintTip, Target: InsettableShape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                ZStack {
-                    if showing {
-                        // A few pulses, then it holds: a ring that pulses for as long as the hint waits keeps
-                        // the header's glass redrawing every frame.
-                        target
-                            .strokeBorder(Color.honey, lineWidth: 2.5)
-                            .padding(-Space.xs)
-                            .keyframeAnimator(initialValue: 1.0, repeating: false) { ring, opacity in
-                                ring.opacity(reduceMotion ? 1 : opacity)
-                            } keyframes: { _ in
-                                CubicKeyframe(0.35, duration: Motion.standard)
-                                CubicKeyframe(1, duration: Motion.standard)
-                                CubicKeyframe(0.35, duration: Motion.standard)
-                                CubicKeyframe(1, duration: Motion.standard)
-                                CubicKeyframe(0.35, duration: Motion.standard)
-                                CubicKeyframe(1, duration: Motion.standard)
-                            }
-                            .transition(.opacity)
-                    }
+            // Lifted above the header's glass container only while it shows: on iOS 27 anything laid over a
+            // control there, even an empty overlay, makes the container's first control (the Inbox) report the
+            // whole container as its frame, to VoiceOver and to `TabBarTouchTests`.
+            .glassControlBadge(shown: showing, alignment: .center) {
+                if showing {
+                    // A few pulses, then it holds: a ring that pulses for as long as the hint waits keeps
+                    // the header's glass redrawing every frame.
+                    target
+                        .strokeBorder(Color.honey, lineWidth: 2.5)
+                        .padding(-Space.xs)
+                        .keyframeAnimator(initialValue: 1.0, repeating: false) { ring, opacity in
+                            ring.opacity(reduceMotion ? 1 : opacity)
+                        } keyframes: { _ in
+                            CubicKeyframe(0.35, duration: Motion.standard)
+                            CubicKeyframe(1, duration: Motion.standard)
+                            CubicKeyframe(0.35, duration: Motion.standard)
+                            CubicKeyframe(1, duration: Motion.standard)
+                            CubicKeyframe(0.35, duration: Motion.standard)
+                            CubicKeyframe(1, duration: Motion.standard)
+                        }
+                        .transition(.opacity)
                 }
-                // Hidden as a whole, and animated from the task rather than by `.animation` on the control: inside
-                // the header's glass container either made iOS 27 report the container's merged frame for the
-                // Inbox (`TabBarTouchTests`).
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
             }
             .task {
                 for await shows in tip.shouldDisplayUpdates {
