@@ -568,6 +568,7 @@ final class CatWalker {
         static let highFive = "highFive"
         static let bow = "bow"
         static let spin = "spin"
+        static let pat = "pat"
     }
 
     /// `move` on her one body, where it has a clip for it: played sitting, or up for it and down again after.
@@ -1212,7 +1213,8 @@ final class CatWalker {
     /// a pat): once the walk has eased out and the standing splat's paws are square, she stands in the rig's rest on
     /// both, and one replaces the other in a frame.
     private func leaveOneOnFoot() {
-        guard let one, one.walks else { return }
+        // Without a standing splat drawn she stays on her one body, the move drawn on it as far as it goes.
+        guard let one, one.walks, standing.entity != nil else { return }
         queuedOnFoot = false
         var waited: Float = 0
         add(until: { [unowned self] dt in
@@ -1325,6 +1327,7 @@ final class CatWalker {
 
     /// Two quick pats with both fore paws, chest rising a little with each.
     private func pat() {
+        if let one, plannedOnFoot, one.base(of: OneMove.pat) == CatOneBody.stand { return playOnOne(OneMove.pat) }
         leaveOneOnFoot()
         var up = Posture.stand
         up.pitch = 0.12
