@@ -105,6 +105,9 @@ final class CatDirector {
     /// When strokes on this phone came, the last few seconds of them, to tell a long stroke.
     @ObservationIgnored private var strokes: [Double] = []
     @ObservationIgnored private var partnerLastArrived = -Double.infinity
+    @ObservationIgnored private var restAfterKnead: (pose: NookiRestPose, at: Double)?
+    @ObservationIgnored private var lastKnead = -Double.infinity
+    @ObservationIgnored private var ateThisMeal = false
     /// While the partner's mouse is hunted, where her head points to give it away.
     @ObservationIgnored private var tellTale: (spot: NookiSpot, until: Double)?
     @ObservationIgnored private var nextThink = 0.0
@@ -422,6 +425,41 @@ final class CatDirector {
         }
     }
 
+    /// Before she lies down in her bed she kneads it now and then, the rest waiting until she is done.
+    private func kneads(before pose: NookiRestPose, at now: Double) -> Bool {
+        let real = Date.now.timeIntervalSince1970
+        guard restAfterKnead == nil, pose != .sit, here == .home, walker.rest == .sit, walker.canPlay(.knead),
+              real - lastKnead >= Self.kneadGap, Double.random(in: 0..<1) < Self.kneadChance,
+              let length = walker.length(of: .knead)
+        else { return false }
+        lastKnead = real
+        walker.play(.knead)
+        restAfterKnead = (pose, real + Double(length))
+        return true
+    }
+
+    /// The rest the brain asked for once her kneading is over.
+    private func restAfterKneading(at real: Double) {
+        guard let pending = restAfterKnead, real >= pending.at else { return }
+        restAfterKnead = nil
+        walker.settle(heldRest ?? pending.pose)
+    }
+
+    /// Eats at the bowl by her one body's clip, once a meal.
+    private func eatAtBowl() {
+        guard mind == .eating else {
+            ateThisMeal = false
+            return
+        }
+        guard !ateThisMeal, here == .bowl, !walker.moving else { return }
+        ateThisMeal = walker.eat(rounds: Self.eatRounds)
+    }
+
+    private static let kneadGap: Double = 300
+    private static let kneadChance = 0.5
+    /// Loops of her eating clip a meal takes.
+    private static let eatRounds = 3
+
     /// After a long stroke she wriggles happily, and now and then rolls onto her back for more instead.
     private func askLongStroke(at now: Double) {
         let rolls = cues.allows(.rollOver, at: now) && Double.random(in: 0..<1) < Self.rollOverChance
@@ -479,6 +517,7 @@ final class CatDirector {
         }
         if runner.live != nil, real >= liveUntil { runner.live = nil }
         playCue(at: real)
+        restAfterKneading(at: real)
         guard real >= nextThink else { return }
         nextThink = real + Self.thinkEvery
         liven(at: real)
@@ -556,6 +595,7 @@ final class CatDirector {
             analytics.catChanged(from: self.mind, to: mind, cause: cause)
             self.mind = mind
         }
+        eatAtBowl()
         let body = NookiCatBody(moving: walker.moving, at: here, rest: walker.rest)
         for intent in script.next(frame, mind: mind, body: body, now: now) { apply(intent, now: now) }
         publish(frame, now: now)
@@ -572,7 +612,9 @@ final class CatDirector {
             guard now >= holdUntil, heldRest == nil else { return }
             walker.go(to: spot == .home ? nil : spots[spot], stretch: stretch)
         case .rest(let pose):
-            walker.settle(heldRest ?? pose)
+            let pose = heldRest ?? pose
+            if kneads(before: pose, at: now) { return }
+            walker.settle(pose)
         case .act(let act):
             switch act {
             case .yawn: walker.perform(.yawn)
