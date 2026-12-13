@@ -268,7 +268,8 @@ so these run in the owner's own `pass-cli` login.
 2. `scripts/ci-token.sh prod` creates the token `billet-ci-prod` (one year), grants it read access
    to each item `.env.pass.release` names and nothing else, and sets it as the `prod`
    environment's `PROTON_PASS_PERSONAL_ACCESS_TOKEN` through a pipe, never printing it.
-   `--dry-run` lists the items. It needs `pass-cli` logged in as the owner and `gh` logged in.
+   `--dry-run` lists the items. It needs `pp admin login` first (the owner's own session; each
+   step asks for Touch ID) and `gh` logged in.
 
    | Variable | Proton item and field | Needed |
    | --- | --- | --- |
