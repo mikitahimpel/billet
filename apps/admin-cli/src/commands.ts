@@ -14,6 +14,7 @@ import {
 } from "@billet/contracts-admin-api/trends";
 import { AdminConnection, type AdminReadClient } from "./connection.ts";
 import { asUserError } from "./failures.ts";
+import { report } from "./report.ts";
 
 const { groups } = AdminReadApi;
 
@@ -229,7 +230,8 @@ export const billetAdmin = Command.make("billet-admin").pipe(
   Command.withDescription(
     "Reads the admin panel's data as JSON. Read-only. With CF_ACCESS_CLIENT_ID and " +
       "CF_ACCESS_CLIENT_SECRET set (pp run --env-file .env.pass.agents) it uses the agents' " +
-      "service token; otherwise your `cloudflared access login`.",
+      "service token; otherwise it signs you in to the agents' Access application by email " +
+      "through cloudflared, opening the browser the first time.",
   ),
   Command.withSubcommands([
     group("analytics", "Overview, retention, funnels, trends, feature usage"),
@@ -237,5 +239,6 @@ export const billetAdmin = Command.make("billet-admin").pipe(
     group("pairs", "One pair by id"),
     group("operations", "Service status, purchases, the economy, onboarding answers"),
     group("shop", "Shop items and their history"),
+    report,
   ]),
 );
