@@ -25,6 +25,11 @@ on:
   push:
     branches: [main]
     paths: *paths
+  # The UI tests (OurioUITests): every 3 hours, when main's iOS inputs changed since the last scheduled run.
+  # A red run opens or updates one issue for the owner; the next green one closes it.
+  schedule:
+    - cron: "17 */3 * * *"
+  # Every test, UI tests included.
   workflow_dispatch:
     inputs:
       shots:
@@ -43,7 +48,8 @@ env:
   NSUnbufferedIO: "YES"
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # The schedule has a group of its own, so a push never pushes a waiting UI run out of the queue.
+  group: ios-${{ github.ref }}${{ github.event_name == 'schedule' && '-ui' || '' }}
   # A pull request's newer commit supersedes its running check. On main a running check finishes, or
   # main, which moves faster than a run, never gets a verdict; only the newest waiting run is kept.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -52,9 +58,30 @@ permissions:
   contents: read
 
 jobs:
+  # On a Linux runner, so a schedule with nothing new to test never holds a Mac.
+  ui-due:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Did main change since the last scheduled run?
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "due=$(.github/scripts/ui-tests-due.sh)" | tee -a "$GITHUB_OUTPUT"
+
   # The Swift packages. No Simulator boots here: on one runner a first boot starves every other step.
   packages:
-    if: inputs.shots == ''
+    if: inputs.shots == '' && github.event_name != 'schedule'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -96,10 +123,14 @@ jobs:
           path: .turbo
           key: turbo-ios-${{ runner.os }}-${{ github.sha }}
 
-  # The app's own tests on a Simulator of the newest iOS this Xcode has. Pull requests run the unit tests
-  # (OurioTests, OurioWidgetsTests); the UI tests (OurioUITests) run on main and by hand.
+  # The app's own tests on a Simulator of the newest iOS this Xcode has. Pull requests and pushes to main run the
+  # unit tests (OurioTests, OurioWidgetsTests); the schedule runs the UI tests (OurioUITests); by hand, all of them.
   app:
-    if: inputs.shots == ''
+    needs: ui-due
+    # Not cancelled() rather than the default success(): on a push or a pull request ui-due is skipped.
+    if: >-
+      !cancelled() && inputs.shots == ''
+      && (github.event_name != 'schedule' || needs.ui-due.outputs.due == 'true')
     runs-on: xcode-27
     # The App tests step's cap, plus a build (4 to 6 minutes with Warmbuild's cache) and the uploads after it.
     timeout-minutes: 75
@@ -169,7 +200,9 @@ jobs:
         with:
           derived-data: ${{ runner.temp }}/app-tests
           destination: id=${{ env.TEST_SIMULATOR }}
-          args: ${{ github.event_name == 'pull_request' && '-skip-testing:OurioUITests' || '' }}
+          args: >-
+            ${{ contains(fromJSON('["pull_request", "push"]'), github.event_name) && '-skip-testing:OurioUITests'
+            || github.event_name == 'schedule' && '-only-testing:OurioUITests' || '' }}
           cache-tests: ${{ inputs.full-tests != true }}
 
       - name: App tests (Simulator)
@@ -210,6 +243,26 @@ jobs:
             ${{ runner.temp }}/app-tests.log
             ${{ runner.temp }}/app-tests.xcresult
           retention-days: 7
+
+  # The owner answers for red scheduled runs: one open issue while they are red.
+  ui-report:
+    needs: [ui-due, app]
+    if: always() && github.event_name == 'schedule' && needs.ui-due.outputs.due == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Open, update or close the red-run issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .github/scripts/ui-tests-issue.sh "${{ needs.app.result }}"
+          "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          "${{ github.repository_owner }}"
 
   # Before/after shots for UI pull requests: runs the chosen UI tests on a small and a large iPhone and keeps
   # their screenshot attachments. Dispatch with `gh workflow run ios.yml --ref <branch> -f shots=<filter>`.

@@ -153,13 +153,16 @@ What it sends:
   and slow launches (`enableMetricKit`, `experimental.metrickit.enabledDiagnosticReports`). A
   crash can arrive twice, once from each; MetricKit also sees terminations the handler cannot.
 
-Each report holds the stack, the device model, iOS and app version and build, and Sentry's own
-random install id. It never holds an account, pair or device id of ours, a name, a note or any
-text typed in the app. `sendDefaultPii` is off; there are no breadcrumbs, screenshots, view
-hierarchy, session replay, sessions, logs, failed-request reports or tracing, and the SDK adds no
-trace headers to the app's requests. `beforeSend` drops any request, breadcrumbs and extras and
-keeps the user down to the install id. Sentry's project setting "Prevent Storing of IP Addresses"
-must be on: for Cocoa, Sentry otherwise stores the address the report came from.
+Each report holds the stack, the device model, iOS and app version and build, and the IP address
+Sentry receives it from, from which Sentry derives a coarse location (country, region, city). It
+never holds an account, pair or device id of ours, Sentry's install id, a name, a note or any text
+typed in the app. `sendDefaultPii` is on only so the SDK lets Sentry take that address; in
+sentry-cocoa 9 it changes nothing else that is enabled. There are no breadcrumbs, screenshots, view
+hierarchy, session replay, sessions, logs, metrics, failed-request reports or tracing, and the SDK
+adds no trace headers to the app's requests. `beforeSend` drops any request, breadcrumbs and
+extras and replaces the user with `ip_address: {{auto}}` alone, which Sentry fills in.
+The Sentry projects' setting "Prevent Storing of IP Addresses" must be off, or the address and the
+location are dropped.
 
 `Perf/PerfMetrics.swift` is separate: Labs' daily MetricKit performance numbers, kept on the phone.
 

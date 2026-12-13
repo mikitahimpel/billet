@@ -12,6 +12,7 @@ import {
   type AccessIdentity,
   type AdminIdentity,
 } from "@billet/backend-admin/access";
+import { opaqueRef } from "@billet/backend-observability/opaque-ref";
 import { adminUiAssets } from "@billet/backend-admin-ui/admin-ui-assets";
 import {
   AdminPanelRoutes,
@@ -228,7 +229,8 @@ const route = async (
   }
 };
 
-/** Checked before routing: one bare 403 for any path; agents may only GET agent routes. */
+/** Checked before routing: one bare 403 for any path; agents and readers may only GET agent
+ * routes. */
 export const respondAdmin = async (
   request: Request,
   env: WorkerEnv,
@@ -241,11 +243,15 @@ export const respondAdmin = async (
   const url = new URL(request.url);
   const { pathname } = url;
 
-  if (identity.kind === "agent") {
+  if (identity.kind !== "person") {
     if (request.method !== "GET" || !pathname.startsWith(`${agentApiPrefix}/`)) return forbidden();
+    const who =
+      identity.kind === "agent"
+        ? { commonName: identity.commonName }
+        : { readerRef: opaqueRef(identity.email) };
     await Effect.runPromiseWith(context)(
       Effect.logInfo("admin agent read").pipe(
-        Effect.annotateLogs({ commonName: identity.commonName, pathname }),
+        Effect.annotateLogs({ ...who, pathname }),
         Effect.provide(observability(env)),
       ),
     );

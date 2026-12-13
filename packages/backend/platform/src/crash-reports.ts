@@ -39,6 +39,19 @@ export interface CrashReportsEnv {
 /** Fixed labels only: a route template, a span name, Cloudflare's ray id. Never a person. */
 export type CrashLabels = Readonly<Record<string, string>>;
 
+/**
+ * The address of the client a request came from, Cloudflare's `CF-Connecting-IP`. A crash report
+ * carries it, and Sentry derives a coarse location from it (docs/privacy.md); logs and spans never
+ * do. None outside a request, such as in a Durable Object alarm.
+ */
+export const ClientAddress = Context.Reference<Option.Option<string>>(
+  "@billet/backend-platform/ClientAddress",
+  { defaultValue: () => Option.none() },
+);
+
+export const clientAddressOf = (request: Request): Option.Option<string> =>
+  Option.fromNullishOr(request.headers.get("cf-connecting-ip"));
+
 export interface CrashReporter {
   /** Starts sending the report; `flush` waits for it. */
   readonly report: (cause: Cause.Cause<unknown>, labels: CrashLabels) => Effect.Effect<void>;
@@ -72,15 +85,25 @@ export const crashError = (cause: Cause.Cause<unknown>): Error => {
 };
 
 /**
- * Keeps the exception's type and stack, Sentry's own context (runtime, environment, release) and
- * the labels. Drops the error's message, which can quote the input, and everything about the
- * request or the person: url, query, headers, cookies, body, user, IP, breadcrumbs, extras.
+ * Keeps the exception's type and stack, Sentry's own context (runtime, environment, release), the
+ * labels and the client's address. Drops the error's message, which can quote the input, and
+ * everything else about the request or the person: url, query, headers, cookies, body, any other
+ * user field, breadcrumbs, extras.
+ *
+ * Sentry would otherwise take the address the event was posted from, which is Cloudflare's, so
+ * `infer_ip` is `never`: an event outside a request carries no address at all.
  */
 export const scrubEvent = (event: ErrorEvent): ErrorEvent => {
   const values = event.exception?.values?.map(({ value: _value, ...exception }) => exception);
-  const scrubbed: ErrorEvent = { ...event, exception: { values: values ?? [] } };
+  const address = event.user?.ip_address;
+  const scrubbed: ErrorEvent = {
+    ...event,
+    exception: { values: values ?? [] },
+    sdk: { ...event.sdk, settings: { infer_ip: "never" } },
+  };
   delete scrubbed.request;
   delete scrubbed.user;
+  if (typeof address === "string" && address !== "") scrubbed.user = { ip_address: address };
   delete scrubbed.breadcrumbs;
   delete scrubbed.extra;
   delete scrubbed.message;
@@ -203,12 +226,17 @@ const spanLabels: ReadonlyArray<readonly [attribute: string, label: string]> = [
 ];
 
 /**
- * Joins a report to the span that crashed: its trace (and the `trace` line in Workers Logs) and
- * the fixed labels it carries. Nothing else of the span goes in.
+ * Joins a report to the span that crashed: its trace (and the `trace` line in Workers Logs), the
+ * fixed labels it carries and the client's address. Nothing else of the span goes in.
  */
-const spanScope = (span: Option.Option<Tracer.AnySpan>, labels: CrashLabels): SentryScope => {
+const spanScope = (
+  span: Option.Option<Tracer.AnySpan>,
+  address: Option.Option<string>,
+  labels: CrashLabels,
+): SentryScope => {
   const scope = new SentryScope();
   scope.setTags(labels);
+  if (Option.isSome(address)) scope.setUser({ ip_address: address.value });
   if (Option.isNone(span)) return scope;
   const { traceId, spanId } = span.value;
   scope.setTags({ trace_id: traceId });
@@ -236,17 +264,20 @@ export const sentryCrashReports = (
       const capture = (
         cause: Cause.Cause<unknown>,
         span: Option.Option<Tracer.AnySpan>,
+        address: Option.Option<string>,
         labels: CrashLabels,
       ): void => {
         if (Cause.hasInterruptsOnly(cause)) return;
         client ??= makeClient(config, context);
-        client.captureException(crashError(cause), undefined, spanScope(span, labels));
+        client.captureException(crashError(cause), undefined, spanScope(span, address, labels));
       };
       const reporter: CrashReporter = {
         report: (cause, labels) =>
-          Effect.option(Effect.currentSpan).pipe(
-            Effect.map((span) => capture(cause, span, labels)),
-          ),
+          Effect.gen(function* () {
+            const span = yield* Effect.option(Effect.currentSpan);
+            const address = yield* ClientAddress;
+            capture(cause, span, address, labels);
+          }),
         flush: Effect.suspend(() => {
           const sending = client;
           if (sending === undefined) return Effect.void;
@@ -254,9 +285,12 @@ export const sentryCrashReports = (
         }),
       };
       const unhandled = ErrorReporter.make(({ cause, fiber }) =>
-        capture(cause, Context.getOption(fiber.context, Tracer.ParentSpan), {
-          where: "unhandled failure",
-        }),
+        capture(
+          cause,
+          Context.getOption(fiber.context, Tracer.ParentSpan),
+          Context.get(fiber.context, ClientAddress),
+          { where: "unhandled failure" },
+        ),
       );
       return Layer.mergeAll(
         Layer.succeed(CrashReports, reporter),
