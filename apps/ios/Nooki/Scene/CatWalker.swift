@@ -177,8 +177,15 @@ final class CatWalker {
     // routes keep from the furniture (Occupancy.clearance).
     private static let cornerCut: Float = 0.03
 
-    /// How quickly she gets about; a game sets her eager pace and gives her usual one back after.
-    var pace = CatPace.usual
+    /// How quickly she gets about; a game sets her eager pace and gives her usual one back after. Walking on her one
+    /// body, her usual pace goes at its walk loop's own speed, where the loop steps as a real cat does; other paces
+    /// keep their ratio to it.
+    var pace: CatPace {
+        get { chosenPace.walking(times: walkFactor) }
+        set { chosenPace = newValue }
+    }
+    private var chosenPace = CatPace.usual
+    private let walkFactor: Float
     // Seconds the head takes to follow the body's bob, pitch and roll while walking.
     private let headLag: Float = 0.3
 
@@ -293,6 +300,7 @@ final class CatWalker {
         self.one = one
         self.bodies = one == nil ? bodies.filter { $0.key != .sit } : [:]
         self.scale = scale
+        walkFactor = one?.walkSpeed.map { $0 * scale / CatPace.usual.walkSpeed } ?? 1
         self.wandering = wandering
         behavior = CatBehavior(tailJoints: seated.pose.tail.count)
         gait = Gait(standing.legs, speed: CatPace.usual.walkSpeed / scale)
