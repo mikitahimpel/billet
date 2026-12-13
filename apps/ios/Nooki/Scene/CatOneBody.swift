@@ -221,8 +221,13 @@ final class CatOneBody {
     /// Model units per second the walk loop was made for, when she walks on this body.
     var walkSpeed: Float? { walks ? walkCycle?.speed : nil }
 
-    /// Whether a clip or a blend is under way.
-    var isPlaying: Bool { player.isPlaying }
+    /// Whether a clip or a blend is under way; her breathing loop in her loaf doesn't count, being her rest.
+    var isPlaying: Bool { player.isPlaying && !isBreathing }
+
+    /// The clip she breathes by, over and over, while she rests in her loaf.
+    static let loafLoop = CatAction.loaf.rawValue
+
+    private var isBreathing: Bool { player.segment?.clip.action == Self.loafLoop }
 
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
@@ -231,6 +236,13 @@ final class CatOneBody {
     func base(of action: String) -> String? {
         guard let clip = actions[action], canGo(to: clip.from, from: Self.home) else { return nil }
         return clip.from
+    }
+
+    /// Resting in her loaf, she plays her breathing loop again each time it ends.
+    private func breatheInLoaf() {
+        guard !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop], shown == loop.from
+        else { return }
+        player.play([ClipSegment(clip: loop, reversed: false)])
     }
 
     /// Seconds `action`'s own clip lasts, without the way to its base pose.
@@ -244,8 +256,8 @@ final class CatOneBody {
         shown = clip.to
     }
 
-    /// Whether an action clip is under way.
-    var isActing: Bool { player.segment?.clip.action != nil }
+    /// Whether an action clip is under way, her breathing loop aside.
+    var isActing: Bool { player.segment?.clip.action != nil && !isBreathing }
 
     /// Whether she is turning on the spot by a clip.
     var isTurning: Bool { turning != nil }
@@ -303,7 +315,8 @@ final class CatOneBody {
     func go(to pose: String) {
         endTurn()
         guard pose != shown else { return }
-        if let segment = player.segment {
+        // A move or her breathing is left at once for the pose; only a way between poses is turned back or finished.
+        if let segment = player.segment, segment.clip.action == nil {
             let back = library.route(from: segment.start, to: pose)
             let on = library.route(from: segment.end, to: pose)
             if let back, back.count <= on?.count ?? .max {
@@ -338,6 +351,7 @@ final class CatOneBody {
     func update(_ dt: Float, look: CatRig.Posture, still: Float = 1, skinning: Bool = true, paced: Bool = true,
                 stride: Float? = nil, turn: Float = 0) {
         player.advance(dt)
+        breatheInLoaf()
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
         looking += ((isActing ? 0 : 1) - looking) * min(dt / Self.lookHandover, 1)
