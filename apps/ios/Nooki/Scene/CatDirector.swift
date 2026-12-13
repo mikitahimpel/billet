@@ -311,6 +311,8 @@ final class CatDirector {
             case let name: return NookiRestPose(rawValue: name).map { (.rest($0), seconds) }
             }
         }
+        // Held from the start, so the brain sends her nowhere while the script waits for her to stop.
+        hold(rest: .sit)
         Task { [weak self] in
             for (step, seconds) in steps {
                 // A walk takes as long as it takes; each step starts once she has arrived and stopped.
@@ -527,8 +529,8 @@ final class CatDirector {
             case .track: walker.behavior.perform(.track)
             case .lookUp: walker.behavior.perform(.lookUp)
             case .crouch: if heldRest == nil { walker.crouch() }
-            case .pounce: walker.hop()
-            case .spin: walker.spin()
+            case .pounce: if heldRest == nil { walker.hop() }
+            case .spin: if heldRest == nil { walker.spin() }
             }
         case .look(let look):
             self.look = look
