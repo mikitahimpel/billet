@@ -30,7 +30,7 @@ struct MoodHeaderButton: View {
         GlassIconButton(label: "How are you?", action: action) {
             MoodArt(mood: mine?.mood, size: 30)
         }
-        .glassControlBadge {
+        .glassControlBadge(shown: theirs != nil) {
             if let theirs {
                 MoodArt(mood: theirs.mood, size: 18)
                     .frame(width: 22, height: 22)

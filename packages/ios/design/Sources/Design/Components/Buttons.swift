@@ -142,7 +142,7 @@ public struct GlassIconButton<Content: View>: View {
         .frame(width: Size.control, height: Size.control)
         .glass(.circle, role: .control)
         .contentShape(.circle)
-        .glassControlBadge { badgeView }
+        .glassControlBadge(shown: badge != .none) { badgeView }
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
