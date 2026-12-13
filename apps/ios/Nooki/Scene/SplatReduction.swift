@@ -2,10 +2,11 @@ import Foundation
 import RoomInterface
 
 extension CatRig.Files {
-    nonisolated private init(rig: RigFile, splat: SplatLoader.File?, skin: [UInt8]?) {
+    nonisolated private init(rig: RigFile, splat: SplatLoader.File?, skin: [UInt8]?, binding: SplatBinding?) {
         self.rig = rig
         self.splat = splat
         self.skin = skin
+        self.binding = binding
     }
 
     /// The same cat with her least important splats left out, and the rest a little larger to cover for them. The
@@ -31,7 +32,7 @@ extension CatRig.Files {
             skinned.append(contentsOf: skin[8 * i..<8 * i + 8])
         }
         let file = SplatLoader.File(name: splat.name, count: kept.count, moving: moving, still: still)
-        return Self(rig: rig, splat: file, skin: skinned)
+        return Self(rig: rig, splat: file, skin: skinned, binding: binding?.keeping(kept, logScaleBoost: boost))
     }
 }
 
