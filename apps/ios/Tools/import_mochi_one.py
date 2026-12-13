@@ -17,7 +17,8 @@ and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
   world axes at rest) are CatClip's `rotations`, and its `root` is CatClip's `root`. An in-place loop (LOOPS) is
   MochiOne.<name>.clip.json with its `loop` and `speed` instead of `from` and `to`. A turn on the spot (TURNS) goes
   from standing to standing and keeps its `turn` in degrees (positive to her left). The walking bend (BENDS) is one
-  pose of only its `blend_bones`, with the turn rate it is bent at as `bend`.
+  pose of only its `blend_bones`, with the turn rate it is bent at as `bend`. Every clip with an `action` (a
+  CatAction raw value) is MochiOne.<action>.clip.json, from its `base` pose to its `ends` (or back to its base).
 - MochiOne.usdz, the body2 mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
 - Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
@@ -304,6 +305,18 @@ def main():
                 "bend": pose["turn_rate"]}
         (out / f"{NAME}.{stem}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
         print(f"bend {stem}: {len(rotations)} bones at {pose['turn_rate']} rad/s")
+    for source in sorted((body / "clips").glob("*.json")):
+        head = json.loads(source.read_text())
+        action = head.get("action")
+        if not action:
+            continue
+        start, end = head["base"], head.get("ends") or head["base"]
+        assert set(head["bones"]) <= set(names), f"{source.name}: bones the rig lacks"
+        frames = [{"root": f["root"], "rotations": f["local"]} for f in head["frames"]]
+        clip = {"fps": head["fps"], "bones": head["bones"], "frames": frames, "from": start, "to": end,
+                "action": action, "repeats": bool(head.get("loop"))}
+        (out / f"{NAME}.{action}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
+        print(f"action {action}: {start} -> {end}, {len(clip['frames'])} frames at {clip['fps']} fps")
     for stem in LOOPS:
         source = body / "clips" / f"{stem}.json"
         if not source.exists():

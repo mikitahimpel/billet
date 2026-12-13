@@ -20,6 +20,9 @@ import simd
 /// A clip with a `turn` (degrees, positive to her left, about +Y) turns her on the spot from standing to standing,
 /// its root bone and `root` carrying her round. A one-frame clip with a `bend` is a pose laid over the walk: the
 /// clip's bones bent as when she turns left at `bend` rad/s.
+///
+/// A clip with an `action` (a `CatAction` raw value) is that move, played from its `from` pose (the action's base) to
+/// its `to` (where it ends); it is no way between poses.
 nonisolated struct CatClip: Decodable {
     nonisolated struct Frame: Decodable {
         let root: SIMD3<Float>?
@@ -37,6 +40,7 @@ nonisolated struct CatClip: Decodable {
     let speed: Float?
     let turn: Float?
     let bend: Float?
+    let action: String?
 
     nonisolated enum Failure: Error {
         case malformed(String)
@@ -110,6 +114,8 @@ nonisolated struct BoundClip {
     let turn: Float?
     /// Radians a second of turning the bend pose is bent at.
     let bend: Float?
+    /// The `CatAction` this clip plays, from its base pose `from` to `to`.
+    let action: String?
 
     var duration: Float { Float(max(frames.count - 1, 0)) / fps }
 
@@ -137,6 +143,7 @@ nonisolated struct BoundClip {
         turn = clip.turn.map { $0 * .pi / 180 }
         if let bend = clip.bend, !(bend > 0) { throw CatClip.Failure.malformed("\(from) bend") }
         self.bend = clip.bend
+        action = clip.action
         frames = try clip.frames.map { frame in
             guard frame.rotations.count == indices.count,
                   frame.translations.map({ $0.count == indices.count }) ?? true

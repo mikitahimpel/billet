@@ -71,6 +71,8 @@ final class CatOneBody {
     private let bendPose: (bones: [(index: Int, q: simd_quatf)], rate: Float)?
     /// How far into her bend pose she is: 1 bent left as far as it goes, -1 as far right.
     private(set) var bend: Float = 0
+    /// Her moves by `CatAction` raw value, each from its base pose to where it ends.
+    private let actions: [String: BoundClip]
     /// Her turns on the spot, left and right, each with the point (model space, on the floor) it turns her about.
     private let turnClips: [(clip: BoundClip, angle: Float, pivot: SIMD2<Float>)]
     /// The turn under way: its clip, how far to scale its turning, and seconds in.
@@ -120,7 +122,9 @@ final class CatOneBody {
         while let at = ancestor, at != role("hips") { ancestor = parents[at] }
         chestUnderHips = role("hips") != nil && ancestor == role("hips")
         let bound = try files.clips.map { try BoundClip($0, bones: names) }
-        library = ClipLibrary(clips: bound.filter { $0.speed == nil && $0.turn == nil && $0.bend == nil })
+        let ways = bound.filter { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil }
+        library = ClipLibrary(clips: ways)
+        actions = Dictionary(bound.compactMap { clip in clip.action.map { ($0, clip) } }) { first, _ in first }
         walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
         bendPose = bound.first { $0.bend != nil }.flatMap { clip in
             guard let rate = clip.bend, let frame = clip.frames.first else { return nil }
@@ -205,6 +209,20 @@ final class CatOneBody {
 
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
+
+    /// The pose `action` starts from, where she has a clip for it and clips lead there from sitting.
+    func base(of action: String) -> String? {
+        guard let clip = actions[action], canGo(to: clip.from, from: Self.home) else { return nil }
+        return clip.from
+    }
+
+    /// Plays `action`, by the fewest clips to its base pose first, and ends where it ends.
+    func perform(_ action: String) {
+        guard let clip = actions[action], let route = library.route(from: shown, to: clip.from) else { return }
+        endTurn()
+        player.play(route + [ClipSegment(clip: clip, reversed: false)])
+        shown = clip.to
+    }
 
     /// Whether she is turning on the spot by a clip.
     var isTurning: Bool { turning != nil }
