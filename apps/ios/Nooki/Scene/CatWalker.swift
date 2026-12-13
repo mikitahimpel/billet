@@ -1695,6 +1695,9 @@ final class CatWalker {
         posture = .blend(from, to, ease(min(max((t - t0) / (t1 - t0), 0), 1)))
     }
 
+    /// Room units below her a landing has to be for her to jump down to it, nose first.
+    private static let jumpDownDrop: Float = 0.03
+
     /// A jump by her one body's clip, which gathers, springs and lands in place: between its takeoff and its landing
     /// (`CatClipInfo.jumpAir`) she is carried along the arc from `from` to `to`.
     private func jumpOnOne(_ one: CatOneBody, _ clip: String, _ from: SIMD3<Float>, _ to: SIMD3<Float>, length: Float) {
@@ -1729,7 +1732,8 @@ final class CatWalker {
     /// hind paws, goes still, springs off her hind legs with the fore paws already up, reaches forward in the air, lands
     /// on her fore paws first, lets the hind paws follow, and lets both sets of legs take the weight before standing up.
     private func jump(_ from: SIMD3<Float>, _ to: SIMD3<Float>) {
-        let clip = (to.y > from.y ? CatAction.jumpUp : CatAction.jumpDown).rawValue
+        // Down only where she lands well below where she leaves; a spring across the floor gathers like one up.
+        let clip = (to.y < from.y - Self.jumpDownDrop ? CatAction.jumpDown : CatAction.jumpUp).rawValue
         if let one, plannedOnFoot, one.base(of: clip) == CatOneBody.stand, let length = one.length(of: clip) {
             return jumpOnOne(one, clip, from, to, length: length)
         }
