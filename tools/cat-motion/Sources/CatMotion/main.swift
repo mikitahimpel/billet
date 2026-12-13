@@ -148,6 +148,8 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     url: out.appending(path: "\(scenario.name).mp4"), size: CGSize(width: panel.width * 2, height: panel.height))
   let footprints = scenario.layout?.footprints ?? []
   stage.walker.avoid = scenario.layout?.occupancy()
+  // CAT_FURNITURE=1 has her rub along every piece she stops beside and reach up at every tall one, to see them.
+  if ProcessInfo.processInfo.environment["CAT_FURNITURE"] != nil { stage.walker.furnitureChance = 1 }
   var samples: [Sample] = []
   var time: Float = 0
   var action = "sit"

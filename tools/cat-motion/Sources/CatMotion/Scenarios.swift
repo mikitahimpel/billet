@@ -466,6 +466,18 @@ extension Scenario {
         .act("down") { $0.walker.go(to: nil) },
         .untilStill, .wait(1),
       ]),
+    // Up to a tall box she rears up against it, then jumps on; stopping beside it she rubs her side along it.
+    Scenario(
+      name: "furniture", home: [-0.3, 0, 0.12], yaw: east, boxes: [.init(top: [0.2, 0.37, 0], half: 0.1)],
+      focus: [0, 0.2, 0], zoom: 420,
+      cues: [
+        .act("always") { $0.walker.furnitureChance = 1 },
+        .wait(1),
+        go("beside", [.init(at: [0.2, 0, 0.17])], rest: east),
+        .untilStill, .wait(1),
+        go("up", [.init(at: [-0.05, 0, 0]), .init(at: [0.2, 0.37, 0], move: .jump)], rest: facing(-1, 0)),
+        .untilStill, .wait(1),
+      ]),
     // Clip moves one after another, sitting between them: a swat, a sniff, a crouch and wiggle, a hop, kneading and
     // eating.
     Scenario(
