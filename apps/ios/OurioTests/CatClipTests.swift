@@ -253,6 +253,34 @@ struct CatClipTests {
         #expect(body.bend == 0)
     }
 
+    /// A move from `base` to `ends`: the head nodding down and back over a second.
+    private static func action(_ name: String, base: String, ends: String? = nil) throws -> CatClip {
+        let json = """
+        {"fps": 10, "action": "\(name)", "from": "\(base)", "to": "\(ends ?? base)", "bones": ["head"],
+         "frames": [\((0...10).map { i in
+            let q = simd_quatf(angle: 0.3 * sin(Float(i) / 10 * .pi), axis: [1, 0, 0])
+            return "{\"rotations\": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}"
+        }.joined(separator: ","))]}
+        """
+        return try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+    }
+
+    @Test func aMoveStartsFromItsBasePoseAndIsNoWayBetweenPoses() throws {
+        let body = try Self.walkingBody([try Self.action("highFive", base: "sit"),
+                                         try Self.action("bow", base: "stand", ends: "stand")])
+        #expect(body.base(of: "highFive") == CatOneBody.home)
+        #expect(body.base(of: "bow") == CatOneBody.stand)
+        #expect(body.base(of: "wave") == nil)
+        #expect(body.library.clips.allSatisfy { $0.action == nil })
+        body.perform("bow")
+        #expect(body.shown == CatOneBody.stand && body.isPlaying)
+        // Up to standing by its clip, then the bow.
+        body.update(1.05, look: Self.still, skinning: false)
+        #expect(body.isPlaying)
+        body.update(1.2, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
     @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {
         let body = try Self.walkingBody([try Self.turnClip(degrees: 90), try Self.turnClip(degrees: -90)])
         #expect(!body.canTurn(by: 1))

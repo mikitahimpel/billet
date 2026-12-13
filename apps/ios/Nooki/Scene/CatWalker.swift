@@ -427,6 +427,7 @@ final class CatWalker {
     func pats() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(OneMove.highFive) { return }
         standUp()
         pat()
         sitDown()
@@ -436,6 +437,7 @@ final class CatWalker {
     func crouch() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(OneMove.bow) { return }
         standUp()
         var low = Posture.stand
         low.lift = -0.02
@@ -457,6 +459,7 @@ final class CatWalker {
     func hop() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(CatAction.pounce.rawValue) { return }
         standUp()
         var air = Posture.stand
         air.lift = 0.035
@@ -475,12 +478,51 @@ final class CatWalker {
     func spin() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(OneMove.spin) { return }
         standUp()
         planYaw = yaw
         let home = yaw
         for third in 1...3 { turn(home + Float(third) * 2 * .pi / 3) }
         turn(home)
         sitDown()
+    }
+
+    /// Her one body's moves that are no `CatAction`: the tricks she is taught.
+    private enum OneMove {
+        static let highFive = "highFive"
+        static let bow = "bow"
+        static let spin = "spin"
+    }
+
+    /// `move` on her one body, where it has a clip for it: played sitting, or up for it and down again after.
+    /// False where it has none, for the standing splat to do instead.
+    private func moveOnOne(_ move: String) -> Bool {
+        guard let one, let base = one.base(of: move) else { return false }
+        switch base {
+        case CatOneBody.home:
+            playOnOne(move)
+        case CatOneBody.stand where one.walks:
+            standUp()
+            playOnOne(move)
+            sitDown()
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// Plays `move` on her one body, once she gets to it, and waits for it to end.
+    private func playOnOne(_ move: String) {
+        guard let one else { return }
+        var started = false
+        add(until: { _ in
+            guard started else {
+                started = true
+                one.perform(move)
+                return false
+            }
+            return !one.isPlaying
+        })
     }
 
     /// Back from a lying splat to the seated one in one frame, before she gets up.
@@ -1312,6 +1354,9 @@ final class CatWalker {
     /// A front stretch before setting off: fore paws reach forward, chest goes down and rump up with the tail raised,
     /// held with a little shiver, then back up.
     private func stretch() {
+        if let one, oneOnFoot, one.base(of: CatAction.stretch.rawValue) == CatOneBody.stand {
+            return playOnOne(CatAction.stretch.rawValue)
+        }
         leaveOneOnFoot()
         var bow = Posture.stand
         bow.lift = -0.012
