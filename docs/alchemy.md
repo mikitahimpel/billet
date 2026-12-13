@@ -189,7 +189,6 @@ of what prod needs:
 | `APNS_KEY`, `APNS_KEY_ID` | `Ourio Release`, `Apple` | same names |
 | `APPLE_SIGN_IN_KEY`, `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple` | same names |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud`, `agent_aud` |
-| `TMDB_TOKEN` | `Ourio Release`, `TMDB` | `api_token` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
 | `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
 
@@ -282,14 +281,12 @@ so these run in the owner's own `pass-cli` login.
    | `ACCESS_TEAM_DOMAIN` | `Ourio Release`, `Cloudflare Access`, `team_domain` | optional |
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
    | `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access`, `agent_aud` | optional |
-   | `TMDB_TOKEN` | `Ourio Release`, `TMDB`, `api_token` | optional |
    | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
    | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |
    | `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry`, `SENTRY_AUTH_TOKEN` | optional |
 
    The first prod deploy works without the optional ones: the Access application needs the
-   deployed host first, so `/admin` stays closed until `ACCESS_*` are set, without `TMDB_TOKEN`
-   prod serves no titles, and without `API_DOMAIN` the Worker answers on `workers.dev` only
+   deployed host first, so `/admin` stays closed until `ACCESS_*` are set, and without `API_DOMAIN` the Worker answers on `workers.dev` only
    ([Custom domain](#custom-domain)); without the `SENTRY_*` pair prod reports no crashes and
    uploads no source maps ([observability.md](observability.md#crash-reports)). The workflow warns
    by name. Add them later and run Deploy again; an item that did not exist when the token was

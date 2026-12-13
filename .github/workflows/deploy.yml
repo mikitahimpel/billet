@@ -81,11 +81,11 @@ jobs:
             echo "::error::Missing in Proton Pass (.env.pass.release):$missing. See docs/alchemy.md#deploy-workflow."
             exit 1
           fi
-          # Optional: the first deploy runs before the Access application and the TMDB key exist.
+          # Optional: the first deploy runs before the Access application exists.
           # Empty ACCESS_* keep /admin closed (an empty ACCESS_AGENT_AUD only /admin/api/agent);
-          # without TMDB_TOKEN prod serves no titles; without API_DOMAIN the Worker stays on its
-          # workers.dev address; without SENTRY_WORKER_DSN it reports no crashes.
-          optional="ACCESS_TEAM_DOMAIN ACCESS_AUD ACCESS_AGENT_AUD TMDB_TOKEN API_DOMAIN"
+          # without API_DOMAIN the Worker stays on its workers.dev address; without
+          # SENTRY_WORKER_DSN it reports no crashes.
+          optional="ACCESS_TEAM_DOMAIN ACCESS_AUD ACCESS_AGENT_AUD API_DOMAIN"
           optional+=" SENTRY_WORKER_DSN"
           for name in $optional; do
             if [ -z "${!name:-}" ]; then echo "::warning::Optional secret $name is not set; deploying without it."; fi

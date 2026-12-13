@@ -23,7 +23,6 @@ Read on `main` at `b67cad86`.
 | `packages/backend/platform/src/tmdb-live.ts` | `TmdbLive` (bearer token), `tmdbFor(token, stage)` | the API calls |
 | `packages/backend/platform/src/api-fetch.ts` | wires `TitleCatalog` with `tmdbFor` and the `TITLES` KV | — |
 | KV `TITLES` (`alchemy.run.ts`, [alchemy.md](alchemy.md)) | raw TMDB answers under `tmdb:<path>?<query>`, up to 7 days, and `tmdb:pause` | cached TMDB content |
-| Secret `TMDB_TOKEN` | `.env.pass.release`, `scripts/sync-prod-secrets.sh`, `.github/workflows/deploy.yml`, `worker-env.ts` | the key |
 | Pair room SQLite (`room-schema.ts`, `pair-room-sqlite-store.ts`, `pair-room-pick-tonight-store.ts`) | list items' `media` (`kind`, `tmdb`, `year`, `posterPath`); Pick tonight swipes and matches (`kind`, `tmdb`, `name`, `posterPath`) | TMDB ids, TMDB poster paths, titles first chosen from TMDB results |
 | Contracts | `contracts-domain/list.ts` (`TmdbId`, `TmdbImagePath`, `ListMedia`), `pick-tonight.ts`, `contracts-http-api/titles.ts`, `pick-tonight.ts`; golden fixtures; Swift `Wire/Titles.swift`, `Lists.swift`, `PickTonight.swift` | the shapes; field names carry "tmdb" |
 | iOS `FeatureUs` | `TitleSource` (the client), `TmdbImage` (posters straight from `image.tmdb.org`), `PosterImage`, `AddTitleSheet`, `MovieCard` ("Where to watch", "JustWatch", ★ rating), `TitleCaption`, `WatchList` (streaming service filter by TMDB provider id), `PickTonightModel`, `PickTonightScreen` | shows all of it |
@@ -32,7 +31,7 @@ Read on `main` at `b67cad86`.
 | Store listing | [app-store-listing.md](legal/app-store-listing.md): "Content rights" answer (TMDB titles and posters under its terms), the review notes line "Film and show titles and posters come from the TMDB API" | text |
 | Store screenshots | shot 5 "Movie night" ([source README](images/app-store/source/README.md)): made-up titles with posters drawn for us, over the app's gradient tiles; no TMDB image | none, but it shows posters the app will no longer have |
 | Privacy | [privacy.md](privacy.md), [privacy-policy.md](legal/privacy-policy.md), `apps/landing/src/pages/privacy.astro`: "our backend asks The Movie Database (TMDB) for titles like the ones on your list, by their TMDB numbers only" | text |
-| Docs | [alchemy.md](alchemy.md), [release-checklist.md](release-checklist.md) (`TMDB_TOKEN`), [tier-lists.md](tier-lists.md) (no TMDB theme) | text |
+| Docs | [alchemy.md](alchemy.md), [release-checklist.md](release-checklist.md), [tier-lists.md](tier-lists.md) (no TMDB theme) | text |
 
 ## The sources
 
@@ -197,9 +196,10 @@ Before the first sale, in this order:
       shows an empty "Where to watch" credited to JustWatch until it is updated.
 - [ ] **Flag:** turn `titles-free` on for everyone on prod (admin, running, default `on`). Watch
       `titles unavailable` errors and 429s for a day.
-- [ ] **Remove the TMDB token:** delete `TMDB_TOKEN` from the prod Worker, from the
-      `Ourio Release` vault reference in `.env.pass.release` and from `deploy.yml`. Then revoke the
-      key in the TMDB account (owner, admin session).
+- [x] **No TMDB token on prod:** `.env.pass.release` and `deploy.yml` carry no `TMDB_TOKEN`, so on prod
+      `tmdbFor` gives `TmdbMissing`: TMDB lookups fail as `titles unavailable`
+      (`tmdb-token-missing`) and titles come from Wikidata only with `titles-free` on.
+- [ ] **Revoke the key** in the TMDB account (owner, admin session).
 - [ ] **Remove the code:** `TmdbLive`, `tmdbFor`, the `Tmdb` port, `TmdbStub`, `TitleCatalog`'s TMDB
       implementation, `TitleSourceChoice` (Wikidata only), and `TmdbImage` in the app. The
       contract names `tmdb`, `posterPath` and `TmdbImagePath` stay, because app 1.0 decodes them.
@@ -223,5 +223,5 @@ Before the first sale, in this order:
       the landing's `privacy.astro`, replace "our backend asks The Movie Database (TMDB) … by their
       TMDB numbers only" with "our backend asks Wikidata … by title numbers only, never with your
       account or your partner's". Update the policy's date.
-- [ ] **Docs:** [alchemy.md](alchemy.md) (the `TITLES` KV and `TMDB_TOKEN` rows),
+- [ ] **Docs:** [alchemy.md](alchemy.md) (the `TITLES` KV row),
       [release-checklist.md](release-checklist.md), this page's status.
