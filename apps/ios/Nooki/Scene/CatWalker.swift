@@ -924,10 +924,20 @@ final class CatWalker {
     }
 
     /// Seconds her one body and the standing splat dissolve into each other where no clip takes her between sitting
-    /// and standing: the two hold her differently, so a cut between them jumps.
+    /// and standing: the two hold her differently, so a cut between them jumps. With such clips they cut, on a frame
+    /// where both stand alike, since any frame showing both shows two cats.
     private static let oneMix: Float = 0.25
 
-    private var mixTime: Float { one == nil ? dissolve : max(dissolve, Self.oneMix) }
+    private var mixTime: Float {
+        guard let one else { return dissolve }
+        return one.stands ? 0 : max(dissolve, Self.oneMix)
+    }
+
+    /// Longest she waits for her paws to come square before handing over to her one body to sit, so a paw that never
+    /// settles cannot keep her standing.
+    private static let squareUpLimit: Float = 1
+    /// Seconds she eases from how she walked in to how the rig rests, which is how her one body stands.
+    private static let squareUpTime: Float = 0.3
 
     /// What she sits in: her one body, or the seated splat.
     private var sitting: Entity? { one?.entity ?? seated.entity }
@@ -1211,8 +1221,17 @@ final class CatWalker {
         }
     }
 
-    /// Down from the standing splat onto her one body standing, then down to sitting by its clips.
+    /// Squares up on the standing splat, then cuts to her one body standing just so and sits down by its clips.
     private func sitOnOne(_ one: CatOneBody) {
+        var from: Posture?
+        var waited: Float = 0
+        add(until: { [unowned self] dt in
+            let start = from ?? posture
+            from = start
+            waited += dt
+            posture = .blend(start, .stand, ease(min(waited / Self.squareUpTime, 1)))
+            return waited >= Self.squareUpTime && (gait.isSquare || waited >= Self.squareUpLimit)
+        })
         var started = false
         add(until: { [unowned self] _ in
             if !started {

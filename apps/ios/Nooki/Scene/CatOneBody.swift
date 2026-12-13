@@ -125,6 +125,10 @@ final class CatOneBody {
         shown = pose
     }
 
+    /// Whether clips take her between sitting and standing, so the standing splat can take over from her and hand
+    /// back on a frame where both stand alike.
+    var stands: Bool { canGo(to: Self.stand, from: Self.home) && canGo(to: Self.home, from: Self.stand) }
+
     /// Whether a clip or a blend is under way.
     var isPlaying: Bool { player.isPlaying }
 
