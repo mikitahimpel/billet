@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Gives a GitHub environment its one secret: a read-only Proton Pass personal access token for the
 # items its env file names, and nothing else in the vault. The workflow resolves the references at
-# run time (.github/actions/proton-pass-env). Run by the owner on the Mac where `pass-cli` is logged
-# in as the owner and `gh` is logged in. The token goes through a pipe into `gh secret set` and is
+# run time (.github/actions/proton-pass-env). Run by the owner on the Mac, in a terminal, after
+# `pp admin login` (the owner's own session; each step asks for Touch ID) and with `gh` logged in.
+# The token goes through a pipe into `gh secret set` and is
 # never printed or passed as an argument.
 #
 #   scripts/ci-token.sh prod|testflight [--dry-run]
@@ -44,7 +45,10 @@ if [ "$dry_run" = 1 ]; then
   exit 0
 fi
 
-command -v pass-cli >/dev/null || { echo "pass-cli is not installed" >&2; exit 1; }
+# By full path: pp-admin is root's, in the system profile; ~/.local/bin is not.
+pp_admin=/run/current-system/sw/bin/pp-admin
+[ -x "$pp_admin" ] || { echo "pp admin is not set up on this Mac (pp.admin.enable)" >&2; exit 1; }
+admin_pass() { "$pp_admin" "$@"; }
 command -v gh >/dev/null || { echo "gh is not installed" >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "gh is not logged in: run gh auth login" >&2; exit 1; }
 
@@ -67,10 +71,10 @@ JSON
 
 # Prints the token's create or renew output, which holds the token, only into the pipe.
 issue_token() {
-  if pass-cli pat list | grep -qw -- "$token_name"; then
-    pass-cli pat renew --personal-access-token-name "$token_name" --expiration "$expiration"
+  if admin_pass pat list | grep -qw -- "$token_name"; then
+    admin_pass pat renew --personal-access-token-name "$token_name" --expiration "$expiration"
   else
-    pass-cli pat create --name "$token_name" --expiration "$expiration"
+    admin_pass pat create --name "$token_name" --expiration "$expiration"
   fi
 }
 
@@ -89,7 +93,7 @@ store_token() {
 grant_items() {
   local vault item
   while IFS=$'\t' read -r vault item; do
-    if pass-cli pat access grant --personal-access-token-name "$token_name" \
+    if admin_pass pat access grant --personal-access-token-name "$token_name" \
       --vault-name "$vault" --item-title "$item" --role viewer >/dev/null 2>&1; then
       echo "granted $vault › $item"
     else
@@ -104,4 +108,4 @@ echo "set PROTON_PASS_PERSONAL_ACCESS_TOKEN in '$env_name' ($token_name, expires
 grant_items
 echo
 echo "What $token_name can read:"
-pass-cli pat access list-access --personal-access-token-name "$token_name"
+admin_pass pat access list-access --personal-access-token-name "$token_name"
