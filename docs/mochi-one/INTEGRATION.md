@@ -184,12 +184,7 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 
 ## What is left
 
-- **Curl:** the clip (mochi-rig e4142cb) reads as asleep, with her head pitched onto her
-  forearms. From the front, dark-red splats show at both eyes past the shut lids; the lid weights
-  may need widening for this head angle. Deleting `MochiOne.loaf_to_sleep.clip.json` makes her sleep
-  in the sphinx again.
-- **Walking:** one loop at one gait. She has no run; chases use the same loop, played faster.
-  Jumps and the standing tricks still cut to `MochiStanding`; clips for them would let it go.
+- **Walking:** a walk and a gallop, blended by speed; nothing in between, such as a trot.
 - **Simulator rendering stall:** in the Simulator, the room's own render loop (`RoomRenderLoop`,
   #899, the default) often stops drawing for 10-40 s while she moves on underneath; the heart
   bubble, which SwiftUI draws, follows her. It happens with the old bodies too, on a fresh
@@ -203,6 +198,10 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
     the fur retrained. Long strokes get the happy wriggle only.
   - Grooming the tail: grooming picks the face or the flank.
   - Licking the lips after eating: the rig has no mouth, so it doesn't read.
+- **Curl:** she doesn't curl round yet. Her head drops onto a sleep much like the sphinx, and her
+  tail stays out. A real curl comes after the release.
+- **Sitting down and standing up:** for about a frame at mid-fold (about 0.47 s into sitting
+  down, 0.90 s into standing up) the hind legs smear into a lump at the hock.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
   nearest splat, not recoloured from scratch. They look right in renders but haven't been checked
   on a phone.
