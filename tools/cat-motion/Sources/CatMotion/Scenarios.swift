@@ -450,6 +450,15 @@ extension Scenario {
         .act("slow blink") { $0.walker.perform(.slowBlink) }, .wait(2.5),
         .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
       ]),
+    // Her taught tricks: a high five sitting, then up for a play bow and a spin, each sitting again after.
+    Scenario(
+      name: "tricks", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("high five") { $0.walker.pats() }, .untilStill, .wait(1),
+        .act("bow") { $0.walker.crouch() }, .untilStill, .wait(1),
+        .act("spin") { $0.walker.spin() }, .untilStill, .wait(1),
+      ]),
     // A walk round an arc, where she turns as she goes, then back the way she came: her spine bends into the turns.
     Scenario(
       name: "curve", home: [-0.35, 0, 0.1], yaw: facing(0.3, -1), focus: [0, 0.08, 0], zoom: 380,
