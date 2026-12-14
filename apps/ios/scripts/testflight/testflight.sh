@@ -34,6 +34,7 @@ DEV_HOST=ourio-api-dev.gimpelllll.workers.dev
 PROD_HOST=ourio-api.gimpelllll.workers.dev
 PROCESSING_WAIT_SECONDS=900
 POLL_SECONDS=30
+QUIET_SECONDS=120
 LABS_NOTE="Labs build: do not submit for review"
 ENV_FILE=.env.pass.testflight
 
@@ -207,10 +208,20 @@ take_lock() {
 }
 
 # Another session's archive or export on this Mac (a release by hand) shares the signing identity
-# and the CPUs: wait for it.
+# and the CPUs: wait until none has run for QUIET_SECONDS, since an export starts a few seconds
+# after its archive ends. A GitHub runner runs nothing else.
 wait_for_other_archives() {
-  while pgrep -f 'xcodebuild.*( archive|-exportArchive)' >/dev/null; do
-    echo "waiting: another xcodebuild archive or export is running"
+  if in_actions; then
+    return
+  fi
+  local quiet=0
+  while ((quiet < QUIET_SECONDS)); do
+    if pgrep -f 'xcodebuild.*( archive|-exportArchive)' >/dev/null; then
+      echo "waiting: another xcodebuild archive or export is running"
+      quiet=0
+    else
+      quiet=$((quiet + POLL_SECONDS))
+    fi
     sleep "$POLL_SECONDS"
   done
 }
