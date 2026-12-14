@@ -1,0 +1,13 @@
+{
+  "blocked": [
+    {
+      "at": 1700000400000,
+      "displayName": "Ben",
+      "userId": "user-bob"
+    },
+    {
+      "at": 1700000300000,
+      "userId": "user-alice"
+    }
+  ]
+}

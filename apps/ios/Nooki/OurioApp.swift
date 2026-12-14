@@ -87,7 +87,9 @@ struct OurioApp: App {
     }
 
     private static func assemble() -> Parts {
-        let session: ServerSession? = Self.isHostingTests ? nil : Backend.live().map { ServerSession(backend: $0) }
+        let session: ServerSession? = Self.isHostingTests ? nil : Backend.live().map {
+            ServerSession(backend: $0, pastPairs: PastPairs(directory: AppGroup.container))
+        }
         let client: OnboardingClient = session?.onboarding ?? .offline
         let api: APIClient = session?.api ?? .offline
         let canInvite = session.map { !$0.isPaired } ?? false

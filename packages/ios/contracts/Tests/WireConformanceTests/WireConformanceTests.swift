@@ -40,6 +40,7 @@ let roundTrips: [String: RoundTrip] = [
   "AccountResponse": codec(AccountResponse.self),
   "DeleteAccountRequest": codec(DeleteAccountRequest.self),
   "ReportPartnerRequest": codec(ReportPartnerRequest.self),
+  "BlockedResponse": codec(BlockedResponse.self),
   "SessionResponse": codec(SessionResponse.self),
   "RegisterPushTokenRequest": codec(RegisterPushTokenRequest.self),
   "ApiError": codec(ApiError.self),

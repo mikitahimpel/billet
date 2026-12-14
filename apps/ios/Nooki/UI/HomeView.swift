@@ -23,6 +23,7 @@ import TipKit
 import Transport
 import UsInterface
 import WidgetBridge
+import WidgetKit
 import Wire
 
 struct HomeView: View {
@@ -93,6 +94,12 @@ struct HomeView: View {
     @State private var playPlace = PlayPlace.store()
     @State private var playOpening: PlayOpening?
     var hasRoomChoice: Bool { state.rooms.variant.hasRoomChoice }
+    /// Shown once, after onboarding: a swipe down counts as seen too.
+    private var pairEndedNotice: Binding<PairEnded?> {
+        Binding(
+            get: { onboarded ? session?.pairEndNotice : nil },
+            set: { if $0 == nil { session?.pairEndedSeen() } })
+    }
     @State private var height: CGFloat = 0
     /// The rooms already counted as opened since the app came to the front, so each is reported once.
     @State var reportedRooms: Set<RoomKind> = []
@@ -360,8 +367,20 @@ struct HomeView: View {
         }
         .environment(plus)
         .task(id: session?.isPaired) { await followPair() }
-        .onChange(of: session?.isPaired, initial: true) { _, paired in
+        .onChange(of: session?.isPaired, initial: true) { old, paired in
             partnerSync?.send(paired == true ? .paired : .unpaired)
+            // The session moved notes and moments to Past pairs as the pair began or ended: read what's left
+            // before anything sends the unsent ones.
+            if let old, old != paired {
+                state.refresh(reloading: true)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
+        .sheet(item: pairEndedNotice) { notice in
+            PairEndedSheet(notice: notice, kept: session?.kept) { invite in
+                session?.pairEndedSeen()
+                if invite { state.showsProfile = true }
+            }
         }
         .modifier(ResendsUnsent(
             paired: session?.isPaired == true, photos: state.moments.unsent.map(\.id), notes: state.notes.unsent.map(\.id),

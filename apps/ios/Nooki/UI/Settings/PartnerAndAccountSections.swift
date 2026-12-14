@@ -1,6 +1,7 @@
 import AuthenticationServices
 import Design
 import FeatureOnboarding
+import FeaturePairing
 import FeatureShop
 import MomentsInterface
 import WidgetInterface
@@ -10,9 +11,42 @@ import Transport
 import UsInterface
 import Wire
 
+/// What ending the pair takes away and leaves, named in the dialogs that ask first.
+struct PairStakes {
+    /// Nil when this phone has no name for them.
+    var partner: String?
+    var cat: String
+    var coins: Int
+    var streakDays: Int
+
+    /// What each partner keeps: the server splits the pair's coins in two, the odd one to one of them.
+    var keptCoins: Int { coins / 2 }
+
+    var partnerOrYours: String { partner ?? String(localized: "your partner") }
+
+    var unpairMessage: String {
+        let room = streakDays > 0
+            ? String(localized:
+                "Your shared room closes for both of you: \(cat), your \(streakDays)-day streak and your lists end.")
+            : String(localized: "Your shared room closes for both of you: \(cat) and your lists end.")
+        let notes = String(localized: "Your notes and photos stay on this phone, in Settings under Past pairs.")
+        let keeps = keptCoins > 0
+            ? String(localized: "You keep about \(keptCoins) coins and every piece you bought.")
+            : String(localized: "You keep every piece you bought.")
+        return [room, notes, keeps].joined(separator: " ")
+    }
+
+    var blockMessage: String {
+        unpairMessage + " "
+            + String(localized: "You can't pair with \(partnerOrYours) again until you unblock them in Settings.")
+    }
+}
+
 /// Each action asks first; a failure says so and leaves everything as it was.
 struct PartnerAndAccountSections: View {
     let session: ServerSession
+    let stakes: PairStakes
+    let pastPairs: PastPairs
     /// Wipes what is saved on this phone, closes Settings and starts the app over.
     var erase: () -> Void
 
@@ -40,12 +74,19 @@ struct PartnerAndAccountSections: View {
             if session.isPaired {
                 GroupedSection(header: "Partner", footer: reported
                     ? "Thank you. We read every report."
-                    : "Unpairing ends the pair for both of you. Blocking also keeps the two of you from pairing again.") {
+                    : "Unpairing ends the pair for both of you. Blocking also keeps the two of you from pairing "
+                        + "again, until you unblock.") {
                     button("Unpair", busy: .unpair, symbol: "person.2.slash.fill", tint: .honey) { confirming = .unpair }
                     button("Report partner", busy: .report, symbol: "flag.fill", tint: .sun) { reporting = true }
                     button("Block partner", busy: .block, symbol: "hand.raised.fill", tint: .coral, destructive: true) {
                         confirming = .block
                     }
+                    pastAndBlocked
+                }
+            } else {
+                GroupedSection(header: "Partner",
+                               footer: "Past pairs keeps the notes and photos of a pair that ended, on this phone only.") {
+                    pastAndBlocked
                 }
             }
             GroupedSection(header: "Delete account",
@@ -85,6 +126,19 @@ struct PartnerAndAccountSections: View {
         }
     }
 
+    @ViewBuilder private var pastAndBlocked: some View {
+        NavigationLink { PastPairsView(pastPairs: pastPairs).expandsSheet() } label: {
+            Row("Past pairs", symbol: "archivebox.fill", tint: UsTint.blush.color) { RowChevron() }
+        }
+        .buttonStyle(RowButtonStyle())
+        NavigationLink {
+            BlockedPeopleView(model: BlockedListModel(api: session.api)).expandsSheet()
+        } label: {
+            Row("Blocked", symbol: "hand.raised.fill", tint: UsTint.coral.color) { RowChevron() }
+        }
+        .buttonStyle(RowButtonStyle())
+    }
+
     private func button(
         _ title: String, busy: Busy, symbol: String, tint: UsTint, destructive: Bool = false, action: @escaping () -> Void
     ) -> some View {
@@ -106,8 +160,8 @@ struct PartnerAndAccountSections: View {
 
     private var title: String {
         switch confirming {
-        case .unpair: "Unpair from your partner?"
-        case .block: "Block your partner?"
+        case .unpair: String(localized: "Unpair from \(stakes.partnerOrYours)?")
+        case .block: String(localized: "Block \(stakes.partnerOrYours)?")
         case .deleteAccount: "Delete your account?"
         case nil: ""
         }
@@ -123,8 +177,8 @@ struct PartnerAndAccountSections: View {
 
     private func message(_ action: Action) -> String {
         switch action {
-        case .unpair: "You stop sharing with each other. You can pair again with a new code."
-        case .block: "You are unpaired, and neither of you can pair with the other again."
+        case .unpair: stakes.unpairMessage + " " + String(localized: "You can pair again with a new code.")
+        case .block: stakes.blockMessage
         case .deleteAccount:
             "Your account and what you sent are deleted from the server, your partner is unpaired, and "
                 + "everything on this phone is erased. If you signed in with Apple, Apple asks you once more, "
