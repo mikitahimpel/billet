@@ -27,7 +27,7 @@ struct PairingSheet: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        BilletSheet("Pair with your partner") {
+        BilletSheet("Pair with your partner", alignment: alignment) {
             VStack(spacing: Space.l + 2) {
                 content
             }
@@ -41,12 +41,6 @@ struct PairingSheet: View {
             guard case .choosing(failure: .alreadyPaired?, _) = state else { return }
             finished()
             dismiss()
-        }
-        .confirmationDialog(JoinNotice.title, isPresented: $confirmingJoin, titleVisibility: .visible) {
-            Button("Pair", action: join)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(JoinNotice.message(catName: CatProfile.name())).font(.ourioBody)
         }
     }
 
@@ -116,6 +110,13 @@ struct PairingSheet: View {
                 Button("Pair", action: submit)
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(InviteCode.parsed(code) == nil)
+                    // On the button, so the popover it becomes on a sheet points at the tap.
+                    .confirmationDialog(JoinNotice.title, isPresented: $confirmingJoin, titleVisibility: .visible) {
+                        Button("Pair", action: join)
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(JoinNotice.message(catName: CatProfile.name())).font(.ourioBody)
+                    }
             }
             .padding(.top, Space.s)
         }
@@ -223,6 +224,14 @@ struct PairingSheet: View {
             .padding(CardMetrics.padding)
             .frame(maxWidth: .infinity)
             .cardSurface()
+    }
+
+    /// The two cards to choose from start at the top; a single card, waiting or done, sits centred.
+    private var alignment: SheetAlignment {
+        switch model.state {
+        case .choosing: .top
+        case .creating, .claiming, .waiting, .paired: .center
+        }
     }
 
     private var isPaired: Bool {
