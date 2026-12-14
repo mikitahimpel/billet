@@ -99,6 +99,7 @@
           ) { model.send(.togetherSaveTapped) })
       case .guessing:
         return .page(
+          alignment: .center,
           primary: SheetAction(
             sending ? TiersCopy.saving : TiersCopy.done, "tiersGuessDone", isEnabled: !sending
           ) { model.send(.guessesDone) },
@@ -634,7 +635,7 @@
     var body: some View {
       HStack(alignment: .top, spacing: Space.xl) {
         side(TiersCopy.you, lanes: TiersHowItWorks.mine)
-        side(TiersCopy.sentenceName(partner), lanes: Self.empty)
+        side(TiersCopy.shortName(partner), lanes: Self.empty)
       }
       .accessibilityHidden(true)
     }

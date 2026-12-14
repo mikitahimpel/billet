@@ -171,7 +171,7 @@
     var body: some View {
       HStack(alignment: .top, spacing: Space.m) {
         slip(QuizCopy.you, Self.mine)
-        slip(QuizCopy.sentence(startingWith: partner), Self.theirs)
+        slip(QuizCopy.shortName(partner), Self.theirs)
       }
       .accessibilityHidden(true)
     }

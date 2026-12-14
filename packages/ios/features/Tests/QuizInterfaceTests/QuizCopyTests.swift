@@ -16,5 +16,7 @@ struct QuizCopyTests {
         .contains("When your partner answers"))
     #expect(
       QuizCopy.partnerNotYet(QuizCopy.fallbackPartner) == "Your partner hasn't answered yet")
+    #expect(QuizCopy.shortName(QuizCopy.fallbackPartner) == "Partner")
+    #expect(QuizCopy.shortName("mia") == "Mia")
   }
 }

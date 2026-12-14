@@ -152,6 +152,9 @@ public struct BilletSheet<Content: View, Actions: View>: View {
       } action: { _, height in
         viewport = max(0, height)
       }
+      // The viewport above is only measured once the scroll geometry changes, which a page shown
+      // fresh in a new sheet may never do; this centres short content from the first frame.
+      .defaultScrollAnchor(alignment == .center ? .center : .top, for: .alignment)
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)

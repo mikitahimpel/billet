@@ -50,6 +50,12 @@ public enum QuizCopy {
   }
 
   public static let you = "You"
+
+  /// The partner under a small picture, where "Your partner" would not fit: their name, or
+  /// "Partner".
+  public static func shortName(_ partner: String) -> String {
+    partner == fallbackPartner ? "Partner" : sentence(startingWith: partner)
+  }
   public static let introTitle = "How alike are your answers?"
   public static let introLine =
     "Ten questions for each of you, answered on your own. You'll see where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality."
