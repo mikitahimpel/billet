@@ -1,5 +1,6 @@
 import Foundation
 import MomentsInterface
+import ProfileInterface
 import ShopInterface
 import WidgetInterface
 import WidgetUI
@@ -28,7 +29,7 @@ struct DrawTests {
     }
 
     @Test func undoTakesBackStrokesTheEraserAndAClear() {
-        let model = DrawModel(room: nil, partnerName: "Anya")
+        let model = DrawModel(room: nil, partner: PartnerWords(name: "Anya"))
         stroke(model, at: 0.2)
         stroke(model, at: 0.8)
         #expect(model.strokes.count == 2)
@@ -51,7 +52,7 @@ struct DrawTests {
     }
 
     @Test func strokesUseTheChosenInkAsWireColour() {
-        let model = DrawModel(room: nil, partnerName: "Anya")
+        let model = DrawModel(room: nil, partner: PartnerWords(name: "Anya"))
         model.ink = PaletteInk.bundled[1]
         stroke(model, at: 0.5)
         #expect(model.strokes.first?.color == "#FF8FAB")

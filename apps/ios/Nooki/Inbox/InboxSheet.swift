@@ -3,6 +3,7 @@ import Design
 import DrawInterface
 import FeatureInbox
 import MomentsInterface
+import ProfileInterface
 import ShopInterface
 import WidgetInterface
 import WidgetUI
@@ -22,7 +23,7 @@ struct InboxSheet: View {
     var now: () -> Date = { .now }
 
     var body: some View {
-        let partner = state.profile.name(of: state.otherPartner)
+        let partner = state.profile.partnerWords
         InboxView(model: model, names: .app(partner: partner, cat: state.petName), isPaired: state.profile.couple.pair != nil,
                   opensModel: opensModel, now: now,
                   open: open) { actor in
@@ -30,14 +31,14 @@ struct InboxSheet: View {
         } face: { mood in
             MoodArt(mood: PartnerMood(rawValue: mood.rawValue), size: 24)
         } notice: { insets in
-            DeliveryNotice(partner: partner, insets: insets)
+            DeliveryNotice(partner: partner.subject, insets: insets)
         }
     }
 }
 
 extension InboxLine.Names {
     /// The app's words and symbols: catalogue titles, mood names, list icons and reaction emoji.
-    static func app(partner: String, cat: String) -> Self {
+    static func app(partner: PartnerWords, cat: String) -> Self {
         Self(
             partner: partner, cat: cat, title: { id in Catalog.name(id, cat: cat) ?? NotePostage.all.first { $0.id == id }?.name },
             mood: { PartnerMood(rawValue: $0.rawValue)?.title ?? $0.rawValue },

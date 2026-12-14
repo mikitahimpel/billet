@@ -42,8 +42,11 @@ struct PairingCopyTests {
     }
 
     @Test func everyFailureSaysOurioNotBillet() {
-        for failure in [PairingFailure.invalidCode, .alreadyPaired, .signedOut, .unavailable] {
-            #expect(!PairingCopy.message(for: failure).contains("Billet"))
+        let all: [PairingFailure] = [
+            .invalidCode, .expiredCode, .ownCode, .blockedPartner, .alreadyPaired, .signedOut, .unavailable,
+        ]
+        for failure in all {
+            #expect(!failure.message.contains("Billet"))
         }
     }
 }

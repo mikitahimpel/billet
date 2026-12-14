@@ -47,13 +47,22 @@ extension PairingFailure {
   public var message: String {
     switch self {
     case .invalidCode:
-      "That code isn't working. It may be mistyped, expired, already used or your own."
+      String(
+        localized: "That code doesn't match an invite. Check it, or ask your partner for a new one."
+      )
+    case .expiredCode:
+      String(
+        localized: "That code has expired. Codes last 24 hours: ask your partner for a new one.")
+    case .ownCode:
+      String(localized: "That's your own code. Send it to your partner so they can enter it.")
+    case .blockedPartner:
+      String(localized: "You blocked the person who sent this code, so you can't pair with them.")
     case .alreadyPaired:
-      "You already have a partner. Unpair in Settings before pairing again."
+      String(localized: "You already have a partner. Unpair in Settings before pairing again.")
     case .signedOut:
-      "You've been signed out. Open the app again to sign in."
+      String(localized: "This phone was signed out. Open Ourio again to sign back in.")
     case .unavailable:
-      "Ourio can't be reached right now. Try again in a moment."
+      String(localized: "Ourio can't reach its server right now. Try again in a moment.")
     }
   }
 }

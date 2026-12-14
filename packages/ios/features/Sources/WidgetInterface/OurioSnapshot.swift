@@ -28,6 +28,7 @@ public struct OurioSnapshot: Hashable, Sendable {
     public struct Item: Hashable, Sendable {
       public var id: UUID
       public var text: String
+      /// Who added it, as `Couple.name(of:)` labels them.
       public var author: String
       public var done: Bool
 
@@ -104,8 +105,12 @@ public struct OurioSnapshot: Hashable, Sendable {
   }
 
   public var date: Date
-  public var viewer: String
+  /// The holder's name; nil while they skipped it.
+  public var viewer: String?
+  /// The partner's label: their name or "Partner".
   public var partner: String
+  /// The partner in a sentence.
+  public var partnerWords: PartnerWords
   /// Nil until paired.
   public var daysTogether: Int?
   public var next: NextEvent?
@@ -122,7 +127,8 @@ public struct OurioSnapshot: Hashable, Sendable {
   public var catAvatar = "MochiPortrait"
 
   public init(
-    date: Date, viewer: String, partner: String, daysTogether: Int?, next: NextEvent? = nil,
+    date: Date, viewer: String?, partner: String, partnerWords: PartnerWords? = nil,
+    daysTogether: Int?, next: NextEvent? = nil,
     partnerMood: MoodCheckIn? = nil, myMood: MoodCheckIn? = nil, list: ListPreview? = nil,
     planned: PlannedPreview? = nil, idea: IdeaPreview? = nil, moment: MomentPreview? = nil,
     isPurring: Bool, isNight: Bool, catName: String = CatProfile.defaultName,
@@ -131,6 +137,7 @@ public struct OurioSnapshot: Hashable, Sendable {
     self.date = date
     self.viewer = viewer
     self.partner = partner
+    self.partnerWords = partnerWords ?? PartnerWords(name: partner)
     self.daysTogether = daysTogether
     self.next = next
     self.partnerMood = partnerMood
@@ -174,8 +181,9 @@ extension OurioSnapshot {
   ) {
     let cal = Calendar.current
     self.date = date
-    viewer = couple.name(of: couple.viewer)
+    viewer = couple.knownName(of: couple.viewer)
     partner = couple.name(of: couple.other)
+    partnerWords = couple.words(for: couple.other)
     daysTogether = couple.daysTogether(on: date)
     partnerMood = moods[couple.other]
     myMood = moods[couple.viewer]
@@ -202,11 +210,11 @@ extension OurioSnapshot {
       return ListPreview(
         id: list.id, title: list.title, icon: list.icon,
         items: (open + doneToday).prefix(Self.listRows).map {
-          .init(id: $0.id, text: $0.text, author: $0.author, done: $0.done != nil)
+          .init(id: $0.id, text: $0.text, author: couple.name(of: $0.author), done: $0.done != nil)
         },
         openCount: open.count,
         partnerAddedToday: list.items.contains {
-          $0.author == partner && cal.isDate($0.added, inSameDayAs: date)
+          $0.author == couple.other && cal.isDate($0.added, inSameDayAs: date)
         }
       )
     }

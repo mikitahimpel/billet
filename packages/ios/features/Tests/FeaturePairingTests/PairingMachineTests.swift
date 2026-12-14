@@ -53,6 +53,10 @@ import Wire
 
   @Test(arguments: [
     (TransportError.api(.invalidInvite(reason: nil)), PairingFailure.invalidCode),
+    (.api(.invalidInvite(reason: .unknown)), .invalidCode),
+    (.api(.invalidInvite(reason: .expired)), .expiredCode),
+    (.api(.invalidInvite(reason: .ownCode)), .ownCode),
+    (.api(.invalidInvite(reason: .blocked)), .blockedPartner),
     (.api(.alreadyPaired), .alreadyPaired),
     (.api(.unauthorized), .signedOut),
     (.api(.unavailable), .unavailable),
@@ -74,9 +78,14 @@ import Wire
         == .choosing(failure: .invalidCode, request: 1))
   }
 
-  @Test func invalidAndAlreadyPairedReadDifferently() {
+  @Test func everyFailureReadsDifferently() {
+    let all: [PairingFailure] = [
+      .invalidCode, .expiredCode, .ownCode, .blockedPartner, .alreadyPaired, .signedOut,
+      .unavailable,
+    ]
+    #expect(Set(all.map(\.message)).count == all.count)
     #expect(
-      PairingFailure.invalidCode.message != PairingFailure.alreadyPaired.message)
+      all.filter { $0.isAboutTheCode } == [.invalidCode, .expiredCode, .ownCode, .blockedPartner])
   }
 
   @Test func aStaleResultChangesNothing() {
