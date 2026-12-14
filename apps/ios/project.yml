@@ -104,6 +104,7 @@ targets:
       - target: OurioWidgets
       - target: OurioNotifications
       - target: OurioShare
+      - target: OurioStickers
       - target: WindowViews
       - package: BilletContracts
         products: [Wire]
@@ -325,6 +326,39 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ourio.app.share
+        SKIP_INSTALL: YES
+  # The Ourio app in Messages: the pair's drawings as stickers (StickerDrawings, written by the app).
+  OurioStickers:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: OurioStickers
+    info:
+      path: OurioStickers/Info.plist
+      properties:
+        CFBundleDisplayName: Ourio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.message-payload-provider
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MessagesViewController
+    entitlements:
+      path: OurioStickers/OurioStickers.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.ourio.app]
+    dependencies:
+      - package: BilletContracts
+        products: [Wire]
+      - package: BilletCore
+        products: [Ink, Persistence]
+      - package: BilletDesign
+        products: [Design]
+      - package: BilletFeatures
+        products: [DrawInterface, WidgetUI]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ourio.app.stickers
+        ASSETCATALOG_COMPILER_APPICON_NAME: iMessage App Icon
         SKIP_INSTALL: YES
   # The widgets' views rendered into BILLET_SAMPLES for review (WidgetGalleryTests). An extension can't host tests, so
   # the widget sources are compiled in, without their @main bundle; the app hosts it so their images load.

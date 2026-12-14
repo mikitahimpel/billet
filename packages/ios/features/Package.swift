@@ -95,6 +95,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
   ("QuizInterfaceTests", ["QuizInterface", "BilletKit", "Wire"]),
   ("TiersInterfaceTests", ["TiersInterface", "BilletKit", "Wire"]),
+  ("DrawInterfaceTests", ["DrawInterface", "Wire"]),
   ("WhatsNewInterfaceTests", ["WhatsNewInterface", "BilletKit"]),
 ]
 
