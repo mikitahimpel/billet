@@ -59,6 +59,17 @@ protocol AppModule: AnyObject {
 struct AppModuleEntry {
     let key: String
     let events: [EventName]
-    /// `CardMemory` keeps what its Us card last showed, under its own key.
-    let make: @MainActor (ModuleHTTP, EventReporter, CardMemory) -> any AppModule
+    let make: @MainActor (ModuleHTTP, EventReporter, ModuleMemory) -> any AppModule
+}
+
+/// What a module keeps on this phone across launches, each value under a key of the module's own.
+struct ModuleMemory {
+    /// What its Us card last showed.
+    let card: CardMemory
+    let defaults: UserDefaults
+    let module: String
+
+    func value<Value: Codable & Sendable>(_ name: String) -> LastKnown<Value> {
+        .stored(in: defaults, key: "\(module).\(name)")
+    }
 }
