@@ -2,6 +2,7 @@ import FeatureShop
 import FeatureUs
 import FeatureOnboarding
 import FeaturePairing
+import ProfileInterface
 import SwiftUI
 import Design
 import Wire
@@ -22,6 +23,7 @@ struct PairingSheet: View {
     @State private var typedCode = ""
     @State private var typedLookalike = false
     @State private var pasteMissed = false
+    @State private var confirmingJoin = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -39,6 +41,12 @@ struct PairingSheet: View {
             guard case .choosing(failure: .alreadyPaired?, _) = state else { return }
             finished()
             dismiss()
+        }
+        .confirmationDialog(JoinNotice.title, isPresented: $confirmingJoin, titleVisibility: .visible) {
+            Button("Pair", action: join)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(JoinNotice.message(catName: CatProfile.name())).font(.ourioBody)
         }
     }
 
@@ -221,10 +229,26 @@ struct PairingSheet: View {
         if case .paired = model.state { true } else { false }
     }
 
+    /// Asks first: joining from Home means this phone has a cat of its own, and the pair takes the inviter's.
     private func submit() {
         guard InviteCode.parsed(code) != nil else { return }
         typing = false
+        confirmingJoin = true
+    }
+
+    private func join() {
         model.submit(code: code)
+    }
+}
+
+/// What joining a partner does to what this phone has alone (the owner's choice on #1145): the inviter's cat becomes
+/// the pair's, this phone's waits for the pair to end, and its notes and photos stay here.
+enum JoinNotice {
+    static let title = String(localized: "You'll share your partner's cat")
+
+    static func message(catName: String) -> String {
+        String(localized: "\(catName) stays on this phone and comes back if you ever unpair. ")
+            + String(localized: "Notes and photos you made alone stay here too, in Settings under Past pairs.")
     }
 }
 
