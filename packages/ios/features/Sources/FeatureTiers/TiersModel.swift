@@ -18,16 +18,23 @@ public final class TiersModel {
   @ObservationIgnored private var reading: Set<String> = []
 
   @ObservationIgnored private let memory: CardMemory
+  /// The board being ranked, kept after every move so a quit before "Done" loses no card. One game
+  /// is open at a time, so one draft is enough; a sent list starts its board full and ignores it.
+  @ObservationIgnored private let drafts: LastKnown<RankingDraft>
   /// Read once: what the card showed when the server last answered, before this launch.
   @ObservationIgnored private let recall: CardRecall?
 
   public var state: TiersMachine.State { store.state }
 
   /// `memory` keeps what the card last showed, so the next launch draws it from the first frame.
-  public init(client: TiersClient, events: EventReporter = .none, memory: CardMemory = .none) {
+  public init(
+    client: TiersClient, events: EventReporter = .none, memory: CardMemory = .none,
+    drafts: LastKnown<RankingDraft> = .none
+  ) {
     self.events = events
     self.client = client
     self.memory = memory
+    self.drafts = drafts
     recall = memory.load()
     store = Store<TiersMachine>(initial: .initial) { output in
       switch output {
@@ -116,10 +123,19 @@ public final class TiersModel {
       .pastTapped, .gameLoaded, .dropTapped, .dropped, .ownThemeTapped, .libraryLoaded,
       .libraryFailed, .templateChosen, .draft, .photoPicked, .photoUploaded, .saveThemeTapped,
       .themeSaved, .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .togetherSaved,
-      .backTapped, .dismissed, .sendFailed:
+      .backTapped, .dismissed, .sendFailed, .draftRestored:
       break
     }
     store.send(event)
+    if case .board = event, let draft = RankingDraft.of(state.shown?.screen) {
+      drafts.save(draft)
+    }
+  }
+
+  /// The rank page came up: lay this phone's kept places on a board still empty after a quit.
+  public func restoreDraft() {
+    guard let draft = drafts.load() else { return }
+    store.send(.draftRestored(draft))
   }
 
   /// Both lists came on screen side by side.

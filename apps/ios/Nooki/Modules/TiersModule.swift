@@ -12,7 +12,8 @@ import Transport
 final class TiersModule: AppModule {
     static let entry = AppModuleEntry(key: "tier-lists", events: TiersEvents.all) { http, events, memory in
         TiersModule(model: TiersModel(
-            client: .live(http: http.http, token: http.token), events: events, memory: memory))
+            client: .live(http: http.http, token: http.token), events: events, memory: memory.card,
+            drafts: memory.value("rankingDraft")))
     }
 
     let key = "tier-lists"

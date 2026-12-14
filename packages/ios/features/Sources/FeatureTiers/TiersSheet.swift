@@ -12,6 +12,7 @@
     let plusSheet: () -> AnyView
     @State private var showsPlus = false
     @State private var confirmingDrop = false
+    @Environment(\.dismiss) private var dismiss
 
     public init(model: TiersModel, partner: String?, plusSheet: @escaping () -> AnyView) {
       self.model = model
@@ -24,18 +25,28 @@
         .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
     }
 
+    /// A page with a main action keeps it pinned at the sheet's bottom, a quieter one above it.
     /// The board pages hold still: a scroll under them would take a card's drag for itself.
     @ViewBuilder private var sheet: some View {
-      if let action = boardAction {
-        BilletSheet(action.barTitle, subtitle: action.barSubtitle, scrolls: false) {
+      if let pinned {
+        BilletSheet(
+          pinned.barTitle, subtitle: pinned.barSubtitle, scrolls: pinned.scrolls,
+          alignment: pinned.alignment
+        ) {
           chromed
         } primary: {
-          PrimaryButton(action.title, action: action.send)
-            .disabled(!action.isEnabled)
-            .accessibilityIdentifier(action.identifier)
+          PrimaryButton(pinned.primary.title, action: pinned.primary.send)
+            .disabled(!pinned.primary.isEnabled)
+            .accessibilityIdentifier(pinned.primary.identifier)
+        } secondary: {
+          if let secondary = pinned.secondary {
+            SecondaryButton(secondary.title, style: .quiet, action: secondary.send)
+              .disabled(!secondary.isEnabled)
+              .accessibilityIdentifier(secondary.identifier)
+          }
         }
       } else {
-        BilletSheet(TiersCopy.title, alignment: isWaiting ? .center : .top) {
+        BilletSheet(TiersCopy.title) {
           chromed
         }
       }
@@ -63,7 +74,7 @@
       }
     }
 
-    private var boardAction: BoardAction? {
+    private var pinned: PinnedActions? {
       guard let shown else { return nil }
       let sending: Bool
       switch model.state {
@@ -72,27 +83,58 @@
       }
       switch shown.screen {
       case .ranking(let game, let board):
-        return BoardAction(
-          barTitle: "\(game.theme.emoji) \(game.theme.title)",
-          barSubtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
-          title: sending ? TiersCopy.saving : TiersCopy.done,
-          isEnabled: board.isComplete && !sending, identifier: "tiersRankDone"
-        ) { model.send(.rankingDone) }
+        return .board(
+          title: "\(game.theme.emoji) \(game.theme.title)",
+          subtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
+          primary: SheetAction(
+            sending ? TiersCopy.saving : TiersCopy.done, "tiersRankDone",
+            isEnabled: board.isComplete && !sending
+          ) { model.send(.rankingDone) })
       case .together(_, let board, _):
-        return BoardAction(
-          barTitle: TiersCopy.togetherTitle,
-          barSubtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
-          title: TiersCopy.saveTogether, isEnabled: board.isComplete && !sending,
-          identifier: "tiersTogetherSave"
-        ) { model.send(.togetherSaveTapped) }
-      case .overview, .themes, .templates, .makeTheme, .guessing, .waiting, .sideBySide:
+        return .board(
+          title: TiersCopy.togetherTitle,
+          subtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
+          primary: SheetAction(
+            TiersCopy.saveTogether, "tiersTogetherSave", isEnabled: board.isComplete && !sending
+          ) { model.send(.togetherSaveTapped) })
+      case .guessing:
+        return .page(
+          alignment: .center,
+          primary: SheetAction(
+            sending ? TiersCopy.saving : TiersCopy.done, "tiersGuessDone", isEnabled: !sending
+          ) { model.send(.guessesDone) },
+          secondary: SheetAction(TiersCopy.skipGuessing, "tiersGuessSkip", isEnabled: !sending) {
+            model.send(.guessesSkipped)
+          })
+      case .waiting(let game):
+        let change =
+          game.state == .ranking
+          ? SheetAction(TiersCopy.changeList, "tiersChangeList") { model.send(.changeListTapped) }
+          : nil
+        return .page(
+          alignment: .center,
+          primary: SheetAction(TiersCopy.done, "tiersWaitingDone") { dismiss() },
+          secondary: change)
+      case .sideBySide:
+        return .page(
+          primary: SheetAction(TiersCopy.done, "tiersSideBySideDone") { dismiss() },
+          secondary: afterSideBySide(shown.home))
+      case .overview, .themes, .templates, .makeTheme:
         return nil
       }
     }
 
-    private var isWaiting: Bool {
-      guard let shown, case .waiting = shown.screen else { return false }
-      return true
+    /// Under both lists, quieter than "Done": the next game, or Plus where it is sold.
+    private func afterSideBySide(_ home: TiersHome) -> SheetAction? {
+      switch home.newGame {
+      case .free, .plus:
+        SheetAction(TiersCopy.newGame, "tiersNewGame") { model.send(.newGameTapped) }
+      case .locked:
+        home.plus == .offered
+          ? SheetAction(TiersCopy.seePlus, "tiersSeePlus") { showsPlus = true } : nil
+      case .busy, .unpaired:
+        nil
+      }
     }
 
     private var goesBack: Bool {
@@ -123,7 +165,7 @@
     @ViewBuilder private func page(_ shown: TiersShown, sending: Bool) -> some View {
       VStack(alignment: .leading, spacing: Space.l) {
         if let failure = shown.failure {
-          ErrorLine(TiersCopy.failure(failure))
+          ErrorLine(TiersCopy.failure(failure, offersPlus: shown.home.offersPlus))
         }
         switch shown.screen {
         case .overview:
@@ -153,15 +195,46 @@
     }
   }
 
-  /// A board page's bar, which names what is ranked so the board keeps the rest of the height, and
-  /// its one action for the sheet's bottom slot.
-  private struct BoardAction {
+  /// What a page pins at the sheet's bottom, and the bar over it. A board page's bar names what is
+  /// ranked, so the board keeps the rest of the height.
+  private struct PinnedActions {
     let barTitle: String
-    let barSubtitle: String
+    let barSubtitle: String?
+    let scrolls: Bool
+    let alignment: SheetAlignment
+    let primary: SheetAction
+    let secondary: SheetAction?
+
+    static func board(title: String, subtitle: String, primary: SheetAction) -> PinnedActions {
+      PinnedActions(
+        barTitle: title, barSubtitle: subtitle, scrolls: false, alignment: .top, primary: primary,
+        secondary: nil)
+    }
+
+    static func page(
+      alignment: SheetAlignment = .top, primary: SheetAction, secondary: SheetAction?
+    ) -> PinnedActions {
+      PinnedActions(
+        barTitle: TiersCopy.title, barSubtitle: nil, scrolls: true, alignment: alignment,
+        primary: primary, secondary: secondary)
+    }
+  }
+
+  private struct SheetAction {
     let title: String
-    let isEnabled: Bool
     let identifier: String
+    let isEnabled: Bool
     let send: () -> Void
+
+    init(
+      _ title: String, _ identifier: String, isEnabled: Bool = true,
+      send: @escaping () -> Void
+    ) {
+      self.title = title
+      self.identifier = identifier
+      self.isEnabled = isEnabled
+      self.send = send
+    }
   }
 
   /// The game going on, or how tier lists work and the themes to start one with in a tap; what the
@@ -181,7 +254,7 @@
         }
         current
         plan
-        if home.current == nil, home.newGame != .unpaired {
+        if home.current == nil, home.newGame != .unpaired, !home.shownThemes.isEmpty {
           TiersThemeGrid(model: model, home: home, openPlus: openPlus)
         }
         past
@@ -203,18 +276,11 @@
 
     /// What this pair may start now, said plainly.
     @ViewBuilder private var plan: some View {
-      switch home.newGame {
-      case .free:
-        planLine(TiersCopy.freePlan)
-      case .plus:
-        planLine(TiersCopy.plusThemes)
-      case .locked:
-        if home.plus == .offered {
-          planLine(TiersCopy.plusPlan)
-          PrimaryButton(TiersCopy.seePlus, action: openPlus)
-        }
-      case .busy, .unpaired:
-        EmptyView()
+      if let line = TiersCopy.plan(home) {
+        planLine(line)
+      }
+      if home.newGame == .locked, home.plus == .offered {
+        PrimaryButton(TiersCopy.seePlus, action: openPlus)
       }
     }
 
@@ -300,13 +366,14 @@
   }
 
   /// The ready themes as picture cards, a tap on one starts a game; a theme the plan doesn't open
-  /// wears "Plus" and opens the Plus sheet. Then the pair's own themes and the way to make one.
+  /// wears "Plus" and opens the Plus sheet, or isn't shown where Plus can't be bought. Then the
+  /// pair's own themes and the way to make one.
   struct TiersThemeGrid: View {
     let model: TiersModel
     let home: TiersHome
     let openPlus: () -> Void
 
-    private var themes: [ThemeEntry] { home.packs.flatMap(\.themes) }
+    private var themes: [ThemeEntry] { home.shownThemes }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
@@ -375,29 +442,22 @@
     }
   }
 
-  /// The theme packs this pair may play now. The free game shows the starter pack only; a Plus
-  /// pack without Plus wears a "Plus" chip and opens the Plus sheet.
+  /// The theme packs this pair may play now. A Plus pack without Plus wears a "Plus" chip and
+  /// opens the Plus sheet; where Plus can't be bought it isn't shown.
   struct TiersThemes: View {
     let model: TiersModel
     let home: TiersHome
     let openPlus: () -> Void
 
-    private var packs: [PackEntry] {
-      switch home.newGame {
-      case .free:
-        home.packs.filter { $0.access == .starter || home.plus == .offered }
-      case .plus, .locked, .unpaired, .busy:
-        home.packs
-      }
-    }
+    private var packs: [PackEntry] { home.shownPacks }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
         Text(TiersCopy.pickTitle)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
-        if home.newGame == .free {
-          Text(TiersCopy.freeLine)
+        if let line = TiersCopy.pickLine(home) {
+          Text(line)
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -430,7 +490,7 @@
     }
 
     private func header(_ pack: PackEntry) -> String {
-      home.newGame == .free && pack.access == .starter ? TiersCopy.freeHeader : pack.title
+      TiersCopy.packHeader(pack, home: home)
     }
   }
 
@@ -447,9 +507,9 @@
 
     /// The pair's own themes: a tap starts a game (Plus); "Change theme" opens the editor.
     @ViewBuilder private var ownThemes: some View {
-      if !home.ownThemes.isEmpty {
+      if !home.shownOwnThemes.isEmpty {
         GroupedSection(header: TiersCopy.ownThemes) {
-          ForEach(home.ownThemes) { theme in
+          ForEach(home.shownOwnThemes) { theme in
             Button {
               if home.canStart(theme.id) {
                 model.send(.themeChosen(theme.id))
@@ -488,7 +548,7 @@
 
     /// Never blank: from a ready theme, or from the card library. Without Plus, the Plus sheet.
     @ViewBuilder private var makeYourOwn: some View {
-      if home.plus != .closed {
+      if home.offersPlus {
         GroupedSection(header: TiersCopy.makeYourOwn) {
           makeRow(TiersCopy.startFromTheme, start: .templates)
           makeRow(TiersCopy.fromLibrary, start: .library)
@@ -517,12 +577,11 @@
 
   }
 
-  /// My list is in; the partner's isn't yet.
+  /// My list is in; the partner's isn't yet. "Done" and "Change my list" are the sheet's.
   struct TiersWaitingPage: View {
     let model: TiersModel
     let game: TierGame
     let partner: String
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
       EmptyState(title: TiersCopy.waitingTitle) {
@@ -535,34 +594,59 @@
           .foregroundStyle(Ink.textSecondary)
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
-        PrimaryButton(TiersCopy.done) { dismiss() }
-        if game.state == .ranking {
-          SecondaryButton(TiersCopy.changeList, style: .quiet) { model.send(.changeListTapped) }
-        }
+        TiersBothStates(partner: partner)
+          .padding(.top, Space.s)
       }
     }
   }
 
-  /// Both people's state as two small boards: mine full, the partner's still empty.
+  /// Where each of the two stands, one short line each, as on the quiz's saved page.
+  struct TiersBothStates: View {
+    let partner: String
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: Space.s) {
+        line(TiersCopy.yourListIn, symbol: "checkmark.circle.fill", tint: .sage)
+        line(
+          TiersCopy.stillRanking(partner: partner), symbol: "ellipsis.circle.fill", tint: .blushPink
+        )
+      }
+      .accessibilityElement(children: .combine)
+    }
+
+    private func line(_ label: String, symbol: String, tint: Color) -> some View {
+      Label {
+        Text(label)
+          .font(.ourioCallout)
+          .foregroundStyle(Ink.text)
+          .fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: symbol)
+          .foregroundStyle(tint)
+      }
+    }
+  }
+
+  /// Both people's lists as two small boards, each under its owner's name: mine full, the
+  /// partner's still empty.
   struct TiersWaitingArt: View {
     let partner: String
 
     var body: some View {
       HStack(alignment: .top, spacing: Space.xl) {
-        side(TiersCopy.yourListIn, lanes: TiersHowItWorks.mine)
-        side(TiersCopy.stillRanking(partner: partner), lanes: Self.empty)
+        side(TiersCopy.you, lanes: TiersHowItWorks.mine)
+        side(TiersCopy.shortName(partner), lanes: Self.empty)
       }
-      .accessibilityElement(children: .combine)
+      .accessibilityHidden(true)
     }
 
-    private func side(_ label: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
+    private func side(_ name: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
       VStack(spacing: Space.xs) {
         RankBoardThumbnail(lanes)
-        Text(label)
+        Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
+          .lineLimit(1)
       }
       .frame(maxWidth: .infinity)
     }

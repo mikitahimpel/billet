@@ -29,8 +29,9 @@ export const TiersPlus = Schema.Literals(["active", "offered", "closed"]);
 export type TiersPlus = typeof TiersPlus.Type;
 
 /**
- * Whether the pair may start a game now. `free`: its one free game, starter themes only. `plus`:
- * any theme. `locked`: the free game is used and the pair has no Plus. `unpaired`: no partner.
+ * Whether the pair may start a game now. `free`: a free game, starter themes only: the pair's one
+ * free game, or any game while Plus is `closed` to the caller. `plus`: any theme. `locked`: the
+ * free game is used and Plus is offered but not bought. `unpaired`: no partner.
  * `busy`: a game is open; finish or drop it first.
  */
 export const NewGame = Schema.Literals(["free", "plus", "locked", "unpaired", "busy"]);
