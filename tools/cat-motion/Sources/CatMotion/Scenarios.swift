@@ -449,6 +449,7 @@ extension Scenario {
         .act("flick") { $0.walker.perform(.flick) }, .wait(3),
         .act("slow blink") { $0.walker.perform(.slowBlink) }, .wait(2.5),
         .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
+        .act("happy") { $0.walker.play(.happy) }, .wait(3.5),
       ]),
     // The body clips in the room: a stretch before setting off, a jump up onto the box, and down again home.
     Scenario(
