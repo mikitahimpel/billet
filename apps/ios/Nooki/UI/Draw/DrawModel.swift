@@ -4,6 +4,7 @@ import Foundation
 import Ink
 import MomentsInterface
 import Observation
+import ProfileInterface
 import ShopInterface
 import WidgetInterface
 import WidgetUI
@@ -47,11 +48,11 @@ final class DrawModel {
 
     /// The pair's room socket; nil without a server or a partner, and then the canvas is this phone's alone.
     let room: LiveRoom?
-    let partnerName: String
+    let partner: PartnerWords
 
-    init(room: LiveRoom?, partnerName: String) {
+    init(room: LiveRoom?, partner: PartnerWords) {
         self.room = room
-        self.partnerName = partnerName
+        self.partner = partner
         room?.onClear = { [weak self] in self?.wipe() }
     }
 
@@ -185,7 +186,7 @@ final class DrawModel {
                 }
             }
             if let keepsake = DrawingImage.keepsake(drawing, canvas: canvas, wallpaper: wallpaper, photo: photo) {
-                state.journal.addMoment(keepsake, caption: "For \(partnerName)")
+                state.journal.addMoment(keepsake, caption: "For \(partner.subject)")
             }
             return true
         }

@@ -72,7 +72,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("WidgetBridgeTests", ["Delivery", "Persistence", "Pet", "WidgetBridge"]),
   ("FeatureGamesTests", ["FeatureGames", "GamesInterface", "Pet", "Transport", "Wire"]),
   ("RoomInterfaceTests", ["RoomInterface", "Pet"]),
-  ("FeatureInboxTests", ["Design", "FeatureInbox", "Transport", "Wire"]),
+  ("FeatureInboxTests", ["Design", "FeatureInbox", "ProfileInterface", "Transport", "Wire"]),
   ("FeatureMoodTests", ["FeatureMood", "MoodInterface", "Transport", "Wire"]),
   ("FeatureMischiefTests", ["FeatureMischief", "MischiefInterface", "Wire"]),
   ("ProfileInterfaceTests", ["ProfileInterface", "Pet"]),
@@ -95,6 +95,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
   ("QuizInterfaceTests", ["QuizInterface", "BilletKit", "Wire"]),
   ("TiersInterfaceTests", ["TiersInterface", "BilletKit", "Wire"]),
+  ("DrawInterfaceTests", ["DrawInterface", "Wire"]),
 ]
 
 let usTests: Target = .testTarget(
@@ -144,7 +145,9 @@ let games: Target = .target(
 
 let inbox: Target = .target(
   name: "FeatureInbox",
-  dependencies: dependencies(["BilletKit", "Design", "MischiefInterface", "Transport", "Wire"]))
+  dependencies: dependencies([
+    "BilletKit", "Design", "MischiefInterface", "ProfileInterface", "Transport", "Wire",
+  ]))
 let decorInterface: Target = .target(name: "DecorInterface", dependencies: dependencies(["Pet"]))
 let decor: Target = .target(
   name: "FeatureDecor",

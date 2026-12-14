@@ -132,7 +132,8 @@ export class ReviewService extends Context.Service<
         const now = yield* Clock.currentTimeMillis;
         const codeHash = yield* hash(code);
         const found = yield* repository.liveCode(codeHash, now);
-        if (Option.isNone(found) || found.value === claimerId) return yield* new InvalidInvite();
+        if (Option.isNone(found)) return yield* new InvalidInvite({ reason: "unknown" });
+        if (found.value === claimerId) return yield* new InvalidInvite({ reason: "own-code" });
         const partner = found.value;
 
         const mine = yield* pairOf(claimerId);

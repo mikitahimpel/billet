@@ -42,6 +42,15 @@ const failureOf = <A, E extends { readonly _tag: string }>(effect: Effect.Effect
     Effect.map(({ _tag }) => _tag),
   );
 
+/** `InvalidInvite:<reason>`, or the bare tag of any other failure. */
+const refusalOf = <A, E extends { readonly _tag: string }>(effect: Effect.Effect<A, E>) =>
+  effect.pipe(
+    Effect.flip,
+    Effect.map((error) =>
+      "reason" in error ? `${error._tag}:${String(error.reason)}` : error._tag,
+    ),
+  );
+
 /**
  * Runs against every implementation. `make` returns an empty one in which `contractUsers` exist.
  */
@@ -68,10 +77,10 @@ export const describePairingRepositoryContract = (
         Effect.gen(function* () {
           yield* repository.saveInvite(invite(ana));
           yield* repository.claimInvite(claim(ben, ana));
-          return yield* failureOf(repository.claimInvite(claim(cal, ana)));
+          return yield* refusalOf(repository.claimInvite(claim(cal, ana)));
         }),
       );
-      expect(failure).toBe("InvalidInvite");
+      expect(failure).toBe("InvalidInvite:unknown");
       expect(await Effect.runPromise(repository.findPair(cal))).toEqual(Option.none());
     });
 
@@ -81,14 +90,18 @@ export const describePairingRepositoryContract = (
         Effect.gen(function* () {
           yield* repository.saveInvite(invite(ana));
           return [
-            yield* failureOf(repository.claimInvite(claim(ben, cal))),
-            yield* failureOf(repository.claimInvite(claim(ben, ana, { now: 2_000 }))),
-            yield* failureOf(repository.claimInvite(claim(ana, ana))),
+            yield* refusalOf(repository.claimInvite(claim(ben, cal))),
+            yield* refusalOf(repository.claimInvite(claim(ben, ana, { now: 2_000 }))),
+            yield* refusalOf(repository.claimInvite(claim(ana, ana, { now: 2_000 }))),
             yield* repository.findPair(ana),
           ] as const;
         }),
       );
-      expect([unknown, expired, own]).toEqual(["InvalidInvite", "InvalidInvite", "InvalidInvite"]);
+      expect([unknown, expired, own]).toEqual([
+        "InvalidInvite:unknown",
+        "InvalidInvite:expired",
+        "InvalidInvite:own-code",
+      ]);
       expect(found).toEqual(Option.none());
     });
 
@@ -276,17 +289,17 @@ export const describePairingRepositoryContract = (
           yield* repository.block({ blocker: ana, blocked: ben, at: 1_700 });
           const found = yield* repository.findPair(ben);
           yield* repository.saveInvite(invite(ana));
-          const byBlocked = yield* failureOf(repository.claimInvite(claim(ben, ana)));
+          const byBlocked = yield* refusalOf(repository.claimInvite(claim(ben, ana)));
           yield* repository.saveInvite(invite(ben));
-          const byBlocker = yield* failureOf(repository.claimInvite(claim(ana, ben)));
+          const byBlocker = yield* refusalOf(repository.claimInvite(claim(ana, ben)));
           yield* repository.saveInvite(invite(cal));
           yield* repository.claimInvite(claim(ben, cal));
           return { found, byBlocked, byBlocker, other: yield* repository.findPair(ben) };
         }),
       );
       expect(result.found).toEqual(Option.none());
-      expect(result.byBlocked).toBe("InvalidInvite");
-      expect(result.byBlocker).toBe("InvalidInvite");
+      expect(result.byBlocked).toBe("InvalidInvite:unknown");
+      expect(result.byBlocker).toBe("InvalidInvite:blocked");
       expect(result.other).toEqual(Option.some("pair-user-b-user-c"));
     });
 

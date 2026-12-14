@@ -160,8 +160,11 @@ final class ServerSession {
     /// One model per feature module for the session, so its card, its play line and its sheet share one state.
     func modules(events: EventReporter) -> [any AppModule] {
         if let moduleModels { return moduleModels }
-        let made = backend.modules.map { http in
-            AppModules.all.map { $0.make(http, events, cardMemory($0.key)) }
+        let made: [any AppModule] = backend.modules.map { http -> [any AppModule] in
+            AppModules.all.map { entry -> any AppModule in
+                let memory = ModuleMemory(card: cardMemory(entry.key), defaults: defaults, module: entry.key)
+                return entry.make(http, events, memory)
+            }
         } ?? []
         moduleModels = made
         return made
@@ -568,6 +571,14 @@ final class ServerSession {
         whoKnows = Self.whoKnowsModel(backend, paired: true)
         drawGuess = Self.drawGuessModel(backend, paired: true)
         if resetsPairing { pairing = PairingModel(api: backend.api, invites: Self.invites(defaults)) }
+        Task { await registerPushTokens() }
+    }
+
+    /// A token belongs to the device, not the pair: sent from sign-in on, so the partner's first push after pairing
+    /// finds one.
+    func registerPushTokens() async {
+        guard isSignedIn else { return }
+        await DrawingSync.app(api: backend.api, accounts: backend.accounts).registerPushTokens()
     }
 
     nonisolated static let inviteKey = "pairing.shownInvite"

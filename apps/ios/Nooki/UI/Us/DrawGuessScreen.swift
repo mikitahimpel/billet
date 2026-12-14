@@ -71,7 +71,7 @@ struct DrawGuessScreen: View {
         .fullScreenCover(item: $drawing) { picked in
             let word = picked.text
             LockCanvasView(
-                state: state, api: session?.api, model: DrawModel(room: nil, partnerName: partner.subject),
+                state: state, api: session?.api, model: DrawModel(room: nil, partner: partner),
                 riddle: .init(word: word) { strokes, canvas in
                     guard let encoded = try? DrawModel.encoded(strokes, canvas: canvas) else { return false }
                     return await model.send(word: word, png: encoded.png, compact: encoded.compact)

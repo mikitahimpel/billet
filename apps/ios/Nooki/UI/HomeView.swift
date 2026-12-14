@@ -321,7 +321,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $state.drawing) {
             LockCanvasView(
                 state: state, api: session?.api,
-                model: DrawModel(room: session?.liveRoom(), partnerName: state.profile.name(of: state.otherPartner)),
+                model: DrawModel(room: session?.liveRoom(), partner: state.partnerWords),
                 coinPacks: coinPacks)
         }
         .task { await DrawingSync.watchLiveActivities() }
@@ -385,7 +385,7 @@ struct HomeView: View {
             sendNotes: { await textSync?.sendUnsent() ?? false },
             sendCatEvents: { await room.flushCat() }))
         .onReceive(NotificationCenter.default.publisher(for: .pushTokenChanged)) { _ in
-            Task { await session?.drawingSync?.registerPushTokens() }
+            Task { await session?.registerPushTokens() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .coupleChanged)) { _ in state.profile.reload() }
         .onOpenURL { url in
@@ -641,7 +641,7 @@ struct HomeView: View {
             visitHints()
             Task {
                 await DrawingSync.requestPushes(asking: false)
-                await session?.drawingSync?.registerPushTokens()
+                await session?.registerPushTokens()
             }
             // The pair's cat and streak catch up, and what this phone did offline goes. Their own task, so a slow
             // download above doesn't hold them up.

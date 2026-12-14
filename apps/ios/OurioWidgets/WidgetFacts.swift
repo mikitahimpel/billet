@@ -201,15 +201,16 @@ extension OurioSnapshot {
     static func sample(now: Date = .now) -> OurioSnapshot {
         let cal = Calendar.current
         return OurioSnapshot(
-            date: now, viewer: "L", partner: "M", daysTogether: 127,
+            // Nobody's name: the gallery and the placeholder read the way an unnamed pair's widgets do.
+            date: now, viewer: nil, partner: "Partner", partnerWords: PartnerWords(name: nil), daysTogether: 127,
             next: NextEvent(title: "4 months together", icon: .init(symbol: "sparkles", tint: .sun),
                             date: cal.date(byAdding: .day, value: 18, to: now) ?? now, daysLeft: 18),
             partnerMood: MoodCheckIn(mood: .missing, date: now.addingTimeInterval(-1200)),
             myMood: nil,
             list: ListPreview(id: UUID(), title: "Groceries", icon: ListKind.groceries.icon,
-                              items: [.init(id: UUID(), text: "Oat milk", author: "M", done: false),
-                                      .init(id: UUID(), text: "Cat treats", author: "L", done: false),
-                                      .init(id: UUID(), text: "Lemons", author: "M", done: true)],
+                              items: [.init(id: UUID(), text: "Oat milk", author: "Partner", done: false),
+                                      .init(id: UUID(), text: "Cat treats", author: "You", done: false),
+                                      .init(id: UUID(), text: "Lemons", author: "Partner", done: true)],
                               openCount: 2, partnerAddedToday: false),
             planned: nil,
             idea: IdeaPreview(id: 1, title: "Blanket fort cinema", pitch: "Build a fort, pick a movie, no phones allowed inside",

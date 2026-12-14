@@ -48,14 +48,16 @@ export const makeInMemoryPairingRepository = (): InMemoryPairingRepository => {
       Effect.suspend((): Effect.Effect<void, AlreadyPaired | InvalidInvite> => {
         if (pairs.has(claimerId)) return Effect.fail(new AlreadyPaired());
         const invite = invites.get(codeHash);
-        if (invite === undefined || invite.expiresAt <= now || invite.ownerId === claimerId) {
-          return Effect.fail(new InvalidInvite());
+        if (invite === undefined) return Effect.fail(new InvalidInvite({ reason: "unknown" }));
+        if (invite.ownerId === claimerId) {
+          return Effect.fail(new InvalidInvite({ reason: "own-code" }));
         }
-        if (
-          blocks.has(`${claimerId}>${invite.ownerId}`) ||
-          blocks.has(`${invite.ownerId}>${claimerId}`)
-        ) {
-          return Effect.fail(new InvalidInvite());
+        if (invite.expiresAt <= now) return Effect.fail(new InvalidInvite({ reason: "expired" }));
+        if (blocks.has(`${claimerId}>${invite.ownerId}`)) {
+          return Effect.fail(new InvalidInvite({ reason: "blocked" }));
+        }
+        if (blocks.has(`${invite.ownerId}>${claimerId}`)) {
+          return Effect.fail(new InvalidInvite({ reason: "unknown" }));
         }
         pairs.set(claimerId, pairId);
         pairs.set(invite.ownerId, pairId);
