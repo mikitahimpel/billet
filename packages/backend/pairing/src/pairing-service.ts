@@ -13,7 +13,7 @@ import type {
   PairResponse,
   SetTogetherSinceRequest,
 } from "@billet/contracts-http-api/pair";
-import type { ReportPartnerRequest } from "@billet/contracts-http-api/safety";
+import type { BlockedResponse, ReportPartnerRequest } from "@billet/contracts-http-api/safety";
 import {
   type AlreadyPaired,
   type InvalidInvite,
@@ -46,9 +46,12 @@ export class PairingService extends Context.Service<
       userId: UserId,
       code: InviteCode,
     ) => Effect.Effect<PairId, InvalidInvite | AlreadyPaired | PairingUnavailable>;
+    /** The partner is told, through their account, until they pair again. */
     readonly unpair: (userId: UserId) => Effect.Effect<void, PairingUnavailable>;
-    /** For good: the two can't pair again. */
+    /** Until the blocker unblocks: the two can't pair. The partner is told as for an unpair. */
     readonly blockPartner: (userId: UserId) => Effect.Effect<void, NotPaired | PairingUnavailable>;
+    readonly blocked: (userId: UserId) => Effect.Effect<BlockedResponse, PairingUnavailable>;
+    readonly unblock: (userId: UserId, blocked: UserId) => Effect.Effect<void, PairingUnavailable>;
     /** The pair stays. */
     readonly reportPartner: (
       userId: UserId,
@@ -179,11 +182,22 @@ export class PairingService extends Context.Service<
         const members = Option.isSome(pair) ? yield* repository.findMembers(pair.value) : [];
         yield* repository.unpair(userId);
         if (Option.isSome(pair)) {
+          yield* afterwards(tellPartners(members, userId));
           yield* afterwards(
             observer.unpaired(pair.value, members, { by: userId, reason: "unpaired" }),
           );
         }
       });
+
+      // The ones left behind learn of it on their next account read; the one who ended it knows.
+      const tellPartners = (members: ReadonlyArray<UserId>, by: UserId) =>
+        Effect.gen(function* () {
+          const at = yield* Clock.currentTimeMillis;
+          const others = members.filter((member) => member !== by);
+          yield* Effect.forEach(others, (other) => repository.noticePairEnded(other, at), {
+            discard: true,
+          });
+        }).pipe(Effect.orDie);
 
       const partnerOf = Effect.fn("PairingService.partnerOf")(function* (
         userId: UserId,
@@ -206,9 +220,33 @@ export class PairingService extends Context.Service<
           blocked: partner,
           at: yield* Clock.currentTimeMillis,
         });
+        yield* afterwards(tellPartners([userId, partner], userId));
         yield* afterwards(
           observer.unpaired(pairId, [userId, partner], { by: userId, reason: "blocked" }),
         );
+      });
+
+      const blocked = Effect.fn("PairingService.blocked")(function* (
+        userId: UserId,
+      ): Effect.fn.Return<BlockedResponse, PairingUnavailable> {
+        const people = yield* repository.blocked(userId);
+        const names = yield* profiles.names(people.map((person) => person.userId));
+        return {
+          blocked: people.map(({ userId: blockedId, at }) => {
+            const name = names.find((one) => one.userId === blockedId);
+            return name === undefined
+              ? { userId: blockedId, at }
+              : { userId: blockedId, displayName: name.displayName, at };
+          }),
+        };
+      });
+
+      const unblock = Effect.fn("PairingService.unblock")(function* (
+        userId: UserId,
+        blockedId: UserId,
+      ): Effect.fn.Return<void, PairingUnavailable> {
+        yield* annotateRefs({ user: userId });
+        yield* repository.unblock(userId, blockedId);
       });
 
       const reportPartner = Effect.fn("PairingService.reportPartner")(function* (
@@ -237,6 +275,8 @@ export class PairingService extends Context.Service<
         claimInvite,
         unpair,
         blockPartner,
+        blocked,
+        unblock,
         reportPartner,
         setDisplayName,
         setTogetherSince,

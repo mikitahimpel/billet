@@ -9,12 +9,32 @@ export const PartnerLeft = Schema.Struct({ reason: PartnerLeftReason, at: EpochM
 export type PartnerLeft = typeof PartnerLeft.Type;
 
 /**
- * `linked`: recoverable with Sign in with Apple. Only `GET /v1/account` fills `partnerLeft`.
+ * How the caller's last pair ended, from their side. A block reads as `partner-unpaired`, so it
+ * never shows itself. Newer than `PartnerLeft`, whose reason app 1.0 reads as a closed list.
+ */
+export const PairEndedReason = Schema.Literals(["partner-unpaired", "partner-deleted-account"]);
+export type PairEndedReason = typeof PairEndedReason.Type;
+
+export const PairEnded = Schema.Struct({ reason: PairEndedReason, at: EpochMillis });
+export type PairEnded = typeof PairEnded.Type;
+
+const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+/** What an unpaired caller keeps for their next pair: coins, and pieces, inks and stamps. */
+export const KeptShare = Schema.Struct({ coins: count, pieces: count });
+export type KeptShare = typeof KeptShare.Type;
+
+/**
+ * `linked`: recoverable with Sign in with Apple. Only `GET /v1/account` fills the rest, and only
+ * while the caller is unpaired: `partnerLeft` for an account deletion, `pairEnded` for any end
+ * the caller didn't make, `kept` when they keep anything.
  */
 export const AccountResponse = Schema.Struct({
   userId: UserId,
   linked: Schema.Boolean,
   partnerLeft: Schema.optionalKey(PartnerLeft),
+  pairEnded: Schema.optionalKey(PairEnded),
+  kept: Schema.optionalKey(KeptShare),
 });
 export type AccountResponse = typeof AccountResponse.Type;
 
