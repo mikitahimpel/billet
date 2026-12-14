@@ -99,9 +99,12 @@
               ? .init(symbol: "gift.fill", tint: .coral)
               : idea?.place.icon ?? .init(symbol: "heart.fill", tint: .blush), size: 42)
           VStack(alignment: .leading, spacing: 2) {
-            Text(hidden ? "Surprise from \(plan.organizer)" : idea?.title ?? "Date")
-              .font(.ourioHeadline)
-              .foregroundStyle(Ink.text)
+            Text(
+              hidden
+                ? "Surprise from \(profile.couple.subject(plan.organizer))" : idea?.title ?? "Date"
+            )
+            .font(.ourioHeadline)
+            .foregroundStyle(Ink.text)
             HStack(spacing: Space.xs) {
               Text(plan.date.formatted(.dateTime.weekday().day().month().hour().minute()))
               if upcoming, plan.remind == true {

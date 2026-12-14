@@ -143,7 +143,7 @@ private struct CareRow: View {
     var body: some View {
         HStack(spacing: Space.s) {
             CareButton(care: pose.care, catName: snapshot.catName, fills: true)
-            if hugs { HugButton(sent: HugState.sent(snapshot), partner: snapshot.partner) }
+            if hugs { HugButton(sent: HugState.sent(snapshot), partner: snapshot.partnerWords.subject) }
         }
     }
 }
@@ -603,7 +603,7 @@ struct PartnerFamilyView: View {
                     }
                     Spacer(minLength: 0)
                     HStack(spacing: Space.s) {
-                        HugButton(sent: HugState.sent(s), partner: s.partner)
+                        HugButton(sent: HugState.sent(s), partner: s.partnerWords.subject)
                         ReplyLine()
                     }
                 }
@@ -615,7 +615,7 @@ struct PartnerFamilyView: View {
             VStack(spacing: Space.s) {
                 card.frame(maxWidth: .infinity, maxHeight: .infinity)
                 VStack(spacing: Space.xxs) {
-                    Text("From \(s.partner)").font(.ourioHeadline).foregroundStyle(Ink.text).lineLimit(1)
+                    Text("From \(s.partnerWords.subject)").font(.ourioHeadline).foregroundStyle(Ink.text).lineLimit(1)
                     if news != nil { ReplyLine() }
                 }
             }
@@ -625,9 +625,9 @@ struct PartnerFamilyView: View {
 
     private var headline: String {
         switch news {
-        case .drawing: "\(s.partner) drew you something"
-        case .mood(let check): "\(s.partner) is \(check.mood.title.lowercased())"
-        case nil: "Nothing from \(s.partner) yet"
+        case .drawing: "\(s.partnerWords.sentenceStart) drew you something"
+        case .mood(let check): "\(s.partnerWords.sentenceStart) is \(check.mood.title.lowercased())"
+        case nil: "Nothing from \(s.partnerWords.subject) yet"
         }
     }
 

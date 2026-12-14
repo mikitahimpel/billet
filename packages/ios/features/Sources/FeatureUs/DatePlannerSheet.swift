@@ -163,7 +163,7 @@
               .foregroundStyle(Ink.textSecondary)
             HStack(spacing: Space.s) {
               ForEach([state.partners.0, state.partners.1], id: \.self) { initial in
-                FilterChip(initial, isSelected: organizer == initial) {
+                FilterChip(state.profile.name(of: initial), isSelected: organizer == initial) {
                   organizer = initial
                 }
               }
@@ -195,7 +195,7 @@
       )
       state.us.upsertPlan(plan)
       let title = DateIdea.idea(ideaID)?.title ?? "Date night"
-      let organizerName = state.profile.name(of: organizer)
+      let organizerName = state.profile.couple.subject(organizer)
       Task { await DateReminders.schedule(plan, title: title, organizer: organizerName) }
       onSaved()
       dismiss()
