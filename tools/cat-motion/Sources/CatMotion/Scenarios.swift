@@ -452,6 +452,7 @@ extension Scenario {
         .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
         .act("happy") { $0.walker.play(.happy) }, .wait(3.5),
         .act("grab") { $0.walker.play(.grab) }, .wait(4.5),
+        .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
       ]),
     // The body clips in the room: a stretch before setting off, a jump up onto the box, and down again home.
     Scenario(
