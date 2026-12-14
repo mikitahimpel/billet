@@ -161,15 +161,16 @@ public enum TiersCopy {
   public static let done = "Done"
   public static let saving = "Saving your list"
   public static let backTitle = "Tier lists"
-  public static let yourListIn = "Your list: in"
+  public static let yourListIn = "You've ranked yours"
   public static func stillRanking(partner: String) -> String {
-    "\(partner.capitalizedFirst): still ranking"
+    "\(partner.capitalizedFirst) is still ranking"
   }
 
   // MARK: side by side
 
   public static let you = "You"
   public static let sameRowTitle = "Same row"
+  public static let sameRowLegend = "in both lists"
   public static let furthestTitle = "Furthest apart"
   public static let nothingFar = "Nothing more than one row apart."
   public static let noGuesses = "No guesses this time."

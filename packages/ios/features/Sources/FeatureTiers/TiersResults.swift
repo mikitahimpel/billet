@@ -26,9 +26,6 @@
             guess(card)
           }
         }
-        PrimaryButton(sending ? "Saving your list" : "Done") { model.send(.guessesDone) }
-          .accessibilityIdentifier("tiersGuessDone")
-        SecondaryButton(TiersCopy.skipGuessing) { model.send(.guessesSkipped) }
       }
     }
 
@@ -37,15 +34,18 @@
         Text(card.emoji.map { "\($0) \(card.word)" } ?? card.word)
           .font(.ourioHeadline)
           .foregroundStyle(Ink.text)
-        GlassSegmented(
-          TierRow.allCases.map { (value: Optional($0), title: $0.letter) },
-          selection: Binding(
-            get: { guesses[card.id] },
-            set: { row in
-              guard let row else { return }
+        // Five chips sharing the row: a segmented control's minimum widths would push the
+        // page past its margins on a narrow phone.
+        HStack(spacing: Space.xs) {
+          ForEach(TierRow.allCases, id: \.self) { row in
+            FilterChip(row.letter, isSelected: guesses[card.id] == row, fullWidth: true) {
               model.send(.guessed(card: card.id, row: row))
-            }),
-          identifier: "tiersGuess-\(card.id)")
+            }
+            .accessibilityLabel(TiersCopy.moveTo(row))
+            .accessibilityIdentifier("tiersGuess-\(card.id)-\(row.letter)")
+          }
+        }
+        .haptic(.selection, trigger: guesses[card.id])
       }
     }
   }
@@ -65,16 +65,6 @@
           columns(mine.ranking, result)
           summary(mine.ranking, result)
           together
-        }
-        switch home.newGame {
-        case .free, .plus:
-          PrimaryButton(TiersCopy.newGame) { model.send(.newGameTapped) }
-        case .locked:
-          if home.plus == .offered {
-            SecondaryButton(TiersCopy.seePlus, action: openPlus)
-          }
-        case .busy, .unpaired:
-          EmptyView()
         }
       }
       .onAppear { model.sideBySideOpened() }
@@ -112,17 +102,57 @@
     }
 
     private func columns(_ mine: Ranking, _ result: TierResult) -> some View {
-      Card {
-        VStack(alignment: .leading, spacing: Space.m) {
-          ForEach(TierRow.allCases, id: \.self) { row in
-            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-              Text(row.letter)
-                .font(.ourioHeadline)
-                .foregroundStyle(Ink.text)
-              side(TiersCopy.you, row: row, ranking: mine, same: result.sameRow)
-              side(partner, row: row, ranking: result.partner, same: result.sameRow)
-            }
+      VStack(alignment: .leading, spacing: Space.s) {
+        Card {
+          VStack(alignment: .leading, spacing: Space.m) {
+            names
+            rows(mine, result)
           }
+        }
+        legend
+      }
+    }
+
+    /// "You" and the partner over their columns, the row letters' width left free.
+    private var names: some View {
+      HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+        Text(TierRow.s.letter)
+          .font(.ourioHeadline)
+          .hidden()
+        name(TiersCopy.you)
+        name(TiersCopy.sentenceName(partner))
+      }
+      .accessibilityHidden(true)
+    }
+
+    private func name(_ text: String) -> some View {
+      Text(text)
+        .font(.ourioCaption)
+        .foregroundStyle(Ink.textSecondary)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What the honey chips mean.
+    private var legend: some View {
+      HStack(spacing: Space.xs) {
+        Chip(TiersCopy.sameRowTitle, style: .honey)
+        Text(TiersCopy.sameRowLegend)
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .accessibilityElement(children: .combine)
+    }
+
+    private func rows(_ mine: Ranking, _ result: TierResult) -> some View {
+      ForEach(TierRow.allCases, id: \.self) { row in
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+          Text(row.letter)
+            .font(.ourioHeadline)
+            .foregroundStyle(Ink.text)
+          side(TiersCopy.you, row: row, ranking: mine, same: result.sameRow)
+          side(partner, row: row, ranking: result.partner, same: result.sameRow)
         }
       }
     }

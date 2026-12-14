@@ -154,7 +154,10 @@ final class ServerSession {
     func modules(events: EventReporter) -> [any AppModule] {
         if let moduleModels { return moduleModels }
         let made = backend.modules.map { http in
-            AppModules.all.map { $0.make(http, events, cardMemory($0.key)) }
+            AppModules.all.map { entry in
+                let memory = ModuleMemory(card: cardMemory(entry.key), defaults: defaults, module: entry.key)
+                return entry.make(http, events, memory)
+            }
         } ?? []
         moduleModels = made
         return made

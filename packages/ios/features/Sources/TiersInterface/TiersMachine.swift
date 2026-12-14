@@ -50,6 +50,23 @@ public struct TiersShown: Equatable, Sendable {
   }
 }
 
+/// The places this phone gave a game's cards before sending its list.
+public struct RankingDraft: Codable, Equatable, Sendable {
+  public let game: String
+  public let ranking: Ranking
+
+  public init(game: String, ranking: Ranking) {
+    self.game = game
+    self.ranking = ranking
+  }
+
+  /// What the screen holds to keep: the board while ranking, else nil.
+  public static func of(_ screen: TiersScreen?) -> RankingDraft? {
+    guard case .ranking(let game, let board)? = screen else { return nil }
+    return RankingDraft(game: game.id, ranking: board.rows)
+  }
+}
+
 /// A move on a board, while ranking or making one list together.
 public enum BoardMove: Equatable, Sendable {
   /// A VoiceOver action: the card into a row, or back to "Still to place" with nil.
@@ -145,6 +162,9 @@ public enum TiersMachine: Machine {
     /// The sheet went down.
     case dismissed
     case sendFailed(TiersFailure)
+    /// This phone's unsent places for a game, kept across a quit; laid on its board only while the
+    /// board is still empty.
+    case draftRestored(RankingDraft)
   }
 
   public enum Output: Equatable, Sendable {
@@ -172,7 +192,7 @@ public enum TiersMachine: Machine {
         .libraryLoaded, .libraryFailed, .templateChosen, .draft, .photoPicked, .photoUploaded,
         .saveThemeTapped, .themeSaved, .deleteThemeTapped, .togetherTapped, .togetherSaveTapped,
         .togetherSaved,
-        .backTapped, .dismissed, .sendFailed:
+        .backTapped, .dismissed, .sendFailed, .draftRestored:
         return (state, [])
       }
 
@@ -188,7 +208,7 @@ public enum TiersMachine: Machine {
         .libraryFailed, .templateChosen, .draft, .photoPicked, .photoUploaded, .saveThemeTapped,
         .themeSaved,
         .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .togetherSaved, .backTapped,
-        .dismissed, .sendFailed:
+        .dismissed, .sendFailed, .draftRestored:
         return (state, [])
       }
 
@@ -323,6 +343,12 @@ public enum TiersMachine: Machine {
     case .dismissed:
       next.screen = .overview
       return (.shown(next), [])
+    case .draftRestored(let draft):
+      guard case .ranking(let game, let board) = shown.screen, game.id == draft.game,
+        board.placedCount == 0
+      else { return unchanged }
+      next.screen = .ranking(game, TierBoard(cards: game.theme.cards, rows: draft.ranking))
+      return (.shown(next), [])
     // Rejected: no request is out, and a failed load keeps what is shown.
     case .loadFailed, .started, .saved, .gameLoaded, .dropped, .photoUploaded, .themeSaved,
       .togetherSaved, .sendFailed:
@@ -382,7 +408,8 @@ public enum TiersMachine: Machine {
     case .appeared, .loadFailed, .opened, .newGameTapped, .themeChosen, .rankTapped, .board,
       .rankingDone, .guessed, .guessesDone, .guessesSkipped, .changeListTapped, .pastTapped,
       .dropTapped, .ownThemeTapped, .templateChosen, .draft, .photoPicked, .saveThemeTapped,
-      .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .backTapped, .dismissed:
+      .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .backTapped, .dismissed,
+      .draftRestored:
       return unchanged
     }
   }

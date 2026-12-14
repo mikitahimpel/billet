@@ -15,6 +15,7 @@
         .padding(.top, Space.s)
         // The whole board stays on one screen; past this size the words would push the lanes off it.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .onAppear { model.restoreDraft() }
     }
   }
 
