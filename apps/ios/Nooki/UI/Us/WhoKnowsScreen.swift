@@ -40,14 +40,14 @@ struct WhoKnowsScreen: View {
         if model.lacksQuestions { await session?.refreshGuessCatalog() }
     }
 
-    /// The partner's progress while the round is still hidden.
+    /// The partner's progress while the round is still hidden. Waiting shows it under its own bar instead.
     private var subtitle: String? {
         switch model.phase {
-        case .answerAboutYou, .guessAboutPartner, .waitingForPartner:
+        case .answerAboutYou, .guessAboutPartner:
             "\(partner.sentenceStart) answered \(model.partnerAnswered) of \(model.total)"
         case .revealed: "Today's results"
         case .offline: "Offline"
-        case .loading, .unpaired: nil
+        case .loading, .unpaired, .waitingForPartner: nil
         }
     }
 
@@ -258,7 +258,8 @@ private struct WhoKnowsReveal: View {
                     Text("This week")
                         .font(.ourioCaption)
                         .foregroundStyle(Ink.textSecondary)
-                    HStack(alignment: .center, spacing: Space.l) {
+                    // On the scores' baseline: centred, the dot would float by the trophy's empty band.
+                    HStack(alignment: .firstTextBaseline, spacing: Space.l) {
                         tally(me, week.mine, leads: week.mine > week.partner)
                         Text("·").font(.ourioTitle).foregroundStyle(Ink.textTertiary)
                         tally(partner.sentenceStart, week.partner, leads: week.partner > week.mine)

@@ -314,7 +314,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $state.drawing) {
             LockCanvasView(
                 state: state, api: session?.api,
-                model: DrawModel(room: session?.liveRoom(), partnerName: state.profile.name(of: state.otherPartner)),
+                model: DrawModel(room: session?.liveRoom(), partner: state.partnerWords),
                 coinPacks: coinPacks)
         }
         .task { await DrawingSync.watchLiveActivities() }

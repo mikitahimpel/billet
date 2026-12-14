@@ -98,12 +98,37 @@ import Testing
     #expect(couple.initial(of: "M") == "M")
     #expect(couple.name(of: "M") == "Mia")
     couple.update(names: [:], togetherSince: .distantPast)
-    #expect(couple.initial(of: "L") == "L")
+    #expect(couple.initial(of: "L") == nil)
     // After an unpair and a pair with someone new, the old partner's monogram is still nobody's name.
     couple.leavePair()
     #expect(couple.name(of: "M") == "Partner")
     couple.adopt(pairID: "p2", me: "u1", partner: "u3")
     #expect(couple.initial(of: "M") == nil)
     #expect(couple.name(of: "M") == "Partner")
+  }
+
+  @Test func theHolderWhoSkippedTheirNameIsYouNeverTheirMonogram() {
+    let file = File()
+    let couple = store(file)
+    couple.update(names: ["L": "  "], togetherSince: .distantPast)
+    #expect(couple.name(of: "L") == "You")
+    #expect(couple.initial(of: "L") == nil)
+    #expect(couple.couple.greeting == "How are you?")
+    #expect(couple.couple.subject("L") == "you")
+    #expect(couple.couple.subject("M") == "your partner")
+    couple.update(names: ["L": "Sam", "M": "Mia"], togetherSince: .distantPast)
+    #expect(couple.name(of: "L") == "Sam")
+    #expect(couple.couple.greeting == "How are you, Sam?")
+    #expect(couple.couple.subject("L") == "Sam")
+    #expect(couple.couple.subject("M") == "Mia")
+  }
+
+  @Test func onASharedPhoneTheOtherMonogramIsPartnerNotYou() {
+    let file = File()
+    let couple = store(file)
+    couple.setViewer("M")
+    #expect(couple.name(of: "M") == "You")
+    #expect(couple.name(of: "L") == "Partner")
+    #expect(couple.initial(of: "L") == nil)
   }
 }

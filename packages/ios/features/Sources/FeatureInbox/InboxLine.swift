@@ -1,5 +1,6 @@
 import Foundation
 import MischiefInterface
+import ProfileInterface
 import Wire
 
 /// What one Inbox row says: an SF Symbol and a short line, written on the phone from the item's
@@ -11,8 +12,8 @@ public struct InboxLine: Equatable {
 
   /// What the line needs from the rest of the app.
   public struct Names {
-    /// The partner's name, as the profile has it.
-    public let partner: String
+    /// The partner's name, or "your partner" while this phone lacks it.
+    public let partner: PartnerWords
     public let cat: String
     /// A shop item's or a set's title by its id; nil when the catalogue doesn't know it.
     public var title: (String) -> String?
@@ -24,7 +25,7 @@ public struct InboxLine: Equatable {
     public var reaction: (PhotoReaction) -> String
 
     public init(
-      partner: String, cat: String, title: @escaping (String) -> String? = { _ in nil },
+      partner: PartnerWords, cat: String, title: @escaping (String) -> String? = { _ in nil },
       mood: @escaping (CheckInMood) -> String = { $0.rawValue },
       list: @escaping (ListKind) -> String = { _ in "list.bullet" },
       reaction: @escaping (PhotoReaction) -> String = { $0.rawValue }
@@ -48,7 +49,7 @@ public struct InboxLine: Equatable {
     let who: String =
       switch item.actor {
       case .me: "You"
-      case .partner: names.partner
+      case .partner: names.partner.sentenceStart
       case .cat: names.cat
       case .store: "The App Store"
       }
@@ -75,7 +76,7 @@ public struct InboxLine: Equatable {
     case .mouseHidden:
       let text =
         item.actor == .me
-        ? "You hid the mouse for \(names.partner)" : "\(who) hid the mouse for you"
+        ? "You hid the mouse for \(names.partner.subject)" : "\(who) hid the mouse for you"
       self.init(symbol: "sparkle.magnifyingglass", text: text)
     case .mouseFound(let spot, _, let seconds):
       let place = MischiefSpot(rawValue: spot)?.phrase ?? "somewhere"
@@ -86,7 +87,7 @@ public struct InboxLine: Equatable {
     case .catRenamed(let name):
       self.init(symbol: "pencil", text: "\(who) named the cat \(name)")
     case .partnerJoined:
-      let text = item.actor == .me ? "You joined \(names.partner)" : "\(who) joined you"
+      let text = item.actor == .me ? "You joined \(names.partner.subject)" : "\(who) joined you"
       self.init(symbol: "heart.circle.fill", text: text)
     case .reacted(_, let reaction):
       let text =
