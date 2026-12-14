@@ -37,6 +37,10 @@ final class ServerSession {
     /// Why the last pair ended when the partner ended it, as the server says; nil until it is asked, or when it
     /// says nothing.
     private(set) var partnerLeft: PartnerLeft?
+    /// How the partner ended the last pair, until this phone has said so once; the server keeps it while unpaired.
+    private(set) var pairEndNotice: PairEnded?
+    /// What this account keeps for its next pair, as the server last said while it was unpaired.
+    private(set) var kept: KeptShare?
     /// Dev server only; nil without dev tools and until `checkDemoPartner()` has asked.
     private(set) var demoPartner: Bool?
     let inbox: InboxModel
@@ -85,12 +89,15 @@ final class ServerSession {
 
     /// Where `CatLife` reads when this phone entered the partner's code, and where the Us cards keep their words.
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let pastPairs: PastPairs?
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
 
-    init(backend: Backend, defaults: UserDefaults = .standard,
+    /// `pastPairs` takes a pair's notes and moments when it ends, and a joiner's own when they join; nil keeps them.
+    init(backend: Backend, defaults: UserDefaults = .standard, pastPairs: PastPairs? = nil,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.backend = backend
         self.defaults = defaults
+        self.pastPairs = pastPairs
         self.sleep = sleep
         signIn = AnonymousSignInModel(api: backend.api, keys: backend.keys, accounts: backend.accounts)
         appleLink = AppleLinkModel(api: backend.api)
@@ -360,7 +367,19 @@ final class ServerSession {
     func readPartnerLeft() async {
         guard let account = try? await backend.api.account() else { return }
         partnerLeft = account.partnerLeft
+        kept = account.kept
+        let seen = defaults.integer(forKey: Self.pairEndedSeenKey)
+        pairEndNotice = account.pairEnded.flatMap { $0.at > seen ? $0 : nil }
     }
+
+    /// The notice of a pair's end shows once, though the server keeps it until the next pair.
+    func pairEndedSeen() {
+        guard let pairEndNotice else { return }
+        defaults.set(pairEndNotice.at, forKey: Self.pairEndedSeenKey)
+        self.pairEndNotice = nil
+    }
+
+    nonisolated static let pairEndedSeenKey = "pair.endedSeenAt"
 
     /// The pair as the server has it, this account first. `.api(.notFound)` once the server has no pair for it.
     func pair() async throws(TransportError) -> PairResponse {
@@ -438,12 +457,23 @@ final class ServerSession {
     func unpair() async throws(TransportError) {
         try await backend.api.unpair()
         pairEnded()
+        await readPartnerLeft()
     }
 
-    /// For good: the two can't pair again.
+    /// Until this phone unblocks them in Settings: the two can't pair.
     func blockPartner() async throws(TransportError) {
         try await backend.api.blockPartner()
         pairEnded()
+        await readPartnerLeft()
+    }
+
+    /// Whom this account blocked, newest first.
+    func blocked() async throws(TransportError) -> [BlockedPerson] {
+        try await backend.api.listBlocked().blocked
+    }
+
+    func unblock(_ person: UserId) async throws(TransportError) {
+        try await backend.api.unblock(person)
     }
 
     /// `note` is the one note or photo the report is about, when there is one.
@@ -479,7 +509,11 @@ final class ServerSession {
     /// The note cursors belong to the pair's room: a new pair's room counts from its own start.
     static let pairCursorKeys = [PhotoSync.cursorKey, TextNoteSync.cursorKey, DrawingSync.cursorKey, "draw.lastNoteSeq"]
 
+    /// The pair's notes and moments go to Past pairs before `isPaired` turns, so nothing reads them as the next
+    /// pair's, the resend of unsent ones included.
     private func pairEnded() {
+        pastPairs?.archive(.pair)
+        pastPairs?.clearPairFiles()
         try? backend.accounts.setPaired(false, nil)
         CatLife.forgetJoin(in: defaults)
         for key in Self.pairCursorKeys { defaults.removeObject(forKey: key) }
@@ -502,6 +536,9 @@ final class ServerSession {
             case .inviter: nil
             case .joiner(let pairID): pairID
             }
+            // What the joiner made alone stays theirs: it goes to Past pairs instead of to the new partner. The
+            // inviter's goes to the partner, as onboarding's first doodle is meant to.
+            if case .joiner = role { pastPairs?.archive(.beforePairing) }
             paired(pairID, role: role)
             if pairID == nil { Task { await learnPairID() } }
         case .choosing(failure: .alreadyPaired?, _):

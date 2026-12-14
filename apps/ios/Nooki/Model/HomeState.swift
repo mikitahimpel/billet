@@ -381,6 +381,11 @@ final class HomeState {
 
     /// Back in the foreground: pick up what the widgets changed and let Mochi feel the pets from outside the app.
     /// `reloading` false skips reading the stores again, for launch, where they were read a moment ago.
+    /// An unpaired phone shows the coins its account keeps; the next pair's room adds them to its own.
+    func keepCoins(_ coins: Int) {
+        wallet.update { $0.coins = coins }
+    }
+
     func refresh(reloading: Bool = true) {
         if reloading {
             profile.reload()

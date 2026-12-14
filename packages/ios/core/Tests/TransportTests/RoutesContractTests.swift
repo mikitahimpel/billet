@@ -42,6 +42,8 @@ import Testing
       "claimReviewCode": Routes.claimReviewCode,
       "unpair": Routes.unpair,
       "blockPartner": Routes.blockPartner,
+      "listBlocked": Routes.listBlocked,
+      "unblock": Routes.unblock,
       "reportPartner": Routes.reportPartner,
       "getPair": Routes.getPair,
       "setMood": Routes.setMood,

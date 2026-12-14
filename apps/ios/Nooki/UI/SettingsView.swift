@@ -3,6 +3,7 @@ import FeatureShop
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import Pet
 import ProfileInterface
 import RoomInterface
@@ -103,7 +104,12 @@ struct SettingsView: View {
                 }
                 AppleAccountSection(model: session.appleLink)
                 DeliveryHealthSection()
-                PartnerAndAccountSections(session: session, erase: erase)
+                PartnerAndAccountSections(
+                    session: session,
+                    stakes: PairStakes(partner: state.profile.couple.knownName(of: state.profile.couple.other),
+                                       cat: state.petName, coins: state.shop.coins,
+                                       streakDays: state.streak.streak.count),
+                    pastPairs: PastPairs(directory: AppGroup.container), erase: erase)
             } else {
                 DeliveryHealthSection()
             }
