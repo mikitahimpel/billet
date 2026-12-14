@@ -26,7 +26,7 @@ extension PairingModel: OnboardingPairing {
     }
 
     private static func onboarding(_ failure: PairingFailure) -> OnboardingPairingFailure {
-        OnboardingPairingFailure(isInvalidCode: failure == .invalidCode, message: PairingCopy.message(for: failure))
+        OnboardingPairingFailure(isInvalidCode: failure.isAboutTheCode, message: failure.message)
     }
 
     public func spaced(_ code: String) -> String { PairingCopy.spaced(code) }

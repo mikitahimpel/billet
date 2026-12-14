@@ -52,6 +52,8 @@ import Wire
 
     @State private var scanning = false
     @State private var pasteMissed = false
+    @State private var typedLookalike = false
+    @State private var typedCode = ""
     @State private var errorTick = 0
     @State var tapTick = 0
     @State private var wavedTick = 0
@@ -390,36 +392,14 @@ import Wire
         say: "Who's waiting for me?",
         subtitle: String(localized: "It's in the message your partner sent, or on their screen.")
       ) {
-        VStack(spacing: Space.s) {
-          Field(
-            "K7QM4 R2XHP",
-            text: Binding {
-              InviteCode.grouped(flow.joinCode)
-            } set: { typed in
-              flow.joinCode = InviteCode.cleaned(typed)
-              pasteMissed = false
-              clearFailure()
-            }, font: .system(.title2, design: .monospaced, weight: .bold), failed: failure != nil
-          )
-          .textInputAutocapitalization(.characters)
-          .autocorrectionDisabled()
-          // Latin letters and digits whatever keyboard the phone has open.
-          .keyboardType(.asciiCapable)
-          .textContentType(.oneTimeCode)
-          .accessibilityLabel("Invite code")
-          .accessibilityIdentifier("join.code")
-          if let failure {
-            ErrorLine(
-              failure.isInvalidCode
-                ? String(localized: "This code didn't work. Check it or ask for a new one.")
-                : failure.message)
-          } else if pasteMissed {
-            ErrorLine(
-              String(
-                localized: "There's no code in what you copied. Copy your partner's message again.")
-            )
+        VStack(alignment: .leading, spacing: Space.section) {
+          VStack(alignment: .leading, spacing: Space.s) {
+            codeField(failed: failure != nil)
+            codeStatus(failure)
+              // Wraps rather than cut off when the keyboard leaves the form little height.
+              .fixedSize(horizontal: false, vertical: true)
           }
-          HStack(spacing: Space.s) {
+          HStack(spacing: Space.m) {
             PasteCapsuleButton(String.self) { texts in
               Task { @MainActor in pasted(texts.first ?? "") }
             }
@@ -432,14 +412,60 @@ import Wire
               .buttonStyle(SecondaryButtonStyle())
             }
           }
-          Text("10 letters and digits. There's no 0, O, 1 or I.")
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textSecondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("join.rule")
         }
       }
-      .task { if flow.joinCode.isEmpty { pasteCode() } }
+      // Only after "Join with the copied invite": iOS asks before an app reads the clipboard, and that question
+      // belongs to a tap that asked for the copied invite, not to opening the page.
+      .task { if flow.joinCode.isEmpty, linkCopied { pasteCode() } }
+    }
+
+    private func codeField(failed: Bool) -> some View {
+      Field(
+        "K7QM4 R2XHP",
+        text: $typedCode,
+        font: .system(.title2, design: .monospaced, weight: .bold), failed: failed
+      )
+      // A focused field doesn't redraw from a binding that rewrites what was typed, so the field keeps its own
+      // text and is set back to the grouped code after each edit.
+      .onChange(of: typedCode) { _, typed in
+        guard typed != InviteCode.grouped(flow.joinCode) else { return }
+        let entry = InviteInput.Entry(typed)
+        flow.joinCode = entry.code
+        pasteMissed = entry.isMessageWithoutCode
+        typedLookalike = entry.droppedLookalike
+        clearFailure()
+        typedCode = InviteCode.grouped(entry.code)
+      }
+      .onChange(of: flow.joinCode, initial: true) { _, code in
+        if typedCode != InviteCode.grouped(code) { typedCode = InviteCode.grouped(code) }
+      }
+      .textInputAutocapitalization(.characters)
+      .autocorrectionDisabled()
+      // Latin letters and digits whatever keyboard the phone has open.
+      .keyboardType(.asciiCapable)
+      .textContentType(.oneTimeCode)
+      .accessibilityLabel("Invite code")
+      .accessibilityIdentifier("join.code")
+    }
+
+    /// One line under the field: what went wrong, or else what a code looks like. They never stack.
+    @ViewBuilder private func codeStatus(_ failure: OnboardingPairingFailure?) -> some View {
+      if let failure {
+        ErrorLine(failure.message)
+      } else if pasteMissed {
+        ErrorLine(
+          String(
+            localized: "There's no code in what you copied. Copy your partner's message again."))
+      } else if typedLookalike {
+        ErrorLine(InviteInput.lookalikeHint)
+      } else {
+        Text(InviteInput.rule)
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityIdentifier("join.rule")
+      }
     }
 
     private var scanner: some View {
@@ -466,9 +492,9 @@ import Wire
 
     /// Fills the field from the clipboard when it holds a code. Reading it is what asks iOS for the paste permission.
     private func pasteCode() {
-      guard UIPasteboard.general.hasStrings, let text = UIPasteboard.general.string,
-        let code = InviteInput.code(in: text)
-      else { return }
+      guard UIPasteboard.general.hasStrings, let text = UIPasteboard.general.string else { return }
+      let code = InviteInput.pasted(text)
+      guard InviteCode.parsed(code) != nil else { return }
       flow.joinCode = code
       clearFailure()
     }
@@ -476,6 +502,7 @@ import Wire
     private func pasted(_ text: String) {
       let code = InviteInput.pasted(text)
       pasteMissed = code.isEmpty
+      typedLookalike = false
       guard !code.isEmpty else { return }
       flow.joinCode = code
       clearFailure()

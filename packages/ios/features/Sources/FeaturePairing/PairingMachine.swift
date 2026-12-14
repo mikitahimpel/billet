@@ -4,8 +4,14 @@ import Wire
 
 /// Why a pairing step did not work, as the screen words it.
 public enum PairingFailure: Equatable, Sendable {
-  /// The code is unknown, expired, already used or the user's own. The backend does not say which.
+  /// Mistyped, already used or replaced by a newer one, or a server too old to say more.
   case invalidCode
+  /// Older than its 24 hours.
+  case expiredCode
+  /// The user's own code, entered on their own phone.
+  case ownCode
+  /// The user blocked the code's owner. The one blocked is told `invalidCode`.
+  case blockedPartner
   /// This account already has a partner and has to unpair first.
   case alreadyPaired
   /// The session is no longer accepted.
@@ -15,7 +21,7 @@ public enum PairingFailure: Equatable, Sendable {
 
   public init(_ error: TransportError) {
     switch error {
-    case .api(.invalidInvite): self = .invalidCode
+    case .api(.invalidInvite(let reason)): self = PairingFailure(reason)
     case .api(.alreadyPaired): self = .alreadyPaired
     case .api(.unauthorized): self = .signedOut
     case .api(.invalidRequest): self = .invalidCode
@@ -29,6 +35,23 @@ public enum PairingFailure: Equatable, Sendable {
       .encoding,
       .decoding:
       self = .unavailable
+    }
+  }
+
+  init(_ refusal: InviteRefusal?) {
+    switch refusal {
+    case .expired: self = .expiredCode
+    case .ownCode: self = .ownCode
+    case .blocked: self = .blockedPartner
+    case .unknown, nil: self = .invalidCode
+    }
+  }
+
+  /// A failure the code field shows, as opposed to one about the account or the network.
+  public var isAboutTheCode: Bool {
+    switch self {
+    case .invalidCode, .expiredCode, .ownCode, .blockedPartner: true
+    case .alreadyPaired, .signedOut, .unavailable: false
     }
   }
 }
