@@ -41,6 +41,36 @@ private typealias Fixtures = TiersFixtures
     #expect(unpaired.button == "Invite")
   }
 
+  @Test func whilePlusIsClosedNothingSpeaksOfIt() {
+    let words = ["Plus", "free"]
+    let homes = [
+      Fixtures.home(plus: "closed"),
+      Fixtures.home(past: Fixtures.pastDinners, plus: "closed"),
+      Fixtures.home(past: Fixtures.pastDinners, newGame: "locked", plus: "closed"),
+    ]
+    for home in homes {
+      let card = TiersCopy.card(home, partner: "Mia")
+      let shown =
+        [card.line, card.button, TiersCopy.plan(home), TiersCopy.pickLine(home)]
+        + home.shownPacks.map { TiersCopy.packHeader($0, home: home) }
+      for text in shown.compactMap(\.self) {
+        #expect(!words.contains { text.contains($0) }, "\(text)")
+      }
+    }
+    let locked = Fixtures.home(past: Fixtures.pastDinners, newGame: "locked", plus: "closed")
+    #expect(TiersCopy.card(locked, partner: "Mia").line == "Dinners: same row for 5 of 12.")
+  }
+
+  @Test func whilePlusIsOfferedThePlanSaysWhatItOpens() {
+    let free = Fixtures.home()
+    #expect(TiersCopy.plan(free) == TiersCopy.freePlan)
+    #expect(TiersCopy.pickLine(free) == TiersCopy.freeLine)
+    #expect(TiersCopy.packHeader(free.packs[0], home: free) == TiersCopy.freeHeader)
+    let locked = Fixtures.home(past: Fixtures.pastDinners, newGame: "locked")
+    #expect(TiersCopy.plan(locked) == TiersCopy.plusPlan)
+    #expect(TiersCopy.plan(Fixtures.home(newGame: "plus")) == TiersCopy.plusThemes)
+  }
+
   @Test func voiceOverReadsEachCardAndRow() {
     let pizza = TierCard(id: "pizza", word: "Pizza")
     let ramen = TierCard(id: "ramen", word: "Ramen")

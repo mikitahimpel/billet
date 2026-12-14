@@ -29,7 +29,7 @@ public enum TiersCopy {
     }
     if let last = home.past.first, home.newGame != .free {
       let line =
-        home.newGame == .locked
+        home.newGame == .locked && home.offersPlus
         ? "Your free game is kept here. New games come with Ourio Plus."
         : "\(last.title): \(sameRow(last.sameRow, of: last.cards))."
       return CardText(line: line, button: "Open", action: .open)
@@ -43,9 +43,33 @@ public enum TiersCopy {
       return CardText(
         line: "Pick a theme and rank it, each on your own.", button: "New game", action: .open)
     case .locked:
+      guard home.offersPlus else {
+        return CardText(line: "Your games are kept here.", button: "Open", action: .open)
+      }
       return CardText(
         line: "New games come with Ourio Plus.", button: "See Ourio Plus", action: .open)
     }
+  }
+
+  /// What this pair may start now, said plainly; nothing where it would only be about Plus.
+  public static func plan(_ home: TiersHome) -> String? {
+    switch (home.newGame, home.plus) {
+    case (.free, .offered), (.free, .active): freePlan
+    case (.plus, _): plusThemes
+    case (.locked, .offered): plusPlan
+    case (.free, .closed), (.locked, .active), (.locked, .closed), (.unpaired, _), (.busy, _): nil
+    }
+  }
+
+  /// The line under "Pick a theme": the free game is only worth a word where Plus is sold.
+  public static func pickLine(_ home: TiersHome) -> String? {
+    home.newGame == .free && home.offersPlus ? freeLine : nil
+  }
+
+  /// A pack's header in "Pick a theme".
+  public static func packHeader(_ pack: PackEntry, home: TiersHome) -> String {
+    let freeGame = home.newGame == .free && home.offersPlus
+    return freeGame && pack.access == .starter ? freeHeader : pack.title
   }
 
   private static func current(_ game: TierGame, partner: String) -> CardText {

@@ -14,6 +14,7 @@ struct QuizCopyTests {
     #expect(
       QuizCopy.savedLine(paired: true, partner: QuizCopy.fallbackPartner)
         .contains("When your partner answers"))
-    #expect(QuizCopy.partnerNotYet(QuizCopy.fallbackPartner) == "Your partner: not yet")
+    #expect(
+      QuizCopy.partnerNotYet(QuizCopy.fallbackPartner) == "Your partner hasn't answered yet")
   }
 }

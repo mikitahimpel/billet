@@ -220,6 +220,9 @@ export class TiersService extends Context.Service<
         if (who.pair === undefined) return "unpaired";
         if (stored.some((game) => game.openedAt === null)) return "busy";
         if (who.plus === "active") return "plus";
+        // Where Plus can't be bought there is nothing to unlock, so the one-free-game limit
+        // would only be a wall: every game stays free, on the starter themes.
+        if (who.plus === "closed") return "free";
         return stored.some((game) => game.free) ? "locked" : "free";
       };
 

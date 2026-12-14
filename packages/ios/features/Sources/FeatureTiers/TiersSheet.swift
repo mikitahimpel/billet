@@ -181,7 +181,7 @@
         }
         current
         plan
-        if home.current == nil, home.newGame != .unpaired {
+        if home.current == nil, home.newGame != .unpaired, !home.shownThemes.isEmpty {
           TiersThemeGrid(model: model, home: home, openPlus: openPlus)
         }
         past
@@ -203,18 +203,11 @@
 
     /// What this pair may start now, said plainly.
     @ViewBuilder private var plan: some View {
-      switch home.newGame {
-      case .free:
-        planLine(TiersCopy.freePlan)
-      case .plus:
-        planLine(TiersCopy.plusThemes)
-      case .locked:
-        if home.plus == .offered {
-          planLine(TiersCopy.plusPlan)
-          PrimaryButton(TiersCopy.seePlus, action: openPlus)
-        }
-      case .busy, .unpaired:
-        EmptyView()
+      if let line = TiersCopy.plan(home) {
+        planLine(line)
+      }
+      if home.newGame == .locked, home.plus == .offered {
+        PrimaryButton(TiersCopy.seePlus, action: openPlus)
       }
     }
 
@@ -300,13 +293,14 @@
   }
 
   /// The ready themes as picture cards, a tap on one starts a game; a theme the plan doesn't open
-  /// wears "Plus" and opens the Plus sheet. Then the pair's own themes and the way to make one.
+  /// wears "Plus" and opens the Plus sheet, or isn't shown where Plus can't be bought. Then the
+  /// pair's own themes and the way to make one.
   struct TiersThemeGrid: View {
     let model: TiersModel
     let home: TiersHome
     let openPlus: () -> Void
 
-    private var themes: [ThemeEntry] { home.packs.flatMap(\.themes) }
+    private var themes: [ThemeEntry] { home.shownThemes }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
@@ -375,29 +369,22 @@
     }
   }
 
-  /// The theme packs this pair may play now. The free game shows the starter pack only; a Plus
-  /// pack without Plus wears a "Plus" chip and opens the Plus sheet.
+  /// The theme packs this pair may play now. A Plus pack without Plus wears a "Plus" chip and
+  /// opens the Plus sheet; where Plus can't be bought it isn't shown.
   struct TiersThemes: View {
     let model: TiersModel
     let home: TiersHome
     let openPlus: () -> Void
 
-    private var packs: [PackEntry] {
-      switch home.newGame {
-      case .free:
-        home.packs.filter { $0.access == .starter || home.plus == .offered }
-      case .plus, .locked, .unpaired, .busy:
-        home.packs
-      }
-    }
+    private var packs: [PackEntry] { home.shownPacks }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
         Text(TiersCopy.pickTitle)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
-        if home.newGame == .free {
-          Text(TiersCopy.freeLine)
+        if let line = TiersCopy.pickLine(home) {
+          Text(line)
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -430,7 +417,7 @@
     }
 
     private func header(_ pack: PackEntry) -> String {
-      home.newGame == .free && pack.access == .starter ? TiersCopy.freeHeader : pack.title
+      TiersCopy.packHeader(pack, home: home)
     }
   }
 
@@ -447,9 +434,9 @@
 
     /// The pair's own themes: a tap starts a game (Plus); "Change theme" opens the editor.
     @ViewBuilder private var ownThemes: some View {
-      if !home.ownThemes.isEmpty {
+      if !home.shownOwnThemes.isEmpty {
         GroupedSection(header: TiersCopy.ownThemes) {
-          ForEach(home.ownThemes) { theme in
+          ForEach(home.shownOwnThemes) { theme in
             Button {
               if home.canStart(theme.id) {
                 model.send(.themeChosen(theme.id))
@@ -488,7 +475,7 @@
 
     /// Never blank: from a ready theme, or from the card library. Without Plus, the Plus sheet.
     @ViewBuilder private var makeYourOwn: some View {
-      if home.plus != .closed {
+      if home.offersPlus {
         GroupedSection(header: TiersCopy.makeYourOwn) {
           makeRow(TiersCopy.startFromTheme, start: .templates)
           makeRow(TiersCopy.fromLibrary, start: .library)
