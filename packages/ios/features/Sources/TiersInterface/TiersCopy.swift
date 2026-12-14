@@ -273,10 +273,12 @@ public enum TiersCopy {
 
   // MARK: failures
 
-  public static func failure(_ failure: TiersFailure) -> String {
+  /// Where Plus can't be bought a refusal doesn't name it: the screen was older than the answer.
+  public static func failure(_ failure: TiersFailure, offersPlus: Bool) -> String {
     switch failure {
     case .stale: "This changed meanwhile. Here it is now."
-    case .needsPlus: "This comes with Ourio Plus."
+    case .needsPlus:
+      offersPlus ? "This comes with Ourio Plus." : "This isn't open right now."
     case .unavailable: "Couldn't reach Ourio. Try again."
     }
   }

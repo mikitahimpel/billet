@@ -123,7 +123,7 @@
     @ViewBuilder private func page(_ shown: TiersShown, sending: Bool) -> some View {
       VStack(alignment: .leading, spacing: Space.l) {
         if let failure = shown.failure {
-          ErrorLine(TiersCopy.failure(failure))
+          ErrorLine(TiersCopy.failure(failure, offersPlus: shown.home.offersPlus))
         }
         switch shown.screen {
         case .overview:

@@ -59,6 +59,8 @@ private typealias Fixtures = TiersFixtures
     }
     let locked = Fixtures.home(past: Fixtures.pastDinners, newGame: "locked", plus: "closed")
     #expect(TiersCopy.card(locked, partner: "Mia").line == "Dinners: same row for 5 of 12.")
+    #expect(!TiersCopy.failure(.needsPlus, offersPlus: false).contains("Plus"))
+    #expect(TiersCopy.failure(.needsPlus, offersPlus: true) == "This comes with Ourio Plus.")
   }
 
   @Test func whilePlusIsOfferedThePlanSaysWhatItOpens() {
