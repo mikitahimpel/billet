@@ -1377,6 +1377,7 @@ export const catalog: ReadonlyArray<Fixture> = [
     unavailable: ApiError.cases.Unavailable.make({}),
     "not-found": ApiError.cases.NotFound.make({}),
     "invalid-invite": ApiError.cases.InvalidInvite.make({}),
+    "invalid-invite-expired": ApiError.cases.InvalidInvite.make({ reason: "expired" }),
     "already-paired": ApiError.cases.AlreadyPaired.make({}),
     "apple-id-in-use": ApiError.cases.AppleIdInUse.make({}),
     "invalid-purchase": ApiError.cases.InvalidPurchase.make({}),
