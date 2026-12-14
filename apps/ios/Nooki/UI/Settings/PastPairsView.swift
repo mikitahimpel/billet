@@ -111,7 +111,7 @@ private struct PastPairView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("They are only on this phone, so they can't be brought back.")
+            Text("They are only on this phone, so they can't be brought back.").font(.ourioBody)
         }
     }
 }
@@ -125,14 +125,13 @@ private struct KeptPhoto: View {
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
+            .wellSurface()
             .overlay {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Ink.surfaceRaised
                 }
             }
-            .clipShape(.rect(cornerRadius: Radius.inner))
+            .corners(.inner)
             .accessibilityLabel(moment.caption.isEmpty ? String(localized: "Photo") : moment.caption)
             .task { image = await store.thumbnail(for: moment, maxPixels: MomentStore.wallPixels) }
     }

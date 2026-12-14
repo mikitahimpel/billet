@@ -60,7 +60,7 @@ struct BlockedPeopleView: View {
             Button("Unblock") { model.unblock(person.userId) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("You'll be able to pair again if one of you sends a new code.")
+            Text("You'll be able to pair again if one of you sends a new code.").font(.ourioBody)
         }
     }
 
