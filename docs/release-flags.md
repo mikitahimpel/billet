@@ -55,7 +55,8 @@ Debug and in a Release build made with `BILLET_PERF_HOOKS=YES` in the environmen
 TestFlight workflow never does, and `check-archive.sh` fails an archive whose binary contains the
 hooks' strings or type names (#515). A Labs build does not have them either. Launch arguments for screenshots:
 `shotMoments`, `shotMoment`, `onboardingOpen`, `catCoat`, `inboxFixture` (`InboxFixture.swift`),
-`hint`, `uitestNoHints`, `tab`, `shopItem`, `shopSet`, and `ShopFixture`. Push tokens register
+`hint`, `uitestNoHints`, `uitestWhatsNew` (What's new over a launch that skips onboarding by argument,
+which otherwise gets none), `tab`, `shopItem`, `shopSet`, and `ShopFixture`. Push tokens register
 for the APNs sandbox in Debug and for production otherwise (`DrawingSync.swift`).
 
 ## App: reachable in a release build

@@ -348,6 +348,9 @@ struct HomeView: View {
         .onChange(of: state.tab) { _, tab in
             if tab != .world { plusInviteShown = nil }
         }
+        .modifier(WhatsNewPresenting(
+            homeShown: !launching && onboarded,
+            portrait: { [state] in state.thumbnail("Hero-\(state.coatName)", 512) }))
         .sheet(isPresented: $showsPlus) {
             if let plus {
                 PlusSheet(
