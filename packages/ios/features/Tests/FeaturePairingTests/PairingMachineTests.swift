@@ -52,7 +52,7 @@ import Wire
   }
 
   @Test(arguments: [
-    (TransportError.api(.invalidInvite), PairingFailure.invalidCode),
+    (TransportError.api(.invalidInvite(reason: nil)), PairingFailure.invalidCode),
     (.api(.alreadyPaired), .alreadyPaired),
     (.api(.unauthorized), .signedOut),
     (.api(.unavailable), .unavailable),
@@ -134,7 +134,9 @@ import Wire
 @Suite @MainActor struct PairingModelTests {
   @Test func claimingAnUnknownCodeShowsInvalid() async {
     var api = APIClient.offline
-    api.claimInvite = { (_) async throws(TransportError) in throw .api(.invalidInvite) }
+    api.claimInvite = { (_) async throws(TransportError) in
+      throw .api(.invalidInvite(reason: nil))
+    }
     let model = PairingModel(api: api)
     model.submit(code: "nope")
     await model.settled()
