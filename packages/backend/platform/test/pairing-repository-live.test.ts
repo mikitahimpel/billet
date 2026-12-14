@@ -171,6 +171,26 @@ describe("PairingRepositoryLive on D1", () => {
     expect(Option.isNone(found)).toBe(true);
   });
 
+  it("remembers both members' pair in pair_history after it ends", async () => {
+    await addUsers(["ana", "ben"]);
+    const repository = await repositoryOn(env.DB);
+    await Effect.runPromise(repository.saveInvite(invite("ana")));
+    await claimBy(repository, "ben", "hash-ana");
+    await Effect.runPromise(repository.unpair(user("ana")));
+
+    const history = await env.DB.prepare(
+      "SELECT user_id, pair_id, joined_at FROM pair_history ORDER BY user_id",
+    ).all();
+    expect(history.results).toEqual([
+      { user_id: "ana", pair_id: "ben-hash-ana", joined_at: 1_500 },
+      { user_id: "ben", pair_id: "ben-hash-ana", joined_at: 1_500 },
+    ]);
+    const before = (pairId: string) =>
+      Effect.runPromise(repository.pairedBefore(user("ana"), pair(pairId)));
+    expect(await before("ben-hash-ana")).toBe(false);
+    expect(await before("later-pair")).toBe(true);
+  });
+
   it("refuses a second pair row for a user in the table itself", async () => {
     await addUsers(["ana"]);
     const insert = (pairId: string) =>

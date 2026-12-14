@@ -26,7 +26,6 @@ import { InMemoryShopArt } from "@billet/backend-shop/test/in-memory-shop-art";
 import { InMemoryShopStore } from "@billet/backend-shop/test/in-memory-shop-store";
 import { AdminData } from "../src/admin-data.ts";
 import { CurrentAdmin, PanelEnvironment } from "../src/admin-panel-api-live.ts";
-import { AnalyticsEngineReader } from "../src/analytics-engine-reader.ts";
 import { AppStatusStore } from "../src/app-status-store.ts";
 import { FunnelStore } from "../src/funnel-store.ts";
 import { makeInMemoryAppStatusStore } from "./in-memory-app-status-store.ts";
@@ -104,7 +103,6 @@ export const quietPanelServices = (email = "owner@example.com") =>
         Layer.succeed(AppStatusStore, makeInMemoryAppStatusStore().store),
         InMemoryShopStore(),
         InMemoryShopArt(),
-        AnalyticsEngineReader.none,
         OnboardingCatalogue.seed,
         crypto,
       ),

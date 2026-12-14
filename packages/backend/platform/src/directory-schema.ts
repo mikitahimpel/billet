@@ -16,6 +16,9 @@ export const users = sqliteTable("users", {
   createdAt: integer("created_at").notNull(),
   // What the partner sees them called; null until they set one.
   displayName: text("display_name"),
+  // The random id this person's events carry in Basin (docs/analytics.md), never the user id.
+  // Made on the first event; the account's deletion takes it, so its events become anonymous.
+  analyticsId: text("analytics_id"),
 });
 
 // Better Auth writes dates as ISO text and booleans as 0 or 1, unlike epoch milliseconds elsewhere.
@@ -196,6 +199,18 @@ export const blocks = sqliteTable(
 
 // What a user keeps when their pair ends: their share of coins and the bought items, given to the
 // next pair's room on re-pairing. Not foreign keys: the account erasure deletes them.
+// Every pair a person has been in, kept after the pair ends: whether they had a room's welcome
+// before, and which rooms to clear when the account is deleted. Deleted with the account.
+export const pairHistory = sqliteTable(
+  "pair_history",
+  {
+    userId: text("user_id").notNull(),
+    pairId: text("pair_id").notNull(),
+    joinedAt: integer("joined_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.pairId] })],
+);
+
 export const keptWallets = sqliteTable("kept_wallets", {
   userId: text("user_id").primaryKey(),
   coins: integer("coins").notNull(),
@@ -341,6 +356,18 @@ export const reportedEvents = sqliteTable(
     index("reported_events_user_at_index").on(table.userId, table.at),
   ],
 );
+
+// The one-off copy of `pair_events` and `event_details` into Basin (docs/analytics.md#backfill), run
+// by the Worker's cron in batches. One row per source table: the last UTC day it copies (the day
+// Basin's own writes began, copied once it has ended), the key of the last row sent, and when the
+// copy finished. A row with `done_at` set is never read again.
+export const analyticsBackfill = sqliteTable("analytics_backfill", {
+  source: text("source").primaryKey(),
+  through: text("through").notNull(),
+  cursor: text("cursor").notNull(),
+  sent: integer("sent").notNull(),
+  doneAt: integer("done_at"),
+});
 
 // One row per install's first launch (`InstallReport`), before any account. The id is random and
 // never stored with a user, pair, device or address: it only keeps a retried report from counting

@@ -1,8 +1,19 @@
 import type { DemoRoom } from "./demo-room-durable-object.ts";
 import type { PairRoom } from "./pair-room-durable-object.ts";
 
+/** A Basin Pipelines stream binding: rows are checked against the stream's schema later. */
+export interface EventStream {
+  send(records: ReadonlyArray<object>): Promise<void>;
+}
+
 // The bindings of the `Api` Worker. Keep in step with `env` in the root alchemy.run.ts.
 export interface WorkerEnv {
+  /** Basin's `events` stream (docs/analytics.md#basin). Absent: events are counted in D1 only. */
+  readonly EVENT_STREAM?: EventStream;
+  /** The R2 bucket that holds the Basin catalog, for Basin SQL's query path. */
+  readonly BASIN_BUCKET?: string;
+  /** A Basin SQL read token. Absent: the admin reads events from D1. */
+  readonly BASIN_SQL_TOKEN?: string;
   /** D1 directory: users, devices, invites and the pair lookup. */
   readonly DB: D1Database;
   /** Private R2 bucket for note images. Never served without an authorisation check. */
@@ -25,8 +36,7 @@ export interface WorkerEnv {
   readonly ACCESS_AUD?: string;
   /** The AUD tag of the Access application for agents' service tokens (`/admin/api/agent`). */
   readonly ACCESS_AGENT_AUD?: string;
-  /** Read-only Account Analytics token and account. Absent: admin trends use D1 alone. */
-  readonly ANALYTICS_READ_TOKEN?: string;
+  /** The Cloudflare account in Basin SQL's query path. Bound with `BASIN_SQL_TOKEN`. */
   readonly ANALYTICS_ACCOUNT_ID?: string;
   /**
    * Service status, outside D1 so it works while D1 is down. Absent: normal status, unchangeable.

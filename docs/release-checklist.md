@@ -66,7 +66,8 @@ or a user will probably hit it. NICE can follow the release. "Owner" is the repo
 - **Stage and secrets list for prod:** Cloudflare account id and API token (Workers Scripts, D1,
   R2 edit), `APNS_KEY`, `APNS_KEY_ID`, `APPLE_SIGN_IN_KEY`, `APPLE_SIGN_IN_KEY_ID`,
   `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`,
-  optional `ANALYTICS_READ_TOKEN`, `LIVE_ACTIVITY_PUSH=on` when the Live Activity lane is wanted,
+  `BASIN_CATALOG_TOKEN` and `BASIN_SQL_TOKEN` (the token also needs Pipelines and R2 Data Catalog
+  Edit), optional `LIVE_ACTIVITY_PUSH=on` when the Live Activity lane is wanted,
   `API_DOMAIN` (`api.ourio.app`) once the zone is in the account and the token has Workers Routes
   and DNS Edit on it (`docs/alchemy.md` "Custom domain").
   Resources made by the deploy, all named `ourio-…` (the default stack, which the workflow also
