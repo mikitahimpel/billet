@@ -380,21 +380,18 @@ const insert = (
   return out;
 };
 
-/** Removes every seeded row that can be told apart (all but `event_details`, which has no owner). */
+/** Removes every seeded row. */
 export const seedCleanupSql = [
   "DELETE FROM pair_flags WHERE pair_id LIKE 'seed-%';",
-  "DELETE FROM pair_events WHERE user_id LIKE 'seed-%';",
   "DELETE FROM pair_members WHERE user_id LIKE 'seed-%';",
   "DELETE FROM users WHERE id LIKE 'seed-%';",
 ] as const;
 
 /**
- * Cleanup first, so running it twice gives the same rows; `event_details` rows still add up.
+ * The people, pairs and variants, for the directory. Cleanup first, so running it twice gives the
+ * same rows. The events live in Basin, which this never writes: see `seedEventStatements`.
  */
-export const seedStatements = (
-  seed: Seed,
-  columns: { readonly eventBuild: boolean },
-): ReadonlyArray<string> => [
+export const seedStatements = (seed: Seed): ReadonlyArray<string> => [
   ...seedCleanupSql,
   ...insert(
     "users",
@@ -414,18 +411,17 @@ export const seedStatements = (
     seed.flags.map((flag) => [flag.pairId, flag.experimentKey, flag.variant, flag.assignedAt]),
     "ON CONFLICT DO NOTHING",
   ),
+];
+
+/**
+ * The seed's event rows, per person and day (`pair_events`) and per detail and day
+ * (`event_details`), the shape the admin's builders read. Only the tests' SQL oracle has these
+ * tables: it checks each builder against a hand-written query over them.
+ */
+export const seedEventStatements = (seed: Seed): ReadonlyArray<string> => [
   ...insert(
     "pair_events",
-    [
-      "pair_id",
-      "user_id",
-      "name",
-      "day",
-      "count",
-      "first_at",
-      "last_at",
-      ...(columns.eventBuild ? ["app_version", "os"] : []),
-    ],
+    ["pair_id", "user_id", "name", "day", "count", "first_at", "last_at", "app_version", "os"],
     seed.events.map((event) => [
       event.pairId,
       event.userId,
@@ -434,7 +430,8 @@ export const seedStatements = (
       event.count,
       event.firstAt,
       event.lastAt,
-      ...(columns.eventBuild ? [event.appVersion, event.os] : []),
+      event.appVersion,
+      event.os,
     ]),
     "ON CONFLICT DO NOTHING",
   ),
@@ -447,5 +444,4 @@ export const seedStatements = (
 ];
 
 /** `seedStatements` as one file, for `wrangler d1 execute --file`. */
-export const seedSql = (seed: Seed, columns: { readonly eventBuild: boolean }): string =>
-  seedStatements(seed, columns).join("\n");
+export const seedSql = (seed: Seed): string => seedStatements(seed).join("\n");

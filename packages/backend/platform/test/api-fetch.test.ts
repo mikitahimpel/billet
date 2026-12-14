@@ -15,6 +15,7 @@ import {
   appleKeysUrl,
 } from "@billet/backend-auth/apple-identity-verifier";
 import { limitRequest, limits } from "../src/rate-limit.ts";
+import { recordedEvents, recordingStream } from "./recorded-events.ts";
 import { testNowOf } from "./test-now.ts";
 import { clientHeaders, mediaPath, routes } from "@billet/contracts-http-api/routes";
 import { respondApi } from "../src/api-fetch.ts";
@@ -89,7 +90,11 @@ const identityToken = (nonce: string, overrides?: Record<string, unknown>) =>
 /** The Worker as deployed on `stage`, which decides the payments extras. */
 const atStage = async (stage: string | undefined, request: Request) => {
   const ctx = createExecutionContext();
-  const stageEnv = { ...env, ...(stage === undefined ? {} : { STAGE: stage }) };
+  const stageEnv = {
+    ...env,
+    EVENT_STREAM: recordingStream,
+    ...(stage === undefined ? {} : { STAGE: stage }),
+  };
   const response = await respondApi(request, stageEnv, ctx, testExperiments);
   await waitOnExecutionContext(ctx);
   return response;
@@ -146,7 +151,6 @@ const pairRows = async () =>
   (await env.DB.prepare("SELECT pair_id FROM pair_members").all<{ pair_id: string }>()).results;
 
 const tables = [
-  "pair_events",
   "pair_flags",
   "flag_configs",
   "flag_changes",
@@ -176,6 +180,47 @@ const sha256Hex = async (text: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+
+/**
+ * What reached Basin, per pair, person, name and day: the ids are read back through `users` and
+ * the pair hashes of the pairs the directory knows. A row with no person keeps an empty user.
+ */
+const basinRows = async () => {
+  const people = new Map(
+    (
+      await env.DB.prepare("SELECT id, analytics_id FROM users").all<{
+        id: string;
+        analytics_id: string | null;
+      }>()
+    ).results.flatMap(({ id, analytics_id }) =>
+      analytics_id === null ? [] : [[analytics_id, id]],
+    ),
+  );
+  const pairIds = (
+    await env.DB.prepare(
+      "SELECT pair_id FROM pair_history UNION SELECT pair_id FROM pair_members",
+    ).all<{ pair_id: string }>()
+  ).results.map(({ pair_id }) => pair_id);
+  const pairs = new Map(
+    await Promise.all(
+      pairIds.map(async (id) => [(await sha256Hex(`billet-pair:${id}`)).slice(0, 16), id] as const),
+    ),
+  );
+  const rows = new Map<
+    string,
+    { pair_id: string; user_id: string; name: string; day: string; count: number }
+  >();
+  for (const record of recordedEvents) {
+    const pair_id = record.pair_ref === null ? "" : (pairs.get(record.pair_ref) ?? record.pair_ref);
+    const user_id = record.analytics_id === null ? "" : (people.get(record.analytics_id) ?? "");
+    const key = [pair_id, user_id, record.name, record.day].join("/");
+    const row = rows.get(key) ?? { pair_id, user_id, name: record.name, day: record.day, count: 0 };
+    rows.set(key, { ...row, count: row.count + record.count });
+  }
+  return [...rows.values()].toSorted(
+    (a, b) => a.name.localeCompare(b.name) || a.user_id.localeCompare(b.user_id),
+  );
+};
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
@@ -258,6 +303,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
   await resetDirectory();
+  recordedEvents.length = 0;
   appleFetch.mockReset();
   appleFetch.mockImplementation(async (input) => {
     expect(String(input)).toBe(appleKeysUrl);
@@ -728,9 +774,12 @@ describe("deleting an account", () => {
       ),
     );
     expect(reported.status).toBe(204);
-    expect(
-      await count("SELECT COUNT(*) AS n FROM reported_events WHERE user_id = ?", ana.userId),
-    ).toBe(1);
+    const anaRef = await env.DB.prepare("SELECT analytics_id FROM users WHERE id = ?")
+      .bind(ana.userId)
+      .first<{ analytics_id: string }>();
+    expect(recordedEvents.some(({ analytics_id }) => analytics_id === anaRef?.analytics_id)).toBe(
+      true,
+    );
 
     const response = await remove(ana.sessionToken);
     expect(response.status).toBe(204);
@@ -744,8 +793,7 @@ describe("deleting an account", () => {
       ["devices", "user_id"],
       ["pair_members", "user_id"],
       ["invites", "owner_id"],
-      ["pair_events", "user_id"],
-      ["reported_events", "user_id"],
+      ["pair_history", "user_id"],
       ["onboarding_answers", "user_id"],
     ] as const) {
       expect(
@@ -1353,76 +1401,59 @@ describe("onboarding", () => {
   });
 });
 
-describe("Analytics Engine", () => {
-  const report = async (token: string, dataset: AnalyticsEngineDataset | undefined) => {
-    const ctx = createExecutionContext();
-    const response = await respondApi(
-      new Request("https://billet.test/v1/events", {
-        method: "POST",
-        headers: {
-          ...bearer(token),
-          "content-type": "application/json",
-          [clientHeaders.appVersion]: "1.0.0+12",
-          [clientHeaders.os]: "iOS 26.1",
-          "cf-connecting-ip": "203.0.113.9",
-        },
-        body: JSON.stringify({ events: ["AppOpened", "WidgetAdded"] }),
+describe("Basin", () => {
+  const report = (token: string) =>
+    call("/v1/events", {
+      method: "POST",
+      headers: {
+        ...bearer(token),
+        "content-type": "application/json",
+        [clientHeaders.appVersion]: "1.0.0+12",
+        [clientHeaders.os]: "iOS 26.1",
+        "cf-connecting-ip": "203.0.113.9",
+      },
+      body: JSON.stringify({
+        events: [{ id: "5e8b2c1a-7d4f-4a3b-9c6e-1f2a3b4c5d6e", name: "AppOpened" }, "WidgetAdded"],
       }),
-      { ...env, ...(dataset === undefined ? {} : { EVENTS: dataset }) },
-      ctx,
-      testExperiments,
-    );
-    await waitOnExecutionContext(ctx);
-    return response;
-  };
+    });
 
-  it("writes each accepted event with the pair hashed, its variants, build and system", async () => {
+  it("sends each accepted event with the person's analytics id, the pair hash, build and system", async () => {
     const { owner, pairId } = await pairOf("subject-a", "subject-b");
-    const written: Array<AnalyticsEngineDataPoint> = [];
-    const response = await report(owner, { writeDataPoint: (point) => void written.push(point!) });
-    expect(response.status).toBe(204);
+    expect((await report(owner)).status).toBe(204);
 
     const hash = (await sha256Hex(`billet-pair:${pairId}`)).slice(0, 16);
-    const stored = (
-      await env.DB.prepare("SELECT experiment_key, variant FROM pair_flags WHERE pair_id = ?")
-        .bind(pairId)
-        .all<{ experiment_key: string; variant: string }>()
-    ).results;
-    const variants = stored
-      .map((row) => `${row.experiment_key}=${row.variant}`)
-      .toSorted()
-      .join(",");
-    expect(variants).not.toBe("");
-    expect(written).toEqual(
-      ["AppOpened", "WidgetAdded"].map((name) => ({
-        indexes: [hash],
-        blobs: [name, hash, variants, "1.0.0+12", "iOS 26.1", ""],
-        doubles: [1, 0],
-      })),
-    );
-    const text = JSON.stringify(written);
+    const user = await env.DB.prepare(
+      "SELECT u.analytics_id FROM users u JOIN devices d ON d.user_id = u.id",
+    ).all<{ analytics_id: string | null }>();
+    const ids = new Set(user.results.map(({ analytics_id }) => analytics_id));
+    const sent = recordedEvents.filter(({ source }) => source === "app");
+    expect(
+      sent.map(({ id, name, pair_ref, app_version, os, count }) => [
+        id,
+        name,
+        pair_ref,
+        app_version,
+        os,
+        count,
+      ]),
+    ).toEqual([
+      ["5e8b2c1a-7d4f-4a3b-9c6e-1f2a3b4c5d6e", "AppOpened", hash, "1.0.0+12", "iOS 26.1", 1],
+      [expect.stringMatching(/^[0-9a-f-]{36}$/), "WidgetAdded", hash, "1.0.0+12", "iOS 26.1", 1],
+    ]);
+    for (const { analytics_id } of sent) expect(ids.has(analytics_id)).toBe(true);
+    const text = JSON.stringify(recordedEvents);
     for (const secret of [pairId, owner, "subject-a", "203.0.113.9"]) {
       expect(text).not.toContain(secret);
     }
-    // The D1 counts are still kept: the funnel reads them.
-    expect(await everythingStored()).toContain("WidgetAdded");
   });
 
-  it("still counts in D1 when no dataset is bound, and when a write throws", async () => {
+  it("sends a retried batch again with the same ids, for the queries to count once", async () => {
     const token = await signedInAs("subject-c");
-    expect((await report(token, undefined)).status).toBe(204);
-    const throwing = {
-      writeDataPoint: () => {
-        throw new Error("dataset down");
-      },
-    };
-    expect((await report(token, throwing)).status).toBe(204);
-    const rows = (
-      await env.DB.prepare("SELECT count FROM pair_events WHERE name = 'AppOpened'").all<{
-        count: number;
-      }>()
-    ).results;
-    expect(rows.map(({ count }) => count)).toEqual([2]);
+    await report(token);
+    await report(token);
+    const opened = recordedEvents.filter(({ name }) => name === "AppOpened");
+    expect(new Set(opened.map(({ id }) => id)).size).toBe(1);
+    expect(opened).toHaveLength(2);
   });
 });
 
@@ -1481,27 +1512,17 @@ describe("demo partners in the Worker", () => {
     const read = await pairFor(caller);
     expect(read.status).toBe(200);
     expect(Schema.decodeUnknownSync(PairResponse)(await read.json())).toMatchObject(pair);
-    const claimed = await env.DB.prepare(
-      "SELECT user_id FROM pair_events WHERE name = 'PairClaimed' AND pair_id = ?",
-    )
-      .bind(pair.pairId)
-      .all<{ user_id: string }>();
+    const rows = await basinRows();
+    const named = (name: string) =>
+      rows.filter((row) => row.name === name && row.pair_id === pair.pairId);
     // A pair with a demo partner stays out of the funnel, for the bot and its owner alike.
-    expect(claimed.results).toEqual([]);
-    const demoClaimed = await env.DB.prepare(
-      "SELECT user_id FROM pair_events WHERE name = 'DemoPairClaimed' AND pair_id = ?",
-    )
-      .bind(pair.pairId)
-      .all<{ user_id: string }>();
-    expect(demoClaimed.results.map(({ user_id }) => user_id).toSorted()).toEqual(
-      [callerId, botId].toSorted(),
-    );
-    const invited = await env.DB.prepare(
-      "SELECT user_id FROM pair_events WHERE name = 'InviteCreated' AND user_id = ?",
-    )
-      .bind(botId)
-      .all();
-    expect(invited.results).toEqual([]);
+    expect(named("PairClaimed")).toEqual([]);
+    expect(
+      named("DemoPairClaimed")
+        .map(({ user_id }) => user_id)
+        .toSorted(),
+    ).toEqual([callerId, botId].toSorted());
+    expect(rows.filter((row) => row.name === "InviteCreated" && row.user_id === botId)).toEqual([]);
     const activity = await call("/v1/activity", { method: "GET", headers: bearer(caller) });
     expect(await activity.text()).toContain("PartnerJoined");
 
@@ -1961,12 +1982,7 @@ describe("the couple's WebSocket", () => {
 });
 
 describe("metrics", () => {
-  const events = async () =>
-    (
-      await env.DB.prepare(
-        "SELECT pair_id, user_id, name, day, count, first_at, last_at FROM pair_events ORDER BY name, user_id",
-      ).all<{ pair_id: string; user_id: string; name: string; day: string; count: number }>()
-    ).results;
+  const events = basinRows;
 
   const report = (token: string, body: unknown) => call("/v1/events", json(body, "POST", token));
 
@@ -2037,11 +2053,10 @@ describe("metrics", () => {
       ["PartnerLeft", pairId],
     ]);
     expect(new Set(ending.map((row) => row.user_id)).size).toBe(2);
-    const reasons = (
-      await env.DB.prepare(
-        "SELECT name, detail, count FROM event_details WHERE detail = 'unpaired' ORDER BY name",
-      ).all()
-    ).results;
+    const reasons = recordedEvents
+      .filter(({ detail }) => detail === "unpaired")
+      .map(({ name, detail, count }) => ({ name, detail, count }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
     expect(reasons).toEqual([
       { name: "PairDissolved", detail: "unpaired", count: 1 },
       { name: "PartnerLeft", detail: "unpaired", count: 1 },
@@ -2094,11 +2109,9 @@ describe("metrics", () => {
         new Request(`https://billet.test${path}`, { headers: { "user-agent": userAgent } }),
       );
     const webOpens = async () =>
-      (
-        await env.DB.prepare(
-          "SELECT count FROM event_details WHERE name = 'InviteLinkOpened' AND detail = 'web'",
-        ).all<{ count: number }>()
-      ).results.map(({ count }) => count);
+      recordedEvents
+        .filter(({ name, detail }) => name === "InviteLinkOpened" && detail === "web")
+        .map(({ count, analytics_id }) => [count, analytics_id]);
     const safari =
       "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1";
 
@@ -2109,11 +2122,11 @@ describe("metrics", () => {
         (await open(`/i/${code}`, "facebookexternalhit/1.1 Facebot Twitterbot/1.0")).status,
       ).toBe(200);
       expect((await open("/i/not-a-code", safari)).status).toBe(200);
-      await vi.waitFor(async () => expect(await webOpens()).toEqual([1]));
+      await vi.waitFor(async () => expect(await webOpens()).toEqual([[1, null]]));
     });
   });
 
-  it("skips a name only the server may record, and keeps the table as it was", async () => {
+  it("skips a name only the server may record, and sends nothing for it", async () => {
     const owner = await signedInAs("subject-owner");
     const before = await events();
     expect((await report(owner, { events: ["NoteSent"] })).status).toBe(204);
@@ -2125,7 +2138,7 @@ describe("metrics", () => {
     expect((await report(owner, { events: "AppOpened" })).status).toBe(400);
   });
 
-  it("stores no content: no image key, no stroke, no token, and only the fixed columns", async () => {
+  it("sends no content: no image key, no stroke, no token, and only the fixed columns", async () => {
     const { owner } = await pairOf("subject-owner", "subject-claimer");
     const image = await uploaded(owner);
     const marker = [4242, 4243, 4244, 4245];
@@ -2146,7 +2159,7 @@ describe("metrics", () => {
       ),
     );
     await report(owner, { events: ["AppOpened"], text: "a private message" });
-    const dump = JSON.stringify((await env.DB.prepare("SELECT * FROM pair_events").all()).results);
+    const dump = JSON.stringify(recordedEvents);
     for (const secret of [
       image,
       marker.join(","),
@@ -2157,29 +2170,33 @@ describe("metrics", () => {
     ]) {
       expect(dump).not.toContain(secret);
     }
-    const columns = (await env.DB.prepare("PRAGMA table_info(pair_events)").all<{ name: string }>())
-      .results;
     // The build and system are the app's own headers, in the shapes `clientInfoOf` allows.
-    expect(columns.map(({ name }) => name).toSorted()).toEqual([
-      "app_version",
-      "count",
-      "day",
-      "first_at",
-      "last_at",
-      "name",
-      "os",
-      "pair_id",
-      "user_id",
-    ]);
+    for (const record of recordedEvents) {
+      expect(Object.keys(record).toSorted()).toEqual([
+        "analytics_id",
+        "app_version",
+        "count",
+        "day",
+        "detail",
+        "id",
+        "name",
+        "os",
+        "pair_ref",
+        "source",
+        "ts",
+        "value",
+      ]);
+    }
   });
 
-  it("does not fail a pairing or a note when it cannot count", async () => {
-    await env.DB.prepare("ALTER TABLE pair_events RENAME TO pair_events_away").run();
+  it("does not fail a pairing or a note when it cannot send", async () => {
+    const sendBefore = recordingStream.send;
+    recordingStream.send = () => Promise.reject(new Error("stream down"));
     try {
       const { owner } = await pairOf("subject-owner", "subject-claimer");
       await send(owner);
     } finally {
-      await env.DB.prepare("ALTER TABLE pair_events_away RENAME TO pair_events").run();
+      recordingStream.send = sendBefore;
     }
   });
 });

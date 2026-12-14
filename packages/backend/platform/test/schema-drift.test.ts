@@ -6,12 +6,7 @@ import {
   StoredUser,
 } from "@billet/backend-auth/auth-repository";
 import { StoredAssignment } from "@billet/backend-flags/flags-repository";
-import {
-  StoredDetail,
-  StoredInstall,
-  StoredMetric,
-  StoredReportedEvent,
-} from "@billet/backend-metrics/metrics-repository";
+import { StoredInstall } from "@billet/backend-metrics/install-repository";
 import { StoredDemoPartner } from "@billet/backend-demo-partner/demo-partner-repository";
 import {
   StoredBlock,
@@ -43,7 +38,6 @@ import { describe, expect, it } from "vitest";
 import * as directorySchema from "../src/directory-schema.ts";
 import { featureModules } from "../src/feature-modules.ts";
 import { ShopChangeRow, ShopItemRow } from "../src/shop-store-live.ts";
-import { StoredBackfillMarker } from "../src/analytics-backfill.ts";
 import { FlowChangeRow, FlowRow, FlowVersionRow } from "../src/flow-store-live.ts";
 import {
   ClaimCodeRow,
@@ -79,11 +73,8 @@ import {
   invites,
   economyDays,
   economyPairDays,
-  eventDetails,
   onboardingAnswers,
   quizAnswers,
-  pairEvents,
-  reportedEvents,
   pairFlagOverrides,
   pairFlags,
   pairMembers,
@@ -93,7 +84,6 @@ import {
   keptItems,
   keptWallets,
   pairHistory,
-  analyticsBackfill,
   shopItemChanges,
   shopItems,
   purchases,
@@ -224,19 +214,15 @@ const checked = [
   ["invites", invites, StoredInvite],
   ["economy_days", economyDays, EconomyDayRow],
   ["economy_pair_days", economyPairDays, EconomyPairDayRow],
-  ["event_details", eventDetails, StoredDetail],
   ["app_installs", appInstalls, StoredInstall],
   ["onboarding_answers", onboardingAnswers, OnboardingAnswerRow],
   ["quiz_answers", quizAnswers, QuizAnswerRow],
-  ["pair_events", pairEvents, StoredMetric],
-  ["reported_events", reportedEvents, StoredReportedEvent],
   ["pair_flags", pairFlags, StoredAssignment],
   ["pair_members", pairMembers, StoredPairMember],
   ["partner_notices", partnerNotices, StoredPartnerNotice],
   ["blocks", blocks, StoredBlock],
   ["kept_wallets", keptWallets, StoredKeptWallet],
   ["pair_history", pairHistory, StoredPairHistory],
-  ["analytics_backfill", analyticsBackfill, StoredBackfillMarker],
   ["kept_items", keptItems, StoredKeptItem],
   ["partner_reports", partnerReports, StoredPartnerReport],
   ["purchases", purchases, StoredPurchase],

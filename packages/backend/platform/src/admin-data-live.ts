@@ -1,16 +1,14 @@
 import { asc, count, countDistinct, desc, eq, gte, min } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { AdminData, AdminUnavailable } from "@billet/backend-admin/admin-data";
-import { MetricEventName } from "@billet/contracts-domain/metrics";
+import type { EventReads } from "./admin-basin-live.ts";
 import { openDirectoryDatabase, type DirectoryDatabase } from "./directory-database.ts";
 import {
   appStoreNotifications,
   economyDays,
   economyPairDays,
   appInstalls,
-  eventDetails,
   onboardingAnswers,
-  pairEvents,
   pairFlags,
   pairMembers,
   partnerReports,
@@ -27,55 +25,11 @@ const guarded = <A, E>(effect: Effect.Effect<A, E>) =>
     (cause) => new AdminUnavailable({ reason: "directory-unavailable", cause }),
   );
 
-const decodeEvents = Schema.decodeUnknownEffect(
-  Schema.Array(
-    Schema.Struct({
-      pairId: Schema.String,
-      userId: Schema.String,
-      name: MetricEventName,
-      day: Schema.String,
-      count: Schema.Int,
-      firstAt: Schema.Int,
-      lastAt: Schema.Int,
-      appVersion: Schema.NullOr(Schema.String),
-      os: Schema.NullOr(Schema.String),
-    }),
-  ),
-);
-
-const makeAdminData = (db: DirectoryDatabase): AdminData["Service"] =>
+const makeAdminData = (db: DirectoryDatabase, reads: EventReads): AdminData["Service"] =>
   AdminData.of(
     spanMethods("AdminData", {
-      // Only the columns the funnel needs.
-      events: guarded(
-        db
-          .select({
-            pairId: pairEvents.pairId,
-            userId: pairEvents.userId,
-            name: pairEvents.name,
-            day: pairEvents.day,
-            count: pairEvents.count,
-            firstAt: pairEvents.firstAt,
-            lastAt: pairEvents.lastAt,
-            appVersion: pairEvents.appVersion,
-            os: pairEvents.os,
-          })
-          .from(pairEvents)
-          .orderBy(asc(pairEvents.day))
-          .pipe(Effect.flatMap(decodeEvents)),
-      ),
-      details: guarded(
-        db
-          .select({
-            name: eventDetails.name,
-            detail: eventDetails.detail,
-            day: eventDetails.day,
-            count: eventDetails.count,
-            total: eventDetails.total,
-          })
-          .from(eventDetails)
-          .orderBy(asc(eventDetails.day)),
-      ),
+      events: reads.events,
+      details: reads.details,
       installs: guarded(
         db
           .select({
@@ -193,5 +147,8 @@ const makeAdminData = (db: DirectoryDatabase): AdminData["Service"] =>
   );
 
 /** Build it once per request, as `openDirectoryDatabase` asks. */
-export const AdminDataLive = (binding: D1Database): Layer.Layer<AdminData> =>
-  Layer.effect(AdminData, Effect.map(openDirectoryDatabase(binding), makeAdminData));
+export const AdminDataLive = (binding: D1Database, reads: EventReads): Layer.Layer<AdminData> =>
+  Layer.effect(
+    AdminData,
+    Effect.map(openDirectoryDatabase(binding), (db) => makeAdminData(db, reads)),
+  );

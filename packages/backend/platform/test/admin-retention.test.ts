@@ -9,9 +9,9 @@ import {
   retentionModes,
   type RetentionMode,
 } from "@billet/backend-admin/admin-retention";
-import { makeSeed, seedStatements } from "@billet/backend-admin/seed-data";
+import { makeSeed } from "@billet/backend-admin/seed-data";
 import { AdminDataLive } from "../src/admin-data-live.ts";
-import { resetDirectory } from "./directory-migrations.ts";
+import { oracleReads, seedWithEvents } from "./event-oracle.ts";
 
 const today = "2026-11-04";
 const seed = makeSeed({ today });
@@ -19,7 +19,10 @@ const seed = makeSeed({ today });
 const adminData = () =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const context = yield* Layer.buildWithScope(AdminDataLive(env.DB), yield* Scope.make());
+      const context = yield* Layer.buildWithScope(
+        AdminDataLive(env.DB, oracleReads),
+        yield* Scope.make(),
+      );
       return context.mapUnsafe.get(AdminData.key) as AdminData["Service"];
     }),
   );
@@ -57,9 +60,7 @@ const retentionSql = (mode: RetentionMode) => {
 
 describe("retention grid against SQL, on the seed", () => {
   beforeAll(async () => {
-    await resetDirectory();
-    const statements = seedStatements(seed, { eventBuild: true });
-    await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
+    await seedWithEvents(seed);
   });
 
   it("matches the hand-written query in every week, day and mode", async () => {

@@ -22,8 +22,7 @@ import * as D1State from "./alchemy-d1-state.ts";
 
 // The stack name: the prefix of every physical name (the Worker `<stack>-api` on prod and
 // `<stack>-api-<stage>` elsewhere, `<stack>-Database-<stage>-<hash>` and the like for the rest),
-// of the state database and of the events dataset, and the `<stack>-api` the Worker answers on
-// `/`. Every stage is `ourio`; ALCHEMY_STACK overrides it. A different name is a different stack:
+// and of the state database, and the `<stack>-api` the Worker answers on `/`. Every stage is `ourio`; ALCHEMY_STACK overrides it. A different name is a different stack:
 // nothing of the other one is touched or recreated, so the `billet` resources dev once used are
 // orphaned.
 const stack = process.env["ALCHEMY_STACK"] || "ourio";
@@ -134,16 +133,21 @@ export default Alchemy.Stack(
     // TMDB's API read access token. Without it `prod` serves no titles and every other stage
     // serves a few built-in ones, so local dev and tests need no key.
     const tmdbToken = yield* Config.option(Config.Redacted("TMDB_TOKEN"));
-    // Accepted app events, written by the Worker (docs/experiments.md). Analytics Engine makes a
-    // dataset on its first write, so a deploy creates nothing else. One dataset per stage.
-    const events = yield* Cloudflare.AnalyticsEngine.Dataset("Events", {
-      dataset: `${stack}_${stage}_events`,
-    });
-    // Basin, the store of product events (docs/analytics.md#basin). Made only when the deploy has
-    // the sink's catalog token, and read by the admin with BASIN_SQL_TOKEN; without them the
-    // Worker counts in D1 alone. The deploy token also needs Pipelines and R2 Data Catalog, Edit.
+    // Basin, the one store of product events (docs/analytics.md#basin), made with the sink's
+    // catalog token and read by the admin with BASIN_SQL_TOKEN. A deployed stage stops without
+    // them, since it would record no events; local `alchemy dev` needs neither. The deploy token
+    // also needs Pipelines and R2 Data Catalog, Edit.
     const catalogToken = yield* Config.option(Config.Redacted("BASIN_CATALOG_TOKEN"));
     const basinSqlToken = yield* Config.option(Config.Redacted("BASIN_SQL_TOKEN"));
+    const deployed = stage === "dev" || stage === "prod";
+    if (deployed && (Option.isNone(catalogToken) || Option.isNone(basinSqlToken))) {
+      return yield* Effect.die(
+        new Error(
+          `Stage "${stage}" needs BASIN_CATALOG_TOKEN and BASIN_SQL_TOKEN in the environment ` +
+            "(docs/alchemy.md). Run the deploy through pp with the stage's env file.",
+        ),
+      );
+    }
     const lake = Option.isSome(catalogToken) ? yield* eventsLake(catalogToken.value) : undefined;
 
     // Workers Logs and traces (docs/observability.md). Head sampling keeps or drops a whole
@@ -228,7 +232,6 @@ export default Alchemy.Stack(
         ...(Option.isSome(tmdbToken) ? { TMDB_TOKEN: tmdbToken.value } : {}),
         ...(Option.isSome(sentryDsn) ? { SENTRY_WORKER_DSN: sentryDsn.value } : {}),
         SENTRY_RELEASE: sentryRelease,
-        EVENTS: events,
         ...(lake === undefined
           ? {}
           : {
@@ -244,7 +247,7 @@ export default Alchemy.Stack(
         // Shown in the admin panel's top bar, so the owner always sees which stage they change.
         // Payments read it too: only `dev` takes Xcode and mock purchases (docs/payments.md).
         STAGE: stage,
-        // Names the service on `/` and the events dataset the admin's trends read.
+        // Names the service on `/`.
         STACK: stack,
         // The Access application in front of /admin (docs/admin.md): not secret, but kept out of
         // the public repo. Empty keeps the panel closed to everyone.
@@ -270,9 +273,6 @@ export default Alchemy.Stack(
           : {}),
       },
       observability,
-      // The one-off copy of D1's event counters into Basin (docs/analytics.md#backfill). After it is
-      // done each run is one D1 read.
-      crons: ["*/5 * * * *"],
       ...(apiDomain === "" ? {} : { domain: apiDomain }),
       dev: { host: "0.0.0.0", port: 8787 },
     });

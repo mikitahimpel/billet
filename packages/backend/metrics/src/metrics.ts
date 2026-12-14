@@ -4,7 +4,7 @@ import type { MetricEventName } from "@billet/contracts-domain/metrics";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { InstallReport } from "@billet/contracts-http-api/installs";
 import { EventStore, type PendingEvent } from "./event-store.ts";
-import { type MetricOccurrence, MetricsRepository } from "./metrics-repository.ts";
+import { InstallRepository } from "./install-repository.ts";
 
 /** The UTC calendar day of a moment, `YYYY-MM-DD`. */
 export const utcDay = (millis: number): string => new Date(millis).toISOString().slice(0, 10);
@@ -18,56 +18,26 @@ export interface MetricEvent {
   readonly value?: number | undefined;
   /** `clientInfoOf`, for what the app reports; absent for what the server records. */
   readonly client?: { readonly appVersion: string; readonly os: string } | undefined;
-  /** The app's `ClientEventId`, so a retried report counts once. */
+  /** The app's `ClientEventId`: a retried report carries the same one, and queries count it once. */
   readonly eventId?: string | undefined;
 }
-
-const occurrenceOf = (
-  { userId, pairId, name, detail, value, client, eventId }: MetricEvent,
-  at: number,
-): MetricOccurrence => ({
-  pairId: pairId ?? "",
-  userId,
-  name,
-  at,
-  detail,
-  value,
-  client,
-  eventId,
-});
 
 const pendingOf = (
   { userId, pairId, name, detail, value, client, eventId }: MetricEvent,
   at: number,
 ): PendingEvent => ({ userId, pairId, name, detail, value, client, eventId, at });
 
-/** The events behind the occurrences a repository counted; it answers the objects it was given. */
-const countedEvents = (
-  occurrences: ReadonlyArray<readonly [MetricOccurrence, MetricEvent]>,
-  counted: ReadonlyArray<MetricOccurrence>,
-): ReadonlyArray<MetricEvent> => {
-  const eventOf = new Map(occurrences);
-  return counted.flatMap((occurrence) => {
-    const event = eventOf.get(occurrence);
-    return event === undefined ? [] : [event];
-  });
-};
-
 /**
- * `record` never fails: a broken counter is logged with a fixed label and the request carries on.
- * Every event goes to D1's counters and to Basin (`EventStore`); Basin is sent what D1 counted.
+ * Events go to Basin (`EventStore`); installs' first launches to D1. Nothing here fails: a lost
+ * write is logged with a fixed label and the request carries on.
  */
 export class Metrics extends Context.Service<
   Metrics,
   {
     readonly record: (event: MetricEvent) => Effect.Effect<void>;
-    /** `record` of each at one moment, in one storage round trip: all or none. Answers the ones
-     * counted, leaving out an event whose id was counted before. When storage fails it answers
-     * them all, so Analytics Engine and Basin still get what D1 lost. */
-    readonly recordMany: (
-      events: ReadonlyArray<MetricEvent>,
-    ) => Effect.Effect<ReadonlyArray<MetricEvent>>;
-    /** Counts a detail with no person behind it: in `event_details`, and in Basin with no person. */
+    /** `record` of each, at one moment and in one send. */
+    readonly recordMany: (events: ReadonlyArray<MetricEvent>) => Effect.Effect<void>;
+    /** An event with no person behind it, such as a browser loading an invite page. */
     readonly recordDetail: (name: MetricEventName, detail: string) => Effect.Effect<void>;
     /** An install's first launch (`AppFirstLaunched`), kept once per install id. */
     readonly recordInstall: (
@@ -76,47 +46,26 @@ export class Metrics extends Context.Service<
     ) => Effect.Effect<void>;
   }
 >()("@billet/backend-metrics/Metrics") {
-  static readonly layer: Layer.Layer<Metrics, never, MetricsRepository | EventStore> = Layer.effect(
+  static readonly layer: Layer.Layer<Metrics, never, InstallRepository | EventStore> = Layer.effect(
     Metrics,
     Effect.gen(function* () {
-      const repository = yield* MetricsRepository;
+      const installs = yield* InstallRepository;
       const store = yield* EventStore;
+      const recordMany = (events: ReadonlyArray<MetricEvent>) =>
+        Clock.currentTimeMillis.pipe(
+          Effect.flatMap((at) => store.append(events.map((event) => pendingOf(event, at)))),
+        );
       return Metrics.of({
-        record: (event) =>
-          Effect.gen(function* () {
-            const at = yield* Clock.currentTimeMillis;
-            yield* repository
-              .record(occurrenceOf(event, at))
-              .pipe(Effect.catchCause(() => Effect.logWarning("metric not recorded")));
-            yield* store.append([pendingOf(event, at)]);
-          }),
-        recordMany: (events) =>
-          Effect.gen(function* () {
-            const at = yield* Clock.currentTimeMillis;
-            const occurrences = events.map((event) => [occurrenceOf(event, at), event] as const);
-            const counted = yield* repository
-              .recordMany(occurrences.map(([occurrence]) => occurrence))
-              .pipe(
-                Effect.map((stored) => countedEvents(occurrences, stored)),
-                Effect.catchCause(() =>
-                  Effect.as(Effect.logWarning("metrics not recorded"), events),
-                ),
-              );
-            yield* store.append(counted.map((event) => pendingOf(event, at)));
-            return counted;
-          }),
+        record: (event) => recordMany([event]),
+        recordMany,
         recordDetail: (name, detail) =>
-          Effect.gen(function* () {
-            const at = yield* Clock.currentTimeMillis;
-            yield* repository
-              .recordDetail({ name, detail, at })
-              .pipe(Effect.catchCause(() => Effect.logWarning("metric detail not recorded")));
-            yield* store.append([{ name, detail, at }]);
-          }),
+          Clock.currentTimeMillis.pipe(
+            Effect.flatMap((at) => store.append([{ name, detail, at }])),
+          ),
         recordInstall: (report, client) =>
           Clock.currentTimeMillis.pipe(
             Effect.flatMap((at) =>
-              repository.recordInstall({
+              installs.recordInstall({
                 installId: report.installId,
                 day: utcDay(at),
                 at,
@@ -136,7 +85,7 @@ export class Metrics extends Context.Service<
   /** Records nothing. For tests and for a Worker without a database. */
   static readonly silent = Layer.succeed(Metrics, {
     record: () => Effect.void,
-    recordMany: (events) => Effect.succeed(events),
+    recordMany: () => Effect.void,
     recordDetail: () => Effect.void,
     recordInstall: () => Effect.void,
   });

@@ -3,16 +3,19 @@ import { Effect, Layer, Scope } from "effect";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AdminData } from "@billet/backend-admin/admin-data";
 import { buildExperimentMetrics } from "@billet/backend-admin/admin-experiment-metrics";
-import { makeSeed, seedStatements } from "@billet/backend-admin/seed-data";
+import { makeSeed } from "@billet/backend-admin/seed-data";
 import { AdminDataLive } from "../src/admin-data-live.ts";
-import { resetDirectory } from "./directory-migrations.ts";
+import { oracleReads, seedWithEvents } from "./event-oracle.ts";
 
 const today = "2026-11-04";
 
 const adminData = () =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const context = yield* Layer.buildWithScope(AdminDataLive(env.DB), yield* Scope.make());
+      const context = yield* Layer.buildWithScope(
+        AdminDataLive(env.DB, oracleReads),
+        yield* Scope.make(),
+      );
       return context.mapUnsafe.get(AdminData.key) as AdminData["Service"];
     }),
   );
@@ -46,9 +49,7 @@ const metricsSql = `
 
 describe("experiment metrics against SQL, on the seed", () => {
   beforeAll(async () => {
-    await resetDirectory();
-    const statements = seedStatements(makeSeed({ today }), { eventBuild: true });
-    await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
+    await seedWithEvents(makeSeed({ today }));
   });
 
   it("matches the hand-written query for every variant and metric", async () => {

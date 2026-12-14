@@ -24,7 +24,8 @@ import { agentApiPrefix, panelApiPrefix } from "@billet/contracts-admin-api/admi
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsService } from "@billet/backend-flags/flags-service";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
-import { AdminDataBasinLive } from "./admin-basin-live.ts";
+import { basinEventReads } from "./admin-basin-live.ts";
+import { AdminDataLive } from "./admin-data-live.ts";
 import { FunnelStoreLive } from "./funnel-store-live.ts";
 import { ShopArtLive } from "./shop-art-live.ts";
 import { ShopStoreLive } from "./shop-store-live.ts";
@@ -178,7 +179,7 @@ const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
     PairingRepositoryLive(env.DB),
     FlagsRepositoryLive(env.DB),
     FlagConfigRepositoryLive(env.DB, caches.default),
-    AdminDataBasinLive(env),
+    AdminDataLive(env.DB, basinEventReads(env)),
     FunnelStoreLive(env.DB),
     ShopStoreLive(env.DB),
     ShopArtLive(env.MEDIA),
