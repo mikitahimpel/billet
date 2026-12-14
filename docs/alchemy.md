@@ -203,7 +203,7 @@ of what prod needs:
 | `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
 | `BASIN_CATALOG_TOKEN`, `BASIN_SQL_TOKEN` | `Ourio Release`, `Cloudflare Basin` | `catalog_token`, `sql_token` |
 
-On dev the same two are in vault `Ourio`, item `cloudflare-basin`, same fields (`.env.pass`).
+On dev the same two are in vault `Ourio`, item `Cloudflare Basin`, same fields (`.env.pass`).
 `BASIN_CATALOG_TOKEN` is the sink's: an account token with Workers R2 Storage Edit and Workers R2
 Data Catalog Edit; Cloudflare keeps it in the sink, and the Worker never sees it.
 `BASIN_SQL_TOKEN` is the admin's: Basin SQL (Workers R2 SQL) Read and Workers R2 Data Catalog Read,
