@@ -8,7 +8,7 @@ import { AdminRoute, pushHistory } from "../routes.ts";
 import { ChartCard, ChartTable, LineChart, StatGrid, StatTile } from "../ui/chart.ts";
 import { countDelta, tileDelta } from "../ui/delta.ts";
 import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
-import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingPage } from "../ui/states.ts";
 import { Segmented } from "../ui/table.ts";
 import {
   effectiveSplit,
@@ -214,7 +214,8 @@ export const TrendsPage = TrendsPageDef.make({
           retrying,
         });
       }
-      if (!AsyncResult.isSuccess(trends)) return LoadingBlock(h, "Loading the trend");
+      if (!AsyncResult.isSuccess(trends))
+        return LoadingPage(h, "Loading the trend", ["stats", "chart"]);
       if (trends.value.groups.length === 0) {
         return EmptyState(h, {
           icon: "chart",
