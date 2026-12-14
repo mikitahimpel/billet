@@ -260,7 +260,7 @@ struct MoodModule: View {
                     .lineLimit(1)
                 }
             } else {
-                Text("How are you, \(snapshot.viewer)?")
+                Text(Couple.greeting(snapshot.viewer))
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
             }

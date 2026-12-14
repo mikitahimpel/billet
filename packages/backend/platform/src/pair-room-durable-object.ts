@@ -591,8 +591,14 @@ export class PairRoom extends DurableObject {
     pairId: PairId,
     members: readonly [UserId, UserId],
     joined?: RoomJoin,
+    welcomed?: boolean,
   ): Promise<RoomDecision> {
-    const command = joined === undefined ? { pairId, members } : { pairId, members, joined };
+    const command = {
+      pairId,
+      members,
+      ...(joined === undefined ? {} : { joined }),
+      ...(welcomed === undefined ? {} : { welcomed }),
+    };
     return this.run((room) => room.dispatch({ _tag: "Open", ...command }), "PairRoom.open");
   }
 

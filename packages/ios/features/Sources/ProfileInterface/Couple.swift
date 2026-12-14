@@ -41,11 +41,11 @@ public struct Couple: Codable, Hashable, Sendable {
 
   public var other: String { viewer == partners[0] ? partners[1] : partners[0] }
 
-  /// The holder's own name, or their monogram until they set one. Each phone keeps only its holder's name, so
-  /// the other one, unnamed here, is "Partner" rather than a letter that isn't theirs, paired or not.
+  /// The name the holder gave, or a label while this phone lacks it: "You" for the holder, "Partner"
+  /// for the other one. Never the monogram, which is an id and reads like someone else's initial.
   public func name(of partner: String) -> String {
     if let name = chosenName(of: partner) { return name }
-    return isUnknownPartner(partner) ? "Partner" : partner
+    return partner == viewer ? "You" : "Partner"
   }
 
   /// The name the holder gave, or nil while this phone lacks it: for copy, which then says "your
@@ -59,9 +59,22 @@ public struct Couple: Codable, Hashable, Sendable {
     PartnerWords(name: knownName(of: partner))
   }
 
+  /// Either partner mid-sentence: a name, or "you" for the holder and "your partner" for the other.
+  public func subject(_ partner: String) -> String {
+    guard partner == viewer else { return words(for: partner).subject }
+    return knownName(of: partner) ?? "you"
+  }
+
   /// The partner whose name this phone doesn't have: drawn without an initial.
   public func isUnknownPartner(_ partner: String) -> Bool {
     partner != viewer && chosenName(of: partner) == nil
+  }
+
+  /// "How are you, Anya?", or without the name while the holder skipped it.
+  public var greeting: String { Self.greeting(knownName(of: viewer)) }
+
+  public static func greeting(_ holder: String?) -> String {
+    holder.map { "How are you, \($0)?" } ?? "How are you?"
   }
 
   private func chosenName(of partner: String) -> String? {

@@ -90,7 +90,7 @@
 
     private var swipeContent: some View {
       let deck = us.deck(for: state.viewer, filter: filter)
-      let partner = state.profile.name(of: state.otherPartner)
+      let partner = state.profile.partnerWords.subject
       return VStack(alignment: .leading, spacing: Space.l) {
         HStack(spacing: Space.s) {
           Monogram(partner: state.viewer, profile: state.profile, size: 22)
@@ -99,7 +99,7 @@
               ? "Saved. If \(partner) loves it too, it's a match"
               : deck.first.map { us.isSecondLook($0.id, for: state.viewer) } == true
                 ? "Another look at the ones you skipped"
-                : "\(state.profile.name(of: state.viewer))'s turn, then \(partner)"
+                : "Your turn, then \(partner)"
           )
           .font(.ourioCaption.weight(.semibold))
           .foregroundStyle(Ink.textSecondary)
@@ -122,7 +122,7 @@
     /// What to do once this partner has liked every card that fits; skipped ones come back in the deck.
     private var deckEnd: some View {
       let toPlan = us.matches.count
-      let partner = state.profile.name(of: state.otherPartner)
+      let partner = state.profile.partnerWords.sentenceStart
       let partnerLeft = us.unseenCount(for: state.otherPartner, filter: filter)
       let text =
         if partnerLeft > 0 {

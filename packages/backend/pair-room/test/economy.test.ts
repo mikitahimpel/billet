@@ -1,3 +1,4 @@
+import { welcomeCoins } from "@billet/contracts-domain/shop";
 import { Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
@@ -131,7 +132,7 @@ describe("RoomService tells the EconomyTap", () => {
     );
     const bought = seen.find(({ entries }) => entries.some((e) => e.id === "purchase:7"));
     expect(bought?.pairId).toBe(pairId);
-    expect(bought?.before.balance).toBe(60);
-    expect(bought?.after.balance).toBe(160);
+    expect(bought?.before.balance).toBe(welcomeCoins);
+    expect(bought?.after.balance).toBe(welcomeCoins + 100);
   });
 });

@@ -1,5 +1,6 @@
 import FeatureShop
 import MomentsInterface
+import ProfileInterface
 import ServerSync
 import WidgetInterface
 import WidgetUI
@@ -95,13 +96,13 @@ struct LockCanvasView: View {
             Spacer()
 
             VStack(spacing: 3) {
-                Text(model.partnerName)
+                Text(model.partner.sentenceStart)
                     .font(.ourioCallout.weight(.semibold))
                     .foregroundStyle(Ink.primary)
                 if model.isPartnerDrawing {
                     HStack(spacing: 5) {
                         Circle().fill(Color(hex: 0x41D37E)).frame(width: 7, height: 7)
-                        Text("\(model.partnerName) is drawing…")
+                        Text("\(model.partner.sentenceStart) is drawing…")
                             .font(.ourioMicro)
                             .foregroundStyle(Ink.primary)
                     }

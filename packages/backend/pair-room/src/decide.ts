@@ -499,7 +499,7 @@ const decideVacant = (command: RoomCommand): RoomDecision => {
           layoutLog: [],
           bonuses: [],
           moods: [],
-          welcomed: false,
+          welcomed: command.welcomed === true,
           wallet: emptyWallet,
         },
         [RoomOutput.cases.RoomOpened.make(joined === undefined ? { pairId } : { pairId, joined })],

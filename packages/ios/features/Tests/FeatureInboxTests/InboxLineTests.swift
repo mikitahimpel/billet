@@ -1,3 +1,4 @@
+import ProfileInterface
 import Testing
 import Wire
 
@@ -6,7 +7,7 @@ import Wire
 private let titles = ["lamp": "Mushroom Lamp", "rug": "Round Rug", "monstera": "Monstera"]
 private var names: InboxLine.Names {
   InboxLine.Names(
-    partner: "Anya", cat: "Mochi", title: { titles[$0] },
+    partner: PartnerWords(name: "Anya"), cat: "Mochi", title: { titles[$0] },
     mood: { $0 == .missing ? "missing you" : $0.rawValue },
     list: { $0 == .groceries ? "basket.fill" : "list.bullet" },
     reaction: { $0 == .heart ? "❤️" : "?" })
@@ -17,6 +18,16 @@ private func item(_ event: ActivityEvent, _ actor: ActivityActor = .partner) -> 
 }
 
 @Suite struct InboxLineTests {
+  @Test func anUnnamedPartnerIsYourPartnerInASentence() {
+    let unnamed = InboxLine.Names(partner: PartnerWords(name: nil), cat: "Mochi")
+    let drawing = ActivityEvent.noteSent(note: NoteId("d"), kind: "Drawing")
+    #expect(InboxLine(item(drawing), names: unnamed).text == "Your partner sent you a drawing")
+    #expect(InboxLine(item(.partnerJoined, .me), names: unnamed).text == "You joined your partner")
+    #expect(
+      InboxLine(item(.mouseHidden(spot: "sofa"), .me), names: unnamed).text
+        == "You hid the mouse for your partner")
+  }
+
   @Test func linesNameWhoDidIt() {
     #expect(InboxLine(item(.catFed(grams: 40)), names: names).text == "Anya fed Mochi 40 g")
     #expect(

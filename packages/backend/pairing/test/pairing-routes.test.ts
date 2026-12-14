@@ -111,6 +111,18 @@ describe("pairing routes", () => {
     const theirs = await invite("dan");
     const byBlocked = await claim("cora", theirs.code);
     expect(await byBlocked.json()).toEqual({ _tag: "InvalidInvite", reason: "unknown" });
+
+    const listed = await handler(request("/v1/blocks", "dan", { method: "GET" }));
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
+    expect(await listed.json()).toEqual({
+      blocked: [{ userId: tokenOf("cora"), at: expect.any(Number) }],
+    });
+    const unblock = () =>
+      handler(request(`/v1/blocks/${tokenOf("cora")}`, "dan", { method: "DELETE" }));
+    expect((await unblock()).status).toBe(204);
+    expect((await unblock()).status).toBe(204);
+    expect((await claim("dan", again.code)).status).toBe(200);
   });
 
   it("runs the whole flow: invite, claim, unpair, invite again", async () => {
@@ -284,6 +296,10 @@ describe("pairing routes without storage", () => {
     keep: () => down,
     kept: () => down,
     clearKept: () => down,
+    noticePairEnded: () => down,
+    pairedBefore: () => down,
+    blocked: () => down,
+    unblock: () => down,
     saveReport: () => down,
   });
   afterAll(() => app.dispose());
@@ -292,6 +308,8 @@ describe("pairing routes without storage", () => {
     ["POST", "/v1/invites", undefined],
     ["POST", "/v1/invites/claim", JSON.stringify({ code: "ABCD2345EF" })],
     ["DELETE", "/v1/pair", undefined],
+    ["GET", "/v1/blocks", undefined],
+    ["DELETE", `/v1/blocks/${"x".repeat(43)}`, undefined],
   ])("answers 503 on %s %s", async (method, path, body) => {
     const response = await app.handler(request(path, "ana", { method, body: body ?? null }));
     expect(response.status).toBe(503);

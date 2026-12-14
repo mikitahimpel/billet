@@ -46,11 +46,15 @@ import type { NotesUnavailable } from "./notes-error.ts";
 export class PairRooms extends Context.Service<
   PairRooms,
   {
-    /** `joined` is who claimed the invite, and when: pairing passes it, a lazy open does not. */
+    /**
+     * `joined` is who claimed the invite, and when: pairing passes it, a lazy open does not.
+     * `welcomed`: both members had welcome coins in an earlier room, so this one gives none.
+     */
     readonly open: (
       pairId: PairId,
       members: readonly [UserId, UserId],
       joined?: RoomJoin,
+      welcomed?: boolean,
     ) => Effect.Effect<RoomDecision, NotesUnavailable>;
     readonly sendNote: (
       pairId: PairId,

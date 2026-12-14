@@ -323,6 +323,26 @@ describe("RoomService: coins", () => {
     expect(store.memory.coins.map((entry) => entry.id)).toEqual(["gift:welcome"]);
   });
 
+  it("opens without welcome coins for two people who each had them in an earlier room", async () => {
+    const store = memoryStore();
+    await run(
+      store,
+      RoomService.use((room) =>
+        Effect.gen(function* () {
+          yield* room.dispatch(
+            RoomCommand.cases.Open.make({ pairId, members: [alice, bob], welcomed: true }),
+          );
+          yield* room.dispatch(
+            RoomCommand.cases.SetPresence.make({ user: alice, state: "drawing" }),
+          );
+          yield* room.settled;
+        }),
+      ),
+    );
+    expect(balanceOf(store)).toBe(0);
+    expect(store.memory.coins).toEqual([]);
+  });
+
   it("gives a room opened before the welcome coins them once, on its next read or command", async () => {
     const store = memoryStore();
     store.memory.state = { ...rich(active, 30), welcomed: false };
