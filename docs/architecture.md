@@ -214,7 +214,7 @@ the same, so it never shows itself), and `GET /v1/account` returns it as `pairEn
 unpaired, with `kept`: the coins and pieces they keep for their next pair. `partnerLeft` stays for
 account deletions only, because app 1.0 reads its reason as a closed list. A block lasts until the
 blocker lifts it: `GET /v1/blocks` lists whom the caller blocked and `DELETE /v1/blocks/:userId`
-unblocks. A new room pays welcome coins unless both members had a room before (`pair_events` or a kept
+unblocks. A new room pays welcome coins unless both members had a room before (`pair_history` or a kept
 share says so), so they come once per account.
 
 `packages/backend/pairing` holds this logic on an injected `PairingRepository`, which `platform`
@@ -272,13 +272,13 @@ a fresh Sign in with Apple in it. In order:
 1. With a code, the Worker trades it at Apple's `/auth/token` for a refresh token and revokes that at
    `/auth/revoke`, with a client secret signed by the Sign in with Apple key (`APPLE_SIGN_IN_KEY`).
    The outcome is logged as a label; a failure or a missing key never stops the deletion.
-2. In every room the user has been in (the current pair, and each pair `pair_events` names), the
+2. In every room the user has been in (the current pair, and each pair in `pair_history`), the
    `PairRoom` deletes the notes they sent and the cat with its whole journal, and closes its
    sockets, and their images go from R2: the ones those notes name, and every image under the
    prefix whose `uploader` metadata is theirs, whatever its format.
 3. One D1 batch ends the pair, leaves the partner a `partner_notices` row, and deletes the user's
    `users` and `auth_user` rows with their sessions, Apple link, account key, devices, push tokens,
-   invite and counted events.
+   invite, pair history and `analytics_id`, so their events in Basin lead back to no one.
 4. One more pass over the current room catches a note sent while the batch ran.
 
 A failure before step 3 answers 503 and leaves the account, so the app tries again; nothing deleted
@@ -287,8 +287,8 @@ comes back. Afterwards the old session is unauthorized, which is also the answer
 The partner keeps their own notes and their account; the cat, its journal and the room's activity
 go, as the pair is over. They are unpaired, and
 `GET /v1/account` returns `partnerLeft` and `pairEnded` while they stay unpaired, so the app can tell them gently;
-pairing again clears it. Analytics Engine points hold no user id, only the pair hash, so nothing
-there names the user. `packages/backend/account` holds this logic on an injected
+pairing again clears it. Basin's events hold no user id, only the deleted `analytics_id` and the
+pair hash, so nothing there names the user. `packages/backend/account` holds this logic on an injected
 `AccountRepository` and `AppleTokenRevoker`, which `platform` provides.
 
 ### Privacy

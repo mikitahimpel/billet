@@ -1,6 +1,4 @@
-import { EventStore } from "../src/event-store.ts";
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { Digest } from "effect/crypto";
 import { HttpRouter } from "effect/http";
 import { afterAll, describe, expect, it } from "vitest";
 import { AuthRejected, AuthUnavailable } from "@billet/backend-auth/auth-error";
@@ -11,11 +9,10 @@ import { DeviceId, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { maxEventsPerRequest } from "@billet/contracts-http-api/events";
 import { clientHeaders, routes } from "@billet/contracts-http-api/routes";
-import { type AnalyticsPoint, EventSink, pairHashOf, PairVariants } from "../src/analytics.ts";
+import { EventStore, type PendingEvent } from "../src/event-store.ts";
+import { InstallRepository } from "../src/install-repository.ts";
 import { Metrics } from "../src/metrics.ts";
-import { MetricsRepository } from "../src/metrics-repository.ts";
 import { MetricsRoutes } from "../src/metrics-routes.ts";
-import { makeInMemoryMetricsRepository } from "./in-memory-metrics-repository.ts";
 
 describe("events route", () => {
   const tokenOf = (name: string) => name.padEnd(43, "x");
@@ -44,35 +41,21 @@ describe("events route", () => {
     }),
   );
   const pairs = makeInMemoryPairingRepository();
-  const metrics = makeInMemoryMetricsRepository();
-  const points: Array<AnalyticsPoint> = [];
-  const RecordingSink = Layer.succeed(EventSink, {
-    write: (point) => Effect.sync(() => void points.push(point)),
+  const sent: Array<PendingEvent> = [];
+  const RecordingStore = Layer.succeed(EventStore, {
+    append: (events) => Effect.sync(() => void sent.push(...events)),
   });
-  const FixedVariants = Layer.succeed(PairVariants, {
-    of: (pairId) =>
-      Effect.succeed(
-        pairId === "pair-1"
-          ? [
-              { key: "home-direction", variant: "sunset-lamp" },
-              { key: "glow", variant: "strong" },
-            ]
-          : [],
-      ),
+  const NoInstalls = Layer.succeed(InstallRepository, {
+    recordInstall: () => Effect.void,
+    installs: Effect.succeed([]),
   });
   const { handler, dispose } = HttpRouter.toWebHandler(
     MetricsRoutes.pipe(
       Layer.provide(
         Layer.mergeAll(
           FakeAuth,
-          Metrics.layer.pipe(
-            Layer.provide(EventStore.silent),
-            Layer.provide(Layer.succeed(MetricsRepository, metrics.repository)),
-          ),
+          Metrics.layer.pipe(Layer.provide(RecordingStore), Layer.provide(NoInstalls)),
           Layer.succeed(PairingRepository, pairs.repository),
-          RecordingSink,
-          FixedVariants,
-          Digest.layerWebCrypto,
         ),
       ),
     ),
@@ -92,21 +75,20 @@ describe("events route", () => {
         body: JSON.stringify(body),
       }),
     );
+  const sentBy = (name: string) => sent.filter(({ userId }) => userId === user(name));
 
   it("needs a signed-in caller", async () => {
     expect((await post({ events: [] })).status).toBe(401);
     expect((await post({ events: [] }, "rejected-x")).status).toBe(401);
-    expect(metrics.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
   });
 
-  it("counts the events it is sent, for the caller, without a pair before pairing", async () => {
+  it("sends the events for the caller, with no pair before pairing", async () => {
     const response = await post({ events: ["AppOpened", "WidgetAdded"] }, "ana");
     expect(response.status).toBe(204);
-    expect(
-      [...metrics.rows.values()].map(({ name, pairId, userId }) => [name, pairId, userId]),
-    ).toEqual([
-      ["AppOpened", "", user("ana")],
-      ["WidgetAdded", "", user("ana")],
+    expect(sentBy("ana").map(({ name, pairId }) => [name, pairId])).toEqual([
+      ["AppOpened", undefined],
+      ["WidgetAdded", undefined],
     ]);
   });
 
@@ -128,8 +110,15 @@ describe("events route", () => {
       }),
     );
     await post({ events: ["OpeningWatched"] }, "cal");
-    const row = [...metrics.rows.values()].find(({ name }) => name === "OpeningWatched");
-    expect(row?.pairId).toBe("pair-1");
+    expect(sentBy("cal").map(({ pairId }) => pairId)).toEqual(["pair-1"]);
+  });
+
+  it("sends the build and system the request carries", async () => {
+    await post({ events: ["CatPetted"] }, "dee", {
+      [clientHeaders.appVersion]: "1.1.0+40",
+      [clientHeaders.os]: "iOS 26.1",
+    });
+    expect(sentBy("dee")[0]?.client).toEqual({ appVersion: "1.1.0+40", os: "iOS 26.1" });
   });
 
   it.each([
@@ -140,9 +129,9 @@ describe("events route", () => {
     ["no events field", {}],
     ["events that are not a list", { events: "AppOpened" }],
   ])("refuses %s", async (_, body) => {
-    const before = metrics.rows.size;
+    const before = sent.length;
     expect((await post(body, "ana")).status).toBe(400);
-    expect(metrics.rows.size).toBe(before);
+    expect(sent).toHaveLength(before);
   });
 
   it.each([
@@ -161,48 +150,19 @@ describe("events route", () => {
     ["a negative price", { name: "ShopItemBought", detail: "lamp", value: -1 }],
     ["a fractional price", { name: "ShopItemBought", detail: "lamp", value: 1.5 }],
     ["an id that is not a UUID", { id: "my-name", name: "CatPetted" }],
-  ])("skips %s and counts the rest of its batch", async (_, event) => {
+  ])("skips %s and sends the rest of its batch", async (_, event) => {
     const caller = `skip-${Math.random().toString(36).slice(2, 8)}`;
-    points.length = 0;
     const response = await post({ events: [event, "MouseHidden"] }, caller);
     expect(response.status).toBe(204);
-    const counted = [...metrics.rows.values()].filter(({ userId }) => userId === user(caller));
-    expect(counted.map(({ name }) => name)).toEqual(["MouseHidden"]);
-    expect(points.map(({ name }) => name)).toEqual(["MouseHidden"]);
+    expect(sentBy(caller).map(({ name }) => name)).toEqual(["MouseHidden"]);
   });
 
-  describe("event ids", () => {
-    const ids = ["1b4e28ba-2fa1-41d2-883f-0016d3cca427", "2c5f39cb-3ab2-42e3-994a-1127e4ddb538"];
-    const batch = {
-      events: [
-        { id: ids[0], name: "CatCalled" },
-        { id: ids[1], name: "StreakMilestoneSeen", detail: "ember" },
-      ],
-    };
-
-    it("counts a batch retried after a lost answer once, in D1 and Analytics Engine", async () => {
-      points.length = 0;
-      expect((await post(batch, "eve")).status).toBe(204);
-      expect((await post(batch, "eve")).status).toBe(204);
-      const eve = [...metrics.rows.values()].filter(({ userId }) => userId === user("eve"));
-      expect(eve.map(({ name, count }) => [name, count]).toSorted()).toEqual([
-        ["CatCalled", 1],
-        ["StreakMilestoneSeen", 1],
-      ]);
-      expect(points.map(({ name }) => name)).toEqual(["CatCalled", "StreakMilestoneSeen"]);
-    });
-
-    it("counts only the new events of a batch that repeats some", async () => {
-      points.length = 0;
-      const next = { id: "3d6a4adc-4bc3-43f4-a05b-2238f5eec649", name: "CatCalled" };
-      await post({ events: [...batch.events, next] }, "eve");
-      expect(points.map(({ name }) => name)).toEqual(["CatCalled"]);
-    });
-
-    it("stores no id with the counts or the points", () => {
-      expect(JSON.stringify([...metrics.rows.values()])).not.toContain(ids[0]);
-      expect(JSON.stringify(points)).not.toContain(ids[0]);
-    });
+  it("passes each event's id on, so a retried batch counts once in the queries", async () => {
+    const id = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+    const batch = { events: [{ id, name: "CatCalled" }] };
+    await post(batch, "eve");
+    await post(batch, "eve");
+    expect(sentBy("eve").map(({ eventId }) => eventId)).toEqual([id, id]);
   });
 
   it.each(["under-1m", "from-1m", "from-3m", "from-10m"])(
@@ -212,169 +172,31 @@ describe("events route", () => {
     },
   );
 
-  it("counts detailed events like bare ones, and their details apart from the person", async () => {
+  it("sends a detail and a price with their event, and nothing else from the body", async () => {
     const response = await post(
       {
         events: [
-          "AppOpened",
           { name: "CatChosen", detail: "marmalade" },
           { name: "ShopItemBought", detail: "fairy-lights", value: 40 },
-          { name: "CatPetted" },
           { name: "CatPetted", note: "ignored" },
         ],
+        text: "a love letter",
       },
       "dan",
     );
     expect(response.status).toBe(204);
-    const dan = [...metrics.rows.values()].filter(({ userId }) => userId === user("dan"));
-    expect(dan.map(({ name, count }) => [name, count]).toSorted()).toEqual([
-      ["AppOpened", 1],
-      ["CatChosen", 1],
-      ["CatPetted", 2],
-      ["ShopItemBought", 1],
+    expect(sentBy("dan").map(({ name, detail, value }) => [name, detail, value])).toEqual([
+      ["CatChosen", "marmalade", undefined],
+      ["ShopItemBought", "fairy-lights", 40],
+      ["CatPetted", undefined, undefined],
     ]);
-    expect([...metrics.details.values()]).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: "CatChosen", detail: "marmalade", count: 1, total: 0 }),
-        expect.objectContaining({ name: "ShopItemBought", detail: "fairy-lights", total: 40 }),
-      ]),
-    );
-    expect(JSON.stringify([...metrics.details.values()])).not.toContain(user("dan"));
-    expect(JSON.stringify([...metrics.rows.values()])).not.toContain("ignored");
+    expect(JSON.stringify(sent)).not.toContain("ignored");
+    expect(JSON.stringify(sent)).not.toContain("love letter");
   });
 
-  it("ignores any other field in the body and stores none of it", async () => {
-    const response = await post({ events: ["OpeningSkipped"], text: "a love letter" }, "ana");
-    expect(response.status).toBe(204);
-    expect(JSON.stringify([...metrics.rows.values()])).not.toContain("love letter");
-  });
-
-  it("stores no field beyond the fixed ones", () => {
-    for (const row of metrics.rows.values()) {
-      expect(Object.keys(row).toSorted()).toEqual([
-        "appVersion",
-        "count",
-        "day",
-        "firstAt",
-        "lastAt",
-        "name",
-        "os",
-        "pairId",
-        "userId",
-      ]);
-    }
-  });
-
-  it("answers 204 for an empty list without touching storage", async () => {
-    const before = metrics.rows.size;
+  it("answers 204 for an empty list without sending anything", async () => {
+    const before = sent.length;
     expect((await post({ events: [] }, "ana")).status).toBe(204);
-    expect(metrics.rows.size).toBe(before);
-  });
-
-  describe("Analytics Engine", () => {
-    const pairHash = () =>
-      Effect.runPromise(
-        pairHashOf(Schema.decodeSync(PairId)("pair-1")).pipe(Effect.provide(Digest.layerWebCrypto)),
-      );
-
-    it("writes each accepted event with the pair hashed, its variants, build and system", async () => {
-      points.length = 0;
-      const hash = await pairHash();
-      const response = await post({ events: ["AppOpened", "WidgetAdded"] }, "cal", {
-        [clientHeaders.appVersion]: "1.2.0+14",
-        [clientHeaders.os]: "iOS 26.1",
-      });
-      expect(response.status).toBe(204);
-      expect(points).toEqual([
-        {
-          name: "AppOpened",
-          pairHash: hash,
-          variants: "glow=strong,home-direction=sunset-lamp",
-          appVersion: "1.2.0+14",
-          os: "iOS 26.1",
-        },
-        {
-          name: "WidgetAdded",
-          pairHash: hash,
-          variants: "glow=strong,home-direction=sunset-lamp",
-          appVersion: "1.2.0+14",
-          os: "iOS 26.1",
-        },
-      ]);
-      expect(hash).toMatch(/^[0-9a-f]{16}$/);
-      expect(JSON.stringify(points)).not.toContain("pair-1");
-      expect(JSON.stringify(points)).not.toContain(tokenOf("cal"));
-    });
-
-    it("keeps the same build and system on the D1 count", async () => {
-      await post({ events: ["ProfileOpened"] }, "cal", {
-        [clientHeaders.appVersion]: "1.3.0+17",
-        [clientHeaders.os]: "iOS 26.1",
-      });
-      const row = [...metrics.rows.values()].find(({ name }) => name === "ProfileOpened");
-      expect(row).toMatchObject({ appVersion: "1.3.0+17", os: "iOS 26.1" });
-    });
-
-    it("writes an unpaired caller with an empty pair and no variants", async () => {
-      points.length = 0;
-      await post({ events: ["AppOpened"] }, "ana");
-      expect(points).toEqual([
-        { name: "AppOpened", pairHash: "", variants: "", appVersion: "unknown", os: "unknown" },
-      ]);
-    });
-
-    it.each([
-      ["free text", "my name is Ana"],
-      ["an email", "ana@example.com"],
-      ["an over-long version", "1.2.3.4.5"],
-    ])("reads %s in the build headers as unknown", async (_, value) => {
-      points.length = 0;
-      await post({ events: ["AppOpened"] }, "ana", {
-        [clientHeaders.appVersion]: value,
-        [clientHeaders.os]: value,
-      });
-      expect(points[0]).toMatchObject({ appVersion: "unknown", os: "unknown" });
-    });
-
-    it("adds the detail and the price to the point when the event has them", async () => {
-      points.length = 0;
-      await post(
-        { events: [{ name: "ShopItemBought", detail: "lamp", value: 25 }, "AppOpened"] },
-        "ana",
-      );
-      expect(points).toEqual([
-        {
-          name: "ShopItemBought",
-          pairHash: "",
-          variants: "",
-          appVersion: "unknown",
-          os: "unknown",
-          detail: "lamp",
-          value: 25,
-        },
-        { name: "AppOpened", pairHash: "", variants: "", appVersion: "unknown", os: "unknown" },
-      ]);
-      points.length = 0;
-    });
-
-    it("writes nothing for a refused request", async () => {
-      points.length = 0;
-      await post({ events: ["NoteSent"] }, "ana");
-      await post({ events: "AppOpened" }, "ana");
-      await post({ events: ["AppOpened"] });
-      expect(points).toEqual([]);
-    });
-
-    it("holds only the documented fields", () => {
-      for (const point of points) {
-        expect(Object.keys(point).toSorted()).toEqual([
-          "appVersion",
-          "name",
-          "os",
-          "pairHash",
-          "variants",
-        ]);
-      }
-    });
+    expect(sent).toHaveLength(before);
   });
 });

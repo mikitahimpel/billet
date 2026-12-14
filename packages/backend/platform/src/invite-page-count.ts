@@ -19,7 +19,7 @@ export const opensInvitePage = (request: Request): boolean => {
 };
 
 /**
- * `InviteLinkOpened` `web`, in `event_details` only: no person, pair or code. The page is what a
+ * `InviteLinkOpened` `web`, sent to Basin with no person, pair or code. The page is what a
  * phone without Ourio sees, so this against the app's `app` and `after-install` shows where
  * invites are lost. Never fails.
  */

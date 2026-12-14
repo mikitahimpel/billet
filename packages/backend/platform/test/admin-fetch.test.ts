@@ -24,6 +24,21 @@ const configured: WorkerEnv = {
   ACCESS_TEAM_DOMAIN: testAccess.teamDomain,
   ACCESS_AUD: testAccess.audience,
   ACCESS_AGENT_AUD: testAccess.agentAudience,
+  ANALYTICS_ACCOUNT_ID: "account",
+  BASIN_BUCKET: "analytics",
+  BASIN_SQL_TOKEN: "basin-read",
+};
+
+/** The queries the admin sent Basin SQL. Basin answers each with no rows. */
+const basinQueries: Array<string> = [];
+const realFetch = globalThis.fetch;
+const fakeBasin = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  if (url.host !== "api.sql.cloudflarestorage.com") return realFetch(input, init);
+  expect(url.pathname).toBe("/api/v1/accounts/account/basin-sql/query/analytics");
+  expect(new Headers(init?.headers).get("authorization")).toBe("Bearer basin-read");
+  basinQueries.push((JSON.parse(String(init?.body)) as { query: string }).query);
+  return Response.json({ success: true, errors: [], result: { rows: [] } });
 };
 
 const admin = async (
@@ -48,7 +63,14 @@ const admin = async (
   return response;
 };
 
-beforeEach(resetDirectory);
+beforeEach(async () => {
+  await resetDirectory();
+  basinQueries.length = 0;
+  vi.stubGlobal("fetch", fakeBasin);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("the admin panel behind Cloudflare Access", () => {
   const paths = [
@@ -181,11 +203,17 @@ describe("the admin panel behind Cloudflare Access", () => {
     expect((await admin("/admin/api/pairs/no-such-pair")).status).toBe(404);
   });
 
-  it("reads the overview from D1 without exposing an Apple subject", async () => {
+  it("reads the overview's events from Basin SQL without exposing an Apple subject", async () => {
     const response = await admin("/admin/api/overview");
     expect(response.status).toBe(200);
     const body = (await response.json()) as { totals: { users: number } };
     expect(body.totals.users).toBe(0);
+    expect(basinQueries.some((sql) => sql.includes("FROM analytics.events"))).toBe(true);
+  });
+
+  it("answers 503 for the event pages when the Worker has no Basin read token", async () => {
+    const { BASIN_SQL_TOKEN: _, ...withoutBasin } = configured;
+    expect((await admin("/admin/api/overview", {}, withoutBasin)).status).toBe(503);
   });
 });
 

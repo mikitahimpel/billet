@@ -148,11 +148,8 @@ describe("an invite link through the Worker", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("K7QM4 R2XHP");
     expect(statements.length).toBeGreaterThan(0);
-    // The rate limit, and the page's one count in `event_details`, apart from anyone.
-    expect(
-      statements.every((sql) => sql.includes("rate_limits") || sql.includes("event_details")),
-    ).toBe(true);
-    expect(statements.filter((sql) => sql.includes("event_details"))).toHaveLength(1);
+    // The rate limit only: the page's count goes to Basin, apart from anyone.
+    expect(statements.every((sql) => sql.includes("rate_limits"))).toBe(true);
     expect(lines.filter((line) => line.includes(code))).toEqual([]);
   });
 

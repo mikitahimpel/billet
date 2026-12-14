@@ -27,7 +27,6 @@ Effect v4), so older posts do not apply. Check the `.d.ts` files in `node_module
 | `Media` | `Cloudflare.R2.Bucket`, private: no public access, no custom domain | `MEDIA` |
 | `Titles` | `Cloudflare.KV.Namespace`, TMDB's answers (`tmdb:`) and what we read from Wikidata (`wd:`) for the To watch list ([titles-source.md](titles-source.md)) | `TITLES` |
 | `PairRoom` | `Cloudflare.DurableObject`, SQLite-backed, one object per couple | `PAIR_ROOM` |
-| `Events` | `Cloudflare.AnalyticsEngine.Dataset`, dataset `<stack>_<stage>_events` | `EVENTS` |
 | `Analytics` | `Cloudflare.R2.Bucket` holding the Basin catalog and the `analytics.events` table | `BASIN_BUCKET` (its name) |
 | `AnalyticsCatalog` | `Cloudflare.Basin.Catalog`, the Iceberg catalog on `Analytics` | |
 | `EventStream` | `Cloudflare.Basin.Stream`, the event columns (`eventColumns` in alchemy.run.ts) | `EVENT_STREAM` |
@@ -35,14 +34,10 @@ Effect v4), so older posts do not apply. Check the `.d.ts` files in `node_module
 | `EventPipeline` | `Cloudflare.Basin.Pipeline`, `INSERT INTO` the sink `SELECT * FROM` the stream | |
 | `Api` | `Cloudflare.Worker`, `main: ./apps/api/src/worker.ts`, static assets from `./apps/api/public`, custom domain `API_DOMAIN` when set | `ASSETS` |
 
-- `Events` is only a binding: Analytics Engine creates the dataset on the first write, so there is
-  nothing to provision and nothing to destroy. The row layout is in
-  [experiments.md](experiments.md#analytics-engine).
-- The five Basin resources are made only when the deploy has `BASIN_CATALOG_TOKEN`
-  ([analytics.md](analytics.md#basin)); without it the Worker counts events in D1 alone. A
-  stream's schema and a sink cannot change in place: a new column is a new stream, sink and table.
-- `Api` has a cron, every 5 minutes, for the one-off copy of D1's event counters into Basin
-  ([analytics.md](analytics.md#backfill)). Once the copy is done a run is one D1 read.
+- The five Basin resources need `BASIN_CATALOG_TOKEN` ([analytics.md](analytics.md#basin)), and
+  the admin `BASIN_SQL_TOKEN`: a `dev` or `prod` deploy without both stops and names them, since
+  that Worker would record no events. Local `alchemy dev` needs neither. A stream's schema and a
+  sink cannot change in place: a new column is a new stream, sink and table.
 - `Api` is an async Worker: a plain module that exports `fetch` and the `PairRoom` class. The Worker
   code never imports `alchemy` or `@alchemy.run/*` (see [Drizzle](#drizzle)).
 - `Api`'s static assets are served assets-first: a path that matches a file in `apps/api/public`
@@ -63,10 +58,9 @@ Effect v4), so older posts do not apply. Check the `.d.ts` files in `node_module
 ### Stack name
 
 The stack name is `ALCHEMY_STACK`, default `ourio`. It prefixes every physical name, names the
-state database `<stack>-alchemy-state` and the dataset `<stack>_<stage>_events`, and is bound to
-the Worker as `STACK`, which answers `/` with `{"service":"<stack>-api","status":"ok"}` and tells
-the admin's trends which dataset to read. Every stage is `ourio`: dev is Worker `ourio-api-dev`
-and dataset `ourio_dev_events`, prod is `ourio-api` and `ourio_prod_events`, both keep their state
+state database `<stack>-alchemy-state`, and is bound to the Worker as `STACK`, which answers `/`
+with `{"service":"<stack>-api","status":"ok"}`. Every stage is `ourio`: dev is Worker
+`ourio-api-dev`, prod is `ourio-api`, both keep their state
 in the D1 `ourio-alchemy-state`, and `/` answers `ourio-api` on each. The deploy workflow sets
 `ALCHEMY_STACK=ourio` explicitly, so its smoke test and the deploy can never disagree. Lowercase
 letters and digits only; the stack file refuses anything else before planning.
@@ -212,7 +206,7 @@ plus Workers R2 Storage Edit while Basin SQL still asks for it; the Worker sends
 
 The prod API token is its own token, separate from dev's: Account, Workers Scripts, D1 and R2, all
 Edit, on this account only, plus Pipelines Edit and Workers R2 Data Catalog Edit for Basin (dev's
-token needs the same two). The deploy also makes KV namespaces, an Analytics Engine dataset and
+token needs the same two). The deploy also makes KV namespaces and
 Durable Object migrations; if a deploy fails with an authentication error naming one of them, add
 that permission (Workers KV Storage: Edit) to the token and rerun.
 

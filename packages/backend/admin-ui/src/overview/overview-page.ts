@@ -229,7 +229,7 @@ export const OverviewPage = OverviewPageDef.make({
                 boxed: true,
                 title: "No data yet",
                 body:
-                  "Nothing is counted in D1 (pair_events) yet. Numbers appear once someone " +
+                  "Basin has no events yet. Numbers appear once someone " +
                   "signs in and opens the app on this stage.",
               }),
           funnel(h, overview.value),

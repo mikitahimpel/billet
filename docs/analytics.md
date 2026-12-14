@@ -60,7 +60,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `ClueFound` | the beat's id (`empty-basket`) | | How far do pairs get in a story episode? Reported once per clue found, in the `story` experiment. |
 | `CaseSolved` | the episode's id (`fish-plush`) | | How many pairs reach the end of an episode? |
 | `InviteShared` | `messages`, `copy` or `other` | | Which way do invite links go out? From the share sheet's answer. |
-| `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
+| `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, with no person or pair, never the code; link previews from Messages and chat apps are left out. |
 | `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
 | `PushOpened` | the same | | Which notifications bring people in? |
 | `PaywallShown` | where the Plus sheet came up: `home`, `settings`, `shop`, `report` (the couple quiz) or `games` (a feature module's sheet, such as tier lists) | | Is Plus seen, and from where? |
@@ -80,7 +80,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
 | `PartnerLeft` (server) | the same | | The same moment, for the partner left behind: what do they do next? |
-| `AccountDeleted` (server) | none | | How many leave? Written to Analytics Engine only: the account's own counts are deleted with it. |
+| `AccountDeleted` (server) | none | | How many leave? Declared, not recorded: the account's analytics id goes with it, so the event would have no person. |
 
 An id is a name the app ships (letters, digits and hyphens, at most 40), never something a person
 typed. The server skips, and does not count, an event with a detail on a name that takes none, a
@@ -92,8 +92,7 @@ is refused with 400. The number skipped is logged, never the event.
 Each event carries an `id`, a random UUID the phone gives it when it is queued (builds before
 1.0.1 send none; the server makes one for those and for what it records itself). A batch sent again
 after its answer was lost carries the same ids, and every query over Basin counts each id once, so
-nothing counts twice. While D1 still counts (see [Basin](#basin)), D1 also skips an id it counted
-for the same person in the last 30 days (`reported_events`), and Basin is sent only what D1 counted.
+nothing counts twice. The server keeps no ids of its own for this.
 
 ## The first launch (`AppFirstLaunched`)
 
@@ -182,7 +181,7 @@ pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in th
 
 | Column | What |
 | --- | --- |
-| `id` | the app's event id, a server-made UUID, or for a [copied](#backfill) row an id made from its D1 key |
+| `id` | the app's event id, a server-made UUID, or for a row copied from the old D1 counters an id made from its D1 key |
 | `ts` | epoch milliseconds: when the server took the event (a copied row: its first time that day) |
 | `day` | the UTC day, `YYYY-MM-DD` |
 | `name`, `detail`, `value` | the event as above; `value` is a price in coins (a copied detail row: the day's sum) |
@@ -204,34 +203,16 @@ pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in th
 - **What stays in D1**: `app_installs` (first launches, before any account) and the coin economy
   (`economy_days`, `economy_pair_days`; see [economy.md](economy.md#metrics)).
 
-During the switch the Worker writes both: D1's counters (`pair_events` per person, pair, name and
-day; `event_details` per name, detail and day; `reported_events`) and Basin, which is sent what D1
-counted. Analytics Engine (`EVENTS`, see [experiments.md](experiments.md#analytics-engine)) is
-still written then, and no longer read; it goes with the D1 tables once prod's numbers match.
+The admin panel ("In the app", Overview, Retention, Funnels, Trends) reads Basin SQL with the
+Worker's read token ([admin.md](admin.md)); without the token those pages answer 503. For each
+event it shows the daily counts over the chosen range (7, 30 or 90 days), how many pairs did it at
+least once in the last 7 days, and how many people did it. Under "Most chosen" it shows the five
+most chosen things per name over the same range, with the coins spent for purchases.
 
-The admin panel ("In the app", Overview, Retention, Funnels, Trends) reads Basin SQL once the
-Worker has the read token and the copy below is done, and D1 before that
-([admin.md](admin.md)). For each event it shows the daily counts over the chosen range (7, 30 or
-90 days), how many pairs did it at least once in the last 7 days, and how many people did it.
-Under "Most chosen" it shows the five most chosen things per name over the same range, with the
-coins spent for purchases.
-
-## Backfill
-
-The days before Basin are copied once from `pair_events` and `event_details` into Basin as
-`source = legacy` rows, by the Worker itself: a cron every 5 minutes
-(`packages/backend/platform/src/analytics-backfill.ts`), with no one holding a secret.
-
-- A `pair_events` row becomes one row with its count, build, system, the person's
-  `analytics_id` and the pair hash; an `event_details` row one row with its count and its sum as
-  `value`, with no person or pair.
-- `analytics_backfill` (D1) keeps one row per source table: `through`, the UTC day of the first
-  run (the day Basin's own writes began), the key of the last row sent, and `done_at`. Each run
-  sends up to 20 batches of 500 rows. The `through` day is copied only once it has ended, since D1
-  counts it in full until then; `done_at` is set after that.
-- A row's `id` is made from its D1 key, so a batch sent again counts once.
-- The queries take only `legacy` rows up to the last copied day and the stream's own rows after
-  it, so no day is counted twice.
+The days before Basin were copied once from D1's old counters (per person and day, and per detail
+and day) as `source = legacy` rows, with ids made from their D1 keys. The queries take only legacy
+rows up to the last copied day and the stream's own rows after it, so no day counts twice. The D1
+tables and Analytics Engine's dataset are gone.
 
 ## On the phone
 
