@@ -49,10 +49,21 @@ public enum QuizCopy {
       : "Invite your partner to compare. Once they answer, you'll both see your answers side by side."
   }
 
-  public static let youAnswered = "You: answered"
+  public static let you = "You"
+
+  /// The partner under a small picture, where "Your partner" would not fit: their name, or
+  /// "Partner".
+  public static func shortName(_ partner: String) -> String {
+    partner == fallbackPartner ? "Partner" : sentence(startingWith: partner)
+  }
+  public static let introTitle = "How alike are your answers?"
+  public static let introLine =
+    "Ten questions for each of you, answered on your own. You'll see where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality."
+
+  public static let youAnswered = "You've answered"
 
   public static func partnerNotYet(_ partner: String) -> String {
-    "\(sentence(startingWith: partner)): not yet"
+    "\(sentence(startingWith: partner)) hasn't answered yet"
   }
 
   public static func cardButton(_ phase: QuizPhase) -> String {

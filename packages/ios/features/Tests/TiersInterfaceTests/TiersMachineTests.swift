@@ -23,6 +23,7 @@ private let allEvents: [TiersMachine.Event] = [
   .photoUploaded(card: "pizza", key: "pairs/p/notes/a.jpg"), .saveThemeTapped, .themeSaved(home),
   .deleteThemeTapped, .togetherTapped, .togetherSaveTapped, .togetherSaved(opened),
   .backTapped, .dismissed, .sendFailed(.unavailable),
+  .draftRestored(RankingDraft(game: "game-1", ranking: ["pizza": .s])),
 ]
 
 private func shown(_ screen: TiersScreen, home: TiersHome = home) -> TiersMachine.State {
@@ -137,6 +138,23 @@ private func complete(_ game: TierGame) -> TierBoard {
     let skipped = TiersMachine.transition(guessed, .guessesSkipped).1
     #expect(
       skipped == [.save(SaveTierListRequest(game: "game-1", ranking: board.rows, guesses: []))])
+  }
+
+  @Test func aKeptDraftFillsOnlyAnEmptyBoardOfItsGame() {
+    let empty = shown(.ranking(game, TiersMachine.board(game)))
+    let draft = RankingDraft(game: "game-1", ranking: ["pizza": .s])
+    let restored = TiersMachine.transition(empty, .draftRestored(draft))
+    let board = TierBoard(cards: game.theme.cards, rows: ["pizza": .s])
+    #expect(restored == (shown(.ranking(game, board)), []))
+    #expect(RankingDraft.of(restored.0.shown?.screen) == draft)
+
+    let other = RankingDraft(game: "game-2", ranking: ["pizza": .s])
+    #expect(TiersMachine.transition(empty, .draftRestored(other)) == (empty, []))
+    let started = shown(.ranking(game, board))
+    let later = RankingDraft(game: "game-1", ranking: ["pizza": .d])
+    #expect(TiersMachine.transition(started, .draftRestored(later)) == (started, []))
+    #expect(TiersMachine.transition(shown(.overview), .draftRestored(draft)).1.isEmpty)
+    #expect(RankingDraft.of(.overview) == nil)
   }
 
   @Test func aSavedListWaitsOrOpensSideBySide() {

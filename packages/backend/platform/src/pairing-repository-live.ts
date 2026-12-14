@@ -6,6 +6,7 @@ import {
   PairingUnavailable,
 } from "@billet/backend-pairing/pairing-error";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
+import type { InviteRefusal } from "@billet/contracts-http-api/invite";
 import { EpochMillis, UserId } from "@billet/contracts-domain/ids";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { atomically, type DirectoryDatabase, openDirectoryDatabase } from "./directory-database.ts";
@@ -40,6 +41,28 @@ const decodeBlocked = Schema.decodeUnknownEffect(
 const decodeClaimerRows = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Struct({ pair_id: PairId })),
 );
+const decodeRefusedInvites = Schema.decodeUnknownEffect(
+  Schema.Array(Schema.Struct({ owner_id: UserId, expires_at: EpochMillis })),
+);
+
+/** The one who was blocked hears `unknown`, so a block never shows itself to them. */
+const refusalOf = ({
+  invite,
+  claimerId,
+  now,
+  blockedByClaimer,
+}: {
+  readonly invite: { readonly owner_id: UserId; readonly expires_at: EpochMillis } | undefined;
+  readonly claimerId: UserId;
+  readonly now: EpochMillis;
+  readonly blockedByClaimer: boolean;
+}): InviteRefusal => {
+  if (invite === undefined) return "unknown";
+  if (invite.owner_id === claimerId) return "own-code";
+  if (invite.expires_at <= now) return "expired";
+  if (blockedByClaimer) return "blocked";
+  return "unknown";
+};
 
 const makePairingRepository = (db: DirectoryDatabase): PairingRepository["Service"] =>
   PairingRepository.of(
@@ -139,12 +162,49 @@ const makePairingRepository = (db: DirectoryDatabase): PairingRepository["Servic
               .select({ pairId: pairMembers.pairId })
               .from(pairMembers)
               .where(eq(pairMembers.userId, claimerId)),
-          ]).pipe(Effect.flatMap((results) => decodeClaimerRows(results[4]))),
+            // Read only when the claim was refused, to say why. A won claim has deleted the invite.
+            db
+              .select({ ownerId: invites.ownerId, expiresAt: invites.expiresAt })
+              .from(invites)
+              .where(eq(invites.codeHash, codeHash)),
+            db
+              .select({ blockerId: blocks.blockerId })
+              .from(blocks)
+              .where(
+                and(
+                  eq(blocks.blockerId, claimerId),
+                  inArray(
+                    blocks.blockedId,
+                    db
+                      .select({ ownerId: invites.ownerId })
+                      .from(invites)
+                      .where(eq(invites.codeHash, codeHash)),
+                  ),
+                ),
+              ),
+          ]).pipe(
+            Effect.flatMap((results) =>
+              Effect.all({
+                claimers: decodeClaimerRows(results[4]),
+                invites: decodeRefusedInvites(results[5]),
+                blockedByClaimer: Effect.succeed((results[6]?.length ?? 0) > 0),
+              }),
+            ),
+          ),
         ).pipe(
-          Effect.flatMap(([claimer]): Effect.Effect<void, InvalidInvite | AlreadyPaired> => {
-            if (claimer === undefined) return Effect.fail(new InvalidInvite());
-            return claimer.pair_id === pairId ? Effect.void : Effect.fail(new AlreadyPaired());
-          }),
+          Effect.flatMap(
+            ({
+              claimers: [claimer],
+              invites: [invite],
+              blockedByClaimer,
+            }): Effect.Effect<void, InvalidInvite | AlreadyPaired> => {
+              if (claimer === undefined) {
+                const reason = refusalOf({ invite, claimerId, now, blockedByClaimer });
+                return Effect.fail(new InvalidInvite({ reason }));
+              }
+              return claimer.pair_id === pairId ? Effect.void : Effect.fail(new AlreadyPaired());
+            },
+          ),
         );
       },
 

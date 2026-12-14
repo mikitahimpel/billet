@@ -5,6 +5,8 @@ import SwiftUI
 public enum RankMetrics {
   /// Four tiles to a line keep the emoji large and the word readable on an SE.
   public static let columns = 4
+  /// How far a tile's word shrinks to stay whole: "Dumplings" fits a five-across tray on a 17e.
+  public static let wordShrinkFloor: CGFloat = 0.6
   public static let laneLabelWidth: CGFloat = Size.control
   public static let tileSpacing: CGFloat = Space.s
   /// A tile is a little taller than wide, for the word under the picture.
@@ -60,6 +62,12 @@ public struct RankTile<Picture: View>: View {
     self.picture = picture()
   }
 
+  /// Text wraps inside a word when the word is wider than the tile, so a single word gets one
+  /// line and shrinks instead; only a label of several words may take a second line.
+  private var lines: Int {
+    word.split(separator: " ").count > 1 ? 2 : 1
+  }
+
   private var shape: RoundedRectangle {
     RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
   }
@@ -71,9 +79,10 @@ public struct RankTile<Picture: View>: View {
       Text(word)
         .font(.ourioMicro)
         .foregroundStyle(Ink.text)
-        .lineLimit(2)
+        .lineLimit(lines)
         .multilineTextAlignment(.center)
-        .minimumScaleFactor(0.8)
+        .allowsTightening(true)
+        .minimumScaleFactor(RankMetrics.wordShrinkFloor)
     }
     .padding(Space.xs)
     .aspectRatio(RankMetrics.tileAspect, contentMode: .fit)

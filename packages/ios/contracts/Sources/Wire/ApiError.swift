@@ -3,7 +3,8 @@ public enum ApiError: Codable, Hashable, Sendable {
   case invalidRequest
   case unavailable
   case notFound
-  case invalidInvite
+  /// `reason` is nil from a server before it existed, and for a reason newer than this build.
+  case invalidInvite(reason: InviteRefusal?)
   case alreadyPaired
   case appleIdInUse
   /// Its signature, bundle, environment or product was refused.
@@ -51,7 +52,9 @@ public enum ApiError: Codable, Hashable, Sendable {
     case "InvalidRequest": self = .invalidRequest
     case "Unavailable": self = .unavailable
     case "NotFound": self = .notFound
-    case "InvalidInvite": self = .invalidInvite
+    case "InvalidInvite":
+      self = .invalidInvite(
+        reason: try? container.decodeIfPresent(InviteRefusal.self, forKey: .reason))
     case "AlreadyPaired": self = .alreadyPaired
     case "AppleIdInUse": self = .appleIdInUse
     case "InvalidPurchase": self = .invalidPurchase
@@ -90,7 +93,9 @@ public enum ApiError: Codable, Hashable, Sendable {
     case .invalidRequest: try container.encode("InvalidRequest", forKey: .tag)
     case .unavailable: try container.encode("Unavailable", forKey: .tag)
     case .notFound: try container.encode("NotFound", forKey: .tag)
-    case .invalidInvite: try container.encode("InvalidInvite", forKey: .tag)
+    case .invalidInvite(let reason):
+      try container.encode("InvalidInvite", forKey: .tag)
+      try container.encodeIfPresent(reason, forKey: .reason)
     case .alreadyPaired: try container.encode("AlreadyPaired", forKey: .tag)
     case .appleIdInUse: try container.encode("AppleIdInUse", forKey: .tag)
     case .invalidPurchase: try container.encode("InvalidPurchase", forKey: .tag)

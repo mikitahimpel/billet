@@ -129,10 +129,11 @@ public enum TiersPlus: String, Decodable, Sendable {
 
 /// Whether the pair may start a game now.
 public enum NewGame: String, Decodable, Sendable {
-  /// Its one free game, starter themes only.
+  /// A free game on the starter themes: the pair's one free game, or any game while Plus is
+  /// `closed` to the caller.
   case free
   case plus
-  /// The free game is used and the pair has no Plus.
+  /// The free game is used and Plus is offered but not bought.
   case locked
   case unpaired
   /// A game is open: finish or drop it first.
@@ -235,6 +236,10 @@ public struct PackEntry: Equatable, Identifiable, Sendable, Decodable {
   public let title: String
   public let access: PackAccess
   public let themes: [ThemeEntry]
+
+  func with(themes: [ThemeEntry]) -> PackEntry {
+    PackEntry(id: id, title: title, access: access, themes: themes)
+  }
 }
 
 /// A theme the pair made; either partner may change or delete it.
@@ -260,6 +265,25 @@ public struct TiersHome: Equatable, Sendable, Decodable {
   public let newGame: NewGame
 
   public var ownThemes: [OwnTheme] { own ?? [] }
+
+  /// Whether anything about Plus may be shown: a chip, a line, a way to buy it.
+  public var offersPlus: Bool { plus != .closed }
+
+  /// The ready themes to show. Where Plus can't be bought, a theme only Plus opens isn't shown.
+  public var shownThemes: [ThemeEntry] {
+    packs.flatMap(\.themes).filter { offersPlus || canStart($0.slug) }
+  }
+
+  /// The packs to show, each with the themes it may show; a pack left with none goes.
+  public var shownPacks: [PackEntry] {
+    packs.compactMap { pack in
+      let themes = pack.themes.filter { offersPlus || canStart($0.slug) }
+      return themes.isEmpty ? nil : pack.with(themes: themes)
+    }
+  }
+
+  /// The pair's own themes to show: they start only under Plus, so none while it's closed.
+  public var shownOwnThemes: [OwnTheme] { offersPlus ? ownThemes : [] }
 
   /// Whether this pair may start a game on the theme (a slug or an own theme's id) now.
   public func canStart(_ slug: String) -> Bool {

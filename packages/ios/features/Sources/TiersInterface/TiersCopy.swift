@@ -29,7 +29,7 @@ public enum TiersCopy {
     }
     if let last = home.past.first, home.newGame != .free {
       let line =
-        home.newGame == .locked
+        home.newGame == .locked && home.offersPlus
         ? "Your free game is kept here. New games come with Ourio Plus."
         : "\(last.title): \(sameRow(last.sameRow, of: last.cards))."
       return CardText(line: line, button: "Open", action: .open)
@@ -43,9 +43,33 @@ public enum TiersCopy {
       return CardText(
         line: "Pick a theme and rank it, each on your own.", button: "New game", action: .open)
     case .locked:
+      guard home.offersPlus else {
+        return CardText(line: "Your games are kept here.", button: "Open", action: .open)
+      }
       return CardText(
         line: "New games come with Ourio Plus.", button: "See Ourio Plus", action: .open)
     }
+  }
+
+  /// What this pair may start now, said plainly; nothing where it would only be about Plus.
+  public static func plan(_ home: TiersHome) -> String? {
+    switch (home.newGame, home.plus) {
+    case (.free, .offered), (.free, .active): freePlan
+    case (.plus, _): plusThemes
+    case (.locked, .offered): plusPlan
+    case (.free, .closed), (.locked, .active), (.locked, .closed), (.unpaired, _), (.busy, _): nil
+    }
+  }
+
+  /// The line under "Pick a theme": the free game is only worth a word where Plus is sold.
+  public static func pickLine(_ home: TiersHome) -> String? {
+    home.newGame == .free && home.offersPlus ? freeLine : nil
+  }
+
+  /// A pack's header in "Pick a theme".
+  public static func packHeader(_ pack: PackEntry, home: TiersHome) -> String {
+    let freeGame = home.newGame == .free && home.offersPlus
+    return freeGame && pack.access == .starter ? freeHeader : pack.title
   }
 
   private static func current(_ game: TierGame, partner: String) -> CardText {
@@ -137,15 +161,16 @@ public enum TiersCopy {
   public static let done = "Done"
   public static let saving = "Saving your list"
   public static let backTitle = "Tier lists"
-  public static let yourListIn = "Your list: in"
+  public static let yourListIn = "You've ranked yours"
   public static func stillRanking(partner: String) -> String {
-    "\(partner.capitalizedFirst): still ranking"
+    "\(partner.capitalizedFirst) is still ranking"
   }
 
   // MARK: side by side
 
   public static let you = "You"
   public static let sameRowTitle = "Same row"
+  public static let sameRowLegend = "in both lists"
   public static let furthestTitle = "Furthest apart"
   public static let nothingFar = "Nothing more than one row apart."
   public static let noGuesses = "No guesses this time."
@@ -180,6 +205,12 @@ public enum TiersCopy {
   public static func howLine(partner: String) -> String {
     "You and \(partner) each put the same twelve cards in rows from S to D, on your own. Then you see both lists side by side."
   }
+  /// The partner under a small picture, where "Your partner" would not fit: their name, or
+  /// "Partner".
+  public static func shortName(_ partner: String) -> String {
+    partner == fallbackPartner ? "Partner" : partner.capitalizedFirst
+  }
+
   /// The partner's name at the start of a sentence: "Your partner", or their name.
   public static func sentenceName(_ partner: String) -> String { partner.capitalizedFirst }
   public static let plusPlan =
@@ -249,10 +280,12 @@ public enum TiersCopy {
 
   // MARK: failures
 
-  public static func failure(_ failure: TiersFailure) -> String {
+  /// Where Plus can't be bought a refusal doesn't name it: the screen was older than the answer.
+  public static func failure(_ failure: TiersFailure, offersPlus: Bool) -> String {
     switch failure {
     case .stale: "This changed meanwhile. Here it is now."
-    case .needsPlus: "This comes with Ourio Plus."
+    case .needsPlus:
+      offersPlus ? "This comes with Ourio Plus." : "This isn't open right now."
     case .unavailable: "Couldn't reach Ourio. Try again."
     }
   }

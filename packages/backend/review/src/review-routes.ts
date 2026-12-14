@@ -21,7 +21,8 @@ const respondReviewFailures = <R>(
 ) =>
   effect.pipe(
     Effect.catchTags({
-      InvalidInvite: () => respondError(ApiError.cases.InvalidInvite.make({}), { status: 404 }),
+      InvalidInvite: ({ reason }) =>
+        respondError(ApiError.cases.InvalidInvite.make({ reason }), { status: 404 }),
       AlreadyPaired: () => respondError(ApiError.cases.AlreadyPaired.make({}), { status: 409 }),
       ReviewUnavailable: (error) =>
         Effect.logError("review unavailable", error).pipe(

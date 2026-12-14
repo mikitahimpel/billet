@@ -421,7 +421,7 @@ struct WallStrip: View {
 enum WallCopy {
     static func detail(pinned: Int, slots: Int) -> String {
         if pinned == 0 { return "Empty · tap + to hang a photo" }
-        if pinned > slots { return "\(pinned) up from Plus · unpin to \(slots) to pin a new one" }
+        if pinned > slots { return "\(pinned) up · unpin to \(slots) to pin a new one" }
         if pinned >= slots { return "\(pinned) of \(slots) · full; a new pin swaps the oldest" }
         return "\(pinned) of \(slots) · tap + to hang one"
     }
