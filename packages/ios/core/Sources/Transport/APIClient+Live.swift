@@ -256,6 +256,16 @@ extension APIClient {
         try await http.perform(
           try await request(Routes.getPickTonight, signed: true), as: PickTonightResponse.self)
       },
+      listBlocked: { () async throws(TransportError) in
+        try await http.perform(
+          try await request(Routes.listBlocked, signed: true), as: BlockedResponse.self)
+      },
+      unblock: { (person) async throws(TransportError) in
+        let route = Route(
+          Routes.unblock.method,
+          Routes.unblock.path.replacingOccurrences(of: ":userId", with: person.rawValue))
+        try await http.performEmpty(try await request(route, signed: true))
+      },
       swipePickTonight: { (body) async throws(TransportError) in
         try await http.perform(
           try await json(Routes.swipePickTonight, signed: true, body: body),

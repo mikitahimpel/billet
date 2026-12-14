@@ -106,6 +106,10 @@ public struct APIClient: Sendable {
       TitleSearchResponse
   /// The pair's Pick tonight session as this user sees it. `.api(.notFound)` while unpaired.
   public var pickTonight: @Sendable () async throws(TransportError) -> PickTonightResponse
+  /// Whom this account blocked, newest first.
+  public var listBlocked: @Sendable () async throws(TransportError) -> BlockedResponse
+  /// Lets the two pair again. Succeeds whether or not there was a block.
+  public var unblock: @Sendable (UserId) async throws(TransportError) -> Void
   /// One Pick tonight swipe; answers the session after it, with the match it made.
   public var swipePickTonight:
     @Sendable (PickSwipeRequest) async throws(TransportError) -> PickTonightResponse
@@ -313,6 +317,12 @@ public struct APIClient: Sendable {
     pickTonight: @escaping @Sendable () async throws(TransportError) -> PickTonightResponse = {
       () async throws(TransportError) in throw .network("offline")
     },
+    listBlocked: @escaping @Sendable () async throws(TransportError) -> BlockedResponse = {
+      () async throws(TransportError) in throw .network("offline")
+    },
+    unblock: @escaping @Sendable (UserId) async throws(TransportError) -> Void = {
+      (_) async throws(TransportError) in throw .network("offline")
+    },
     swipePickTonight:
       @escaping @Sendable (PickSwipeRequest) async throws(TransportError) -> PickTonightResponse = {
         (_) async throws(TransportError) in throw .network("offline")
@@ -448,6 +458,8 @@ public struct APIClient: Sendable {
     self.title = title
     self.titleRecommendations = titleRecommendations
     self.pickTonight = pickTonight
+    self.listBlocked = listBlocked
+    self.unblock = unblock
     self.swipePickTonight = swipePickTonight
     self.school = school
     self.teachTrick = teachTrick

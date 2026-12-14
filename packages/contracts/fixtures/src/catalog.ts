@@ -34,7 +34,7 @@ import {
 import { PushToken } from "@billet/contracts-domain/push-token";
 import { AccountResponse, DeleteAccountRequest } from "@billet/contracts-http-api/account";
 import { ApiError } from "@billet/contracts-http-api/api-error";
-import { ReportPartnerRequest } from "@billet/contracts-http-api/safety";
+import { BlockedResponse, ReportPartnerRequest } from "@billet/contracts-http-api/safety";
 import {
   AccountKey,
   AuthChallengeResponse,
@@ -1363,6 +1363,15 @@ export const catalog: ReadonlyArray<Fixture> = [
   fixture("DeleteAccountRequest", DeleteAccountRequest, {
     anonymous: {},
     linked: { appleAuthorizationCode: "c0ffee.0.abcd.code" },
+  }),
+  fixture("BlockedResponse", BlockedResponse, {
+    empty: { blocked: [] },
+    named: {
+      blocked: [
+        { userId: bob, displayName: Schema.decodeSync(DisplayName)("Ben"), at: 1_700_000_400_000 },
+        { userId: alice, at: 1_700_000_300_000 },
+      ],
+    },
   }),
   fixture("ReportPartnerRequest", ReportPartnerRequest, {
     reason: { reason: "spam" },
