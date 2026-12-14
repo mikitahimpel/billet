@@ -199,8 +199,6 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
   `xcrun simctl spawn <sim> defaults write com.ourio.app labs.perf -data <hex of
   {"changed":["ownLoop"],"meter":false}>`. Whether it happens on a phone is unchecked.
 - **Unwired for this release**, the clips kept in the bundle:
-  - Roll over: on her back, seen edge-on, the belly shows glassy streaks; the fix needs the fur
-    retrained.
   - Grooming the tail: grooming picks the face or the flank. Its clip is left out of the bundle.
   - Licking the lips after eating: the rig has no mouth, so it doesn't read.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
