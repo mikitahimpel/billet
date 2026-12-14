@@ -529,7 +529,16 @@ final class CatWalker {
     func play(_ action: CatAction) {
         guard canPlay(action) else { return }
         one?.perform(action.rawValue)
+        // Her happy clip dips her head as for a slow blink, the lids shut from 45% of the way in; the rig has no lids
+        // of its own, so her behaviour shuts them then.
+        if action == .happy, let length = one?.length(of: action.rawValue) {
+            behavior.blinkSlowly(in: max(Self.happyBlinkShare * length - Self.slowBlinkShut, 0))
+        }
     }
+
+    private static let happyBlinkShare: Float = 0.45
+    /// Seconds a slow blink takes to shut the lids (CatBehavior).
+    private static let slowBlinkShut: Float = 0.5
 
     private func canPlay(_ clip: String) -> Bool {
         guard let one, !moving, !one.isPlaying else { return false }
