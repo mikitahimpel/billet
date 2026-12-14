@@ -361,7 +361,7 @@ Existing: `PaywallShown`, `PurchaseStarted`, `PurchaseCompleted`, `PurchaseFaile
 | `ReportOpened` | `side-by-side` or `reading` | new |
 
 Each goes into `ClientEventName`, `clientEventRules`, [analytics.md](analytics.md) and
-[privacy.md](privacy.md). **By age band:** the admin's Plus page joins `pair_events` with
+[privacy.md](privacy.md). **By age band:** the admin's Plus page joins the event rows (Basin) with
 `account_age` and shows the paywall events per band (`13-17`, `18+`, `unknown`), hiding any count
 under 5. A skipped age question is `unknown`, counted on its own and never folded into `18+`; a band
 from Apple replaces the onboarding answer. privacy.md gains: the stored band and its source, the

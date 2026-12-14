@@ -4,7 +4,7 @@ import {
 } from "@billet/contracts-domain/feature-modules";
 import type { MetricEventName } from "@billet/contracts-domain/metrics";
 
-/** Counted apart from `pair_events`, in `app_installs`: it comes before any account. */
+/** Counted apart from the events, in `app_installs` (D1): it comes before any account. */
 export const installEventName = "AppFirstLaunched";
 
 export type AdminEventName = MetricEventName | typeof installEventName;

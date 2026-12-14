@@ -69,9 +69,9 @@ export interface ReportRow {
 export class AdminData extends Context.Service<
   AdminData,
   {
-    /** Every `pair_events` row, with the build and system it carries. The owner report's rows. */
+    /** Basin's events per pair, person, name and day, with the day's latest build and system. */
     readonly events: Effect.Effect<ReadonlyArray<BuildEventRow>, AdminUnavailable>;
-    /** Every `event_details` row: which cats, items and toys were chosen, apart from anyone. */
+    /** Basin's events per name, detail and day: which cats, items and toys, apart from anyone. */
     readonly details: Effect.Effect<ReadonlyArray<DetailRow>, AdminUnavailable>;
     /** `app_installs` counted by day, how it began, campaign and country: never an install id. */
     readonly installs: Effect.Effect<ReadonlyArray<InstallRow>, AdminUnavailable>;
