@@ -31,6 +31,10 @@ export const routes = {
   unpair: route("DELETE", "/v1/pair"),
   /** Unpairs the caller and keeps the two from pairing again. 404 while there is no partner. */
   blockPartner: route("POST", "/v1/pair/block"),
+  /** The people the caller blocked, newest first. */
+  listBlocked: route("GET", "/v1/blocks"),
+  /** Lets the caller and `:userId` pair again. 204 whether or not there was a block. */
+  unblock: route("DELETE", "/v1/blocks/:userId"),
   /** Reports the caller's partner to the team. 404 while there is no partner. */
   reportPartner: route("POST", "/v1/pair/report"),
   /** The caller's pair and both members. 404 while the caller has no partner. */

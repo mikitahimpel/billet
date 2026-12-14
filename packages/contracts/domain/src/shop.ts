@@ -218,8 +218,8 @@ export const collections: ReadonlyArray<PieceCollection> = [
 export const collectionOf = (id: string): PieceCollection | undefined =>
   collections.find((entry) => entry.id === id);
 
-/** Given once, when the room opens: one cheap first piece at most, never a big one. */
-export const welcomeCoins = 60;
+/** Given once per account, when its first room opens: a start towards a first piece, never one. */
+export const welcomeCoins = 30;
 
 /** Grams. */
 export const treatGrams = 20;

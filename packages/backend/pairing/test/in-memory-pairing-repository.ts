@@ -14,6 +14,7 @@ export interface InMemoryPairingRepository {
   readonly repository: PairingRepository["Service"];
   /** Everything stored, as text, for assertions about what is and isn't kept. */
   readonly dump: Effect.Effect<string>;
+  readonly noticeOf: (userId: UserId) => EpochMillis | undefined;
 }
 
 /** The test double for `PairingRepository`. Single-threaded, so each method is trivially atomic. */
@@ -21,9 +22,11 @@ export const makeInMemoryPairingRepository = (): InMemoryPairingRepository => {
   const invites = new Map<TokenHash, StoredInvite>();
   const pairs = new Map<UserId, PairId>();
   const formed = new Map<PairId, EpochMillis>();
-  const blocks = new Set<string>();
+  const blocks = new Map<string, EpochMillis>();
   const reports: PartnerReport[] = [];
   const keeping = new Map<UserId, KeptPurchases>();
+  const notices = new Map<UserId, EpochMillis>();
+  const history = new Map<UserId, Set<PairId>>();
 
   const removeInvites = (shouldRemove: (invite: StoredInvite) => boolean) => {
     for (const [hash, invite] of invites) {
@@ -57,6 +60,10 @@ export const makeInMemoryPairingRepository = (): InMemoryPairingRepository => {
         pairs.set(claimerId, pairId);
         pairs.set(invite.ownerId, pairId);
         formed.set(pairId, now);
+        for (const member of [claimerId, invite.ownerId]) {
+          history.set(member, new Set([...(history.get(member) ?? []), pairId]));
+          notices.delete(member);
+        }
         removeInvites(({ ownerId }) => ownerId === claimerId || ownerId === invite.ownerId);
         return Effect.void;
       }),
@@ -78,9 +85,9 @@ export const makeInMemoryPairingRepository = (): InMemoryPairingRepository => {
           if (memberPair === pairId) pairs.delete(member);
         }
       }),
-    block: ({ blocker, blocked }) =>
+    block: ({ blocker, blocked, at }) =>
       Effect.sync(() => {
-        blocks.add(`${blocker}>${blocked}`);
+        if (!blocks.has(`${blocker}>${blocked}`)) blocks.set(`${blocker}>${blocked}`, at);
         const pairId = pairs.get(blocker);
         for (const [member, memberPair] of pairs) {
           if (memberPair === pairId) pairs.delete(member);
@@ -99,6 +106,21 @@ export const makeInMemoryPairingRepository = (): InMemoryPairingRepository => {
     kept: (userId) =>
       Effect.sync(() => keeping.get(userId) ?? { coins: 0, inks: [], items: [], postage: [] }),
     clearKept: (userId) => Effect.sync(() => void keeping.delete(userId)),
+    noticePairEnded: (userId, at) => Effect.sync(() => void notices.set(userId, at)),
+    pairedBefore: (userId, pairId) =>
+      Effect.sync(
+        () =>
+          [...(history.get(userId) ?? [])].some((earlier) => earlier !== pairId) ||
+          keeping.has(userId),
+      ),
+    blocked: (blocker) =>
+      Effect.sync(() =>
+        [...blocks]
+          .filter(([key]) => key.startsWith(`${blocker}>`))
+          .map(([key, at]) => ({ userId: key.slice(blocker.length + 1) as UserId, at }))
+          .toSorted((a, b) => b.at - a.at),
+      ),
+    unblock: (blocker, blocked) => Effect.sync(() => void blocks.delete(`${blocker}>${blocked}`)),
     saveReport: (report) => Effect.sync(() => void reports.push(report)),
   };
 
@@ -109,8 +131,12 @@ export const makeInMemoryPairingRepository = (): InMemoryPairingRepository => {
       blocks: [...blocks],
       reports,
       keeping: [...keeping],
+      notices: [...notices],
     }),
   );
 
-  return { repository, dump };
+  /** The notice `userId` would read while unpaired. */
+  const noticeOf = (userId: UserId) => (pairs.has(userId) ? undefined : notices.get(userId));
+
+  return { repository, dump, noticeOf };
 };

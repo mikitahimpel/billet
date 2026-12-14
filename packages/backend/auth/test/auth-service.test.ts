@@ -294,11 +294,15 @@ describe("AuthService anonymous accounts", () => {
 describe("AuthService account", () => {
   it("tells a user their partner left, from the notices", async () => {
     const partnerLeft = { reason: "account-deleted" as const, at: 1_700_000_400_000 };
+    const pairEnded = { reason: "partner-deleted-account" as const, at: 1_700_000_400_000 };
+    const kept = { coins: 70, pieces: 2 };
     const { run } = setup(
       {},
       {},
       Layer.succeed(AccountNotices, {
         partnerLeft: () => Effect.succeed(Option.some(partnerLeft)),
+        pairEnded: () => Effect.succeed(Option.some(pairEnded)),
+        kept: () => Effect.succeed(Option.some(kept)),
       }),
     );
     const result = await value(
@@ -310,7 +314,13 @@ describe("AuthService account", () => {
         }),
       ),
     );
-    expect(result.account).toEqual({ userId: result.session.userId, linked: false, partnerLeft });
+    expect(result.account).toEqual({
+      userId: result.session.userId,
+      linked: false,
+      partnerLeft,
+      pairEnded,
+      kept,
+    });
   });
 });
 

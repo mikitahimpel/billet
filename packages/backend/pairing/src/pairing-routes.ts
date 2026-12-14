@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { routes } from "@billet/contracts-http-api/routes";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { AuthService } from "@billet/backend-auth/auth-service";
@@ -14,7 +14,8 @@ import {
   SetDisplayNameRequest,
   SetTogetherSinceRequest,
 } from "@billet/contracts-http-api/pair";
-import { ReportPartnerRequest } from "@billet/contracts-http-api/safety";
+import { BlockedResponse, ReportPartnerRequest } from "@billet/contracts-http-api/safety";
+import { UserId } from "@billet/contracts-domain/ids";
 import type {
   AlreadyPaired,
   InvalidInvite,
@@ -27,6 +28,9 @@ const respondError = HttpServerResponse.schemaJson(ApiError);
 const respondInvite = HttpServerResponse.schemaJson(CreateInviteResponse);
 const respondClaim = HttpServerResponse.schemaJson(ClaimInviteResponse);
 const respondPair = HttpServerResponse.schemaJson(PairResponse);
+const respondBlocked = HttpServerResponse.schemaJson(BlockedResponse);
+
+const BlockParams = Schema.Struct({ userId: UserId });
 
 /** An invite code is a one-time credential. */
 const noStore = { "cache-control": "no-store" };
@@ -126,6 +130,27 @@ export const PairingRoutes = HttpRouter.use((router) =>
       Effect.gen(function* () {
         const { userId } = yield* principal;
         yield* pairing.blockPartner(userId);
+        return HttpServerResponse.empty({ status: 204 });
+      }).pipe(respondPairingFailures),
+    );
+
+    yield* router.add(
+      routes.listBlocked.method,
+      routes.listBlocked.path,
+      Effect.gen(function* () {
+        const { userId } = yield* principal;
+        return yield* respondBlocked(yield* pairing.blocked(userId), { headers: noStore });
+      }).pipe(respondPairingFailures),
+    );
+
+    // Idempotent, like unpair: a lost response can be retried.
+    yield* router.add(
+      routes.unblock.method,
+      routes.unblock.path,
+      Effect.gen(function* () {
+        const { userId } = yield* principal;
+        const { userId: blocked } = yield* HttpRouter.schemaPathParams(BlockParams);
+        yield* pairing.unblock(userId, blocked);
         return HttpServerResponse.empty({ status: 204 });
       }).pipe(respondPairingFailures),
     );

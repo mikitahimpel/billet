@@ -14,6 +14,7 @@ import {
   invites,
   keptItems,
   keptWallets,
+  pairEvents,
   pairMembers,
   partnerNotices,
   partnerReports,
@@ -32,6 +33,9 @@ const decodePairedAt = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Struct({ pairedAt: Schema.NullOr(EpochMillis) })),
 );
 const decodeMemberIds = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ userId: UserId })));
+const decodeBlocked = Schema.decodeUnknownEffect(
+  Schema.Array(Schema.Struct({ userId: UserId, at: EpochMillis })),
+);
 // A batch returns rows as stored, keyed by column name rather than by Drizzle field.
 const decodeClaimerRows = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Struct({ pair_id: PairId })),
@@ -259,6 +263,48 @@ const makePairingRepository = (db: DirectoryDatabase): PairingRepository["Servic
             db.delete(keptWallets).where(eq(keptWallets.userId, userId)),
             db.delete(keptItems).where(eq(keptItems.userId, userId)),
           ]),
+        ).pipe(Effect.asVoid),
+
+      noticePairEnded: (userId, at) =>
+        guarded(
+          db
+            .insert(partnerNotices)
+            .values({ userId, reason: "unpaired", at })
+            .onConflictDoUpdate({ target: partnerNotices.userId, set: { reason: "unpaired", at } }),
+        ).pipe(Effect.asVoid),
+
+      // Every pair leaves `PairClaimed` rows for both members, and a pair that ended may leave a
+      // kept share: either one means an earlier room.
+      pairedBefore: (userId, pairId) =>
+        guarded(
+          Effect.all([
+            db
+              .select({ pairId: pairEvents.pairId })
+              .from(pairEvents)
+              .where(and(eq(pairEvents.userId, userId), ne(pairEvents.pairId, pairId)))
+              .limit(1),
+            db
+              .select({ userId: keptWallets.userId })
+              .from(keptWallets)
+              .where(eq(keptWallets.userId, userId)),
+          ]),
+        ).pipe(Effect.map(([events, kept]) => events.length + kept.length > 0)),
+
+      blocked: (blocker) =>
+        guarded(
+          db
+            .select({ userId: blocks.blockedId, at: blocks.createdAt })
+            .from(blocks)
+            .where(eq(blocks.blockerId, blocker))
+            .orderBy(sql`${blocks.createdAt} DESC`)
+            .pipe(Effect.flatMap(decodeBlocked)),
+        ),
+
+      unblock: (blocker, blocked) =>
+        guarded(
+          db
+            .delete(blocks)
+            .where(and(eq(blocks.blockerId, blocker), eq(blocks.blockedId, blocked))),
         ).pipe(Effect.asVoid),
 
       saveReport: ({ id, reporter, reported, pairId, reason, details, noteId, at }) =>

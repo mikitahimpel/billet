@@ -119,6 +119,28 @@ export class PairingRepository extends Context.Service<
     readonly kept: (userId: UserId) => Effect.Effect<KeptPurchases, PairingUnavailable>;
     /** Forgets what `userId` keeps, once the new pair's room has it. */
     readonly clearKept: (userId: UserId) => Effect.Effect<void, PairingUnavailable>;
+    /**
+     * Tells `userId` their partner ended the pair, until they pair again. One notice per user: a
+     * newer one replaces it. A block is told the same way, so it never shows itself.
+     */
+    readonly noticePairEnded: (
+      userId: UserId,
+      at: EpochMillis,
+    ) => Effect.Effect<void, PairingUnavailable>;
+    /** Whether `userId` was in a pair before `pairId`, and so had that room's welcome. */
+    readonly pairedBefore: (
+      userId: UserId,
+      pairId: PairId,
+    ) => Effect.Effect<boolean, PairingUnavailable>;
+    /** Who `blocker` blocked, newest first. */
+    readonly blocked: (
+      blocker: UserId,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly userId: UserId; readonly at: EpochMillis }>,
+      PairingUnavailable
+    >;
+    /** Lets the two pair again. Idempotent. */
+    readonly unblock: (blocker: UserId, blocked: UserId) => Effect.Effect<void, PairingUnavailable>;
     /** Keeps a report for the team. The pair is untouched. */
     readonly saveReport: (report: PartnerReport) => Effect.Effect<void, PairingUnavailable>;
   }

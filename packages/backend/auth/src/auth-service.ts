@@ -198,10 +198,15 @@ export class AuthService extends Context.Service<
       ): Effect.fn.Return<AccountResponse, AuthRejected | AuthUnavailable> {
         const { userId, linked } = yield* liveSession(sessionToken);
         const partnerLeft = yield* notices.partnerLeft(userId);
-        return Option.match(partnerLeft, {
-          onNone: () => ({ userId, linked }),
-          onSome: (left) => ({ userId, linked, partnerLeft: left }),
-        });
+        const pairEnded = yield* notices.pairEnded(userId);
+        const kept = yield* notices.kept(userId);
+        return {
+          userId,
+          linked,
+          ...(Option.isSome(partnerLeft) ? { partnerLeft: partnerLeft.value } : {}),
+          ...(Option.isSome(pairEnded) ? { pairEnded: pairEnded.value } : {}),
+          ...(Option.isSome(kept) ? { kept: kept.value } : {}),
+        };
       });
 
       const registerPushToken = Effect.fn("AuthService.registerPushToken")(function* (

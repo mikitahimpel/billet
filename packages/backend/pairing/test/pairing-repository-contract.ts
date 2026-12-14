@@ -290,6 +290,43 @@ export const describePairingRepositoryContract = (
       expect(result.other).toEqual(Option.some("pair-user-b-user-c"));
     });
 
+    it("lists whom a user blocked, newest first, and an unblock lets them pair again", async () => {
+      const repository = await make();
+      const result = await Effect.runPromise(
+        Effect.gen(function* () {
+          yield* repository.block({ blocker: ana, blocked: ben, at: 1_600 });
+          yield* repository.block({ blocker: ana, blocked: cal, at: 1_700 });
+          const listed = yield* repository.blocked(ana);
+          const theirs = yield* repository.blocked(ben);
+          yield* repository.unblock(ana, ben);
+          yield* repository.unblock(ana, ben);
+          yield* repository.saveInvite(invite(ana));
+          yield* repository.claimInvite(claim(ben, ana));
+          return { listed, theirs, after: yield* repository.blocked(ana) };
+        }),
+      );
+      expect(result.listed).toEqual([
+        { userId: cal, at: 1_700 },
+        { userId: ben, at: 1_600 },
+      ]);
+      expect(result.theirs).toEqual([]);
+      expect(result.after).toEqual([{ userId: cal, at: 1_700 }]);
+    });
+
+    it("leaves a pair-ended notice without touching anyone's pair", async () => {
+      const repository = await make();
+      const found = await Effect.runPromise(
+        Effect.gen(function* () {
+          yield* repository.saveInvite(invite(ana));
+          yield* repository.claimInvite(claim(ben, ana));
+          yield* repository.noticePairEnded(cal, 1_600);
+          yield* repository.noticePairEnded(cal, 1_700);
+          return yield* repository.findPair(ben);
+        }),
+      );
+      expect(found).toEqual(Option.some("pair-user-b-user-a"));
+    });
+
     it("keeps purchases: coins add up, items are a set, and clearing empties them", async () => {
       const repository = await make();
       const result = await Effect.runPromise(

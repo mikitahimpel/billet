@@ -1,0 +1,12 @@
+{
+  "kept": {
+    "coins": 70,
+    "pieces": 3
+  },
+  "linked": false,
+  "pairEnded": {
+    "at": 1700000400000,
+    "reason": "partner-unpaired"
+  },
+  "userId": "user-alice"
+}

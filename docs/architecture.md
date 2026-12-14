@@ -206,6 +206,14 @@ Failures are `InvalidInvite` (404) for any code that can't be claimed, with no h
 `AlreadyPaired` (409) for a caller with a partner. Unpair removes both rows, and succeeds for a user
 with no partner so that a client can retry it. Pairing again gives a new `pair_id`, so a new room.
 
+When a pair ends, the partner who didn't end it gets a `partner_notices` row (`unpaired`; a block reads
+the same, so it never shows itself), and `GET /v1/account` returns it as `pairEnded` while they stay
+unpaired, with `kept`: the coins and pieces they keep for their next pair. `partnerLeft` stays for
+account deletions only, because app 1.0 reads its reason as a closed list. A block lasts until the
+blocker lifts it: `GET /v1/blocks` lists whom the caller blocked and `DELETE /v1/blocks/:userId`
+unblocks. A new room pays welcome coins unless both members had a room before (`pair_events` or a kept
+share says so), so they come once per account.
+
 `packages/backend/pairing` holds this logic on an injected `PairingRepository`, which `platform`
 provides.
 
@@ -275,7 +283,7 @@ comes back. Afterwards the old session is unauthorized, which is also the answer
 
 The partner keeps their own notes and their account; the cat, its journal and the room's activity
 go, as the pair is over. They are unpaired, and
-`GET /v1/account` returns `partnerLeft` while they stay unpaired, so the app can tell them gently;
+`GET /v1/account` returns `partnerLeft` and `pairEnded` while they stay unpaired, so the app can tell them gently;
 pairing again clears it. Analytics Engine points hold no user id, only the pair hash, so nothing
 there names the user. `packages/backend/account` holds this logic on an injected
 `AccountRepository` and `AppleTokenRevoker`, which `platform` provides.

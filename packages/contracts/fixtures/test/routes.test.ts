@@ -216,6 +216,10 @@ it("pins the routes that clients call", () => {
         "method": "GET",
         "path": "/v1/activity",
       },
+      "listBlocked": {
+        "method": "GET",
+        "path": "/v1/blocks",
+      },
       "listCatJournal": {
         "method": "GET",
         "path": "/v1/cat/journal",
@@ -387,6 +391,10 @@ it("pins the routes that clients call", () => {
       "titleRecommendations": {
         "method": "GET",
         "path": "/v1/titles/recommendations",
+      },
+      "unblock": {
+        "method": "DELETE",
+        "path": "/v1/blocks/:userId",
       },
       "unpair": {
         "method": "DELETE",

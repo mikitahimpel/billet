@@ -1353,6 +1353,12 @@ export const catalog: ReadonlyArray<Fixture> = [
       linked: false,
       partnerLeft: { reason: "account-deleted", at: 1_700_000_400_000 },
     },
+    "pair-ended": {
+      userId: alice,
+      linked: false,
+      pairEnded: { reason: "partner-unpaired", at: 1_700_000_400_000 },
+      kept: { coins: 70, pieces: 3 },
+    },
   }),
   fixture("DeleteAccountRequest", DeleteAccountRequest, {
     anonymous: {},
