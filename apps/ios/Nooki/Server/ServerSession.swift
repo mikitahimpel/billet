@@ -153,8 +153,8 @@ final class ServerSession {
     /// One model per feature module for the session, so its card, its play line and its sheet share one state.
     func modules(events: EventReporter) -> [any AppModule] {
         if let moduleModels { return moduleModels }
-        let made = backend.modules.map { http in
-            AppModules.all.map { entry in
+        let made: [any AppModule] = backend.modules.map { http -> [any AppModule] in
+            AppModules.all.map { entry -> any AppModule in
                 let memory = ModuleMemory(card: cardMemory(entry.key), defaults: defaults, module: entry.key)
                 return entry.make(http, events, memory)
             }
