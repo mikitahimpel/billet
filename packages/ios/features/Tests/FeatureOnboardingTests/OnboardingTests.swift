@@ -566,6 +566,18 @@ struct AnswerQueueTests {
       InviteInput.pasted("ABCDE FGHJK LMNPQ RSTUV WXYZ2 3") == "ABCDEFGHJKLMNPQRSTUVWXYZ23")
   }
 
+  /// Each keystroke lands on the field's grouped text, as the code fields set it back after every edit.
+  @Test(arguments: ["abcde fghjk", "ABCDEFGHJK", "k9r5 dbxq qt"])
+  func typingACleanCodeKeyByKeyNeverFlagsALookalike(_ keys: String) {
+    var shown = ""
+    for key in keys {
+      let entry = InviteInput.Entry(shown + String(key))
+      #expect(!entry.droppedLookalike, "flagged after \(shown + String(key))")
+      shown = InviteCode.grouped(entry.code)
+    }
+    #expect(shown == InviteCode.grouped(InviteCode.cleaned(keys)))
+  }
+
   @Test func aLookalikeTheFieldDropsIsNoticed() {
     #expect(InviteInput.Entry("K7QM4 R2XH0").droppedLookalike)
     #expect(InviteInput.Entry("ko").droppedLookalike)
