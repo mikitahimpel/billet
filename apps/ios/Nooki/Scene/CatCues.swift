@@ -1,18 +1,19 @@
 import Foundation
 import Pet
 
-/// The rare gestures the room asks of her on its own events: a wave hello, a happy wriggle under a long stroke or at a
-/// meal, a headbutt into a stroke while she stands, a startle at a tap beside her.
+/// The rare gestures the room asks of her on its own events: a wave hello, a happy wriggle or a hug of the hand under
+/// a long stroke, a happy wriggle at a meal, a headbutt into a stroke while she stands, a startle at a tap beside her.
 /// Each waits a little for her to be free to do it and is dropped after that, and none comes again within its own gap,
 /// so they stay rare.
 struct CatCues {
     enum Cue: CaseIterable {
-        case wave, happy, headbutt, startle
+        case wave, happy, grab, headbutt, startle
 
         var action: CatAction {
             switch self {
             case .wave: .wave
             case .happy: .happy
+            case .grab: .grab
             case .headbutt: .headbutt
             case .startle: .startle
             }
@@ -21,7 +22,7 @@ struct CatCues {
         /// Seconds after one before another of its kind may come.
         var gap: Double {
             switch self {
-            case .wave: 600
+            case .wave, .grab: 600
             case .happy: 120
             case .startle, .headbutt: 180
             }
@@ -31,7 +32,7 @@ struct CatCues {
         var patience: Double {
             switch self {
             case .wave: 8
-            case .happy: 6
+            case .happy, .grab: 6
             case .headbutt: 1.5
             case .startle: 0.5
             }
