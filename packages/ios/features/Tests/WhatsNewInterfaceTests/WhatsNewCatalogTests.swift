@@ -25,6 +25,14 @@ import Testing
     }
   }
 
+  @Test func oneOneZeroListsWhatShipsInIt() {
+    let ids = WhatsNewCatalog.latest(upTo: AppVersion(1, 1))?.items.map(\.id)
+    #expect(
+      ids == [
+        "tier-lists", "couple-quiz", "calmer-games", "lock-screen-widgets", "clearer-pairing",
+      ])
+  }
+
   @Test func oneOneZeroHasItsEntry() {
     #expect(WhatsNewCatalog.latest(upTo: AppVersion(1, 1))?.version == AppVersion(1, 1))
     #expect(WhatsNewCatalog.latest(upTo: AppVersion(1, 1, 4))?.version == AppVersion(1, 1))

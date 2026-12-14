@@ -22,6 +22,11 @@ public enum WhatsNewCatalog {
           id: "lock-screen-widgets", symbol: "lock.iphone", tint: .lilac,
           title: "Neater Lock Screen widgets",
           line: "Days together, your streak, the cat and your partner, tidy on your Lock Screen."),
+        WhatsNewItem(
+          id: "clearer-pairing", symbol: "person.2.fill", tint: .blush,
+          title: "Clearer pairing",
+          line: "A refused code says why. Ending a pair tells your partner and keeps your notes "
+            + "and photos in Settings, under Past pairs."),
       ])
   ]
 
