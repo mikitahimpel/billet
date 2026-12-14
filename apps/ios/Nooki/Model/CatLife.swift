@@ -183,17 +183,45 @@ final class CatLife: CatEventSource {
     /// Follows the pair's cat through `client`, or this phone's own with nil. A different pair than the one kept
     /// starts her over from its journal; this phone's touches from before it never reached the room. What waited
     /// unpaired is this account's, from the former outbox, so it still goes.
+    /// Joining a pair keeps the cat this phone had alone; leaving one brings her back, with her name and coat, rather
+    /// than a stranger.
     func connect(_ client: CatEventsClient?, pair: CatPair?) async {
         self.client = client
         let me = pair?.me ?? Self.solo
         if me != saved.me || pair?.partner != saved.partner {
-            saved = Saved(seed: pair == nil ? .random(in: 1...UInt64.max) : saved.seed, born: .now, me: me,
-                          partner: pair?.partner, outbox: isPaired ? [] : saved.outbox)
+            if !isPaired, pair != nil { keepSoloCat() }
+            let kept = pair == nil ? keptSoloCat() : nil
+            saved = Saved(seed: kept?.seed ?? (pair == nil ? .random(in: 1...UInt64.max) : saved.seed),
+                          born: kept?.born ?? .now, me: me, partner: pair?.partner,
+                          outbox: isPaired ? [] : saved.outbox)
+            if let kept { takeLook(kept.name, kept.coat) }
             save()
             notify(.reset)
             onReset?()
         }
         await sync()
+    }
+
+    /// The cat this phone had before its pair, waiting for the pair to end.
+    struct SoloCat: Codable, Equatable {
+        let seed: UInt64
+        let born: Date
+        let name: String
+        let coat: String
+    }
+
+    static let soloKey = "cat.soloKept"
+
+    private func keepSoloCat() {
+        let solo = SoloCat(seed: saved.seed, born: saved.born, name: catName(), coat: catCoat())
+        defaults.set(try? JSONEncoder().encode(solo), forKey: Self.soloKey)
+    }
+
+    /// Taken once: the next pair keeps whichever cat this phone has then.
+    private func keptSoloCat() -> SoloCat? {
+        guard let data = defaults.data(forKey: Self.soloKey) else { return nil }
+        defaults.removeObject(forKey: Self.soloKey)
+        return try? JSONDecoder().decode(SoloCat.self, from: data)
     }
 
     /// Reads the pair's cat and the journal entries this phone lacks, adopting her first when the room has none, and
