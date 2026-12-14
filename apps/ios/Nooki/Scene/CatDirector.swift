@@ -389,6 +389,7 @@ final class CatDirector {
     private static func interest(in spot: NookiSpot) -> Float {
         switch spot {
         case .sill, .windowSeat: 0.5
+        case .cabinet: 0.3
         case .bowl: 0.35
         case .ball, .basket, .tree, .post: 0.3
         case .home, .front, .sofa, .catBed, .crate: 0.2

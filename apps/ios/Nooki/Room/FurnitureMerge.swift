@@ -61,8 +61,8 @@ enum FurnitureMerge {
         stage.children.filter { $0.name == RoomStats.mergedName }.forEach { $0.removeFromParent() }
     }
 
-    /// Merges what can be merged: opaque untextured-or-singly-textured PBR parts of meshes with normals, with no touch
-    /// target and no skeleton. The rest of the pieces stay as they are.
+    /// Merges what can be merged: shown, opaque untextured-or-singly-textured PBR parts of meshes with normals, with no
+    /// touch target and no skeleton. The rest of the pieces stay as they are.
     @discardableResult
     static func merge(_ stage: Entity, layout: DecorLayout, receiver: ImageBasedLightReceiverComponent?) -> Int {
         split(stage)
@@ -77,6 +77,12 @@ enum FurnitureMerge {
                 }
                 guard !entity.components.has(InputTargetComponent.self) else {
                     rejected["touch target", default: 0] += 1
+                    continue
+                }
+                // A hidden part (a cubby's glow until its game waits) would show in the merged copy, and could
+                // no longer be shown on its own.
+                guard entity.isEnabledInHierarchy else {
+                    rejected["hidden", default: 0] += 1
                     continue
                 }
                 if let reason = append(model, of: entity, in: stage, to: &buckets) {

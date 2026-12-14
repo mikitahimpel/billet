@@ -233,6 +233,7 @@ final class DecorStage {
                 mesh.materials = mesh.materials.map { _ in Clay.glow(glow.tone, intensity: glow.intensity) }
                 entity.components.set(mesh)
             }
+            if RoomPieces.cubbyGlows.contains(entity.name) { entity.isEnabled = false }
         }
     }
 

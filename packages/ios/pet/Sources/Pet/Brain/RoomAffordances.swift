@@ -31,6 +31,8 @@ public struct RoomAffordance: Codable, Hashable, Sendable, Identifiable {
     case catBed
     /// A placed box or tunnel to sit in.
     case crate
+    /// The lid of the games cabinet: a bare top up off the floor to sit or curl up on.
+    case cabinet
   }
 
   /// Stable across phones: a piece's kind and place, or a shop placement's ID.
@@ -77,7 +79,7 @@ public struct RoomAffordances: Codable, Hashable, Sendable {
   public var furniture: [RoomAffordance] {
     all.filter {
       $0.reachable
-        && [.bed, .box, .shelf, .soft, .desk, .rug, .sofa, .windowSeat, .catBed, .crate]
+        && [.bed, .box, .shelf, .soft, .desk, .rug, .sofa, .windowSeat, .catBed, .crate, .cabinet]
           .contains($0.kind)
     }
   }
@@ -100,6 +102,7 @@ extension RoomAffordance.Kind {
     case .desk: "The desk"
     case .sofa: "The sofa"
     case .windowSeat: "The window seat"
+    case .cabinet: "The games cabinet"
     case .scratchingPost: "The scratching post"
     case .bowl, .smallItem, .door, .toy: nil
     }
