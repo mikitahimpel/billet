@@ -33,7 +33,7 @@ backward only where no clip goes that way.
 | loaf → sit | `getup` | 37 |
 | sit → stand | `sittostand` | 31 |
 | stand → sit | `standtosit` | 31 |
-| loaf → sleep (curl) | `curl` | 46 |
+| loaf → sleep (curl into a ball) | `curl` | 73 |
 
 Asleep, her eyes are shut, her head look is damped and she breathes at the slowest rate.
 
@@ -203,8 +203,8 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
   - The low loaf and its breathing loop: in the committed clip her fore and hind legs pass
     through her body, which shows as a white blob. Left out of the bundle (`MochiOne.loaf.clip.json`;
     re-importing it wires it again). Resting off her bed she sits, and her loaf is the sphinx.
-- **Curl:** she doesn't curl round yet. Her head drops onto a sleep much like the sphinx, and her
-  tail stays out. A real curl comes after the release.
+- **Twitching in her sleep:** its clip was keyed on the old sleep pose, not the ball, so it is left
+  out of the bundle until it is keyed again; asleep she twitches her ears only.
 - **Sitting down and standing up:** for about a frame at mid-fold (about 0.47 s into sitting
   down, 0.90 s into standing up) the hind legs smear into a lump at the hock.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
