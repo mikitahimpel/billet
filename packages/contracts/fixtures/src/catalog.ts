@@ -1368,7 +1368,7 @@ export const catalog: ReadonlyArray<Fixture> = [
     empty: { blocked: [] },
     named: {
       blocked: [
-        { userId: bob, displayName: "Ben", at: 1_700_000_400_000 },
+        { userId: bob, displayName: Schema.decodeSync(DisplayName)("Ben"), at: 1_700_000_400_000 },
         { userId: alice, at: 1_700_000_300_000 },
       ],
     },
