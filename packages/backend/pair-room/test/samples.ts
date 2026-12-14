@@ -1,4 +1,4 @@
-import { RoomItemId } from "@billet/contracts-domain/shop";
+import { RoomItemId, welcomeCoins } from "@billet/contracts-domain/shop";
 import { Schema } from "effect";
 import { CatProfile } from "@billet/contracts-domain/cat";
 import { IdempotencyKey, MediaKey, NoteId, UserId } from "@billet/contracts-domain/ids";
@@ -61,7 +61,10 @@ export const adoptedCat: RoomCat = { profile: catProfile, temper: newTemper, las
 export const withCat: ActiveRoom = { ...active, cat: adoptedCat };
 
 /** A room the service just opened: welcomed with its coins. */
-export const welcomed: ActiveRoom = { ...active, wallet: { ...emptyWallet, balance: 60 } };
+export const welcomed: ActiveRoom = {
+  ...active,
+  wallet: { ...emptyWallet, balance: welcomeCoins },
+};
 
 /** A UUID numbered `n`, for journal ids and note keys. */
 export const uuid = (n: number) =>

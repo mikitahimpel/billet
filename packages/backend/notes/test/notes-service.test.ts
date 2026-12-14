@@ -380,11 +380,21 @@ describe("sendNote", () => {
   });
 
   it("refuses a seal the balance cannot pay, charging nothing", async () => {
-    const { layer } = world();
+    const { layer, pairRooms } = world();
+    // Welcome coins alone don't reach a 45-coin seal.
+    const topUp = 30;
+    const start = welcomeCoins + topUp;
     const seal = (notes: NotesService["Service"], postage: "seal-plum" | "seal-rose") =>
       notes.order(cal, { id: newKey(), offer: { _tag: "Postage", postage } });
     const outcome = await run(layer, (notes) =>
       Effect.gen(function* () {
+        yield* notes.shop(cal);
+        yield* pairRooms.creditPurchase(pairB, {
+          kind: "purchase",
+          id: Schema.decodeSync(CoinEntryId)("purchase:seal-topup"),
+          ref: "pack",
+          coins: topUp,
+        });
         const first = yield* seal(notes, "seal-plum");
         const poor = yield* Effect.flip(seal(notes, "seal-rose"));
         return { first, poor, after: yield* notes.shop(dee) };
@@ -393,15 +403,16 @@ describe("sendNote", () => {
     expect(Exit.isSuccess(outcome)).toBe(true);
     if (Exit.isSuccess(outcome)) {
       const { first, poor, after } = outcome.value;
-      expect(first.shop.balance).toBe(welcomeCoins - 45);
-      expect(poor).toEqual(new NotEnoughCoins({ needed: 45, have: welcomeCoins - 45 }));
-      expect(after.balance).toBe(welcomeCoins - 45);
+      expect(first.shop.balance).toBe(start - 45);
+      expect(poor).toEqual(new NotEnoughCoins({ needed: 45, have: start - 45 }));
+      expect(after.balance).toBe(start - 45);
       expect(after.postage).toEqual(["seal-plum"]);
     }
   });
 
   it("buys an ink with coins the pair earned, once per id, and refuses what it cannot", async () => {
     const { layer, pairRooms } = world();
+    const topUp = 30;
     const rose = Schema.decodeUnknownSync(InkId)("ink-rose");
     const yarn = Schema.decodeUnknownSync(CatGameId)("yarn");
     const buyRose = (notes: NotesService["Service"], id: IdempotencyKey) =>
@@ -414,8 +425,8 @@ describe("sendNote", () => {
         );
         const seed = Schema.decodeUnknownSync(NatureSeed)("7");
         yield* pairRooms.saveCat(pairA, ana, { name: catName, look, utcOffsetSeconds: 0 }, seed);
-        // The caps cut the four wins to 3+1 and the five notes to 1+1+1: with the welcome coins
-        // that is 67 in all, and rose costs 60.
+        // The caps cut the four wins to 3+1 and the five notes to 1+1+1. With the welcome coins
+        // that is short of rose's 60, so a pack tops it up before the buy.
         for (let n = 0; n < 4; n++) {
           yield* pairRooms.recordCatEvent(pairA, ben, {
             id: newKey(),
@@ -427,6 +438,12 @@ describe("sendNote", () => {
           );
         }
         const earned = yield* notes.coins(ben, undefined, 100);
+        yield* pairRooms.creditPurchase(pairA, {
+          kind: "purchase",
+          id: Schema.decodeSync(CoinEntryId)("purchase:rose-topup"),
+          ref: "pack",
+          coins: topUp,
+        });
         const id = newKey();
         const bought = yield* buyRose(notes, id);
         const retried = yield* buyRose(notes, id);
@@ -441,15 +458,18 @@ describe("sendNote", () => {
       const earnedCoins = dailyEarnCaps.games + dailyEarnCaps.notes;
       expect(earned.balance).toBe(welcomeCoins + earnedCoins);
       expect(earned.entries.map((e) => e.kind)).toEqual(["gift", ...Array(5).fill("earn")]);
+      const left = welcomeCoins + earnedCoins + topUp - 60;
       expect(bought).toMatchObject({
         entry: { kind: "spend", amount: -60, ref: rose },
-        balance: welcomeCoins + earnedCoins - 60,
+        balance: left,
         granted: [rose],
         owned: [freeInk, rose],
       });
       expect(retried).toEqual(bought);
       expect(twice).toEqual(new AlreadyOwned({ itemId: rose }));
-      expect(after).toEqual({ balance: welcomeCoins + earnedCoins - 60, entries: [bought.entry] });
+      expect(after).toMatchObject({ balance: left });
+      expect(after.entries.map((entry) => entry.kind)).toEqual(["purchase", "spend"]);
+      expect(after.entries.at(-1)).toEqual(bought.entry);
     }
   });
 

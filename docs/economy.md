@@ -38,14 +38,14 @@ the targets below.
 | The love streak: a lit day / milestones | 1 / 5-20 | one a day; milestones at 7, 30, 100, 365 days |
 | The daily gift | 1 or 2 | once a day; one day in ten it is a cheap piece instead |
 | A finished collection | 40 / 25 | once ever per collection |
-| Welcome coins | 60 | once, when the room opens |
+| Welcome coins | 30 | once per account: when a room opens, unless both partners had a room before (the owner, 2026-12-13) |
 | Packs (when `payments` is on) | pack size | money is the limit |
 
 The caps reset at the couple's midnight. A fully active day earns about **13 coins** (every cap,
 the gift at its best, a lit streak day). Prices are unchanged: a mouse costs 45, a yarn 60, mid
 pieces 90 to 320, the donut bed 380 and the tower 540. So:
 
-- the cheapest items take **3 to 4 days** of full play (the welcome 60 buys one on day one, and
+- the cheapest items take **3 to 4 days** of full play (the welcome 30 brings the first one within a day or two, and
   never a big one);
 - mid items take **1 to 3 weeks**;
 - the top items take **4 weeks or more**.
@@ -77,7 +77,7 @@ prices live in `packages/contracts/domain/src/postage.ts`:
 
 | What | Coins | Why |
 | --- | --- | --- |
-| A stamp (heart, moon, bloom, paw, sun) | 30 | Half a cheap ink: a small first unlock, about 2 days of full play, and the welcome 60 buys one stamp and leaves room for nothing else big |
+| A stamp (heart, moon, bloom, paw, sun) | 30 | Half a cheap ink: a small first unlock, about 2 days of full play, and the welcome 30 buys exactly one stamp |
 | A seal (rose, night, meadow, honey, plum) | 45 | The price of the cheapest room piece: a seal is the rarer, showier mark, about 3 to 4 days of full play |
 
 All ten together are 375 coins, about a month of full play, the same wait as a top room piece.

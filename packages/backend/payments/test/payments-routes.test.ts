@@ -62,6 +62,10 @@ const FakePairing = Layer.succeed(PairingRepository, {
   keep: () => Effect.die("unused"),
   kept: () => Effect.die("unused"),
   clearKept: () => Effect.die("unused"),
+  noticePairEnded: () => Effect.die("unused"),
+  pairedBefore: () => Effect.die("unused"),
+  blocked: () => Effect.die("unused"),
+  unblock: () => Effect.die("unused"),
   saveReport: () => Effect.die("unused"),
   findPair: (userId) =>
     Effect.succeed(

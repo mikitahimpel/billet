@@ -31,6 +31,9 @@ public enum Routes {
   public static let claimReviewCode = Route(.post, "/v1/review/claim")
   public static let unpair = Route(.delete, "/v1/pair")
   public static let blockPartner = Route(.post, "/v1/pair/block")
+  public static let listBlocked = Route(.get, "/v1/blocks")
+  /// `:userId` names the person to unblock.
+  public static let unblock = Route(.delete, "/v1/blocks/:userId")
   public static let reportPartner = Route(.post, "/v1/pair/report")
   public static let getPair = Route(.get, "/v1/pair")
   public static let setMood = Route(.put, "/v1/mood")
