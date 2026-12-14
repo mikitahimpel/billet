@@ -40,7 +40,8 @@ const respondPairingFailures = <R>(
 ) =>
   effect.pipe(
     Effect.catchTags({
-      InvalidInvite: () => respondError(ApiError.cases.InvalidInvite.make({}), { status: 404 }),
+      InvalidInvite: ({ reason }) =>
+        respondError(ApiError.cases.InvalidInvite.make({ reason }), { status: 404 }),
       AlreadyPaired: () => respondError(ApiError.cases.AlreadyPaired.make({}), { status: 409 }),
       NotPaired: () => respondError(ApiError.cases.NotFound.make({}), { status: 404 }),
       PairingUnavailable: (error) =>

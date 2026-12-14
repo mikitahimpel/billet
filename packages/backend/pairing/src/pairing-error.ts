@@ -1,7 +1,10 @@
 import { Data } from "effect";
+import type { InviteRefusal } from "@billet/contracts-http-api/invite";
 
-/** Unknown, expired, already claimed or the caller's own: the client can't tell which. */
-export class InvalidInvite extends Data.TaggedError("InvalidInvite") {}
+/** A code that can't be claimed, and why, as far as the claimer may know. */
+export class InvalidInvite extends Data.TaggedError("InvalidInvite")<{
+  readonly reason: InviteRefusal;
+}> {}
 
 /** The caller already has a partner, and has to unpair first. */
 export class AlreadyPaired extends Data.TaggedError("AlreadyPaired") {}

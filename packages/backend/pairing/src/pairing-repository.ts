@@ -90,7 +90,8 @@ export class PairingRepository extends Context.Service<
       invite: StoredInvite,
     ) => Effect.Effect<void, AlreadyPaired | PairingUnavailable>;
     /**
-     * All or nothing: of concurrent claims of one code only one wins. Own code is `InvalidInvite`.
+     * All or nothing: of concurrent claims of one code only one wins. A refusal's reason is read in
+     * the same transaction, so it describes the invite the claim saw.
      */
     readonly claimInvite: (
       claim: InviteClaim,
@@ -107,7 +108,8 @@ export class PairingRepository extends Context.Service<
     /** Removes the lookup of both partners. Does nothing for a user without a partner. */
     readonly unpair: (userId: UserId) => Effect.Effect<void, PairingUnavailable>;
     /**
-     * Atomic with the unpair; later invite claims between the two are `InvalidInvite`. Idempotent.
+     * Atomic with the unpair; later claims between the two are `InvalidInvite`: `blocked` for the
+     * blocker, `unknown` for the one blocked. Idempotent.
      */
     readonly block: (block: {
       readonly blocker: UserId;
