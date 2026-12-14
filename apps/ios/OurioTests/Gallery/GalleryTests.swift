@@ -10,6 +10,9 @@ import SwiftUI
 import Testing
 import Transport
 import WidgetBridge
+import WhatsNewInterface
+import FeatureWhatsNew
+import WidgetUI
 import Wire
 @testable import Billet
 
@@ -62,6 +65,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
     case coins
     case parcel
     case parcelPicked = "parcel-picked"
+    case whatsNew = "whats-new"
 
     enum Loaded {
         case inbox(InboxModel)
@@ -73,6 +77,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         case coins(CoinPacksModel)
         /// A Plus parcel being chosen, from the Plus collection and the Shop.
         case parcel(PlusModel, ShopModel)
+        case whatsNew
     }
 
     @MainActor func loaded() async -> Loaded {
@@ -110,6 +115,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             return .coins(model)
         case .parcel: return Self.parcel(picked: nil)
         case .parcelPicked: return Self.parcel(picked: .item(RoomItemId("floorcushion-sage")))
+        case .whatsNew: return .whatsNew
         }
     }
 
@@ -154,6 +160,10 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             ParcelChooser(model: model, shop: shop, petName: "Tofu")
         case .coins(let model):
             CoinsSheet(state: SellingHost(), packs: model)
+        case .whatsNew:
+            WhatsNewSheet(release: WhatsNewCatalog.releases[0], close: {}) {
+                if let portrait = Thumbnails.image("Hero-grey", maxPixels: 512) { Image(uiImage: portrait).resizable() }
+            }
         case .game(let finished):
             VStack {
                 Spacer(minLength: 0)
