@@ -4,7 +4,8 @@ import Persistence
 import Transport
 import Wire
 
-/// Fetches unseen notes, saves the partner's newest drawing for the widgets, and registers APNs tokens.
+/// Fetches unseen notes, saves the partner's newest drawing for the widgets and every drawing for the Messages
+/// stickers, and registers APNs tokens.
 @MainActor
 public struct DrawingSync {
   let api: APIClient
@@ -35,6 +36,7 @@ public struct DrawingSync {
           newest = drawing
         }
       }
+      saveStickers(page.notes.map(\.note))
       after = last
       defaults.set(last, forKey: Self.cursorKey)
     }
@@ -43,7 +45,13 @@ public struct DrawingSync {
 
   /// A note that came over the socket while the app was open.
   public func received(_ note: Wire.Note, seq: Int) {
+    saveStickers([note])
     save(LatestDrawing(note, seq: seq, viewer: (try? accounts.load())?.record.userID))
+  }
+
+  private func saveStickers(_ notes: [Wire.Note]) {
+    guard StickerDrawings.save(notes) else { return }
+    SharedFile.flush()
   }
 
   private func save(_ drawing: LatestDrawing?) {

@@ -43,6 +43,7 @@ check_bundle "$app" com.ourio.app
 check_bundle "$app/PlugIns/OurioWidgets.appex" com.ourio.app.widget
 check_bundle "$app/PlugIns/OurioNotifications.appex" com.ourio.app.notification-service
 check_bundle "$app/PlugIns/OurioShare.appex" com.ourio.app.share
+check_bundle "$app/PlugIns/OurioStickers.appex" com.ourio.app.stickers
 
 payments=$(plist "$app" BilletPayments)
 labs=$(plist "$app" BilletLabs)
