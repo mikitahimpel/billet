@@ -8,8 +8,7 @@ public struct ErrorLine: View {
 
   public var body: some View {
     Label {
-      // Wraps rather than cut off when a keyboard leaves its form little height: the reason is the point.
-      Text(text).font(.ourioCallout).fixedSize(horizontal: false, vertical: true)
+      Text(text).font(.ourioCallout)
     } icon: {
       Image(systemName: "exclamationmark.circle.fill")
     }

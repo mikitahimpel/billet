@@ -396,6 +396,8 @@ import Wire
           VStack(alignment: .leading, spacing: Space.s) {
             codeField(failed: failure != nil)
             codeStatus(failure)
+              // Wraps rather than cut off when the keyboard leaves the form little height.
+              .fixedSize(horizontal: false, vertical: true)
           }
           HStack(spacing: Space.m) {
             PasteCapsuleButton(String.self) { texts in

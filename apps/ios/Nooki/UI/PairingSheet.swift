@@ -94,7 +94,8 @@ struct PairingSheet: View {
                 .foregroundStyle(Ink.text)
             VStack(spacing: Space.s) {
                 codeField
-                codeStatus
+                // Wraps rather than cut off when the keyboard leaves the sheet little height.
+                codeStatus.fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: Space.m) {
                 PasteCapsuleButton(String.self) { texts in
