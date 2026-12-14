@@ -110,14 +110,71 @@ export const ErrorState = <M>(
   });
 };
 
-/** A few skeleton lines for a block that is still loading. */
-export const LoadingBlock = <M>(h: Html.H<M>, label: string) =>
+const LOADING_STAT_TILES = 8;
+const LOADING_PANEL_LINES = 5;
+
+/** The widths a block's lines take, so a loading panel reads as text and not as a ruler. */
+const PANEL_LINE_WIDTHS = ["short", "", "mid", "", "short"] as const;
+
+const skeletonLine = <M>(h: Html.H<M>, ...classes: ReadonlyArray<string>) =>
+  h.span.class("skeleton", ...classes).attr("aria-hidden", "true");
+
+const statTile = <M>(h: Html.H<M>, index: number) =>
   h.div
-    .class("card", "card-body")
+    .key(String(index))
+    .class("stat")
+    .children(
+      skeletonLine(h, "stat-label"),
+      skeletonLine(h, "stat-value"),
+      skeletonLine(h, "stat-hint"),
+    );
+
+/** What a loading block stands in for. Each shape takes the room of the real content (same tile
+ * markup, same chart ratio), so the page doesn't jump when the answer arrives. */
+export type LoadingShape = "panel" | "stats" | "chart";
+
+const loadingContent = <M>(h: Html.H<M>, shape: LoadingShape) => {
+  switch (shape) {
+    case "stats":
+      return h.div
+        .class("stat-grid", "loading")
+        .children(Array.from({ length: LOADING_STAT_TILES }, (_, index) => statTile(h, index)));
+    case "chart":
+      return h.div
+        .class("card", "chart-card", "loading")
+        .children(
+          h.div
+            .class("card-head")
+            .children(h.div.children(skeletonLine(h, "title"), skeletonLine(h, "mid"))),
+          h.div.class("card-body").children(h.div.class("skeleton-chart")),
+        );
+    case "panel":
+      return h.div
+        .class("card", "card-body", "loading")
+        .children(
+          Array.from({ length: LOADING_PANEL_LINES }, (_, index) =>
+            skeletonLine(h, PANEL_LINE_WIDTHS[index % PANEL_LINE_WIDTHS.length] ?? "").key(
+              String(index),
+            ),
+          ),
+        );
+  }
+};
+
+/** A block that is still loading, shaped like what will replace it. */
+export const LoadingBlock = <M>(h: Html.H<M>, label: string, shape: LoadingShape = "panel") =>
+  h.div
+    .class("loading-block")
+    .attr("role", "status")
     .attr("aria-busy", "true")
     .attr("aria-label", label)
-    .children(
-      h.span.class("skeleton", "short"),
-      h.span.class("skeleton"),
-      h.span.class("skeleton", "mid"),
-    );
+    .children(loadingContent(h, shape));
+
+/** A whole page's worth of loading blocks, spaced like the page's own stack. */
+export const LoadingPage = <M>(h: Html.H<M>, label: string, shapes: ReadonlyArray<LoadingShape>) =>
+  h.div
+    .class("stack", "loading-block")
+    .attr("role", "status")
+    .attr("aria-busy", "true")
+    .attr("aria-label", label)
+    .children(shapes.map((shape, index) => loadingContent(h, shape).key(String(index))));
