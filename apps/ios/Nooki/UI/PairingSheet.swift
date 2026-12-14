@@ -46,7 +46,7 @@ struct PairingSheet: View {
             Button("Pair", action: join)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(JoinNotice.message(catName: CatProfile.name()))
+            Text(JoinNotice.message(catName: CatProfile.name())).font(.ourioBody)
         }
     }
 
