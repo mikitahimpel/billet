@@ -53,10 +53,10 @@ public final class CoupleStore {
   /// The other partner in a sentence: their name, or "your partner".
   public var partnerWords: PartnerWords { couple.words(for: couple.other) }
 
-  /// Nil for the partner whose name this phone doesn't have.
+  /// Nil for either partner whose name this phone doesn't have: the avatar draws a person instead.
   public func initial(of partner: String) -> String? {
-    guard !couple.isUnknownPartner(partner) else { return nil }
-    return String(name(of: partner).prefix(1)).uppercased()
+    guard let name = couple.knownName(of: partner) else { return nil }
+    return String(name.prefix(1)).uppercased()
   }
 
   public func update(names: [String: String], togetherSince: Date) {

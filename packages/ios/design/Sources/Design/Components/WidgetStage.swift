@@ -30,9 +30,7 @@ public struct WidgetStage<Widget: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .allowsHitTesting(false)
     } wallpaper: {
-      LinearGradient(
-        colors: [Color(hex: 0xF4B98B), Color(hex: 0xC98AA3), Color(hex: 0x7C7AA8)],
-        startPoint: .topLeading, endPoint: .bottomTrailing)
+      StageMetrics.homeWallpaper
     }
   }
 }
@@ -53,7 +51,7 @@ public struct LockScreenStage<Circular: View, Rectangular: View, Inline: View>: 
     self.inline = inline()
   }
 
-  private typealias M = LockStageMetrics
+  private typealias M = StageMetrics
   private static var width: CGFloat { M.circle + Space.s + M.rectangle.width }
   private static var height: CGFloat { M.circle + Space.s + M.inlineHeight }
 
@@ -86,7 +84,7 @@ public struct LockScreenStage<Circular: View, Rectangular: View, Inline: View>: 
   }
 }
 
-enum LockStageMetrics {
+enum StageMetrics {
   /// Apple's accessory sizes on a Pro Max: the circle, the rectangle and the line over the clock.
   static let circle: CGFloat = 76
   static let rectangle = CGSize(width: 172, height: 76)
@@ -95,6 +93,8 @@ enum LockStageMetrics {
   static let rectangleRadius: CGFloat = 14
   /// One quiet warm tone: the stage says "Lock Screen" with the clock, not with a picture.
   static let wallpaper = Color(hex: 0x4A3A30)
+  /// The Home Screen's: a flat caramel, between the widget's dark and light faces so either stands off it.
+  static let homeWallpaper = Color(hex: 0xA8805F)
 }
 
 /// Lays `content` at its true size on a wallpaper and scales the pair down to the width it is given.

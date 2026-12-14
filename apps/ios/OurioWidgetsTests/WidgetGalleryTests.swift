@@ -1,6 +1,7 @@
 import DrawInterface
 import MomentsInterface
 import MoodInterface
+import ProfileInterface
 import ShopInterface
 import WidgetInterface
 import WidgetUI
@@ -52,7 +53,7 @@ struct WidgetGalleryTests {
                     CompactStroke(color: "#FF8FA3", width: 32, points: [300, 520, 500, 640, 700, 520]),
                 ]),
                 paper: .sky),
-            partner: "M")
+            partner: PartnerWords(name: "Mia"))
 
         let facts = WidgetFacts(
             streak: LoveStreak(count: 9, lastDay: Calendar.current.startOfDay(for: .now), best: 12),
