@@ -452,6 +452,7 @@ extension Scenario {
         .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
         .act("happy") { $0.walker.play(.happy) }, .wait(3.5),
         .act("grab") { $0.walker.play(.grab) }, .wait(4.5),
+        .act("roll over") { $0.walker.play(.rollOver) }, .wait(4.5),
         .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
         .act("loaf") { $0.walker.settle(.loaf) }, .wait(6),
         .act("sit") { $0.walker.settle(.sit) }, .wait(3),
