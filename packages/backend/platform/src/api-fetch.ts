@@ -20,7 +20,6 @@ import { FlowsService } from "@billet/backend-flows/flows-service";
 import { MockCheckout } from "@billet/backend-flows/mock-checkout";
 import { ServiceStatus } from "@billet/backend-flags/service-status";
 import type { AppStatus } from "@billet/contracts-http-api/status";
-import { Metrics } from "@billet/backend-metrics/metrics";
 import { MetricsRoutes } from "@billet/backend-metrics/metrics-routes";
 import { ActivityRoutes } from "@billet/backend-notes/activity-routes";
 import { ActivityService } from "@billet/backend-notes/activity-service";
@@ -94,7 +93,7 @@ import { MediaStoreLive } from "./media-store-live.ts";
 import { ShopArtLive } from "./shop-art-live.ts";
 import { ShopStoreLive } from "./shop-store-live.ts";
 import { ShopCatalogRoutes } from "@billet/backend-shop/shop-routes";
-import { MetricsRepositoryLive } from "./metrics-repository-live.ts";
+import { MetricsLive } from "./metrics-live.ts";
 import { PairMoodsLive } from "./pair-moods-live.ts";
 import { PairProfileRepositoryLive } from "./pair-profile-repository-live.ts";
 import { PairingObserverLive } from "./pairing-observer-live.ts";
@@ -270,7 +269,7 @@ const apiRoutes = (
         FlagConfigRepositoryLive(env.DB, caches.default),
         OnboardingRepositoryLive(env.DB),
         OnboardingCatalogue.seed,
-        Metrics.layer.pipe(Layer.provide(MetricsRepositoryLive(env.DB))),
+        MetricsLive(env),
         Experiments.with(experiments),
         EventSinkLive(env.EVENTS),
         MediaStoreLive(env.MEDIA),

@@ -28,11 +28,21 @@ Effect v4), so older posts do not apply. Check the `.d.ts` files in `node_module
 | `Titles` | `Cloudflare.KV.Namespace`, TMDB's answers (`tmdb:`) and what we read from Wikidata (`wd:`) for the To watch list ([titles-source.md](titles-source.md)) | `TITLES` |
 | `PairRoom` | `Cloudflare.DurableObject`, SQLite-backed, one object per couple | `PAIR_ROOM` |
 | `Events` | `Cloudflare.AnalyticsEngine.Dataset`, dataset `<stack>_<stage>_events` | `EVENTS` |
+| `Analytics` | `Cloudflare.R2.Bucket` holding the Basin catalog and the `analytics.events` table | `BASIN_BUCKET` (its name) |
+| `AnalyticsCatalog` | `Cloudflare.Basin.Catalog`, the Iceberg catalog on `Analytics` | |
+| `EventStream` | `Cloudflare.Basin.Stream`, the event columns (`eventColumns` in alchemy.run.ts) | `EVENT_STREAM` |
+| `EventTable` | `Cloudflare.Basin.Sink`, writes `analytics.events` through the catalog, a file every 60 s | |
+| `EventPipeline` | `Cloudflare.Basin.Pipeline`, `INSERT INTO` the sink `SELECT * FROM` the stream | |
 | `Api` | `Cloudflare.Worker`, `main: ./apps/api/src/worker.ts`, static assets from `./apps/api/public`, custom domain `API_DOMAIN` when set | `ASSETS` |
 
 - `Events` is only a binding: Analytics Engine creates the dataset on the first write, so there is
   nothing to provision and nothing to destroy. The row layout is in
   [experiments.md](experiments.md#analytics-engine).
+- The five Basin resources are made only when the deploy has `BASIN_CATALOG_TOKEN`
+  ([analytics.md](analytics.md#basin)); without it the Worker counts events in D1 alone. A
+  stream's schema and a sink cannot change in place: a new column is a new stream, sink and table.
+- `Api` has a cron, every 5 minutes, for the one-off copy of D1's event counters into Basin
+  ([analytics.md](analytics.md#backfill)). Once the copy is done a run is one D1 read.
 - `Api` is an async Worker: a plain module that exports `fetch` and the `PairRoom` class. The Worker
   code never imports `alchemy` or `@alchemy.run/*` (see [Drizzle](#drizzle)).
 - `Api`'s static assets are served assets-first: a path that matches a file in `apps/api/public`
@@ -191,9 +201,18 @@ of what prod needs:
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud`, `agent_aud` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
 | `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
+| `BASIN_CATALOG_TOKEN`, `BASIN_SQL_TOKEN` | `Ourio Release`, `Cloudflare Basin` | `catalog_token`, `sql_token` |
+
+On dev the same two are in vault `Ourio`, item `cloudflare-basin`, same fields (`.env.pass`).
+`BASIN_CATALOG_TOKEN` is the sink's: an account token with Workers R2 Storage Edit and Workers R2
+Data Catalog Edit; Cloudflare keeps it in the sink, and the Worker never sees it.
+`BASIN_SQL_TOKEN` is the admin's: Basin SQL (Workers R2 SQL) Read and Workers R2 Data Catalog Read,
+plus Workers R2 Storage Edit while Basin SQL still asks for it; the Worker sends it to
+`api.sql.cloudflarestorage.com` and nowhere else.
 
 The prod API token is its own token, separate from dev's: Account, Workers Scripts, D1 and R2, all
-Edit, on this account only. The deploy also makes KV namespaces, an Analytics Engine dataset and
+Edit, on this account only, plus Pipelines Edit and Workers R2 Data Catalog Edit for Basin (dev's
+token needs the same two). The deploy also makes KV namespaces, an Analytics Engine dataset and
 Durable Object migrations; if a deploy fails with an authentication error naming one of them, add
 that permission (Workers KV Storage: Edit) to the token and rerun.
 

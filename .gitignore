@@ -18,7 +18,6 @@ xcuserdata
 !.env.pass.testflight
 !.env.pass.agents
 !.env.pass.agent-access
-!.env.pass.analytics-read
 !.env.example
 admin-seed.sql
 packages/ios/design/Tests/Gallery/Recorded/

@@ -1,3 +1,4 @@
+import { EventStore } from "../src/event-store.ts";
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { HttpRouter } from "effect/http";
@@ -64,7 +65,10 @@ describe("events route", () => {
       Layer.provide(
         Layer.mergeAll(
           FakeAuth,
-          Metrics.layer.pipe(Layer.provide(Layer.succeed(MetricsRepository, metrics.repository))),
+          Metrics.layer.pipe(
+            Layer.provide(EventStore.silent),
+            Layer.provide(Layer.succeed(MetricsRepository, metrics.repository)),
+          ),
           Layer.succeed(PairingRepository, pairs.repository),
           RecordingSink,
           FixedVariants,

@@ -54,7 +54,7 @@ export const AccountRepositoryLive = (db: D1Database): Layer.Layer<AccountReposi
               .prepare(
                 `SELECT pair_id FROM pair_members WHERE user_id = ?1
                UNION
-               SELECT DISTINCT pair_id FROM pair_events WHERE user_id = ?1 AND pair_id != ''`,
+               SELECT pair_id FROM pair_history WHERE user_id = ?1`,
               )
               .bind(userId)
               .all<{ pair_id: string }>(),
@@ -91,6 +91,7 @@ export const AccountRepositoryLive = (db: D1Database): Layer.Layer<AccountReposi
               db
                 .prepare("DELETE FROM blocks WHERE blocker_id = ?1 OR blocked_id = ?1")
                 .bind(userId),
+              db.prepare("DELETE FROM pair_history WHERE user_id = ?").bind(userId),
               db.prepare("DELETE FROM pair_events WHERE user_id = ?").bind(userId),
               db.prepare("DELETE FROM reported_events WHERE user_id = ?").bind(userId),
               db.prepare("DELETE FROM onboarding_answers WHERE user_id = ?").bind(userId),

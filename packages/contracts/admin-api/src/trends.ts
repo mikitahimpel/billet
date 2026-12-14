@@ -28,7 +28,6 @@ export const TrendPoint = Schema.Struct({
   /** Null when fewer than 5 pairs or people did it. */
   value: Schema.NullOr(Schema.Number),
   previous: Schema.NullOr(Schema.Number),
-  source: Schema.Literals(["d1", "analytics-engine"]),
 });
 export type TrendPoint = typeof TrendPoint.Type;
 
@@ -45,7 +44,6 @@ export const Trends = Schema.Struct({
   query: TrendQuery,
   from: Schema.String,
   previousFrom: Schema.String,
-  engine: Schema.Literals(["used", "not-applicable", "unavailable"]),
   groups: Schema.Array(TrendGroup),
   experiments: Schema.Array(Schema.String),
 }).annotate({ identifier: "Trends" });

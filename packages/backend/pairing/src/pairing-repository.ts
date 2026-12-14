@@ -39,6 +39,12 @@ export interface KeptPurchases {
   readonly postage: ReadonlyArray<string>;
 }
 
+export const StoredPairHistory = Schema.Struct({
+  userId: UserId,
+  pairId: PairId,
+  joinedAt: EpochMillis,
+});
+
 export const StoredKeptWallet = Schema.Struct({
   userId: UserId,
   coins: Schema.Int,

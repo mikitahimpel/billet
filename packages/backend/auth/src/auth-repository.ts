@@ -20,6 +20,8 @@ export const StoredUser = Schema.Struct({
   id: UserId,
   createdAt: EpochMillis,
   displayName: Schema.NullOr(Schema.String),
+  /** The person's id in Basin's events, made on their first event. */
+  analyticsId: Schema.NullOr(Schema.String),
 });
 
 export const StoredDevice = Schema.Struct({

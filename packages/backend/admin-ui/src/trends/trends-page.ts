@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states
 import { Segmented } from "../ui/table.ts";
 import {
   effectiveSplit,
-  ENGINE_NOTES,
+  TRENDS_SOURCE_NOTE,
   formatTrend,
   groupName,
   INTERVALS,
@@ -21,7 +21,6 @@ import {
   PLAIN_SPLITS,
   pointLabels,
   RANGES,
-  sourceLabel,
   splitOf,
   splitValue,
   TOTALS_SHOWN,
@@ -101,7 +100,7 @@ const trendCard = TrendsPageDef.fragment((h, answer: Trends, hovered: number | n
   const lines = `${answer.groups.length} line${lone ? "" : "s"}`;
   return ChartCard(h, {
     title: `${event}: ${metricLabel(metric).toLowerCase()}`,
-    description: ENGINE_NOTES[answer.engine],
+    description: TRENDS_SOURCE_NOTE,
     legend: series.map((line) => ({ name: line.name, tone: line.tone })),
     children: [
       h.p
@@ -136,7 +135,6 @@ const trendCard = TrendsPageDef.fragment((h, answer: Trends, hovered: number | n
                 },
               ]
             : []),
-          { name: "Source", values: points.map((point) => sourceLabel(point.source)) },
         ],
       }),
     ],
