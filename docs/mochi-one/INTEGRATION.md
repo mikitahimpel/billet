@@ -31,11 +31,14 @@ backward only where no clip goes that way.
 | --- | --- | --- |
 | sit → loaf (sphinx) | `liedown` | 57 |
 | loaf → sit | `getup` | 37 |
-| sit → stand | `sittostand` | 31 |
-| stand → sit | `standtosit` | 31 |
+| sit → stand | `sittostand` | 49 |
+| stand → sit | `standtosit` | 49 |
 | loaf → sleep (curl into a ball) | `curl` | 73 |
 
 Asleep, her eyes are shut, her head look is damped and she breathes at the slowest rate.
+
+Resting in her loaf she settles from the sphinx into a low loaf (`loafIn`, 31 frames), breathes by the `loaf` loop
+(121 frames) and rises back to the sphinx (`loafOut`, 25 frames) before she gets up or curls.
 
 ### Walking
 
@@ -200,11 +203,6 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
     retrained.
   - Grooming the tail: grooming picks the face or the flank. Its clip is left out of the bundle.
   - Licking the lips after eating: the rig has no mouth, so it doesn't read.
-  - The low loaf and its breathing loop: in the committed clip her fore and hind legs pass
-    through her body, which shows as a white blob. Left out of the bundle (`MochiOne.loaf.clip.json`;
-    re-importing it wires it again). Resting off her bed she sits, and her loaf is the sphinx.
-- **Sitting down and standing up:** for about a frame at mid-fold (about 0.47 s into sitting
-  down, 0.90 s into standing up) the hind legs smear into a lump at the hock.
 - **Coats:** the coat colours are moved over from the standing splat's coats, nearest splat to
   nearest splat, not recoloured from scratch. They look right in renders but haven't been checked
   on a phone.

@@ -404,7 +404,7 @@ extension Scenario {
         go("off", [.init(at: [0.3, 0, 0])], rest: facing(-1, 0)),
         .untilStill, .wait(1),
         .act("walk in") { $0.walker.go(to: nil) }, .untilStill, .wait(2),
-        .act("loaf") { $0.walker.settle(.loaf) }, .wait(3.5),
+        .act("loaf") { $0.walker.settle(.loaf) }, .wait(6),
         .act("sleep") { $0.walker.settle(.sleep) }, .wait(4.5),
         .act("twitch") { $0.walker.perform(.twitch) }, .wait(3),
         .act("sit") { $0.walker.settle(.sit) }, .wait(3.5),
@@ -453,6 +453,8 @@ extension Scenario {
         .act("happy") { $0.walker.play(.happy) }, .wait(3.5),
         .act("grab") { $0.walker.play(.grab) }, .wait(4.5),
         .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
+        .act("loaf") { $0.walker.settle(.loaf) }, .wait(6),
+        .act("sit") { $0.walker.settle(.sit) }, .wait(3),
       ]),
     // The body clips in the room: a stretch before setting off, a jump up onto the box, and down again home.
     Scenario(
