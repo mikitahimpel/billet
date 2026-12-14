@@ -1153,13 +1153,31 @@ dialog::backdrop {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
 }
+/* A loading block waits a beat before it shows, so an answer that arrives at once never flashes
+   a skeleton, and then fades in. */
+.loading-block {
+  animation: reveal 240ms ease-out 120ms both;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .skeleton {
   display: block;
   height: 12px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
+  background: linear-gradient(
+    100deg,
+    var(--surface-2) 30%,
+    var(--surface-3) 50%,
+    var(--surface-2) 70%
+  );
   background-size: 300% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  animation: shimmer 1.6s ease-in-out infinite;
 }
 .skeleton.short {
   width: 40%;
@@ -1167,12 +1185,66 @@ dialog::backdrop {
 .skeleton.mid {
   width: 64%;
 }
+/* The skeleton of a tile or a card head takes the line height of the text it stands in for. */
+.skeleton.stat-label {
+  width: 52%;
+  height: 13px;
+  margin: 3px 0;
+}
+.skeleton.stat-value {
+  width: 36%;
+  height: 24px;
+  margin: 3px 0;
+}
+.skeleton.stat-hint {
+  width: 68%;
+  height: 12px;
+  margin: 3px 0;
+}
+.skeleton.title {
+  width: 140px;
+  height: 16px;
+  margin: 2px 0;
+}
+/* A panel of lines is as tall as a small card, not three hairlines. */
+.card.loading.card-body {
+  gap: var(--space-4);
+  min-height: 168px;
+  align-content: start;
+}
+.skeleton-chart {
+  aspect-ratio: 14 / 5;
+  border-radius: var(--radius-sm);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(25% - 1px),
+      var(--chart-grid) calc(25% - 1px) 25%
+    ),
+    linear-gradient(100deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%);
+  background-size:
+    100% 100%,
+    300% 100%;
+  animation: shimmer-chart 1.6s ease-in-out infinite;
+}
 @keyframes shimmer {
   from {
     background-position: 100% 0;
   }
   to {
     background-position: -200% 0;
+  }
+}
+@keyframes shimmer-chart {
+  from {
+    background-position:
+      0 0,
+      100% 0;
+  }
+  to {
+    background-position:
+      0 0,
+      -200% 0;
   }
 }
 
@@ -1684,8 +1756,12 @@ table.heat {
     transition-property: opacity, background-color, border-color, color !important;
   }
   .skeleton,
+  .skeleton-chart,
   .spinner {
     animation-duration: 3s;
+  }
+  .loading-block {
+    animation: none;
   }
 }
 

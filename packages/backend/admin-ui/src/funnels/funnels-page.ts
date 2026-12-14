@@ -442,7 +442,7 @@ export const FunnelsPage = FunnelsPageDef.make({
           retrying,
         });
       }
-      if (!AsyncResult.isSuccess(result)) return LoadingBlock(h, "Counting the funnel");
+      if (!AsyncResult.isSuccess(result)) return LoadingBlock(h, "Counting the funnel", "chart");
       if (result.value.groups.length === 0) {
         return EmptyState(h, { icon: "chart", boxed: true, title: "Nothing to count yet" });
       }
