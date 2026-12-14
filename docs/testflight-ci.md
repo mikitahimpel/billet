@@ -40,9 +40,9 @@ Without the `ASC_*` variables it runs itself again under
 identity already in the login keychain and changes no keychain; with none there, archive once in
 Xcode. On GitHub it makes a keychain for the run instead and revokes the certificate Xcode made
 there ([Development certificates](#development-certificates)). The `.p8` key is written for the
-run and removed at exit either way. One run at a time: it waits for another TestFlight run (a lock)
-and for any other `xcodebuild archive` or export on the Mac. The source, DerivedData and the last
-three runs' archives and logs are in `~/Library/Caches/billet-testflight`.
+run and removed at exit either way. On the Mac it waits until no other `xcodebuild archive` or
+export has run for two minutes. The source, DerivedData, the archive and its logs are in
+`~/Library/Caches/billet-testflight`, replaced by the next run.
 
 The run summary ends with `build <number>: <state>` (on GitHub the job summary, on the Mac the end
 of the output); `VALID` means testers can install it. Never submit a Labs build or a `dev` build for
