@@ -496,6 +496,8 @@ extension Scenario {
         .act("crouch wiggle") { $0.walker.perform(move: .crouchWiggle) }, .untilStill, .wait(1),
         .act("hop") { $0.walker.hop() }, .untilStill, .wait(1),
         .act("knead") { $0.walker.perform(move: .knead) }, .untilStill, .wait(1),
+        .act("sit") { $0.walker.settle(.sit) }, .untilStill, .wait(1),
+        .act("groom") { $0.walker.play(.groom) }, .wait(4.5),
         .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
       ]),
     // Her taught tricks: a high five sitting, then up for a play bow and a spin, each sitting again after.
@@ -543,7 +545,7 @@ extension Scenario {
         .wait(1.5),
         .act("loaf") { $0.walker.settle(.loaf) }, .wait(3),
         .act("sleep") { $0.walker.settle(.sleep) }, .wait(3),
-        .act("sit") { $0.walker.settle(.sit) }, .wait(2),
+        .act("sit") { $0.walker.settle(.sit) }, .untilStill, .wait(1),
       ]),
     Scenario(
       name: "lie-on-standing", home: [0, 0, 0], yaw: east, lyingBodies: false, focus: [0, 0.08, 0],
