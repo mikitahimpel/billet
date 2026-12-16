@@ -96,7 +96,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
 
     // MARK: Loading
 
-    /// Builds Mochi's room. Called after the first frame, so launch shows the backdrop.
+    /// Builds Mochi's room. Home calls it a beat after it appears, so the launch ends on the backdrop.
     func load() {
         guard home == nil, !usesStandIn else { return }
         let room = DioramaScene()
