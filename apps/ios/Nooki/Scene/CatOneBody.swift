@@ -273,7 +273,9 @@ final class CatOneBody {
     /// Resting in her loaf she breathes by its loop, each time it ends again: from the sphinx she first settles down
     /// into the low loaf the loop lies in, where she has the clip for that.
     private func breatheInLoaf() {
-        guard breathesInLoaf, !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop] else { return }
+        guard breathesInLoaf, !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop] else {
+            return
+        }
         let breath = ClipSegment(clip: loop, reversed: false)
         if lowered { return player.play([breath]) }
         if let settle = actions[Self.loafIn], settle.from == shown, settle.to == loop.from {
