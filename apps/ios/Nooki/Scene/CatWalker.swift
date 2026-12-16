@@ -215,10 +215,11 @@ final class CatWalker {
     let one: CatOneBody?
     /// Whether the seated splat and the lying ones draw her while her one body holds sitting, her loaf or her sleep.
     let holdsOnBodies: Bool
-    /// The pose a splat holds her in, and how far it has faded in over her one body (1 alone, 0 gone).
+    /// The pose a splat holds her in, and how opaque it is over her one body (1 alone, 0 gone).
     private var hold: (pose: String, share: Float)?
-    /// Seconds a splat takes to fade in over her one body once she holds still, and out again as she moves.
-    private static let holdFade = CatOneBody.handback
+    /// Seconds a splat takes to fade in over her one body, in the last of the clips bringing her into its pose (where
+    /// her one body is close to it, and still shows its seams), and out again at the start of the next clip.
+    private static let holdFade: Float = 0.4
 
     private let group: Entity
     private let scale: Float
@@ -531,11 +532,8 @@ final class CatWalker {
     /// Whether she can rest in a loaf with her breathing loop: her one body has one.
     var canLoaf: Bool { one?.length(of: CatAction.loaf.rawValue) != nil }
 
-    /// Seconds `action` takes on her one body played now, nil where it has none: its clip, after the splat holding her
-    /// hands her back.
-    func length(of action: CatAction) -> Float? {
-        one?.length(of: action.rawValue).map { $0 + (hold == nil ? 0 : CatOneBody.handback) }
-    }
+    /// Seconds `action`'s clip lasts on her one body, nil where it has none.
+    func length(of action: CatAction) -> Float? { one?.length(of: action.rawValue) }
 
     /// Plays `action` on her one body, if she can now.
     func play(_ action: CatAction) {
@@ -543,9 +541,8 @@ final class CatWalker {
         one?.perform(action.rawValue)
         // Her happy clip dips her head as for a slow blink, the lids shut from 45% of the way in; the rig has no lids
         // of its own, so her behaviour shuts them then.
-        if action == .happy, let one, let length = one.length(of: action.rawValue) {
-            let shut = one.waiting + Self.happyBlinkShare * length - Self.slowBlinkShut
-            behavior.blinkSlowly(in: max(shut, 0))
+        if action == .happy, let length = one?.length(of: action.rawValue) {
+            behavior.blinkSlowly(in: max(Self.happyBlinkShare * length - Self.slowBlinkShut, 0))
         }
     }
 
@@ -1125,45 +1122,47 @@ final class CatWalker {
         }
     }
 
-    /// Fades the splat for the pose her one body holds in over it once she is still, and out again before a clip moves
-    /// her, the clip waiting on its first frame for that (`CatOneBody.heldByOther`).
+    /// Fades the splat for the pose her one body is coming into in over it, from `holdFade` before her clips bring her
+    /// there, and out again over the start of the next clip or step.
     private func advanceHold(_ one: CatOneBody, _ dt: Float) {
         guard holdsOnBodies else { return }
-        let still = !moving && seatAmount > 0.5 && mixing == nil && !oneOnFoot && !one.isPlaying && !one.isTurning
-            && !one.isWalking
+        let settling = !moving && seatAmount > 0.5 && mixing == nil && !oneOnFoot && !one.isTurning && !one.isWalking
+            && one.remaining <= Self.holdFade
         let step = dt / Self.holdFade
         if var held = hold {
-            held.share = still && held.pose == one.shown ? min(held.share + step, 1) : held.share - step
+            held.share = settling && held.pose == one.shown ? min(held.share + step, 1) : held.share - step
             hold = held.share > 0 ? held : nil
             if hold == nil { endHold(held.pose) }
-        } else if still, holdBody(one.shown) != nil {
+        } else if settling, holdBody(one.shown) != nil {
             hold = (one.shown, 0)
         }
-        one.heldByOther = still && hold != nil
         showHold()
     }
 
-    /// Her one body alone again, whole, after the splat for `pose` has faded out.
+    /// Her one body alone again after the splat for `pose` has faded out.
     private func endHold(_ pose: String) {
         holdBody(pose)?.entity?.isEnabled = false
+        holdBody(pose)?.entity?.components.remove(OpacityComponent.self)
         one?.entity?.components.remove(OpacityComponent.self)
         one?.entity?.isEnabled = seatAmount > 0.5
     }
 
-    /// Shows the splat holding her over her one body as far as it has faded in, coming in over her one body before
-    /// that goes, so she is never seen through.
+    /// Shows the splat holding her over her one body: over the first half of the fade it comes in over her one body,
+    /// whole beneath it, and over the second her one body goes from beneath it, so she is never seen through and the
+    /// splat on top never changes mid-way.
     private func showHold() {
         guard let hold, let rig = holdBody(hold.pose), let one, seatAmount > 0.5 else { return }
+        let share = min(max(hold.share, 0), 1)
         func show(_ entity: Entity?, _ opacity: Float) {
             entity?.isEnabled = opacity > 0
             if opacity < 1 {
-                entity?.components.set(OpacityComponent(opacity: opacity))
+                entity?.components.set(OpacityComponent(opacity: opacity * opacity * (3 - 2 * opacity)))
             } else {
                 entity?.components.remove(OpacityComponent.self)
             }
         }
-        show(rig.entity, min(1, 2 * hold.share))
-        show(one.entity, min(1, 2 - 2 * hold.share))
+        show(rig.entity, min(1, 2 * share))
+        show(one.entity, min(1, 2 - 2 * share))
     }
 
     /// Shows her sitting body or her standing one in place of the other: at once, or over `dissolve` with the new
