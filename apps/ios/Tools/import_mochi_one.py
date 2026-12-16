@@ -20,6 +20,8 @@ and night/body/{rest,skin}.npz with skeleton.json; writes into Nooki/Resources:
   from standing to standing and keeps its `turn` in degrees (positive to her left). The walking bend (BENDS) is one
   pose of only its `blend_bones`, with the turn rate it is bent at as `bend`. Every clip with an `action` (a
   CatAction raw value) is MochiOne.<action>.clip.json, from its `base` pose to its `ends` (or back to its base).
+- MochiOne.holds.json from night/body/poses/hold_placements.json: for sit, loaf and sleep, the pose splat that holds
+  her there and how it is drawn in MochiOne's model space (turned about +Y by `yaw_degrees`, then moved by `shift`).
 - MochiOne.mesh and MochiOne.bind (night/fur/bindfile.py) when the export has them: the splats on the body mesh's
   triangles, the ones round the eyes left to their skin rows so they blink.
 - MochiOne.usdz, the body2 mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
@@ -59,6 +61,8 @@ LOOPS = ["walk", "run"]
 TURNS = {"turn_left_90": "turn_left", "turn_right_90": "turn_right"}
 # One-frame poses laid over the walk by how fast she turns.
 BENDS = ["walk_bend"]
+# The rest poses a pose splat may hold her in (CatWalker), by their name in body's hold_placements.json.
+HOLD_POSES = {"sit": "sit", "sphinx": "loaf", "sleep": "sleep"}
 # Face colours: splats each face averages, and pixels a face's cell takes in the texture.
 COLOR_NEIGHBORS = 12
 CELL = 4
@@ -353,6 +357,13 @@ def main():
         assert clip.get("loop"), f"{stem}.json is not a loop"
         (out / f"{NAME}.{stem}.clip.json").write_text(json.dumps(clip, separators=(",", ":")) + "\n")
         print(f"loop {stem}: {len(clip['frames'])} frames at {clip['fps']} fps, {clip['speed']} m/s")
+
+    placements = body / "poses/hold_placements.json"
+    if placements.exists():
+        holds = {HOLD_POSES[pose]: {"model": p["model"], "yaw_degrees": p["yaw_degrees"], "shift": p["shift_m"]}
+                 for pose, p in json.loads(placements.read_text()).items() if pose in HOLD_POSES}
+        (out / f"{NAME}.holds.json").write_text(json.dumps(holds, indent=1) + "\n")
+        print("holds", ", ".join(f"{pose} {h['model']} {h['yaw_degrees']} deg" for pose, h in holds.items()))
 
     rest = np.load(body / "rest.npz")
     weights = np.load(body / "skin.npz")

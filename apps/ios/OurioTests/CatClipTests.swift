@@ -332,6 +332,14 @@ struct CatClipTests {
         #expect(!body.isPlaying)
     }
 
+    @Test func theShippedOneBodyKnowsWhereEachPoseSplatLiesOverItsRestPoses() throws {
+        let files = try CatOneBody.Files(named: "MochiOne", drawn: false)
+        #expect(files.holds["sit"]?.model == "Mochi")
+        #expect(files.holds["loaf"]?.model == "MochiLoaf")
+        #expect(files.holds["sleep"]?.model == "MochiSleep")
+        #expect(files.holds["stand"] == nil)
+    }
+
     @Test func sheKnowsHowLongHerClipsStillTakeToBringHerIntoHerPose() throws {
         let body = try Self.standingBody([try Self.raw("sit", "loaf")])
         #expect(body.remaining == 0)

@@ -17,19 +17,44 @@ final class CatOneBody {
     nonisolated struct Files {
         let body: CatRig.Files
         let clips: [CatClip]
+        let holds: [String: Hold]
 
-        /// The splat, skin and rig from `bundle` (a coat's, `CatCoat.bundle`), the clips from `clipsBundle`.
+        /// The splat, skin and rig from `bundle` (a coat's, `CatCoat.bundle`), the clips and `<name>.holds.json`
+        /// from `clipsBundle`.
         init(named name: String, drawn: Bool, in bundle: Bundle = .main, clipsIn clipsBundle: Bundle = .main) throws {
             body = try CatRig.Files(named: name, drawn: drawn, in: bundle)
             clips = try CatClip.all(of: name, in: clipsBundle)
             guard !clips.isEmpty else { throw Failure.noClips(name) }
+            holds = try clipsBundle.url(forResource: "\(name).holds", withExtension: "json").map {
+                try JSONDecoder().decode([String: Hold].self, from: Data(contentsOf: $0))
+            } ?? [:]
         }
 
-        init(body: CatRig.Files, clips: [CatClip]) {
+        init(body: CatRig.Files, clips: [CatClip], holds: [String: Hold] = [:]) {
             self.body = body
             self.clips = clips
+            self.holds = holds
         }
     }
+
+    /// Where the splat made for one of her rest poses lies over that pose of this body, in this body's model space:
+    /// turned about +Y by `yawDegrees` about its own origin, then moved by `shift`.
+    nonisolated struct Hold: Decodable, Equatable {
+        let model: String
+        let yawDegrees: Float
+        let shift: SIMD3<Float>
+
+        var yaw: Float { yawDegrees * .pi / 180 }
+
+        private enum CodingKeys: String, CodingKey {
+            case model
+            case yawDegrees = "yaw_degrees"
+            case shift
+        }
+    }
+
+    /// Where the splat for each rest pose lies over her, by pose; a pose without one keeps that splat at its mount.
+    let holds: [String: Hold]
 
     /// The rest pose she starts in and, sitting, returns to.
     static let home = "sit"
@@ -97,6 +122,7 @@ final class CatOneBody {
 
     init(_ files: Files) throws {
         let rig = files.body.rig
+        holds = files.holds
         if let file = files.body.splat, let skin = files.body.skin {
             let splat = try SplatLoader.make(file, scaleMoves: files.body.binding != nil)
             entity = splat.entity
