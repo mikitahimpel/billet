@@ -30,6 +30,11 @@ extension AppSettings {
     /// splat per pose. Read when she loads, so a change holds from the next launch.
     static let oneBodyKey = "labs.oneBody"
     static var oneBody: Bool { UserDefaults.standard.object(forKey: oneBodyKey) as? Bool ?? true }
+
+    /// Labs: while her one body holds sitting, her loaf or her sleep, the splat made for that pose draws her, faded in
+    /// over it and out again before she moves. Read when she loads, like `oneBody`.
+    static let holdBodiesKey = "labs.holdBodies"
+    static var holdBodies: Bool { UserDefaults.standard.bool(forKey: holdBodiesKey) }
 }
 
 /// Labs' window on Mochi's brain: the owner's state and the brain's own stack, her four needs, where she is and in

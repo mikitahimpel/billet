@@ -41,12 +41,14 @@ final class Stage {
     }
     let oneFolder = ProcessInfo.processInfo.environment["CAT_ONE"].flatMap { Bundle(path: $0) }
     one = try oneFolder.map { try CatOneBody(CatOneBody.Files(named: "MochiOne", drawn: true, in: $0, clipsIn: $0)) }
-    self.lying = one == nil ? lying : [:]
+    // CAT_HOLDS=1 has the seated and lying splats draw her while her one body holds their poses, as the Labs switch.
+    let holds = one != nil && ProcessInfo.processInfo.environment["CAT_HOLDS"] == "1"
+    self.lying = one == nil || holds ? lying : [:]
     group.position = at
     floor = at.y
     walker = CatWalker(
-      group: group, standing: standing, seated: seated, bodies: self.lying, one: one, scale: Self.scale, rests: [yaw],
-      wandering: false)
+      group: group, standing: standing, seated: seated, bodies: self.lying, one: one, holdBodies: holds,
+      scale: Self.scale, rests: [yaw], wandering: false)
     // The brain drives her on a phone: no trips, naps, yawns or washing of her own.
     walker.directed = true
     // CAT_DISSOLVE=<seconds> tries her bodies dissolving into each other in place of the cut.

@@ -332,6 +332,38 @@ struct CatClipTests {
         #expect(!body.isPlaying)
     }
 
+    @Test func heldByAnotherBodyAClipWaitsOnItsFirstFrameForTheHandback() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf")])
+        body.heldByOther = true
+        body.go(to: "loaf")
+        #expect(body.waiting == CatOneBody.handback && !body.heldByOther)
+        // The 1 s clip starts only once the handback is over.
+        body.update(CatOneBody.handback + 0.9, look: Self.still, skinning: false)
+        #expect(body.isPlaying)
+        body.update(0.35, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+        body.go(to: CatOneBody.home)
+        #expect(body.waiting == 0)
+    }
+
+    @Test func withHerLoafHeldByItsSplatSheNeitherSettlesLowerNorRisesBeforeLeaving() throws {
+        let body = try Self.standingBody([
+            try Self.raw("sit", "loaf"),
+            try Self.action(CatOneBody.loafIn, base: "loaf", ends: "lowLoaf"),
+            try Self.action("loaf", base: "lowLoaf"),
+            try Self.action(CatOneBody.loafOut, base: "lowLoaf", ends: "loaf"),
+        ])
+        body.breathesInLoaf = false
+        body.go(to: "loaf")
+        body.update(1.2, look: Self.still, skinning: false)
+        body.update(3, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+        body.go(to: CatOneBody.home)
+        #expect(body.isPlaying && !body.isActing)
+        body.update(1.2, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
     @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {
         let body = try Self.walkingBody([try Self.turnClip(degrees: 90), try Self.turnClip(degrees: -90)])
         #expect(!body.canTurn(by: 1))
