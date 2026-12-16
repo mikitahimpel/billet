@@ -1,6 +1,7 @@
 import DecorInterface
 import FeatureGames
 import GamesInterface
+import Pet
 import RealityKit
 import UIKit
 
@@ -19,6 +20,8 @@ final class LaserStage: GameStage {
     /// Where she was last frame while running after it, to count how far she ran.
     private var running: SIMD3<Float>?
     private var chases = 0
+    /// When she last swatted at the dot from where she sat.
+    private var lastBat = -Double.infinity
     private var pouncing = false
     private var time: Float = 0
     /// The halo's flare as she lands on the dot, 1 down to 0.
@@ -149,6 +152,8 @@ final class LaserStage: GameStage {
                 chases += 1
                 pouncing = true
                 walker.pounce(on: stop(by: p, from: at), id: "laser")
+            } else {
+                bat(at: at, walker: walker)
             }
         }
         // She is after the dot wherever it goes, on the run too; within a stride of it she waits for it to rest.
@@ -161,6 +166,20 @@ final class LaserStage: GameStage {
         }
         deck.show(laser.play, "Played")
     }
+
+    /// Sitting with the dot within a paw's reach, she swats at it now and then.
+    private func bat(at: SIMD3<Float>, walker: CatWalker) {
+        let now = Date.now.timeIntervalSince1970
+        guard let p = laser.dot, now - lastBat >= Self.batGap, walker.canPlay(.bat) else { return }
+        let gap = simd_distance(SIMD2(Float(p.x), Float(p.y)), SIMD2(at.x, at.z))
+        guard gap < Self.batReach * spots.length else { return }
+        lastBat = now
+        walker.play(.bat)
+    }
+
+    /// Seconds between swats at the most, and her reach as a share of her length.
+    private static let batGap: Double = 8
+    private static let batReach: Float = 0.35
 
     /// Where she stands by the dot at `p`, coming from `at`: short of it, so her fore paws land on it.
     private func stop(by p: SIMD2<Double>, from at: SIMD3<Float>) -> SIMD3<Float> {

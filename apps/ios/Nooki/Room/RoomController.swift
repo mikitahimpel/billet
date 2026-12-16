@@ -72,6 +72,10 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored var play = RoomPlay.none
     @ObservationIgnored let playGlow = PlayGlow()
     @ObservationIgnored var decorRetries = 0
+    /// Whether the room has been dressed once: pieces there from the start are nothing new to her.
+    @ObservationIgnored var decorShown = false
+    /// A piece the player just stood on the floor, waiting for the arranging to end before she goes to sniff it.
+    @ObservationIgnored var decorNew: String?
     @ObservationIgnored private var sway = true
     @ObservationIgnored private var pins: [BoardPin] = []
     @ObservationIgnored private var partnerNotice = PartnerNoticeMachine.State.away

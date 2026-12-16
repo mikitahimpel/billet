@@ -28,6 +28,9 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
     case drift
     /// The cat's splats cut to about 55%, the least important first. Read when she loads.
     case splatLean
+    /// The cat's splats riding the triangles of her body mesh, three GPU passes a frame; off, each follows its four
+    /// bones in one. Read when she loads.
+    case splatBound
     /// The cat's splats rewritten and re-sorted at most 30 times a second instead of every frame.
     case splatRate
     /// The room swaying under the sun and the bulbs and flame pulsing; off, a still room.
@@ -67,6 +70,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
         case .splatCat: "Cat as splats (mesh when off; next launch)"
         case .drift: "Backdrop bokeh drift"
         case .splatLean: "Cat splats cut to 55% (next launch)"
+        case .splatBound: "Cat splats on the body mesh's triangles (bones when off; next launch)"
         case .splatRate: "Cat splats updated at 30 Hz"
         case .sway: "Room sway and light pulse"
         case .msaa: "Antialiasing (4 samples)"
@@ -94,6 +98,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
         case .splatCat: "cat"
         case .drift: "circle.dotted"
         case .splatLean: "scissors"
+        case .splatBound: "triangle"
         case .splatRate: "metronome"
         case .sway: "waveform.path"
         case .msaa: "square.dashed"
@@ -113,7 +118,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
     /// others start on.
     var shippedOn: Bool {
         switch self {
-        case .barGlass, .pageGlass, .scrollEdges, .shadows, .shine, .splatCat, .drift, .sway, .hdr: true
+        case .barGlass, .pageGlass, .scrollEdges, .shadows, .shine, .splatCat, .splatBound, .drift, .sway, .hdr: true
         case .flatten, .motes, .msaa, .ownLoop, .metalHud, .splatLean, .splatRate, .mergeFurniture, .bakedBlobs,
             .noSunShadow, .fewerLights, .noBloom, .fullMeshes: false
         }
@@ -601,6 +606,7 @@ final class PerfLab {
         }
         #if DEBUG || LABS_YES
         SplatLoader.setMeshOnly(!saved.isOn(.splatCat))
+        SplatBinding.setUsed(saved.isOn(.splatBound))
         day = MetricsReceiver.saved(in: defaults)
         let receiver = MetricsReceiver(defaults: defaults) { [weak self] digest in self?.day = digest }
         receiver.start()

@@ -58,6 +58,8 @@ final class CatWalker {
         var rest: Float
         /// A couple of paw pats on whatever she landed on, before she sits.
         var play = false
+        /// A sniff at what she came to, on her feet, before she sits.
+        var sniff = false
         var arrive: (() -> Void)?
     }
 
@@ -177,8 +179,15 @@ final class CatWalker {
     // routes keep from the furniture (Occupancy.clearance).
     private static let cornerCut: Float = 0.03
 
-    /// How quickly she gets about; a game sets her eager pace and gives her usual one back after.
-    var pace = CatPace.usual
+    /// How quickly she gets about; a game sets her eager pace and gives her usual one back after. Walking on her one
+    /// body, her usual pace goes at its walk loop's own speed, where the loop steps as a real cat does; other paces
+    /// keep their ratio to it.
+    var pace: CatPace {
+        get { chosenPace.walking(times: walkFactor) }
+        set { chosenPace = newValue }
+    }
+    private var chosenPace = CatPace.usual
+    private let walkFactor: Float
     // Seconds the head takes to follow the body's bob, pitch and roll while walking.
     private let headLag: Float = 0.3
 
@@ -201,6 +210,17 @@ final class CatWalker {
     /// The standing skeleton, posed every frame whichever splat shows.
     let standing: CatRig
     let seated: CatRig
+    /// With Labs → One-body Mochi, the one body she rests in, changing pose by its clips: it stands in for the seated
+    /// splat and the lying ones, which she then has none of.
+    let one: CatOneBody?
+    /// Whether the seated splat and the lying ones draw her while her one body holds sitting, her loaf or her sleep.
+    let holdsOnBodies: Bool
+    /// The pose a splat holds her in, and how opaque it is over her one body (1 alone, 0 gone).
+    private var hold: (pose: String, share: Float)?
+    /// Seconds a splat takes to fade in over her one body, in the last of the clips bringing her into its pose (where
+    /// her one body is close to it, and still shows its seams), and out again at the start of the next clip. Her
+    /// curl's splat comes in from earlier, as she gets low in it, since her one body's ball is never to be seen bare.
+    private static func holdFade(_ pose: String) -> Float { pose == NookiRestPose.sleep.rawValue ? 0.8 : 0.4 }
 
     private let group: Entity
     private let scale: Float
@@ -229,6 +249,15 @@ final class CatWalker {
     private var stepping = false
     /// Set by a step in which she has not stirred yet: she still rests as she was.
     private var lingering = false
+    /// On her feet on her one body, walking by its loop, in place of the standing splat.
+    private var oneOnFoot = false
+    /// Whether the steps queued so far leave her standing on her one body; what a step being planned can count on.
+    private var queuedOnFoot = false
+    /// The share of stops beside a piece she rubs along it, and of jumps onto a tall one she first reaches up.
+    var furnitureChance: Float = 0.35
+    private var lastRub = -Float.infinity
+    private var lastReach = -Float.infinity
+    private var plannedOnFoot: Bool { steps.isEmpty ? oneOnFoot : queuedOnFoot }
     /// She has stopped for a look once on this trip already.
     private var paused = false
     /// Room units of floor in the legs queued for this trip so far.
@@ -280,13 +309,18 @@ final class CatWalker {
     /// `group` is what she moves and turns, `scale` turns model units into room units. She starts sitting at the
     /// route's end (or at `group` without a route) facing `rests[1]`; a route runs from the first resting spot to the
     /// second, `rests` being her yaws at those two spots.
-    init(group: Entity, standing: CatRig, seated: CatRig, bodies: [NookiRestPose: CatRig] = [:], scale: Float,
-         rests: [Float], route: [Waypoint] = [], wandering: Bool) {
+    /// `holdBodies` with `one`: the seated and lying splats draw her while her one body holds their poses.
+    init(group: Entity, standing: CatRig, seated: CatRig, bodies: [NookiRestPose: CatRig] = [:], one: CatOneBody? = nil,
+         holdBodies: Bool = false, scale: Float, rests: [Float], route: [Waypoint] = [], wandering: Bool) {
         self.group = group
         self.standing = standing
         self.seated = seated
-        self.bodies = bodies.filter { $0.key != .sit }
+        self.one = one
+        holdsOnBodies = one != nil && holdBodies
+        one?.breathesInLoaf = !holdsOnBodies
+        self.bodies = one == nil || holdsOnBodies ? bodies.filter { $0.key != .sit } : [:]
         self.scale = scale
+        walkFactor = one?.walkSpeed.map { $0 * scale / CatPace.usual.walkSpeed } ?? 1
         self.wandering = wandering
         behavior = CatBehavior(tailJoints: seated.pose.tail.count)
         gait = Gait(standing.legs, speed: CatPace.usual.walkSpeed / scale)
@@ -306,13 +340,19 @@ final class CatWalker {
         floor = [spine.x, 0, spine.z]
         wait = Float.random(in: 6..<12)
         seated.entity?.position = seated.mount
+        if let one { one.entity?.position = one.mount }
         fade(1)
+    }
+
+    /// Every entity she may be drawn with.
+    var entities: [Entity] {
+        ([standing, seated] + bodies.values).compactMap(\.entity) + [one?.entity].compactMap { $0 }
     }
 
     var moving: Bool { !steps.isEmpty }
     /// Nothing but her breath, head, ears and tail moves: no step, change of posture or swap of bodies is under way.
     /// Only then may her splats be skinned at less than every frame.
-    private var isStill: Bool { steps.isEmpty && change == nil && mixing == nil }
+    private var isStill: Bool { steps.isEmpty && change == nil && mixing == nil && one?.isPlaying != true }
 
     /// Gives her an attention that plays the same for the same `seed`, or takes it away with nil.
     func liven(seed: UInt64?) {
@@ -367,6 +407,12 @@ final class CatWalker {
     func settle(_ pose: NookiRestPose) {
         takeOver()
         guard !moving, pose != rest else { return }
+        if let one {
+            rest = pose
+            lying = false
+            one.go(to: pose.rawValue)
+            return
+        }
         let from = rest
         rest = pose
         if pose != .sit, bodies[pose] == nil { needsBody?(pose) }
@@ -382,7 +428,7 @@ final class CatWalker {
 
     /// Gives her a lying body loaded after she was built, or takes one she is not resting in back with nil.
     func setBody(_ pose: NookiRestPose, _ rig: CatRig?) {
-        guard pose != .sit, rig != nil || pose != rest else { return }
+        guard one == nil, pose != .sit, rig != nil || pose != rest else { return }
         bodies[pose] = rig
         if let rig { rig.entity?.position = rig.mount }
         takeOver()
@@ -401,6 +447,7 @@ final class CatWalker {
     func pats() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(OneMove.highFive) { return }
         standUp()
         pat()
         sitDown()
@@ -410,6 +457,7 @@ final class CatWalker {
     func crouch() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(OneMove.bow) { return }
         standUp()
         var low = Posture.stand
         low.lift = -0.02
@@ -418,6 +466,7 @@ final class CatWalker {
         low.headPitch = 0.3
         low.fore = [0, -0.03]
         low.tail = [0.4, 0.2, 0.1]
+        leaveOneOnFoot()
         add(1.8) { [unowned self] u in
             let t = u * 1.8
             keyframes([(0, .stand), (0.35, low), (1.45, low), (1.8, .stand)], t)
@@ -430,6 +479,15 @@ final class CatWalker {
     func hop() {
         guard !moving else { return }
         leaveBody()
+        if let one, one.walks, one.base(of: CatAction.pounce.rawValue) == CatOneBody.stand,
+           let length = one.length(of: CatAction.pounce.rawValue) {
+            let from = group.position
+            let ahead = simd_quatf.y(yaw).act([0, 0, -Self.hopReach * scale])
+            standUp()
+            jumpOnOne(one, CatAction.pounce.rawValue, from, from + ahead, length: length)
+            sitDown()
+            return
+        }
         standUp()
         var air = Posture.stand
         air.lift = 0.035
@@ -437,6 +495,7 @@ final class CatWalker {
         air.headPitch = 0.1
         air.fore = [0.04, -0.03]
         air.tail = [0.5, 0.3, 0.1]
+        leaveOneOnFoot()
         add(0.7) { [unowned self] u in
             keyframes([(0, .stand), (0.25, air), (0.5, .stand), (0.7, .stand)], u * 0.7)
         }
@@ -447,6 +506,7 @@ final class CatWalker {
     func spin() {
         guard !moving else { return }
         leaveBody()
+        if moveOnOne(OneMove.spin) { return }
         standUp()
         planYaw = yaw
         let home = yaw
@@ -455,12 +515,183 @@ final class CatWalker {
         sitDown()
     }
 
+    /// One of her habits, now: played by her one body's clip for it where it has one for the pose she is in and she is
+    /// still, her behaviour still shutting her lids and moving her ears over it; otherwise drawn by her behaviour alone.
+    func perform(_ act: CatBehavior.Act) {
+        behavior.perform(act)
+        if case .groom = act, let wash = Self.washes.shuffled().first(where: canPlay) { return play(wash) }
+        guard let action = Self.clip(for: act) else { return }
+        play(action)
+    }
+
+    /// The ways she washes, one picked each time she grooms.
+    private static let washes: [CatAction] = [.groom, .groomFlank]
+
+    /// Whether her one body can play `action` now: she is still, and it has a clip for it from the pose she is in.
+    func canPlay(_ action: CatAction) -> Bool { canPlay(action.rawValue) }
+
+    /// Whether she can rest in a loaf with her breathing loop: her one body has one.
+    var canLoaf: Bool { one?.length(of: CatAction.loaf.rawValue) != nil }
+
+    /// Seconds `action`'s clip lasts on her one body, nil where it has none.
+    func length(of action: CatAction) -> Float? { one?.length(of: action.rawValue) }
+
+    /// Plays `action` on her one body, if she can now.
+    func play(_ action: CatAction) {
+        guard canPlay(action) else { return }
+        one?.perform(action.rawValue)
+        // Her happy clip dips her head as for a slow blink, the lids shut from 45% of the way in; the rig has no lids
+        // of its own, so her behaviour shuts them then.
+        if action == .happy, let length = one?.length(of: action.rawValue) {
+            behavior.blinkSlowly(in: max(Self.happyBlinkShare * length - Self.slowBlinkShut, 0))
+        }
+    }
+
+    private static let happyBlinkShare: Float = 0.45
+    /// Seconds a slow blink takes to shut the lids (CatBehavior).
+    private static let slowBlinkShut: Float = 0.5
+
+    private func canPlay(_ clip: String) -> Bool {
+        guard let one, !moving, !one.isPlaying else { return false }
+        return one.base(of: clip) == one.shown
+    }
+
+    /// The `CatAction` clip that plays `act` on her one body, if any does.
+    private static func clip(for act: CatBehavior.Act) -> CatAction? {
+        switch act {
+        case .yawn: .yawn
+        case .listen: .perk
+        case .twitch: .twitch
+        case .flick: .tailFlick
+        case .groom: .groom
+        case .tilt: .headTilt
+        case .track: .look
+        case .lookUp: .lookUp
+        case .slowBlink: .slowBlink
+        case .curl, .shake, .chatter, .doze: nil
+        }
+    }
+
+    /// Up from sitting to eat by her one body's clip, `rounds` times over, then down again; `sniffing` first, at food
+    /// just put down. False where it has no eating clip.
+    func eat(rounds: Int, sniffing: Bool = false) -> Bool {
+        let eat = CatAction.eat.rawValue
+        guard !moving, let one, one.walks, one.base(of: eat) == CatOneBody.stand else { return false }
+        leaveBody()
+        standUp()
+        if sniffing { sniffOnOne() }
+        for _ in 0..<rounds { playOnOne(eat) }
+        sitDown()
+        return true
+    }
+
+    /// `action` on her one body from sitting: played there, or up for it and down again after. False where it has no
+    /// clip for it.
+    @discardableResult
+    func perform(move action: CatAction) -> Bool {
+        guard !moving else { return false }
+        leaveBody()
+        return moveOnOne(action.rawValue)
+    }
+
+    /// A sniff at what is before her, on her feet, where her one body has the clip.
+    private func sniffOnOne() {
+        let sniff = CatAction.sniff.rawValue
+        guard let one, plannedOnFoot, one.base(of: sniff) == CatOneBody.stand else { return }
+        playOnOne(sniff)
+    }
+
+    /// Now and then, facing a tall piece she is about to jump onto, she first rears up against it.
+    private func reachUp() {
+        let reach = CatAction.reachUp.rawValue
+        guard let one, plannedOnFoot, one.base(of: reach) == CatOneBody.stand, time - lastReach >= Self.reachGap,
+              behavior.draw(0...1) < furnitureChance
+        else { return }
+        lastReach = time
+        playOnOne(reach)
+    }
+
+    /// Now and then, stopping on the floor with a piece right at her left, she rubs her side along it.
+    private func rubAlong(at point: SIMD3<Float>, facing heading: Float) {
+        let rub = CatAction.rubSide.rawValue
+        guard let one, let avoid, plannedOnFoot, point.y < floorTop, one.base(of: rub) == CatOneBody.stand,
+              time - lastRub >= Self.rubGap, behavior.draw(0...1) < furnitureChance
+        else { return }
+        let side = point + simd_quatf.y(heading).act([-Self.rubReach, 0, 0])
+        guard avoid.isSolid(at: (Double(side.x), Double(side.z))) else { return }
+        lastRub = time
+        playOnOne(rub)
+    }
+
+    /// Room units a jump has to rise for the piece to be tall enough to reach up against.
+    private static let tallRise: Float = 0.25
+    /// Room units at most from where she springs to where she lands for the piece to be within her reach.
+    private static let reachAcross: Float = 0.3
+    /// Room units from her middle to her left at which a piece is near enough to rub against: her shoulder and the
+    /// margin her stops keep from pieces, and a little.
+    private static let rubReach: Float = 0.11
+    /// Seconds between rubs, and between reaches up, at the least.
+    private static let rubGap: Float = 300
+    private static let reachGap: Float = 600
+
+    /// Her one body's moves that are no `CatAction`: the tricks she is taught.
+    private enum OneMove {
+        static let highFive = "highFive"
+        static let bow = "bow"
+        static let spin = "spin"
+        static let pat = "pat"
+    }
+
+    /// `move` on her one body, where it has a clip for it: played sitting, or up for it and down again after.
+    /// False where it has none, for the standing splat to do instead.
+    private func moveOnOne(_ move: String) -> Bool {
+        guard let one, let base = one.base(of: move) else { return false }
+        switch base {
+        case CatOneBody.home:
+            playOnOne(move)
+        case CatOneBody.stand where one.walks:
+            standUp()
+            playOnOne(move)
+            sitDown()
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// Plays `move` on her one body, once she gets to it, and waits for it to end.
+    private func playOnOne(_ move: String) {
+        guard let one else { return }
+        var started = false
+        add(until: { _ in
+            guard started else {
+                started = true
+                one.perform(move)
+                return false
+            }
+            return !one.isPlaying
+        })
+    }
+
     /// Back from a lying splat to the seated one in one frame, before she gets up.
     private func leaveBody() {
+        if let one { return leaveOne(one) }
         guard rest != .sit else { return }
         if bodies[rest] != nil { settleTime = 0 }
         rest = .sit
         fade(seatAmount)
+    }
+
+    /// Back to sitting on her one body by its clips before she gets up, resting as she was until it is done.
+    private func leaveOne(_ one: CatOneBody) {
+        rest = .sit
+        lying = false
+        guard one.shown != CatOneBody.home else { return }
+        one.go(to: CatOneBody.home)
+        add(until: { [unowned self] _ in
+            lingering = true
+            return !one.isPlaying
+        })
     }
 
     /// Moves where she rests and the way to the route's far end, as the player moves the bed and the tree. She is set
@@ -493,6 +724,9 @@ final class CatWalker {
         planYaw = homeYaw
         last = (home, homeYaw)
         nestled = 1
+        oneOnFoot = false
+        queuedOnFoot = false
+        one?.show(CatOneBody.home)
         placeBodies()
         fade(1)
     }
@@ -539,6 +773,11 @@ final class CatWalker {
         standUp()
         if stretch { self.stretch() }
         for leg in legs { self.leg(leg.from, leg.to, leg.move) }
+        if destination?.sniff == true {
+            sniffOnOne()
+        } else if let last = legs.last {
+            rubAlong(at: last.to, facing: facing(last.to.x - last.from.x, last.to.z - last.from.z))
+        }
         if let arrive = destination?.arrive { add(0.01) { _ in arrive() } }
         if destination?.play == true { pat() }
         if lively { survey() }
@@ -792,7 +1031,7 @@ final class CatWalker {
         behavior.update(dt, eyes: standing.eyes)
         rested.follow(moving && !lingering ? 0 : 1, rate: 7, dt)
         pose(dt)
-        updateSeat(headPitch: standing.pose.headPitch - posture.headPitch)
+        updateSeat(headPitch: standing.pose.headPitch - posture.headPitch, dt)
         updateSquash(dt)
         updateNestle(dt)
     }
@@ -801,7 +1040,7 @@ final class CatWalker {
     /// where her paws are. Writes a position only when it changes.
     private func updateNestle(_ dt: Float) {
         let atHome = simd_distance(group.position, home) < Self.homeReach
-        let goal: Float = seatAmount > 0.5 && atHome && homeNestle > 0 ? 1 : 0
+        let goal: Float = seatAmount > 0.5 && !oneOnFoot && atHome && homeNestle > 0 ? 1 : 0
         let next = goal == 0 ? 0 : min(1, nestled + dt / Self.nestleTime)
         guard next != nestled else { return }
         nestled = next
@@ -814,6 +1053,13 @@ final class CatWalker {
         let down = SIMD3<Float>(0, homeNestle * eased / scale, 0)
         seated.entity?.position = seated.mount - down
         for rig in bodies.values { rig.entity?.position = rig.mount - down }
+        if let one { one.entity?.position = one.mount - down }
+        guard holdsOnBodies, let one else { return }
+        for (pose, place) in one.holds {
+            guard let entity = holdBody(pose)?.entity else { continue }
+            entity.position = one.mount + place.shift - down
+            entity.orientation = .y(place.yaw)
+        }
     }
 
     private func advanceChange(_ dt: Float) {
@@ -851,6 +1097,7 @@ final class CatWalker {
         let scale = SIMD3<Float>(1 + squash.value / 2, 1 - squash.value, 1 + squash.value / 2)
         standing.entity?.scale = scale
         seated.entity?.scale = scale
+        one?.entity?.scale = scale
     }
 
     /// 1 shows the seated cat, 0 the standing one, cutting from one to the other halfway: their collars, bells and paws
@@ -858,22 +1105,78 @@ final class CatWalker {
     private func fade(_ amount: Float) {
         if mixing != nil {
             mixing = nil
-            seated.entity?.components.remove(OpacityComponent.self)
+            sitting?.components.remove(OpacityComponent.self)
             standing.entity?.components.remove(OpacityComponent.self)
         }
         seatAmount = amount
         let resting = amount > 0.5
         let body = bodies[rest] == nil ? nil : rest
-        seated.entity?.isEnabled = resting && body == nil
-        for (pose, rig) in bodies { rig.entity?.isEnabled = resting && body == pose }
+        seated.entity?.isEnabled = resting && body == nil && one == nil
+        for (pose, rig) in bodies { rig.entity?.isEnabled = resting && body == pose && one == nil }
+        one?.entity?.isEnabled = resting
         standing.entity?.isEnabled = !resting
+        showHold()
+    }
+
+    /// The splat made for `pose` of her one body, where she holds that pose on it.
+    private func holdBody(_ pose: String) -> CatRig? {
+        guard holdsOnBodies else { return nil }
+        switch NookiRestPose(rawValue: pose) {
+        case .sit: return seated
+        case .loaf: return bodies[.loaf]
+        case .sleep: return bodies[.sleep]
+        case nil: return nil
+        }
+    }
+
+    /// Fades the splat for the pose her one body is coming into in over it, from `holdFade` before her clips bring her
+    /// there, and out again over the start of the next clip or step.
+    private func advanceHold(_ one: CatOneBody, _ dt: Float) {
+        guard holdsOnBodies else { return }
+        let settling = !moving && seatAmount > 0.5 && mixing == nil && !oneOnFoot && !one.isTurning && !one.isWalking
+            && one.remaining <= Self.holdFade(one.shown)
+        if var held = hold {
+            let step = dt / Self.holdFade(held.pose)
+            held.share = settling && held.pose == one.shown ? min(held.share + step, 1) : held.share - step
+            hold = held.share > 0 ? held : nil
+            if hold == nil { endHold(held.pose) }
+        } else if settling, holdBody(one.shown) != nil {
+            hold = (one.shown, 0)
+        }
+        showHold()
+    }
+
+    /// Her one body alone again after the splat for `pose` has faded out.
+    private func endHold(_ pose: String) {
+        holdBody(pose)?.entity?.isEnabled = false
+        holdBody(pose)?.entity?.components.remove(OpacityComponent.self)
+        one?.entity?.components.remove(OpacityComponent.self)
+        one?.entity?.isEnabled = seatAmount > 0.5
+    }
+
+    /// Shows the splat holding her over her one body: over the first half of the fade it comes in over her one body,
+    /// whole beneath it, and over the second her one body goes from beneath it, so she is never seen through and the
+    /// splat on top never changes mid-way.
+    private func showHold() {
+        guard let hold, let rig = holdBody(hold.pose), let one, seatAmount > 0.5 else { return }
+        let share = min(max(hold.share, 0), 1)
+        func show(_ entity: Entity?, _ opacity: Float) {
+            entity?.isEnabled = opacity > 0
+            if opacity < 1 {
+                entity?.components.set(OpacityComponent(opacity: opacity * opacity * (3 - 2 * opacity)))
+            } else {
+                entity?.components.remove(OpacityComponent.self)
+            }
+        }
+        show(rig.entity, min(1, 2 * share))
+        show(one.entity, min(1, 2 - 2 * share))
     }
 
     /// Shows her sitting body or her standing one in place of the other: at once, or over `dissolve` with the new
     /// one coming in over the old before the old goes, so she is never seen through.
     private func swap(seated on: Bool) {
         fade(on ? 1 : 0)
-        guard dissolve > 0, bodies[rest] == nil else { return }
+        guard mixTime > 0, bodies[rest] == nil else { return }
         mixing = (0, on)
         advanceMix(0)
     }
@@ -881,14 +1184,33 @@ final class CatWalker {
     private func advanceMix(_ dt: Float) {
         guard var m = mixing else { return }
         m.time += dt
-        let u = min(m.time / dissolve, 1)
+        let u = min(m.time / mixTime, 1)
         guard u < 1 else { return fade(seatAmount) }
         mixing = m
-        let (new, old) = m.seated ? (seated, standing) : (standing, seated)
-        old.entity?.isEnabled = true
-        new.entity?.components.set(OpacityComponent(opacity: min(1, 2 * u)))
-        old.entity?.components.set(OpacityComponent(opacity: min(1, 2 - 2 * u)))
+        let (new, old) = m.seated ? (sitting, standing.entity) : (standing.entity, sitting)
+        old?.isEnabled = true
+        new?.components.set(OpacityComponent(opacity: min(1, 2 * u)))
+        old?.components.set(OpacityComponent(opacity: min(1, 2 - 2 * u)))
     }
+
+    /// Seconds her one body and the standing splat dissolve into each other where no clip takes her between sitting
+    /// and standing: the two hold her differently, so a cut between them jumps. With such clips they cut, on a frame
+    /// where both stand alike, since any frame showing both shows two cats.
+    private static let oneMix: Float = 0.25
+
+    private var mixTime: Float {
+        guard let one else { return dissolve }
+        return one.stands ? 0 : max(dissolve, Self.oneMix)
+    }
+
+    /// Longest she waits for her paws to come square before handing over to her one body to sit, so a paw that never
+    /// settles cannot keep her standing.
+    private static let squareUpLimit: Float = 1
+    /// Seconds she eases from how she walked in to how the rig rests, which is how her one body stands.
+    private static let squareUpTime: Float = 0.3
+
+    /// What she sits in: her one body, or the seated splat.
+    private var sitting: Entity? { one?.entity ?? seated.entity }
 
     /// Shows whichever of her two splats this walker last showed; the rigs are shared with other rooms' walkers.
     func show() {
@@ -963,7 +1285,7 @@ final class CatWalker {
     /// through a swap, `headPitch` being the standing head's own nod without its posture; the tail sweeps along the
     /// floor with the resting behavior. The model-space moves of chest and hips carry over too, shifted into the seated
     /// splat's space.
-    private func updateSeat(headPitch: Float) {
+    private func updateSeat(headPitch: Float, _ dt: Float) {
         let s = standing.pose
         let b = behavior.state
         var p = seated.pose
@@ -988,10 +1310,68 @@ final class CatWalker {
             p.tail[i].lift = i == lastJoint ? 0.6 * b.tailLift[i] : 0
         }
         seated.pose = p
+        if let one { return poseOne(one, like: p, dt) }
         // The seated splat only needs skinning while it shows.
         let body = bodies[rest]
         if (seatAmount > 0.5 || mixing != nil) && body == nil { seated.update(paced: isStill) }
         if let body { poseBody(body, like: p) }
+    }
+
+    /// Poses her one body like the seated splat, over whatever its clips hold: breath and lean as the standing body
+    /// takes them, both being in the standing splat's model space; asleep the head barely turns and the lids are shut.
+    private func poseOne(_ one: CatOneBody, like seat: CatRig.Posture, _ dt: Float) {
+        var look = seat
+        look.chestMove = standing.pose.chestMove
+        look.hipsMove = standing.pose.hipsMove
+        let asleep = rest == .sleep
+        if asleep {
+            look.lidLeft = 1
+            look.lidRight = 1
+        }
+        advanceHold(one, dt)
+        let alone = (hold?.share ?? 0) < 1
+        one.update(dt, look: look, still: asleep ? 0.3 : 1, skinning: (seatAmount > 0.5 || mixing != nil) && alone,
+                   paced: isStill, stride: oneOnFoot ? pawTravel(dt) : nil, turn: frame.yawRate)
+        guard let hold, let rig = holdBody(hold.pose) else { return }
+        if rig === seated {
+            seated.update(paced: isStill)
+        } else {
+            poseBody(rig, like: seat)
+        }
+    }
+
+    /// How far her paws carry her this frame, in model units, turning on the spot counting as the gait counts it;
+    /// nil standing still, so the walk eases out.
+    private func pawTravel(_ dt: Float) -> Float? {
+        if one?.isTurning == true { return nil }
+        let pace = max(simd_length(frame.velocity) / scale, abs(frame.yawRate) * Self.turnStride)
+        guard pace > Self.stillPace else { return nil }
+        return pace * dt
+    }
+
+    /// Model units her paws travel per radian she turns on the spot, as `Gait` steps for it.
+    private static let turnStride: Float = 0.12
+    /// Model units per second below which she is standing, not walking.
+    private static let stillPace: Float = 1e-3
+
+    /// From walking on her one body to the standing splat, for what only it does (a jump, a stretch, a crouch, a hop,
+    /// a pat): once the walk has eased out and the standing splat's paws are square, she stands in the rig's rest on
+    /// both, and one replaces the other in a frame.
+    private func leaveOneOnFoot() {
+        // Without a standing splat drawn she stays on her one body, the move drawn on it as far as it goes.
+        guard let one, one.walks, standing.entity != nil else { return }
+        queuedOnFoot = false
+        var waited: Float = 0
+        add(until: { [unowned self] dt in
+            guard oneOnFoot else { return true }
+            waited += dt
+            let settled = !one.isWalking && gait.isSquare
+            guard settled || waited >= Self.squareUpLimit else { return false }
+            oneOnFoot = false
+            posture = .stand
+            swap(seated: false)
+            return true
+        })
     }
 
     /// Poses a lying splat like the seated one: head and ears do what they do sitting, asleep barely, lids shut in
@@ -1035,7 +1415,9 @@ final class CatWalker {
     /// spine; the seated skeleton takes the same moves, so the two heads stay on each other.
     private func settle(_ p: inout CatRig.Posture, _ dt: Float, _ r: Float) {
         let b = behavior.state
-        breath.update(dt, drowse: behavior.drowse * r, effort: effort)
+        // Asleep on her one body she breathes as slowly and deeply as the breath goes.
+        let asleep: Float = one != nil && rest == .sleep ? 1 : 0
+        breath.update(dt, drowse: max(behavior.drowse * r, asleep), effort: effort)
         let chestYaw = b.chestYaw * r
         // The head keeps looking where it did, the chest having turned under it.
         p.headYaw -= chestYaw
@@ -1075,6 +1457,8 @@ final class CatWalker {
     private func leg(_ from: SIMD3<Float>, _ to: SIMD3<Float>, _ move: Waypoint.Move) {
         if move == .jump {
             turn(facing(to.x - from.x, to.z - from.z))
+            let across = simd_distance(SIMD2(from.x, from.z), SIMD2(to.x, to.z))
+            if to.y - from.y >= Self.tallRise, across <= Self.reachAcross { reachUp() }
             jump(from, to)
         } else {
             // Now and then, at a corner with a stretch behind her, she stops on her feet for a look at something
@@ -1090,6 +1474,8 @@ final class CatWalker {
 
     /// Two quick pats with both fore paws, chest rising a little with each.
     private func pat() {
+        if let one, plannedOnFoot, one.base(of: OneMove.pat) == CatOneBody.stand { return playOnOne(OneMove.pat) }
+        leaveOneOnFoot()
         var up = Posture.stand
         up.pitch = 0.12
         up.lift = 0.006
@@ -1103,12 +1489,14 @@ final class CatWalker {
 
     /// From the seated splat to the standing one crouched in its silhouette, then up; or up from a loaf.
     private func standUp() {
-        if lying {
+        if plannedOnFoot { return }
+        if lying, one == nil {
             lying = false
             add(0.9) { [unowned self] u in posture = .blend(.loaf, .stand, ease(u)) }
             return
         }
         guard seatAmount > 0.5 else { return }
+        if let one, one.canGo(to: CatOneBody.stand) { return riseOnOne(one) }
         // She gathers herself on the seated splat, and the standing one takes over at the bottom of it.
         add(0.3) { [unowned self] u in
             lean.goal = Posture.swapLean
@@ -1133,9 +1521,74 @@ final class CatWalker {
         }
     }
 
+    /// Up on her one body by its clips; then she walks on it by its loop, or without one goes onto the standing
+    /// splat, which rests in the same stance.
+    private func riseOnOne(_ one: CatOneBody) {
+        queuedOnFoot = one.walks
+        var started = false
+        add(until: { [unowned self] _ in
+            if !started {
+                started = true
+                one.go(to: CatOneBody.stand)
+            }
+            lingering = true
+            return !one.isPlaying
+        })
+        add(0.01) { [unowned self] _ in
+            posture = .stand
+            if one.walks {
+                oneOnFoot = true
+            } else {
+                swap(seated: false)
+            }
+            behavior.lose(.destination)
+        }
+    }
+
+    /// Down to sitting on her one body by its clips: from walking on it at once, or from the standing splat once it
+    /// has squared up, cutting to her one body standing just so.
+    private func sitOnOne(_ one: CatOneBody) {
+        let onFoot = plannedOnFoot
+        queuedOnFoot = false
+        if onFoot {
+            var started = false
+            return add(until: { [unowned self] _ in
+                if !started {
+                    started = true
+                    oneOnFoot = false
+                    one.go(to: CatOneBody.home)
+                }
+                return !one.isPlaying && !one.isWalking
+            })
+        }
+        var from: Posture?
+        var waited: Float = 0
+        add(until: { [unowned self] dt in
+            let start = from ?? posture
+            from = start
+            waited += dt
+            posture = .blend(start, .stand, ease(min(waited / Self.squareUpTime, 1)))
+            return waited >= Self.squareUpTime && (gait.isSquare || waited >= Self.squareUpLimit)
+        })
+        var started = false
+        add(until: { [unowned self] _ in
+            if !started {
+                started = true
+                one.show(CatOneBody.stand)
+                swap(seated: true)
+                one.go(to: CatOneBody.home)
+            }
+            return !one.isPlaying
+        })
+    }
+
     /// A front stretch before setting off: fore paws reach forward, chest goes down and rump up with the tail raised,
     /// held with a little shiver, then back up.
     private func stretch() {
+        if let one, plannedOnFoot, one.base(of: CatAction.stretch.rawValue) == CatOneBody.stand {
+            return playOnOne(CatAction.stretch.rawValue)
+        }
+        leaveOneOnFoot()
         var bow = Posture.stand
         bow.lift = -0.012
         bow.pitch = -0.25
@@ -1154,6 +1607,10 @@ final class CatWalker {
 
     /// From sitting down into a loaf on the standing splat.
     private func lieDown() {
+        if let one {
+            lying = true
+            return one.go(to: NookiRestPose.loaf.rawValue)
+        }
         add(0.05) { [unowned self] u in fade(1 - u) }
         add(1.4) { [unowned self] u in posture = .blend(.sit, .loaf, ease(u)) }
         add(0.01) { [unowned self] _ in lying = true }
@@ -1161,11 +1618,13 @@ final class CatWalker {
 
     private func getUp() {
         lying = false
+        if let one { return one.go(to: rest.rawValue) }
         add(1) { [unowned self] u in posture = .blend(.loaf, .sit, ease(u)) }
         add(0.05) { [unowned self] u in fade(u) }
     }
 
     private func sitDown() {
+        if let one, one.canGo(to: CatOneBody.home, from: CatOneBody.stand) { return sitOnOne(one) }
         var started = false
         add(pace.sitDown) { [unowned self] u in
             if !started {
@@ -1184,10 +1643,24 @@ final class CatWalker {
     }
 
     /// Turns on the spot at her pace's rate, the head ahead of the body, with small steps unless the turn is slight.
+    /// Standing on her one body, a large turn plays its turn clips instead, a quarter turn each, scaled to the angle.
     private func turn(_ target: Float) {
         planYaw = shortest(planYaw, target)
         var plan: (from: Float, to: Float, duration: Float, time: Float)?
+        var byClip: ClipTurn?
         add { [unowned self] dt in
+            if plan == nil, byClip == nil, let one, oneOnFoot {
+                byClip = ClipTurn(from: (group.position, yaw), by: shortest(yaw, target) - yaw, one: one)
+            }
+            if var clipTurn = byClip, let one {
+                let done = clipTurn.advance(dt, one: one, scale: scale)
+                byClip = clipTurn
+                group.position = clipTurn.at
+                yaw = clipTurn.yaw
+                lead = 0
+                stepping = false
+                return done
+            }
             var p = plan ?? (yaw, shortest(yaw, target), 0, 0)
             let angle = abs(p.to - p.from)
             guard angle >= 0.01 else { return true }
@@ -1214,6 +1687,7 @@ final class CatWalker {
         // The side she comes round to, and how far she has come, once she sets off from standing on the floor.
         var side: (sweep: Float, turned: Float)?
         var spin: Spin?
+        var byClip: ClipTurn?
         add(until: { [unowned self] dt in
             let here = group.position
             let ahead = SIMD2(to.x - here.x, to.z - here.z)
@@ -1228,8 +1702,19 @@ final class CatWalker {
             }
             if next != nil, left < Self.cornerCut { return true }
             let heading = left > 0.012 ? facing(ahead.x, ahead.y) : yaw
-            if looked == nil, travel.speed < 1e-3, let turn = setOff(toward: to) {
+            let setting = looked == nil && travel.speed < 1e-3
+            let planned = setting ? setOff(toward: to) : nil
+            // On her one body she comes round on the spot by its turn clips and walks off straight, unless she has to
+            // step clear of a piece first.
+            let inPlace = planned.map { $0.way == .asSheWalks || $0.way == .onTheSpot(shift: .zero) } ?? true
+            if setting, inPlace, let one, oneOnFoot {
+                let sweep = planned.map { Float($0.sweep) } ?? shortest(yaw, heading) - yaw
+                byClip = ClipTurn(from: (here, yaw), by: sweep, one: one)
+            }
+            if let turn = planned {
                 switch turn.way {
+                case _ where byClip != nil:
+                    break
                 case .asSheWalks:
                     side = (Float(turn.sweep), 0)
                 case .onTheSpot(let shift):
@@ -1248,6 +1733,15 @@ final class CatWalker {
             if looked == nil { looked = !chase && travel.speed < 1e-3 && abs(error) > 0.5 ? 0 : 1 }
             if let l = looked, l < 0.28 {
                 looked = l + dt
+                return false
+            }
+            if var clipTurn = byClip, let one {
+                let done = clipTurn.advance(dt, one: one, scale: scale)
+                byClip = done ? nil : clipTurn
+                group.position = clipTurn.at
+                yaw = clipTurn.yaw
+                lead = 0
+                stepping = false
                 return false
             }
             stepping = true
@@ -1313,6 +1807,38 @@ final class CatWalker {
                           toward: (Double(to.x), Double(to.z)), outline: outline, pace: speeds)
     }
 
+    /// A turn on the spot on her one body by its turn clips: a quarter turn each, as many as come nearest the angle,
+    /// each scaled to its share. Each clip carries her round about her middle; she is set where it takes her.
+    private struct ClipTurn {
+        private var from: (at: SIMD3<Float>, yaw: Float)
+        private let piece: Float
+        private var left: Int
+        private(set) var at: SIMD3<Float>
+        private(set) var yaw: Float
+
+        /// Nil where the body has no clip for it or the turn is small enough to step round.
+        init?(from: (at: SIMD3<Float>, yaw: Float), by angle: Float, one: CatOneBody) {
+            guard one.canTurn(by: angle) else { return nil }
+            let pieces = max(Int((abs(angle) / (.pi / 2)).rounded()), 1)
+            self.from = from
+            piece = angle / Float(pieces)
+            left = pieces
+            (at, yaw) = from
+        }
+
+        /// Moves her on by `dt`; true once the last clip has ended.
+        mutating func advance(_ dt: Float, one: CatOneBody, scale: Float) -> Bool {
+            if !one.isTurning, one.startTurn(by: piece) == nil { return true }
+            guard let carry = one.advanceTurn(dt) else { return true }
+            at = from.at + simd_quatf.y(from.yaw).act(carry.motion.t * scale)
+            yaw = from.yaw + carry.yaw
+            guard carry.done else { return false }
+            from = (at, yaw)
+            left -= 1
+            return left == 0
+        }
+    }
+
     /// A step away without turning and then a turn on the spot, before she walks off facing the way: where she
     /// stands too near a piece to come round as she walks.
     private struct Spin {
@@ -1350,6 +1876,54 @@ final class CatWalker {
         posture = .blend(from, to, ease(min(max((t - t0) / (t1 - t0), 0), 1)))
     }
 
+    /// Her one body's clip for a jump from `from` to `to`: down where she lands well below, a pounce across the floor
+    /// where she has one, else up.
+    private func jumpClip(_ one: CatOneBody, _ from: SIMD3<Float>, _ to: SIMD3<Float>) -> String? {
+        let rise = to.y - from.y
+        let level = abs(rise) <= Self.jumpDownDrop
+        let pounce = CatAction.pounce.rawValue
+        let clip = if rise < -Self.jumpDownDrop {
+            CatAction.jumpDown.rawValue
+        } else if level, one.base(of: pounce) == CatOneBody.stand {
+            pounce
+        } else {
+            CatAction.jumpUp.rawValue
+        }
+        return one.base(of: clip) == CatOneBody.stand ? clip : nil
+    }
+
+    /// Model units forward a hop takes her: the pounce clip's own reach.
+    private static let hopReach: Float = 0.14
+
+    /// Room units below her a landing has to be for her to jump down to it, nose first.
+    private static let jumpDownDrop: Float = 0.03
+
+    /// A jump by her one body's clip, which gathers, springs and lands in place: between its takeoff and its landing
+    /// (`CatClipInfo.jumpAir`) she is carried along the arc from `from` to `to`.
+    private func jumpOnOne(_ one: CatOneBody, _ clip: String, _ from: SIMD3<Float>, _ to: SIMD3<Float>, length: Float) {
+        let air = Float(CatClipInfo.jumpAir.lowerBound)...Float(CatClipInfo.jumpAir.upperBound)
+        let arc = 0.03 + 0.4 * max(0, to.y - from.y)
+        let up = to.y > from.y
+        var started = false
+        add(length) { [unowned self] u in
+            if !started {
+                started = true
+                one.perform(clip)
+            }
+            let s = min(max((u - air.lowerBound) / (air.upperBound - air.lowerBound), 0), 1)
+            free = s > 0 && s < 1
+            var at = simd_mix(from, to, SIMD3(repeating: s))
+            // Down, she leaves the edge level and falls from there, as `jump` does.
+            let drop = up ? s : s * s
+            at.y = from.y + (to.y - from.y) * drop + 4 * arc * s * (1 - s)
+            group.position = at
+            guard free else { return }
+            let edge = Self.overEdge
+            let over = min(max((s - edge.lowerBound) / (edge.upperBound - edge.lowerBound), 0), 1)
+            flightGround = from.y + (to.y - from.y) * over * over * (3 - 2 * over)
+        }
+    }
+
     /// The share of a jump's flight over which the surface beneath her changes from the one she leaves to the one
     /// she lands on: she clears the edge between them about two thirds of the way.
     private static let overEdge: ClosedRange<Float> = 0.45...0.75
@@ -1358,6 +1932,9 @@ final class CatWalker {
     /// hind paws, goes still, springs off her hind legs with the fore paws already up, reaches forward in the air, lands
     /// on her fore paws first, lets the hind paws follow, and lets both sets of legs take the weight before standing up.
     private func jump(_ from: SIMD3<Float>, _ to: SIMD3<Float>) {
+        if let one, plannedOnFoot, let clip = jumpClip(one, from, to), let length = one.length(of: clip) {
+            return jumpOnOne(one, clip, from, to, length: length)
+        }
         let rise = (to.y - from.y) / scale
         let up: Float = rise > 0 ? 1 : 0
         let reach = simd_distance(from, to) / scale
@@ -1382,6 +1959,7 @@ final class CatWalker {
         let gatherTime = pace.gather
         let wiggleRate = pace.wiggleRate
         let prepare = gatherTime + wiggleTime + pace.poise
+        leaveOneOnFoot()
         add(prepare) { [unowned self] u in
             let t = u * prepare
             group.position = from

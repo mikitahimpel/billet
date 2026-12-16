@@ -384,6 +384,47 @@ extension Scenario {
         go("walk", [.init(at: [0.25, 0, 0])], rest: east),
         .untilStill, .wait(1.5),
       ]),
+    // Her day on her one body: up from a nap and off, the way the app's pose script records it.
+    Scenario(
+      name: "nap-walk", home: [-0.25, 0, 0], yaw: east, focus: [0, 0.08, 0],
+      cues: [
+        .wait(1.5),
+        .act("loaf") { $0.walker.settle(.loaf) }, .untilStill, .wait(1),
+        .act("sleep") { $0.walker.settle(.sleep) }, .untilStill, .wait(1),
+        .act("sit") { $0.walker.settle(.sit) }, .untilStill, .wait(1),
+        go("walk", [.init(at: [0.25, 0, 0])], rest: east),
+        .untilStill, .wait(1.5),
+        .act("home") { $0.walker.go(to: nil) }, .untilStill, .wait(1.5),
+      ]),
+    // Her whole day on her one body, in the order the app's recordings show it: she walks in and sits, lies down,
+    // sleeps, gets up, stands and walks away.
+    Scenario(
+      name: "day", home: [-0.2, 0, 0], yaw: east, focus: [0, 0.08, 0],
+      cues: [
+        go("off", [.init(at: [0.3, 0, 0])], rest: facing(-1, 0)),
+        .untilStill, .wait(1),
+        .act("walk in") { $0.walker.go(to: nil) }, .untilStill, .wait(2),
+        .act("loaf") { $0.walker.settle(.loaf) }, .wait(6),
+        .act("sleep") { $0.walker.settle(.sleep) }, .wait(4.5),
+        .act("twitch") { $0.walker.perform(.twitch) }, .wait(3),
+        .act("sit") { $0.walker.settle(.sit) }, .wait(3.5),
+        go("walk away", [.init(at: [0.3, 0, 0])], rest: east),
+        .untilStill, .wait(1.5),
+      ]),
+    // Up onto a box, a nap there, and down again: getting off from a nap starts with a jump.
+    Scenario(
+      name: "nap-jump", home: [-0.3, 0, 0], yaw: east, boxes: [.init(top: [0.3, 0.37, 0], half: 0.1)],
+      focus: [0, 0.22, 0], zoom: 420,
+      cues: [
+        .wait(1),
+        go("up", [.init(at: [0.05, 0, 0]), .init(at: [0.3, 0.37, 0], move: .jump)], rest: facing(-1, 0.6)),
+        .untilStill, .wait(1.5),
+        .act("loaf") { $0.walker.settle(.loaf) }, .wait(3),
+        .act("sleep") { $0.walker.settle(.sleep) }, .wait(3),
+        .act("sit") { $0.walker.settle(.sit) }, .wait(3.5),
+        .act("down") { $0.walker.go(to: nil) },
+        .untilStill, .wait(1),
+      ]),
     Scenario(
       name: "turn-90", home: [0, 0, -0.1], yaw: east, focus: [0, 0.08, 0.05],
       cues: [
@@ -396,6 +437,87 @@ extension Scenario {
       cues: [
         .wait(1),
         go("turn 180, walk", [.init(at: [-0.2, 0, 0])], rest: facing(-1, 0)),
+        .untilStill, .wait(1),
+      ]),
+    // Her habits sitting, each by its MochiOne clip where she has one.
+    Scenario(
+      name: "habits", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("yawn") { $0.walker.perform(.yawn) }, .wait(3.5),
+        .act("perk") { $0.walker.perform(.listen) }, .wait(2.5),
+        .act("tilt") { $0.walker.perform(.tilt) }, .wait(3),
+        .act("flick") { $0.walker.perform(.flick) }, .wait(3),
+        .act("slow blink") { $0.walker.perform(.slowBlink) }, .wait(2.5),
+        .act("look up") { $0.walker.perform(.lookUp) }, .wait(4.5),
+        .act("happy") { $0.walker.play(.happy) }, .wait(3.5),
+        .act("grab") { $0.walker.play(.grab) }, .wait(4.5),
+        .act("roll over") { $0.walker.play(.rollOver) }, .wait(4.5),
+        .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
+        .act("loaf") { $0.walker.settle(.loaf) }, .wait(6),
+        .act("sit") { $0.walker.settle(.sit) }, .wait(3),
+      ]),
+    // The body clips in the room: a stretch before setting off, a jump up onto the box, and down again home.
+    Scenario(
+      name: "body-actions", home: [-0.3, 0, 0], yaw: east, boxes: [.init(top: [0.3, 0.37, 0], half: 0.1)],
+      focus: [0, 0.22, 0], zoom: 420,
+      cues: [
+        .wait(1),
+        .act("stretch, up") {
+          $0.walker.go(
+            to: .init(id: "up", path: [.init(at: [0.05, 0, 0]), .init(at: [0.3, 0.37, 0], move: .jump)],
+                      rest: facing(-1, 0.6)),
+            stretch: true)
+        },
+        .untilStill, .wait(1.5),
+        .act("down") { $0.walker.go(to: nil) },
+        .untilStill, .wait(1),
+      ]),
+    // Up to a tall box she rears up against it, then jumps on; stopping beside it she rubs her side along it.
+    Scenario(
+      name: "furniture", home: [-0.3, 0, 0.12], yaw: east, boxes: [.init(top: [0.2, 0.37, 0], half: 0.1)],
+      focus: [0, 0.2, 0], zoom: 420,
+      cues: [
+        .act("always") { $0.walker.furnitureChance = 1 },
+        .wait(1),
+        go("beside", [.init(at: [0.2, 0, 0.17])], rest: east),
+        .untilStill, .wait(1),
+        go("up", [.init(at: [-0.05, 0, 0]), .init(at: [0.2, 0.37, 0], move: .jump)], rest: facing(-1, 0)),
+        .untilStill, .wait(1),
+      ]),
+    // Clip moves one after another, sitting between them: a swat, a sniff, a crouch and wiggle, a hop, kneading and
+    // eating.
+    Scenario(
+      name: "moves", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("bat") { $0.walker.perform(move: .bat) }, .untilStill, .wait(1),
+        .act("sniff") { $0.walker.perform(move: .sniff) }, .untilStill, .wait(1),
+        .act("crouch wiggle") { $0.walker.perform(move: .crouchWiggle) }, .untilStill, .wait(1),
+        .act("hop") { $0.walker.hop() }, .untilStill, .wait(1),
+        .act("knead") { $0.walker.perform(move: .knead) }, .untilStill, .wait(1),
+        .act("sit") { $0.walker.settle(.sit) }, .untilStill, .wait(1),
+        .act("groom") { $0.walker.play(.groom) }, .wait(4.5),
+        .act("eat") { _ = $0.walker.eat(rounds: 1) }, .untilStill, .wait(1),
+      ]),
+    // Her taught tricks: a high five sitting, then up for a play bow and a spin, each sitting again after.
+    Scenario(
+      name: "tricks", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("high five") { $0.walker.pats() }, .untilStill, .wait(1),
+        .act("bow") { $0.walker.crouch() }, .untilStill, .wait(1),
+        .act("spin") { $0.walker.spin() }, .untilStill, .wait(1),
+      ]),
+    // A walk round an arc, where she turns as she goes, then back the way she came: her spine bends into the turns.
+    Scenario(
+      name: "curve", home: [-0.35, 0, 0.1], yaw: facing(0.3, -1), focus: [0, 0.08, 0], zoom: 380,
+      cues: [
+        .wait(1),
+        go("arc", [[-0.25, 0, -0.15], [0, 0, -0.25], [0.25, 0, -0.12], [0.32, 0, 0.12]].map { .init(at: $0) },
+           rest: facing(0, 1)),
+        .untilStill, .wait(1),
+        .act("back") { $0.walker.go(to: nil) },
         .untilStill, .wait(1),
       ]),
     Scenario(
@@ -423,7 +545,7 @@ extension Scenario {
         .wait(1.5),
         .act("loaf") { $0.walker.settle(.loaf) }, .wait(3),
         .act("sleep") { $0.walker.settle(.sleep) }, .wait(3),
-        .act("sit") { $0.walker.settle(.sit) }, .wait(2),
+        .act("sit") { $0.walker.settle(.sit) }, .untilStill, .wait(1),
       ]),
     Scenario(
       name: "lie-on-standing", home: [0, 0, 0], yaw: east, lyingBodies: false, focus: [0, 0.08, 0],

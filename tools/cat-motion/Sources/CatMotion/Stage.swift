@@ -21,6 +21,8 @@ final class Stage {
   let standing: CatRig
   let seated: CatRig
   let lying: [NookiRestPose: CatRig]
+  /// With `CAT_ONE=<folder>`, her one body (`CatOneBody`) from MochiOne's files and clips in that folder.
+  let one: CatOneBody?
   let floor: Float
 
   /// Sitting at `at` (the standing splat's origin) facing `yaw`. With `lyingBodies` she has her loaf
@@ -37,12 +39,16 @@ final class Stage {
         lying[pose] = rig
       }
     }
-    self.lying = lying
+    let oneFolder = ProcessInfo.processInfo.environment["CAT_ONE"].flatMap { Bundle(path: $0) }
+    one = try oneFolder.map { try CatOneBody(CatOneBody.Files(named: "MochiOne", drawn: true, in: $0, clipsIn: $0)) }
+    // CAT_HOLDS=1 has the seated and lying splats draw her while her one body holds their poses, as the Labs switch.
+    let holds = one != nil && ProcessInfo.processInfo.environment["CAT_HOLDS"] == "1"
+    self.lying = one == nil || holds ? lying : [:]
     group.position = at
     floor = at.y
     walker = CatWalker(
-      group: group, standing: standing, seated: seated, bodies: lying, scale: Self.scale, rests: [yaw],
-      wandering: false)
+      group: group, standing: standing, seated: seated, bodies: self.lying, one: one, holdBodies: holds,
+      scale: Self.scale, rests: [yaw], wandering: false)
     // The brain drives her on a phone: no trips, naps, yawns or washing of her own.
     walker.directed = true
     // CAT_DISSOLVE=<seconds> tries her bodies dissolving into each other in place of the cut.
@@ -66,18 +72,23 @@ final class Stage {
       + lying.map { ($0.key == .loaf ? "MochiLoaf" : "MochiSleep", $0.value) }
   }
 
+  /// Every body she may be drawn with, by its splat's name.
+  private var bodies: [(name: String, entity: Entity?)] {
+    rigs.map { ($0.name, $0.rig.entity) } + (one.map { [("MochiOne", $0.entity)] } ?? [])
+  }
+
   /// The bodies on show, each with its model-to-world transform.
   var shown: [(body: DrawnBody, toWorld: simd_float4x4)] {
-    rigs.compactMap { name, rig in
-      guard let entity = rig.entity, entity.isEnabled, let body = SplatLoader.drawn[name] else { return nil }
+    bodies.compactMap { name, entity in
+      guard let entity, entity.isEnabled, let body = SplatLoader.drawn[name] else { return nil }
       return (body, toWorld(entity))
     }
   }
 
   /// How opaque each body on show is, in the order of `shown`.
   var opacities: [Float] {
-    rigs.compactMap { name, rig in
-      guard let entity = rig.entity, entity.isEnabled, SplatLoader.drawn[name] != nil else { return nil }
+    bodies.compactMap { name, entity in
+      guard let entity, entity.isEnabled, SplatLoader.drawn[name] != nil else { return nil }
       return entity.components[OpacityComponent.self]?.opacity ?? 1
     }
   }

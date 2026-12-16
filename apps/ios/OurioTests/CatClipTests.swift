@@ -1,0 +1,393 @@
+import Design
+import Foundation
+import simd
+import Testing
+@testable import Billet
+
+struct CatClipTests {
+    private static let bones = ["hips", "chest", "head"]
+
+    /// A clip turning the head about x from `a` to `b` radians, with the hips lowered by `drop` at its end.
+    private static func clip(_ from: String, _ to: String, frames: Int = 11, a: Float = 0, b: Float = 1,
+                             drop: Float = 0) throws -> BoundClip {
+        try BoundClip(raw(from, to, frames: frames, a: a, b: b, drop: drop), bones: bones)
+    }
+
+    private static func raw(_ from: String, _ to: String, frames: Int = 11, a: Float = 0, b: Float = 1,
+                            drop: Float = 0) throws -> CatClip {
+        let json = """
+        {"fps": 10, "from": "\(from)", "to": "\(to)", "bones": ["head", "hips"],
+         "frames": [\((0..<frames).map { i in
+            let u = Float(i) / Float(frames - 1)
+            let q = simd_quatf(angle: a + (b - a) * u, axis: [1, 0, 0])
+            let head = "[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]"
+            return "{\"root\": [0, \(-drop * u), 0], \"rotations\": [\(head), [0, 0, 0, 1]]}"
+        }.joined(separator: ","))]}
+        """
+        return try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+    }
+
+    private static func headAngle(_ pose: SkeletonPose) -> Float {
+        2 * atan2(pose.bones[2].q.imag.x, pose.bones[2].q.real)
+    }
+
+    @Test func aClipHoldsItsEndsAndInterpolatesBetweenFrames() throws {
+        let clip = try Self.clip("sit", "loaf", drop: 0.05)
+        #expect(clip.duration == 1)
+        #expect(abs(Self.headAngle(clip.sample(-1))) < 1e-5)
+        #expect(abs(Self.headAngle(clip.sample(5)) - 1) < 1e-5)
+        #expect(abs(Self.headAngle(clip.sample(0.55)) - 0.55) < 1e-4)
+        #expect(abs(clip.sample(1).root.t.y + 0.05) < 1e-6)
+        // Bones the clip leaves out rest.
+        #expect(clip.sample(0.5).bones[1].q.real == 1)
+    }
+
+    @Test func bonesTheRigLacksAreRefused() throws {
+        let json = #"{"fps": 30, "from": "sit", "to": "loaf", "bones": ["wing"], "#
+            + #""frames": [{"rotations": [[0,0,0,1]]}]}"#
+        let decoded = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        #expect(throws: CatClip.Failure.self) { try BoundClip(decoded, bones: Self.bones) }
+    }
+
+    @Test func aRouteTakesTheFewestClipsPlayingOneBackwardWhereNoneGoesForward() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf"), try Self.clip("loaf", "sleep")])
+        #expect(library.route(from: "sit", to: "sit")?.isEmpty == true)
+        #expect(library.route(from: "sit", to: "loaf")?.map(\.reversed) == [false])
+        #expect(library.route(from: "loaf", to: "sit")?.map(\.reversed) == [true])
+        let toSleep = try #require(library.route(from: "sit", to: "sleep"))
+        #expect(toSleep.map(\.end) == ["loaf", "sleep"])
+        #expect(library.route(from: "sit", to: "stand") == nil)
+    }
+
+    @Test func aClipMadeForAWayIsPreferredToPlayingItsOppositeBackward() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf"), try Self.clip("loaf", "sit", a: 1, b: 0)])
+        #expect(library.route(from: "loaf", to: "sit")?.map(\.reversed) == [false])
+    }
+
+    @Test func aPoseIsHeldWhereAClipEndsInIt() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf", a: 0.2, b: 0.8)])
+        #expect(abs(Self.headAngle(try #require(library.pose("loaf"))) - 0.8) < 1e-5)
+        #expect(abs(Self.headAngle(try #require(library.pose("sit"))) - 0.2) < 1e-5)
+        #expect(library.pose("sleep") == nil)
+    }
+
+    @Test func thePlayerBlendsIntoAClipThenFollowsItAndHoldsItsEnd() throws {
+        let clip = try Self.clip("sit", "loaf", a: 0.5, b: 1)
+        var player = ClipPlayer(SkeletonPose(bones: Self.bones.count))
+        player.play([ClipSegment(clip: clip, reversed: false)])
+        #expect(player.isPlaying)
+        player.advance(ClipPlayer.blendTime / 2)
+        let halfway = Self.headAngle(player.current)
+        // Halfway through the blend it is between where it was (0) and where the clip is.
+        #expect(halfway > 0.1 && halfway < 0.5)
+        player.advance(ClipPlayer.blendTime)
+        #expect(abs(Self.headAngle(player.current) - Self.headAngle(clip.sample(1.5 * ClipPlayer.blendTime))) < 1e-4)
+        player.advance(2)
+        #expect(!player.isPlaying)
+        #expect(abs(Self.headAngle(player.current) - 1) < 1e-5)
+    }
+
+    @Test func playedBackwardAClipEndsWhereItStarted() throws {
+        let clip = try Self.clip("sit", "loaf", a: 0.5, b: 1)
+        var player = ClipPlayer(try #require(ClipLibrary(clips: [clip]).pose("loaf")))
+        player.play([ClipSegment(clip: clip, reversed: true)])
+        for _ in 0..<30 { player.advance(0.1) }
+        #expect(abs(Self.headAngle(player.current) - 0.5) < 1e-5)
+    }
+
+    @Test func turningBackMidClipPlaysItBackwardFromWhereItIs() throws {
+        let clip = try Self.clip("sit", "loaf", a: 0, b: 1)
+        var player = ClipPlayer(clip.frames[0])
+        player.play([ClipSegment(clip: clip, reversed: false)])
+        for _ in 0..<6 { player.advance(0.1) }
+        let before = Self.headAngle(player.current)
+        player.turnBack(then: [])
+        player.advance(0.01)
+        // No jump either way: a hundredth of a second back along the clip.
+        #expect(abs(Self.headAngle(player.current) - before) < 0.05)
+        #expect(Self.headAngle(player.current) < before)
+        for _ in 0..<20 { player.advance(0.1) }
+        #expect(abs(Self.headAngle(player.current)) < 1e-5)
+    }
+
+    private static func standingBody(_ clips: [CatClip]) throws -> CatOneBody {
+        let rig = try CatRig.Files(named: "MochiStanding", drawn: false, in: .main)
+        return try CatOneBody(CatOneBody.Files(body: rig, clips: clips))
+    }
+
+    @Test func sheLivesInHerOneBodyUnlessLabsTurnsItOff() {
+        let defaults = UserDefaults.standard
+        defer { defaults.removeObject(forKey: AppSettings.oneBodyKey) }
+        defaults.removeObject(forKey: AppSettings.oneBodyKey)
+        #expect(AppSettings.oneBody)
+        defaults.set(false, forKey: AppSettings.oneBodyKey)
+        #expect(!AppSettings.oneBody)
+    }
+
+    @Test func aBodyWithNoSittingPoseIsRefusedSoTheOldBodiesStay() throws {
+        #expect(throws: CatOneBody.Failure.self) { try Self.standingBody([try Self.raw("loaf", "sleep")]) }
+    }
+
+    @Test func aBodyAskedBackMidWayTurnsBackAndEndsWhereItStarted() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf")])
+        body.go(to: "loaf")
+        body.update(0.3, look: Self.still, skinning: false)
+        body.go(to: "sit")
+        #expect(body.shown == "sit")
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(body.isPlaying)
+        body.update(1, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
+    private static let still = CatRig.Posture(tail: [], feet: [])
+
+    @Test func standingIsReachedOnlyWhereAClipGoesThereAndCanBeShownAtOnce() throws {
+        let lying = try Self.standingBody([try Self.raw("sit", "loaf")])
+        #expect(!lying.canGo(to: CatOneBody.stand))
+        let both = try Self.standingBody([try Self.raw("sit", "loaf"), try Self.raw("sit", "stand", a: 0, b: 0.5)])
+        #expect(both.canGo(to: CatOneBody.stand))
+        #expect(both.canGo(to: CatOneBody.home, from: CatOneBody.stand))
+        both.show(CatOneBody.stand)
+        #expect(both.shown == CatOneBody.stand)
+        #expect(!both.isPlaying)
+    }
+
+    @Test func theShippedOneBodyStandsSitsLiesAndSleepsByItsOwnClips() throws {
+        let rig = try CatRig.Files(named: "MochiOne", drawn: false, in: .main)
+        let body = try CatOneBody(CatOneBody.Files(body: rig, clips: try CatClip.all(of: "MochiOne", in: .main)))
+        let forward = { (from: String, to: String) in body.library.route(from: from, to: to)?.map(\.reversed) }
+        #expect(forward(CatOneBody.home, CatOneBody.stand) == [false])
+        #expect(forward(CatOneBody.stand, CatOneBody.home) == [false])
+        #expect(forward(CatOneBody.home, "loaf") == [false])
+        #expect(forward("loaf", CatOneBody.home) == [false])
+        #expect(forward("loaf", "sleep") == [false])
+        // Standing she is in the rig's rest, the stance the standing body walks in.
+        let standing = try #require(body.library.pose(CatOneBody.stand))
+        #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
+        #expect(body.walks)
+        #expect(body.standsAlone)
+        #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil })
+        body.show(CatOneBody.stand)
+        #expect(body.canTurn(by: .pi / 2) && body.canTurn(by: -.pi))
+    }
+
+    private static func loop(frames: Int = 4, speed: Float = 0.1) throws -> CatClip {
+        let json = """
+        {"fps": 10, "loop": true, "speed": \(speed), "bones": ["head"],
+         "frames": [\((0..<frames).map { i in
+            let q = simd_quatf(angle: Float(i) * 0.1, axis: [1, 0, 0])
+            return "{\"rotations\": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}"
+        }.joined(separator: ","))]}
+        """
+        var clip = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        clip.from = CatOneBody.walk
+        clip.to = CatOneBody.walk
+        return clip
+    }
+
+    @Test func aLoopComesRoundFromItsLastFrameToItsFirst() throws {
+        let walk = try BoundClip(Self.loop(), bones: Self.bones)
+        #expect(walk.period == 0.4)
+        #expect(abs(Self.headAngle(walk.sampleLoop(0.35)) - 0.15) < 1e-4)
+        #expect(abs(Self.headAngle(walk.sampleLoop(0.4))) < 1e-5)
+        #expect(abs(Self.headAngle(walk.sampleLoop(0.45)) - 0.05) < 1e-4)
+    }
+
+    @Test func aLoopWithoutASpeedIsRefused() throws {
+        let json = #"{"fps": 10, "loop": true, "from": "walk", "to": "walk", "bones": ["head"], "#
+            + #""frames": [{"rotations": [[0,0,0,1]]}]}"#
+        let decoded = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        #expect(throws: CatClip.Failure.self) { try BoundClip(decoded, bones: Self.bones) }
+    }
+
+    @Test func sheWalksByTheWaySheGoesNotByTheClockAndStopsWhenSheStops() throws {
+        let clips = [try Self.raw("sit", "stand", a: 0, b: 0), try Self.raw("stand", "sit", a: 0, b: 0), try Self.loop()]
+        let body = try Self.standingBody(clips)
+        #expect(body.walks)
+        #expect(body.canGo(to: CatOneBody.stand))
+        #expect(body.library.route(from: CatOneBody.stand, to: CatOneBody.walk) == nil)
+        body.update(0.1, look: Self.still, skinning: false, stride: 0)
+        #expect(body.isWalking)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false) }
+        #expect(!body.isWalking)
+    }
+
+    /// A one-frame bend pose: the head turned left by `angle` as she turns left at `rate` rad/s.
+    private static func bendPose(angle: Float = 0.2, rate: Float = 1) throws -> CatClip {
+        let q = simd_quatf(angle: angle, axis: [0, 1, 0])
+        let json = """
+        {"fps": 30, "bend": \(rate), "bones": ["head"],
+         "frames": [{"rotations": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}]}
+        """
+        var clip = try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+        clip.from = "walk_bend"
+        clip.to = "walk_bend"
+        return clip
+    }
+
+    /// A turn on the spot from standing: the hips turned about y by `degrees` over a second, about their own head.
+    private static func turnClip(degrees: Float) throws -> CatClip {
+        let json = """
+        {"fps": 10, "from": "stand", "to": "stand", "turn": \(degrees), "bones": ["hips"],
+         "frames": [\((0...10).map { i in
+            let q = simd_quatf(angle: degrees * .pi / 180 * Float(i) / 10, axis: [0, 1, 0])
+            return "{\"rotations\": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}"
+        }.joined(separator: ","))]}
+        """
+        return try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+    }
+
+    private static func walkingBody(_ more: [CatClip]) throws -> CatOneBody {
+        try standingBody([try raw("sit", "stand", a: 0, b: 0), try raw("stand", "sit", a: 0, b: 0), try loop()] + more)
+    }
+
+    @Test func fastSheGallopsAndAtAWalkingPaceSheWalks() throws {
+        var gallop = try Self.loop(speed: 0.4)
+        gallop.from = CatOneBody.run
+        gallop.to = CatOneBody.run
+        let body = try Self.walkingBody([gallop])
+        for _ in 0..<20 { body.update(0.05, look: Self.still, skinning: false, stride: 0.1 * 0.05) }
+        #expect(body.runShare == 0)
+        for _ in 0..<20 { body.update(0.05, look: Self.still, skinning: false, stride: 0.4 * 0.05) }
+        #expect(body.runShare > 0.95)
+        for _ in 0..<20 { body.update(0.05, look: Self.still, skinning: false) }
+        #expect(body.runShare < 0.01 && !body.isWalking)
+    }
+
+    @Test func walkingSheBendsIntoHerTurnByItsRateAndStraightensOnceSheStops() throws {
+        let body = try Self.walkingBody([try Self.bendPose(rate: 1)])
+        body.update(0.1, look: Self.still, skinning: false, turn: 0.5)
+        #expect(body.bend == 0)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: 0.5) }
+        #expect(abs(body.bend - 0.5) < 0.01)
+        for _ in 0..<10 { body.update(0.1, look: Self.still, skinning: false, stride: 0.01, turn: -20) }
+        #expect(abs(body.bend + 1) < 1e-3)
+        for _ in 0..<20 { body.update(0.1, look: Self.still, skinning: false, turn: -2) }
+        #expect(body.bend == 0)
+    }
+
+    /// A move from `base` to `ends`: the head nodding down and back over a second.
+    private static func action(_ name: String, base: String, ends: String? = nil) throws -> CatClip {
+        let json = """
+        {"fps": 10, "action": "\(name)", "from": "\(base)", "to": "\(ends ?? base)", "bones": ["head"],
+         "frames": [\((0...10).map { i in
+            let q = simd_quatf(angle: 0.3 * sin(Float(i) / 10 * .pi), axis: [1, 0, 0])
+            return "{\"rotations\": [[\(q.imag.x), \(q.imag.y), \(q.imag.z), \(q.real)]]}"
+        }.joined(separator: ","))]}
+        """
+        return try JSONDecoder().decode(CatClip.self, from: Data(json.utf8))
+    }
+
+    @Test func aMoveStartsFromItsBasePoseAndIsNoWayBetweenPoses() throws {
+        let body = try Self.walkingBody([try Self.action("highFive", base: "sit"),
+                                         try Self.action("bow", base: "stand", ends: "stand")])
+        #expect(body.base(of: "highFive") == CatOneBody.home)
+        #expect(body.base(of: "bow") == CatOneBody.stand)
+        #expect(body.base(of: "wave") == nil)
+        #expect(body.library.clips.allSatisfy { $0.action == nil })
+        body.perform("bow")
+        #expect(body.shown == CatOneBody.stand && body.isPlaying)
+        // Up to standing by its clip, then the bow.
+        #expect(!body.isActing)
+        body.update(1.05, look: Self.still, skinning: false)
+        #expect(body.isPlaying && body.isActing)
+        body.update(1.2, look: Self.still, skinning: false)
+        #expect(!body.isPlaying && !body.isActing)
+    }
+
+    @Test func inHerLoafSheBreathesByItsLoopAndLeavesItAtOnceWhenAsked() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf"), try Self.action("loaf", base: "loaf")])
+        body.go(to: "loaf")
+        body.update(1.2, look: Self.still, skinning: false)
+        // The loop has begun: she rests, neither playing nor acting.
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(!body.isPlaying && !body.isActing)
+        body.go(to: CatOneBody.home)
+        #expect(body.shown == CatOneBody.home && body.isPlaying)
+        body.update(1.5, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
+    @Test func fromTheSphinxSheSettlesIntoTheLowLoafAndRisesOutOfItBeforeLeaving() throws {
+        let body = try Self.standingBody([
+            try Self.raw("sit", "loaf"),
+            try Self.action(CatOneBody.loafIn, base: "loaf", ends: "lowLoaf"),
+            try Self.action("loaf", base: "lowLoaf"),
+            try Self.action(CatOneBody.loafOut, base: "lowLoaf", ends: "loaf"),
+        ])
+        body.go(to: "loaf")
+        body.update(1.2, look: Self.still, skinning: false)
+        // Settling down and breathing are her rest, not a move under way.
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(!body.isPlaying && !body.isActing)
+        body.update(3, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+        body.go(to: CatOneBody.home)
+        #expect(body.shown == CatOneBody.home && body.isPlaying && body.isActing)
+        // Up out of the low loaf (1 s), then the sphinx back to sitting (1 s).
+        body.update(1.05, look: Self.still, skinning: false)
+        #expect(body.isPlaying && !body.isActing)
+        body.update(1.2, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
+    @Test func theShippedOneBodyKnowsWhereEachPoseSplatLiesOverItsRestPoses() throws {
+        let files = try CatOneBody.Files(named: "MochiOne", drawn: false)
+        #expect(files.holds["sit"]?.model == "Mochi")
+        #expect(files.holds["loaf"]?.model == "MochiLoaf")
+        #expect(files.holds["sleep"]?.model == "MochiSleep")
+        #expect(files.holds["stand"] == nil)
+    }
+
+    @Test func sheKnowsHowLongHerClipsStillTakeToBringHerIntoHerPose() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf")])
+        #expect(body.remaining == 0)
+        body.go(to: "loaf")
+        #expect(abs(body.remaining - 1) < 1e-4)
+        body.update(0.7, look: Self.still, skinning: false)
+        #expect(abs(body.remaining - 0.3) < 1e-4)
+        body.update(0.5, look: Self.still, skinning: false)
+        #expect(body.remaining == 0)
+    }
+
+    @Test func withHerLoafHeldByItsSplatSheNeitherSettlesLowerNorRisesBeforeLeaving() throws {
+        let body = try Self.standingBody([
+            try Self.raw("sit", "loaf"),
+            try Self.action(CatOneBody.loafIn, base: "loaf", ends: "lowLoaf"),
+            try Self.action("loaf", base: "lowLoaf"),
+            try Self.action(CatOneBody.loafOut, base: "lowLoaf", ends: "loaf"),
+        ])
+        body.breathesInLoaf = false
+        body.go(to: "loaf")
+        body.update(1.2, look: Self.still, skinning: false)
+        body.update(3, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+        body.go(to: CatOneBody.home)
+        #expect(body.isPlaying && !body.isActing)
+        body.update(1.2, look: Self.still, skinning: false)
+        #expect(!body.isPlaying)
+    }
+
+    @Test func aLargeTurnOnTheSpotPlaysItsClipAndCarriesHerRoundByTheAngle() throws {
+        let body = try Self.walkingBody([try Self.turnClip(degrees: 90), try Self.turnClip(degrees: -90)])
+        #expect(!body.canTurn(by: 1))
+        body.show(CatOneBody.stand)
+        #expect(!body.canTurn(by: 0.3))
+        #expect(body.canTurn(by: -1))
+        let angle: Float = 1.2
+        #expect(body.startTurn(by: angle) == 1)
+        var carry = try #require(body.advanceTurn(0.5))
+        #expect(!carry.done && body.isTurning)
+        #expect(abs(carry.yaw - angle / 2) < 1e-3)
+        carry = try #require(body.advanceTurn(1))
+        #expect(carry.done && !body.isTurning)
+        #expect(abs(carry.yaw - angle) < 1e-4)
+        // She comes round about the hips' head, which stays where it was.
+        let hips = try CatRig.Files(named: "MochiStanding", drawn: false, in: .main).rig.bones
+            .first { $0.name == "hips" }?.head ?? .zero
+        let pivot = SIMD3(hips.x, 0, hips.z)
+        #expect(simd_distance(carry.motion.apply(pivot), pivot) < 1e-4)
+        #expect(body.advanceTurn(0.1) == nil)
+    }
+}
