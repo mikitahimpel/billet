@@ -314,7 +314,8 @@ class CatRoom {
             catGroup.components.set(InputTargetComponent())
 
             let walker = CatWalker(group: catGroup, standing: mochi.standing, seated: mochi.seated, bodies: Self.bodies,
-                                   one: mochi.one, scale: scale, rests: rests, route: route, wandering: wandering)
+                                   one: mochi.one, holdBodies: mochi.holds, scale: scale, rests: rests, route: route,
+                                   wandering: wandering)
             walker.keepOut = catKeepOut
             walker.dissolve = softSwap ? 0.2 : 0
             walker.needsBody = { Self.needBody($0) }
@@ -383,6 +384,8 @@ class CatRoom {
         /// The body she rests and walks in, in place of the seated and lying splats; nil when Labs turns it off or
         /// it failed to load.
         let one: CatOneBody?
+        /// Whether the seated and lying splats draw her while her one body holds their poses (Labs).
+        let holds: Bool
     }
 
     /// The one-body cat: MochiOne.ply, .rig.json and .skin, its `MochiOne.<from>_to_<to>.clip.json` clips, and
@@ -470,9 +473,10 @@ class CatRoom {
         let task = Task {
             let drawn = SplatLoader.isSupported
             let one = await loadOneBody(drawn: drawn)
-            // With her one body the seated splat only lends its skeleton's measures; it is never drawn. Nor is the
-            // standing one once her one body has a clip for everything she does standing.
-            let seatedDrawn = drawn && one == nil
+            let holds = drawn && one != nil && AppSettings.holdBodies
+            // With her one body the seated splat only lends its skeleton's measures, unless it holds her sitting. Nor
+            // is the standing one drawn once her one body has a clip for everything she does standing.
+            let seatedDrawn = drawn && (one == nil || holds)
             let standingDrawn = drawn && one?.standsAlone != true
             let files = try await Task.detached {
                 // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
@@ -500,7 +504,7 @@ class CatRoom {
             }
             for entity in [standing.entity, seated.entity, one?.entity].compactMap({ $0 }) { castShadow(entity) }
             // Her loaf and sleep come with her, so she never lies down before her lying body is there.
-            if drawn, one == nil {
+            if drawn, one == nil || holds {
                 for (pose, name) in bodyFiles where bodies[pose] == nil {
                     do {
                         let file = try await Task.detached {
@@ -518,7 +522,7 @@ class CatRoom {
                     }
                 }
             }
-            return Mochi(standing: standing, seated: seated, one: one)
+            return Mochi(standing: standing, seated: seated, one: one, holds: holds)
         }
         mochi = task
         return try await task.value

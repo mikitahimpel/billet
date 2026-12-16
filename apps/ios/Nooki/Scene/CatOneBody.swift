@@ -225,6 +225,23 @@ final class CatOneBody {
     /// Whether a clip or a blend is under way; her breathing loop in her loaf doesn't count, being her rest.
     var isPlaying: Bool { player.isPlaying && !isBreathing }
 
+    /// Set while another body draws her in the pose this one holds: the next clip then waits `handback` on its first
+    /// frame, for this body to fade back in over the other before it moves.
+    var heldByOther = false
+    /// Seconds the other body takes to give her back, and the clip waits.
+    static let handback: Float = 0.3
+    /// Seconds the clip under way still waits for the handback.
+    private(set) var waiting: Float = 0
+    /// Whether she rests in her loaf by its breathing loop; off while another body holds her loaf.
+    var breathesInLoaf = true
+
+    /// A clip starting while another body holds her waits for it to hand her back.
+    private func handBack() {
+        guard heldByOther else { return }
+        heldByOther = false
+        waiting = Self.handback
+    }
+
     /// The clip she breathes by, over and over, while she rests in her loaf.
     static let loafLoop = CatAction.loaf.rawValue
     /// Down from the sphinx her loaf pose is into the low loaf her breathing loop lies in, and back up before she
@@ -256,7 +273,7 @@ final class CatOneBody {
     /// Resting in her loaf she breathes by its loop, each time it ends again: from the sphinx she first settles down
     /// into the low loaf the loop lies in, where she has the clip for that.
     private func breatheInLoaf() {
-        guard !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop] else { return }
+        guard breathesInLoaf, !player.isPlaying, turning == nil, walkWeight == 0, let loop = actions[Self.loafLoop] else { return }
         let breath = ClipSegment(clip: loop, reversed: false)
         if lowered { return player.play([breath]) }
         if let settle = actions[Self.loafIn], settle.from == shown, settle.to == loop.from {
@@ -280,6 +297,7 @@ final class CatOneBody {
     func perform(_ action: String) {
         guard let clip = actions[action], let route = library.route(from: shown, to: clip.from) else { return }
         endTurn()
+        handBack()
         player.play(route + [ClipSegment(clip: clip, reversed: false)])
         shown = clip.to
     }
@@ -343,6 +361,7 @@ final class CatOneBody {
     func go(to pose: String) {
         endTurn()
         guard pose != shown else { return }
+        handBack()
         // A move or her breathing is left at once for the pose; only a way between poses is turned back or finished.
         if let segment = player.segment, segment.clip.action == nil {
             let back = library.route(from: segment.start, to: pose)
@@ -385,7 +404,9 @@ final class CatOneBody {
     /// bends into it.
     func update(_ dt: Float, look: CatRig.Posture, still: Float = 1, skinning: Bool = true, paced: Bool = true,
                 stride: Float? = nil, turn: Float = 0) {
-        player.advance(dt)
+        let held = min(waiting, dt)
+        waiting -= held
+        player.advance(dt - held)
         breatheInLoaf()
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
