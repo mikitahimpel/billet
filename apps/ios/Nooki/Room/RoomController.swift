@@ -56,7 +56,9 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored private var polaroids: [UIImage] = []
     @ObservationIgnored private var polaroidSlots = MomentWall.freeSlots
     @ObservationIgnored private var motes = false
-    @ObservationIgnored let decorStage = DecorStage()
+    /// Lazy: its first materials start RealityKit, seconds on a slow phone, so it is made by `load()` after the launch
+    /// and not with the controller, which Home makes before its first frame.
+    @ObservationIgnored private(set) lazy var decorStage = DecorStage()
     @ObservationIgnored let perf = RoomPerfCoordinator()
     /// What Labs switches off, and what the quality tier does; the scene holds back both.
     @ObservationIgnored var labsSwitches = RoomPerfSwitches()

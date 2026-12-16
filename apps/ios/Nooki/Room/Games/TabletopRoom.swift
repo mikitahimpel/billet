@@ -175,7 +175,9 @@ struct CornerStage: View {
         let room = controller.corner
         ZStack {
             if room != nil { WarmBackdrop(drifts: false) }
-            if !controller.isStandIn {
+            // Mounted once the room is built: the view's first frame starts RealityKit, a second on a fast phone, and
+            // inside the launch it would count toward the launch watchdog.
+            if !controller.isStandIn, controller.home != nil {
                 RealityView { content in
                     content.camera = .virtual
                     Self.show(room, in: content)
