@@ -401,7 +401,8 @@ class CatRoom {
                 // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
                 let coat = try drawn ? CatCoat.current().bundle(poses: [name]) : .main
                 let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
-                return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips)
+                return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips,
+                                        holds: file.holds)
             }.value
             let one = try CatOneBody(file)
             if !drawn {

@@ -1,0 +1,29 @@
+{
+ "loaf": {
+  "model": "MochiLoaf",
+  "yaw_degrees": -47.58,
+  "shift": [
+   0.0263,
+   0.0,
+   -0.0828
+  ]
+ },
+ "sleep": {
+  "model": "MochiSleep",
+  "yaw_degrees": -210.72,
+  "shift": [
+   -0.1074,
+   0.0,
+   0.0446
+  ]
+ },
+ "sit": {
+  "model": "Mochi",
+  "yaw_degrees": -2.9,
+  "shift": [
+   0.0137,
+   0.0,
+   -0.0644
+  ]
+ }
+}

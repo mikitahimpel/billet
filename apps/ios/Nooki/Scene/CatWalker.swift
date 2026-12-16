@@ -218,8 +218,9 @@ final class CatWalker {
     /// The pose a splat holds her in, and how opaque it is over her one body (1 alone, 0 gone).
     private var hold: (pose: String, share: Float)?
     /// Seconds a splat takes to fade in over her one body, in the last of the clips bringing her into its pose (where
-    /// her one body is close to it, and still shows its seams), and out again at the start of the next clip.
-    private static let holdFade: Float = 0.4
+    /// her one body is close to it, and still shows its seams), and out again at the start of the next clip. Her
+    /// curl's splat comes in from earlier, as she gets low in it, since her one body's ball is never to be seen bare.
+    private static func holdFade(_ pose: String) -> Float { pose == NookiRestPose.sleep.rawValue ? 0.8 : 0.4 }
 
     private let group: Entity
     private let scale: Float
@@ -1053,6 +1054,12 @@ final class CatWalker {
         seated.entity?.position = seated.mount - down
         for rig in bodies.values { rig.entity?.position = rig.mount - down }
         if let one { one.entity?.position = one.mount - down }
+        guard holdsOnBodies, let one else { return }
+        for (pose, place) in one.holds {
+            guard let entity = holdBody(pose)?.entity else { continue }
+            entity.position = one.mount + place.shift - down
+            entity.orientation = .y(place.yaw)
+        }
     }
 
     private func advanceChange(_ dt: Float) {
@@ -1127,9 +1134,9 @@ final class CatWalker {
     private func advanceHold(_ one: CatOneBody, _ dt: Float) {
         guard holdsOnBodies else { return }
         let settling = !moving && seatAmount > 0.5 && mixing == nil && !oneOnFoot && !one.isTurning && !one.isWalking
-            && one.remaining <= Self.holdFade
-        let step = dt / Self.holdFade
+            && one.remaining <= Self.holdFade(one.shown)
         if var held = hold {
+            let step = dt / Self.holdFade(held.pose)
             held.share = settling && held.pose == one.shown ? min(held.share + step, 1) : held.share - step
             hold = held.share > 0 ? held : nil
             if hold == nil { endHold(held.pose) }
