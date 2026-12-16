@@ -203,11 +203,15 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     }
     let side = Camera(target: [at.x, at.y + 0.1, at.z], from: [0, 0, 1], pixelsPerUnit: sideZoom)
     let bodies = stage.shown
-    // Dissolving, each body is a layer of its own, the opaque one under the other.
-    let layers = zip(bodies, stage.opacities).sorted { $0.1 > $1.1 }
+    // Dissolving, each body is a layer of its own: her one body under the splat made for a pose, as the walker fades
+    // a pose splat in over it and fades it out beneath, otherwise the opaque one under the other.
+    let layers = zip(bodies, stage.opacities).sorted { a, b in
+      let (aOne, bOne) = (a.0.body.name == "MochiOne", b.0.body.name == "MochiOne")
+      return aOne != bOne ? aOne : a.1 > b.1
+    }
     let mixed = layers.contains { $0.1 < 1 }
     func picture(_ camera: Camera) -> [(CGImage, Float)] {
-      if !mixed { return renderer.draw(bodies, camera: camera).map { [($0, Float(1))] } ?? [] }
+      if !mixed { return renderer.draw(layers.map(\.0), camera: camera).map { [($0, Float(1))] } ?? [] }
       return layers.compactMap { layer in renderer.draw([layer.0], camera: camera).map { ($0, layer.1) } }
     }
     let sideImages = picture(side)

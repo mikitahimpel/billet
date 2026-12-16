@@ -332,18 +332,15 @@ struct CatClipTests {
         #expect(!body.isPlaying)
     }
 
-    @Test func heldByAnotherBodyAClipWaitsOnItsFirstFrameForTheHandback() throws {
+    @Test func sheKnowsHowLongHerClipsStillTakeToBringHerIntoHerPose() throws {
         let body = try Self.standingBody([try Self.raw("sit", "loaf")])
-        body.heldByOther = true
+        #expect(body.remaining == 0)
         body.go(to: "loaf")
-        #expect(body.waiting == CatOneBody.handback && !body.heldByOther)
-        // The 1 s clip starts only once the handback is over.
-        body.update(CatOneBody.handback + 0.9, look: Self.still, skinning: false)
-        #expect(body.isPlaying)
-        body.update(0.35, look: Self.still, skinning: false)
-        #expect(!body.isPlaying)
-        body.go(to: CatOneBody.home)
-        #expect(body.waiting == 0)
+        #expect(abs(body.remaining - 1) < 1e-4)
+        body.update(0.7, look: Self.still, skinning: false)
+        #expect(abs(body.remaining - 0.3) < 1e-4)
+        body.update(0.5, look: Self.still, skinning: false)
+        #expect(body.remaining == 0)
     }
 
     @Test func withHerLoafHeldByItsSplatSheNeitherSettlesLowerNorRisesBeforeLeaving() throws {

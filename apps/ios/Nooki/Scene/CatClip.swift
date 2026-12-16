@@ -248,6 +248,12 @@ nonisolated struct ClipPlayer {
     /// The segment under way, nil once the last one has ended.
     var segment: ClipSegment? { queue.first }
 
+    /// Seconds until the segments queued and the blend under way are over.
+    var remaining: Float {
+        let clips = queue.reduce(0) { $0 + $1.clip.duration } - time
+        return max(clips, blendLength - blended, 0)
+    }
+
     /// Plays `segments` one after another, then holds the last one's end, blending in over `blend` seconds.
     mutating func play(_ segments: [ClipSegment], blend: Float = blendTime) {
         guard !segments.isEmpty else { return }
