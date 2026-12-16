@@ -1,10 +1,10 @@
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { Metrics } from "@billet/backend-metrics/metrics";
 import { inviteLinkWebDetail } from "@billet/contracts-domain/metrics";
 import { analyticsEnabled } from "@billet/contracts-http-api/status";
 import { codeOfInviteLink, isInviteLinkPath } from "./app-links.ts";
 import { readServedStatus } from "./app-status-live.ts";
-import { MetricsRepositoryLive } from "./metrics-repository-live.ts";
+import { MetricsLive } from "./metrics-live.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 
 // Messages, Slack and the like fetch the page to draw the link's preview: no person opened it.
@@ -30,6 +30,6 @@ export const countInvitePage = async (env: WorkerEnv): Promise<void> => {
     Effect.gen(function* () {
       const metrics = yield* Metrics;
       yield* metrics.recordDetail("InviteLinkOpened", inviteLinkWebDetail);
-    }).pipe(Effect.provide(Metrics.layer.pipe(Layer.provide(MetricsRepositoryLive(env.DB))))),
+    }).pipe(Effect.provide(MetricsLive(env))),
   ).catch(() => undefined);
 };

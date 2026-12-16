@@ -8,6 +8,7 @@ import { Schema } from "@alchemy.run/drizzle/Schema";
 import { directorySchemaEntry, platformPackagePath } from "@billet/backend-platform/schema-entry";
 import { apiWorkerName } from "@billet/backend-platform/service-names";
 import * as Alchemy from "alchemy";
+import * as Output from "alchemy/Output";
 import * as State from "alchemy/State";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -57,6 +58,52 @@ export const Status = Cloudflare.KV.Namespace("Status");
 // TMDB's answers for the To watch list, kept up to a week (TMDB allows six months).
 export const Titles = Cloudflare.KV.Namespace("Titles");
 
+// Product events, one row per event (docs/analytics.md#basin). The stream checks each row against
+// these columns; the sink writes them to the Iceberg table `analytics.events`, which Basin SQL reads.
+// A stream's schema is fixed at creation: a new column is a new stream, sink and table.
+const eventColumns: Cloudflare.Basin.StreamFieldsSchema = {
+  fields: [
+    { name: "id", type: "string", required: true },
+    { name: "ts", type: "int64", required: true },
+    { name: "day", type: "string", required: true },
+    { name: "name", type: "string", required: true },
+    { name: "detail", type: "string", required: false },
+    { name: "value", type: "int64", required: false },
+    { name: "analytics_id", type: "string", required: false },
+    { name: "pair_ref", type: "string", required: false },
+    { name: "app_version", type: "string", required: false },
+    { name: "os", type: "string", required: false },
+    { name: "source", type: "string", required: true },
+    { name: "count", type: "int64", required: true },
+  ],
+};
+
+// Seconds a sink keeps a file open before Basin SQL can read its rows: the delay before an event
+// shows in the admin. Short, since the event rate is low and compaction merges the small files.
+const eventRollSeconds = 60;
+
+// The bucket, its catalog, the stream, and the pipeline into the table. `catalogToken` is the
+// sink's own token (R2 Storage and R2 Data Catalog, Edit), kept by Cloudflare in the sink.
+const eventsLake = (catalogToken: Redacted.Redacted<string>) =>
+  Effect.gen(function* () {
+    const bucket = yield* Cloudflare.R2.Bucket("Analytics");
+    const catalog = yield* Cloudflare.Basin.Catalog("AnalyticsCatalog", { bucket });
+    const stream = yield* Cloudflare.Basin.Stream("EventStream", {
+      schema: eventColumns,
+    });
+    const sink = yield* Cloudflare.Basin.Sink("EventTable", {
+      type: "basin_catalog",
+      catalog,
+      table: { namespace: "analytics", name: "events" },
+      token: catalogToken,
+      rollingPolicy: { intervalSeconds: eventRollSeconds },
+    });
+    yield* Cloudflare.Basin.Pipeline("EventPipeline", {
+      sql: Output.interpolate`INSERT INTO ${sink.name} SELECT * FROM ${stream.name}`,
+    });
+    return { bucket, stream };
+  });
+
 // A deployed stage (`dev` or `prod`) keeps its state in D1, so it survives CI runners and
 // checkouts. `alchemy dev` keeps it in the gitignored `.alchemy/` folder.
 const state = Layer.unwrap(
@@ -87,14 +134,17 @@ export default Alchemy.Stack(
     // TMDB's API read access token. Without it `prod` serves no titles and every other stage
     // serves a few built-in ones, so local dev and tests need no key.
     const tmdbToken = yield* Config.option(Config.Redacted("TMDB_TOKEN"));
-    // A token that can only read Account Analytics, for the admin's trends (docs/admin.md). Bound
-    // only when the deploy has it (.env.pass.analytics-read); without it the trends use D1 alone.
-    const analyticsReadToken = yield* Config.option(Config.Redacted("ANALYTICS_READ_TOKEN"));
     // Accepted app events, written by the Worker (docs/experiments.md). Analytics Engine makes a
     // dataset on its first write, so a deploy creates nothing else. One dataset per stage.
     const events = yield* Cloudflare.AnalyticsEngine.Dataset("Events", {
       dataset: `${stack}_${stage}_events`,
     });
+    // Basin, the store of product events (docs/analytics.md#basin). Made only when the deploy has
+    // the sink's catalog token, and read by the admin with BASIN_SQL_TOKEN; without them the
+    // Worker counts in D1 alone. The deploy token also needs Pipelines and R2 Data Catalog, Edit.
+    const catalogToken = yield* Config.option(Config.Redacted("BASIN_CATALOG_TOKEN"));
+    const basinSqlToken = yield* Config.option(Config.Redacted("BASIN_SQL_TOKEN"));
+    const lake = Option.isSome(catalogToken) ? yield* eventsLake(catalogToken.value) : undefined;
 
     // Workers Logs and traces (docs/observability.md). Head sampling keeps or drops a whole
     // request, its log lines and its trace together. Dev keeps every request; prod is planned at
@@ -179,6 +229,18 @@ export default Alchemy.Stack(
         ...(Option.isSome(sentryDsn) ? { SENTRY_WORKER_DSN: sentryDsn.value } : {}),
         SENTRY_RELEASE: sentryRelease,
         EVENTS: events,
+        ...(lake === undefined
+          ? {}
+          : {
+              EVENT_STREAM: lake.stream,
+              BASIN_BUCKET: lake.bucket.bucketName,
+              ...(Option.isSome(basinSqlToken)
+                ? {
+                    BASIN_SQL_TOKEN: basinSqlToken.value,
+                    ANALYTICS_ACCOUNT_ID: Config.String("CLOUDFLARE_ACCOUNT_ID"),
+                  }
+                : {}),
+            }),
         // Shown in the admin panel's top bar, so the owner always sees which stage they change.
         // Payments read it too: only `dev` takes Xcode and mock purchases (docs/payments.md).
         STAGE: stage,
@@ -191,12 +253,6 @@ export default Alchemy.Stack(
         // The Access application that lets agents' service tokens read /admin/api/agent. Empty
         // keeps the agent routes closed.
         ACCESS_AGENT_AUD: Config.String("ACCESS_AGENT_AUD").pipe(Config.withDefault("")),
-        ...(Option.isSome(analyticsReadToken)
-          ? {
-              ANALYTICS_READ_TOKEN: analyticsReadToken.value,
-              ANALYTICS_ACCOUNT_ID: Config.String("CLOUDFLARE_ACCOUNT_ID"),
-            }
-          : {}),
         PAIR_ROOM: Cloudflare.DurableObject("PairRoom", { transferredFrom: "Api" }),
         LIVE_ACTIVITY_PUSH: liveActivityPush,
         // The Sign in with Apple key revokes a deleted account's Apple token.
@@ -214,6 +270,9 @@ export default Alchemy.Stack(
           : {}),
       },
       observability,
+      // The one-off copy of D1's event counters into Basin (docs/analytics.md#backfill). After it is
+      // done each run is one D1 read.
+      crons: ["*/5 * * * *"],
       ...(apiDomain === "" ? {} : { domain: apiDomain }),
       dev: { host: "0.0.0.0", port: 8787 },
     });

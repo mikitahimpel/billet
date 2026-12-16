@@ -1,4 +1,4 @@
-import { Clock, Effect, Layer, Option } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import { Digest } from "effect/crypto";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
@@ -23,8 +23,7 @@ import { buildFeatureUsage } from "./admin-features.ts";
 import { buildFunnel } from "./admin-funnel.ts";
 import { buildOverview } from "./admin-overview.ts";
 import { buildRetentionGrid } from "./admin-retention.ts";
-import { analyticsEngineDays, buildTrends, engineCanAnswer } from "./admin-trends.ts";
-import { AnalyticsEngineReader } from "./analytics-engine-reader.ts";
+import { buildTrends } from "./admin-trends.ts";
 import { AppStatusStore } from "./app-status-store.ts";
 import { verdictOf } from "./experiment-verdict.ts";
 import { FunnelStore } from "./funnel-store.ts";
@@ -66,7 +65,6 @@ const Analytics = HttpApiBuilder.group(
   "analytics",
   Effect.fn(function* (handlers) {
     const data = yield* AdminData;
-    const engine = yield* AnalyticsEngineReader;
     const funnelStore = yield* FunnelStore;
 
     const overview = Effect.fn(function* (days: number) {
@@ -107,20 +105,8 @@ const Analytics = HttpApiBuilder.group(
       trends: ({ query }) =>
         Effect.gen(function* () {
           const day = yield* today;
-          // Analytics Engine only for what it can answer; a failure there falls back to D1.
-          const fromEngine = engineCanAnswer(query)
-            ? yield* engine.trend(query, addDays(day, -analyticsEngineDays + 1), day).pipe(
-                Effect.map((rows) => (Option.isSome(rows) ? { rows: rows.value } : undefined)),
-                Effect.catch((error) =>
-                  Effect.logWarning(
-                    "admin trends: analytics engine unavailable",
-                    error.reason,
-                  ).pipe(Effect.as("unavailable" as const)),
-                ),
-              )
-            : undefined;
           const [events, rows] = yield* Effect.all([data.events, data.assignments]);
-          return buildTrends(events, rows, day, query, fromEngine);
+          return buildTrends(events, rows, day, query);
         }).pipe(orUnavailable),
       features: ({ query }) =>
         Effect.gen(function* () {

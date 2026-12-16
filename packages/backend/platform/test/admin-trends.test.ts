@@ -1,12 +1,10 @@
 import { env } from "cloudflare:workers";
-import { Effect, Layer, Option, Scope } from "effect";
+import { Effect, Layer, Scope } from "effect";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AdminData } from "@billet/backend-admin/admin-data";
 import { buildTrends } from "@billet/backend-admin/admin-trends";
-import { AnalyticsEngineReader } from "@billet/backend-admin/analytics-engine-reader";
 import { makeSeed, seedStatements } from "@billet/backend-admin/seed-data";
 import { AdminDataLive } from "../src/admin-data-live.ts";
-import { AnalyticsEngineReaderLive } from "../src/analytics-engine-reader-live.ts";
 import { resetDirectory } from "./directory-migrations.ts";
 import { type TrendQuery } from "@billet/contracts-admin-api/trends";
 
@@ -98,7 +96,6 @@ describe("trends against SQL, on the seed", () => {
     let compared = 0;
     for (const group of trends.groups) {
       for (const point of group.points) {
-        expect(point.source).toBe("d1");
         expect(point.value).toBe(valueOf(expected.get(`${group.group}|${point.start}`)));
         if (point.value !== null) compared += 1;
       }
@@ -123,90 +120,5 @@ describe("trends against SQL, on the seed", () => {
     const back = byStart.get(trends.previousFrom);
     expect(first?.start).toBe(trends.from);
     expect(first?.previous).toBe(back === undefined || back.units < 5 ? null : back.count);
-  });
-});
-
-describe("AnalyticsEngineReaderLive", () => {
-  const config = { accountId: "0123456789abcdef0123456789abcdef", token: "t", stage: "dev" };
-  const query: TrendQuery = {
-    event: "AppOpened",
-    metric: "count",
-    interval: "day",
-    range: "30",
-    split: "version",
-  };
-  const readerOf = (layer: Layer.Layer<AnalyticsEngineReader>) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const context = yield* Layer.buildWithScope(layer, yield* Scope.make());
-        return context.mapUnsafe.get(AnalyticsEngineReader.key) as AnalyticsEngineReader["Service"];
-      }),
-    );
-
-  it("is none without a token, an account or a stage", async () => {
-    for (const partial of [
-      { ...config, token: undefined },
-      { ...config, accountId: "" },
-      { ...config, stage: undefined },
-      { ...config, stage: "Dev Stage" },
-      { ...config, stack: "Ourio" },
-    ]) {
-      const reader = await readerOf(AnalyticsEngineReaderLive(partial, () => Promise.reject()));
-      expect(Option.isNone(await Effect.runPromise(reader.trend(query, "2026-08-07", today)))).toBe(
-        true,
-      );
-    }
-  });
-
-  it("sends one SELECT with the token, and reads numbers sent as strings", async () => {
-    const sent: Array<{ url: string; init: RequestInit | undefined }> = [];
-    const fetcher = (async (url: string, init?: RequestInit) => {
-      sent.push({ url, init });
-      return Response.json({
-        data: [
-          { day: "2026-11-01 00:00:00", grp: "1.2.0+14", count: "12", hashes: "6", unpaired: "1" },
-        ],
-      });
-    }) as unknown as typeof fetch;
-    const reader = await readerOf(AnalyticsEngineReaderLive(config, fetcher));
-    const rows = await Effect.runPromise(reader.trend(query, "2026-08-07", today));
-    expect(rows).toEqual(
-      Option.some([{ day: "2026-11-01", group: "1.2.0+14", count: 12, pairs: 5 }]),
-    );
-    expect(sent[0]?.url).toBe(
-      "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/analytics_engine/sql",
-    );
-    expect(sent[0]?.init?.headers).toEqual({ authorization: "Bearer t" });
-    const sql = String(sent[0]?.init?.body);
-    expect(sql).toMatch(/^SELECT /);
-    expect(sql.match(/SELECT/g)).toHaveLength(1);
-    expect(sql).toContain("FROM ourio_dev_events");
-    expect(sql).toContain("blob1 = 'AppOpened'");
-    expect(sql).toContain("toDateTime('2026-11-05 00:00:00')");
-  });
-
-  it("reads the stack's own dataset", async () => {
-    const sent: string[] = [];
-    const fetcher = (async (_url: string, init?: RequestInit) => {
-      sent.push(String(init?.body));
-      return Response.json({ data: [] });
-    }) as unknown as typeof fetch;
-    const reader = await readerOf(
-      AnalyticsEngineReaderLive({ ...config, stage: "prod", stack: "ourio" }, fetcher),
-    );
-    await Effect.runPromise(reader.trend(query, "2026-08-07", today));
-    expect(sent[0]).toContain("FROM ourio_prod_events");
-  });
-
-  it("fails with a fixed reason on an error answer, never its body", async () => {
-    const reader = await readerOf(
-      AnalyticsEngineReaderLive(
-        config,
-        (async () => new Response("secret echo", { status: 403 })) as unknown as typeof fetch,
-      ),
-    );
-    const error = await Effect.runPromise(Effect.flip(reader.trend(query, "2026-08-07", today)));
-    expect(error).toMatchObject({ _tag: "EngineUnavailable", reason: "status-403" });
-    expect(JSON.stringify(error)).not.toContain("secret echo");
   });
 });

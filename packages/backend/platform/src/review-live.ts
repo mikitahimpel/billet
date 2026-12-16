@@ -2,7 +2,6 @@ import { Layer } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { FlagsService } from "@billet/backend-flags/flags-service";
-import { Metrics } from "@billet/backend-metrics/metrics";
 import { MoodService } from "@billet/backend-notes/mood-service";
 import { PairingService } from "@billet/backend-pairing/pairing-service";
 import { ReviewService } from "@billet/backend-review/review-service";
@@ -12,7 +11,7 @@ import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
 import { FeatureHooksLive } from "./feature-modules.ts";
 import { MediaStoreLive } from "./media-store-live.ts";
-import { MetricsRepositoryLive } from "./metrics-repository-live.ts";
+import { MetricsLive } from "./metrics-live.ts";
 import { PairMoodsLive } from "./pair-moods-live.ts";
 import { PairProfileRepositoryLive } from "./pair-profile-repository-live.ts";
 import { PairRoomsLive } from "./pair-rooms-live.ts";
@@ -34,7 +33,7 @@ export const ReviewServiceLive = (
     FlagConfigRepositoryLive(env.DB, caches.default),
     DemoPartnerRepositoryLive(env.DB),
     ReviewRepositoryLive(env.DB),
-    Metrics.layer.pipe(Layer.provide(MetricsRepositoryLive(env.DB))),
+    MetricsLive(env),
     Experiments.with(experiments),
     PairRoomsLive(env.PAIR_ROOM),
     MediaStoreLive(env.MEDIA),

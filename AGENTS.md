@@ -32,6 +32,7 @@ nix run .#test-ios                 # what the PR's iOS run checks, on this Mac (
 pnpm turbo run ios:format:check    # swift-format, packages only
 pnpm turbo run ios:generate        # apps/ios/Billet.xcodeproj
 pnpm appstore:shots                # App Store panels from raw Simulator shots (tools/appstore-shots)
+nix run .#testflight -- --no-upload  # TestFlight's archive and check on this Mac (docs/testflight-ci.md)
 xcodebuild test -project apps/ios/Billet.xcodeproj -scheme Billet \
   -destination 'platform=iOS Simulator,name=<iPhone>' CODE_SIGNING_ALLOWED=NO
 ```

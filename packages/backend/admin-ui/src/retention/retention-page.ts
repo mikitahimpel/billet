@@ -175,7 +175,7 @@ export const RetentionPage = RetentionPageDef.make({
           retrying: h.isRunning(ReloadPanel),
         });
       }
-      if (!AsyncResult.isSuccess(answer)) return LoadingBlock(h, "Loading retention");
+      if (!AsyncResult.isSuccess(answer)) return LoadingBlock(h, "Loading retention", "chart");
       const anyPairs = answer.value.rows.some((row) => row.pairs !== null);
       if (!anyPairs) {
         const filtered = variant !== undefined || version !== undefined;

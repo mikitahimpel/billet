@@ -257,12 +257,13 @@ anything else (free text, an email) is stored as `unknown`. Country is left out 
 `docs/privacy.md` promises no location, and some users are minors. Adding it is a privacy-policy
 change for the owner to make first.
 
-**Why the D1 counts stay.** The funnel and the north star join one person's events across days and
-need both partners of a pair (both sent a note on day 7, D1/D7/D30 retention, time to first note).
-Analytics Engine keeps rows for three months and has no user id by design, so it cannot answer
-those, and D30 would fall off its end. D1 stays the source for the report and the admin panel;
-Analytics Engine is the high-volume stream for "which build, which system" questions. Example, with
-an Analytics read token (see `docs/admin.md`):
+**Why Basin, not Analytics Engine.** The funnel and the north star join one person's events across
+days and need both partners of a pair (both sent a note on day 7, D1/D7/D30 retention, time to
+first note). Analytics Engine keeps rows for three months, samples them and has no user id by
+design, so it cannot answer those. Basin keeps every event with a random person id
+([analytics.md](analytics.md#basin)) and is what the admin panel reads. Analytics Engine is still
+written while D1 and Basin are both written, and read by nobody; a query by hand, with an Account
+Analytics read token:
 
 ```sql
 SELECT blob4 AS app_version, SUM(_sample_interval * double1) AS opens
