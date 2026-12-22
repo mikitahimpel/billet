@@ -54,7 +54,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `OnboardingStepAnswered` | the step's id | | Which steps are answered? (Never the answer: that is in `onboarding_answers`.) |
 | `OnboardingStepSkipped` | the step's id | | Which steps are skipped? |
 | `AgeGateStopped` | none | | How many are turned away for being under 13? |
-| `TipShown` | the tip's id | | Which hints after the onboarding are seen? A pair in the `hints` holdout reports the hint it would have had as `<id>-hold`. |
+| `TipShown` | the tip's id | | Which hints after the onboarding are seen? A pair in the `hints` holdout reports the hint it would have had as `<id>-hold`. `invite-cat` is the cat asking an account with no partner to invite them ([onboarding.md](onboarding.md#without-a-partner)), with `TipAction` for its Invite and `TipDismissed` for Not now; it is in no holdout. |
 | `TipDismissed` | the tip's id | | Which hints are closed without trying them? |
 | `TipAction` | the tip's id | | Which hints lead to the thing they point at? Only within 24 hours of the show. |
 | `ClueFound` | the beat's id (`empty-basket`) | | How far do pairs get in a story episode? Reported once per clue found, in the `story` experiment. |
@@ -62,7 +62,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `InviteShared` | `messages`, `copy` or `other` | | Which way do invite links go out? From the share sheet's answer. |
 | `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
 | `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
-| `PushOpened` | the same | | Which notifications bring people in? |
+| `PushOpened` | the same | | Which notifications bring people in? `invite` is the local reminder to invite the partner, which only `PushOpened` counts: no extension sees a local notification arrive. |
 | `PaywallShown` | where the Plus sheet came up: `home`, `settings`, `shop`, `report` (the couple quiz) or `games` (a feature module's sheet, such as tier lists) | | Is Plus seen, and from where? |
 | `PaywallSkipped` | the same place | | How often is the offer closed with no purchase started? Sent when the sheet closes while it offers Plus and Buy was not tapped. |
 | `PurchaseStarted`, `PurchaseCompleted` | the plan: `monthly` or `yearly` | | How many who start buying Plus finish? Completed once the App Store took it, even before the server bound it. |

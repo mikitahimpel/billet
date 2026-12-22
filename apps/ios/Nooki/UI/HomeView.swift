@@ -78,6 +78,7 @@ struct HomeView: View {
     @State private var perfLab = PerfLab(defaults: .standard)
     @State private var tabClock = TabSwitchClock()
     @State private var partner = PartnerFollow()
+    @State private var partnerWait = PartnerWait()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(Hints.self) var hints
     @Environment(ServerSession.self) var session: ServerSession?
@@ -355,6 +356,9 @@ struct HomeView: View {
         .onChange(of: state.tab) { _, tab in
             if tab != .world { plusInviteShown = nil }
         }
+        .modifier(PartnerWaiting(
+            wait: partnerWait, session: session, events: state.events, waits: waitsForPartner, clear: catAskClear,
+            carePulse: state.care.petPulse, cat: state.petName, partner: state.partnerWords.subject))
         .modifier(WhatsNewPresenting(
             homeShown: !launching && onboarded,
             portrait: { [state] in state.thumbnail("Hero-\(state.coatName)", 512) }))
@@ -588,6 +592,10 @@ struct HomeView: View {
                     withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
                 }
                 .transition(.opacity)
+            }
+            if waitsForPartner {
+                PartnerWaitControls(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
+                    .transition(.opacity)
             }
             HStack(alignment: .bottom) {
                 PetButton(state: state, needs: { room }) { game in
@@ -913,6 +921,20 @@ struct HomeView: View {
     }
 
     private var arranging: Bool { state.decor.state.isArranging }
+
+    /// Signed in, past onboarding and with no partner: the cat waits for them on Home.
+    private var waitsForPartner: Bool {
+        guard onboarded, let session else { return false }
+        return !session.isPaired && session.signIn.state == .signedIn
+    }
+
+    /// Nothing over the World but the room and its controls, so the cat's line has the screen to itself.
+    private var catAskClear: Bool {
+        let sheet = state.composingNote != nil || state.drawing || state.showsProfile || state.showsInbox
+            || state.openedShopItem != nil
+        return state.tab == .world && !launching && hud != .hidden && room.game == nil && !arranging && !sheet
+            && hints.staged.isEmpty && plusInviteShown == nil && room.showcase == nil
+    }
 
     private var roomDecor: RoomDecor {
         let arranging = state.decor.state
