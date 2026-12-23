@@ -105,6 +105,13 @@ const makeAuthRepository = (db: DirectoryDatabase): AuthRepository["Service"] =>
         ).pipe(Effect.asVoid);
       },
 
+      deletePushToken: (deviceId, kind) =>
+        guarded(
+          db
+            .delete(pushTokens)
+            .where(and(eq(pushTokens.deviceId, deviceId), eq(pushTokens.kind, kind))),
+        ).pipe(Effect.asVoid),
+
       listPushTokens: (deviceId) =>
         guarded(
           db

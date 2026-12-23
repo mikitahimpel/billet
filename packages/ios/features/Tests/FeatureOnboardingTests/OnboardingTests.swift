@@ -182,6 +182,20 @@ struct OnboardingFlowTests {
     #expect(flow.page == .question(goals))
   }
 
+  @Test func theGoalsAndTheStartStayForTheWidgetOffer() {
+    let (flow, defaults, _) = makeFlow()
+    #expect(OnboardingFlow.goals(in: defaults).isEmpty)
+    #expect(OnboardingFlow.startedAt(in: defaults) == nil)
+    flow.continueTapped()
+    flow.toggle(OnboardingOption(id: "b", label: text("B")), in: age)
+    flow.continueTapped()
+    guard case .multi(let choice) = goals else { return }
+    flow.toggle(choice.options[3], in: goals)
+    flow.continueTapped()
+    #expect(OnboardingFlow.goals(in: defaults) == ["widgets"])
+    #expect(OnboardingFlow.startedAt(in: defaults) != nil)
+  }
+
   @Test func anExclusiveOptionClearsTheOthers() {
     let (flow, _, _) = makeFlow()
     guard case .multi(let choice) = goals else { return }

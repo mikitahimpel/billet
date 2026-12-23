@@ -14,7 +14,7 @@ import {
   SignInAnonymouslyRequest,
   SignInWithAppleRequest,
 } from "@billet/contracts-http-api/auth";
-import { RegisterPushTokenRequest } from "@billet/contracts-http-api/device";
+import { ForgetPushTokenParams, RegisterPushTokenRequest } from "@billet/contracts-http-api/device";
 import { authorizationHeader, bearerPrefix, routes } from "@billet/contracts-http-api/routes";
 import { type AppleIdInUse, AuthRejected, type AuthUnavailable } from "./auth-error.ts";
 import { AuthService, type Principal } from "./auth-service.ts";
@@ -142,6 +142,17 @@ export const AuthRoutes = HttpRouter.use((router) =>
         const caller = yield* principal;
         const body = yield* HttpServerRequest.schemaBodyJson(RegisterPushTokenRequest);
         yield* auth.registerPushToken(caller, body);
+        return HttpServerResponse.empty({ status: 204 });
+      }).pipe(respondFailures),
+    );
+
+    yield* router.add(
+      routes.forgetPushToken.method,
+      routes.forgetPushToken.path,
+      Effect.gen(function* () {
+        const caller = yield* principal;
+        const { kind } = yield* HttpRouter.schemaPathParams(ForgetPushTokenParams);
+        yield* auth.forgetPushToken(caller, kind);
         return HttpServerResponse.empty({ status: 204 });
       }).pipe(respondFailures),
     );

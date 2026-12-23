@@ -8,6 +8,7 @@ import SwiftUI
 import Design
 import Transport
 import UsInterface
+import WidgetOffersInterface
 import Wire
 
 /// With `riddle` it draws a Draw & guess word instead of a note: the word replaces the clock and Send hands the
@@ -17,6 +18,8 @@ struct LockCanvasView: View {
     let api: APIClient?
     @State var model: DrawModel
     var riddle: RiddleDrawing?
+    /// Where the drawing lands for the partner, said under their name; nil without a partner or for a riddle.
+    var reach: DrawingReach?
 
     struct RiddleDrawing {
         let word: String
@@ -99,6 +102,14 @@ struct LockCanvasView: View {
                 Text(model.partner.sentenceStart)
                     .font(.ourioCallout.weight(.semibold))
                     .foregroundStyle(Ink.primary)
+                if let reach, !model.isPartnerDrawing {
+                    Label(reach.line(partner: model.partner), systemImage: reach.symbol)
+                        .font(.ourioMicro)
+                        .foregroundStyle(Ink.primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("drawReach")
+                }
                 if model.isPartnerDrawing {
                     HStack(spacing: 5) {
                         Circle().fill(Color(hex: 0x41D37E)).frame(width: 7, height: 7)

@@ -77,6 +77,23 @@ export const describeAuthRepositoryContract = (
       ]);
     });
 
+    it("deletes a device's token of one kind and keeps the others", async () => {
+      const { repository, seedDevice } = await make();
+      const deviceId = device("device-a");
+      await seedDevice(deviceId, user("user-a"));
+      const stored = await Effect.runPromise(
+        Effect.gen(function* () {
+          const common = { environment: "production", updatedAt: 1 } as const;
+          yield* repository.savePushToken(deviceId, { ...common, kind: "alert", token: alert });
+          yield* repository.savePushToken(deviceId, { ...common, kind: "widget", token: widget });
+          yield* repository.deletePushToken(deviceId, "widget");
+          yield* repository.deletePushToken(deviceId, "liveactivity");
+          return yield* repository.listPushTokens(deviceId);
+        }),
+      );
+      expect(stored.map(({ kind }) => kind)).toEqual(["alert"]);
+    });
+
     it("moves a token to the device that registered it last", async () => {
       const { repository, seedDevice } = await make();
       await seedDevice(device("device-a"), user("user-a"));

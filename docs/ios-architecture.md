@@ -44,6 +44,7 @@ packages/ios/features          BilletFeatures, one pair of targets per feature
 ├── FeatureStory     StoryInterface       the secret-life mysteries: episodes as data, the case machine (docs/secret-life.md)
 ├── FeatureOnboarding, FeaturePairing     as today, with OnboardingInterface
 ├── FeatureWhatsNew  WhatsNewInterface    the sheet after an update: releases as data, the machine
+├── FeatureWidgetOffers WidgetOffersInterface  the widget offers on Home: rules, machine, the offer slot
 ├── RoomInterface                         RoomInput, RoomEvent, RoomControlling, CatStatus (no scene code)
 ├── ServerSync                            the room's clients and syncs over Foundation (no feature)
 └── WidgetBridge                          as today
