@@ -1,4 +1,5 @@
 import BilletKit
+import DrawInterface
 import FeatureOnboarding
 import FeatureShop
 import Persistence
@@ -71,6 +72,9 @@ struct HomeView: View {
     @AppStorage(OnboardingFlow.doneKey) private var onboarded = false
     /// What the partner did while this phone was away, shown a few seconds after coming back.
     @State private var homecoming: HomecomingLine?
+    /// The notifications card, offered after the partner did something for this phone's person.
+    @State private var pushPrimer = DrawingSync.pushPrimer(memory: Self.pushPrimerMemory)
+    private static let pushPrimerMemory = DrawingSync.pushPrimerMemory()
     /// The header and the tab bar as a perf run wants them drawn; glass, as shipped, otherwise.
     @State private var hud = HUDArm.launch
     @State private var sheetGround = SheetGroundStyle.opaque
@@ -262,6 +266,7 @@ struct HomeView: View {
             hints.done(PetHint())
         }
         .onChange(of: state.care.treatsGiven) { hints.done(TreatHint()) }
+        .onChange(of: session?.inbox.unread ?? 0) { old, new in if new > old { partnerActed(.sent) } }
         .onChange(of: state.decor.state.isArranging) { _, arranging in if arranging { state.events(.decoratingOpened) } }
         .onChange(of: state.tab, initial: true) { visitHints() }
         .task { hints.isHeldOut = { [rooms = state.rooms] in rooms.remote.variant(of: Experiments.hints) == HintHoldout.hold } }
@@ -580,6 +585,14 @@ struct HomeView: View {
                 HomecomingLabel(line: homecoming)
                     .transition(.opacity)
             }
+            if let offer = pushPrimer.state.offer {
+                PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
+                    pushPrimer.send(.turnOnTapped)
+                } notNow: {
+                    withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
+                }
+                .transition(.opacity)
+            }
             if let plusInviteShown {
                 PlusWelcomeCard(invite: plusInviteShown) {
                     self.plusInviteShown = nil
@@ -645,7 +658,14 @@ struct HomeView: View {
             Task {
                 await DrawingSync.requestPushes(asking: false)
                 await session?.registerPushTokens()
+                await session?.catNudges.resend()
             }
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "uitestPushPrimer") {
+                let partner = state.profile.name(of: state.otherPartner)
+                partnerActed(.cared(deed: "\(partner) fed \(CatProfile.name())"))
+            }
+            #endif
             // The pair's cat and streak catch up, and what this phone did offline goes. Their own task, so a slow
             // download above doesn't hold them up.
             Task {
@@ -662,6 +682,7 @@ struct HomeView: View {
             }
         case .background:
             state.didEnterBackground()
+            pushPrimer.send(.backgrounded)
             partnerSync?.send(.wentAway)
             reportedRooms = []
         default: break
@@ -932,10 +953,31 @@ struct HomeView: View {
         case .spotsKnown(let map): state.mischief.roomSpots(map)
         case .playOpened: openPlay()
         case .partnerCared(let care):
+            let partner = state.profile.name(of: state.otherPartner)
             withAnimation(Motion.spring(0.3)) {
-                homecoming = HomecomingLine(
-                    care, partner: state.profile.name(of: state.otherPartner), cat: CatProfile.name())
+                homecoming = HomecomingLine(care, partner: partner, cat: CatProfile.name())
             }
+            if let deed = HomecomingLine.mostTellingDeed(care, partner: partner, cat: CatProfile.name()) {
+                partnerActed(.cared(deed: deed))
+            }
+        }
+    }
+
+    /// Paired with a server only: without one there are no notifications to offer. A Debug build's
+    /// `-uitestPushPrimer YES` offers it at launch as if the partner had just fed the cat, since a Simulator build
+    /// without signing cannot pair.
+    private func partnerActed(_ reason: PushPrimerMachine.Reason) {
+        var paired = session?.isPaired == true
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "uitestPushPrimer") { paired = true }
+        #endif
+        guard paired, pushPrimer.state == .watching else { return }
+        let offer = PushPrimerMachine.Offer(partner: state.profile.name(of: state.otherPartner), reason: reason)
+        Task {
+            let moment = PushPrimerMachine.Moment(
+                permission: await DrawingSync.pushPermission(), lastOffered: Self.pushPrimerMemory.lastOffered(),
+                now: .now)
+            withAnimation(Motion.spring(0.3)) { pushPrimer.partnerActed(offer, moment, mayOffer: { true }) }
         }
     }
 

@@ -120,6 +120,7 @@ import {
   RecordCatEventRequest,
   RecordCatEventResponse,
   SaveCatRequest,
+  SetCatNudgesRequest,
 } from "@billet/contracts-http-api/cat";
 import {
   ActivityResponse,
@@ -1837,6 +1838,10 @@ export const catalog: ReadonlyArray<Fixture> = [
       look: { model: "detailed", coat: "greyWhite" },
       utcOffsetSeconds: 3600,
     }),
+  }),
+  fixture("SetCatNudgesRequest", SetCatNudgesRequest, {
+    default: { on: false },
+    on: { on: true },
   }),
   fixture("RecordCatEventRequest", RecordCatEventRequest, {
     fed: { id: idempotencyKey, event: catEvent("fed") },

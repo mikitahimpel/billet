@@ -25,6 +25,7 @@ struct SettingsView: View {
     @Environment(\.requestReview) private var requestReview
     @AppStorage(AppSettings.hapticsKey) private var haptics = true
     @AppStorage(AppSettings.streakNudgeKey, store: StreakNudge.settings) private var streakNudge = true
+    @AppStorage(AppSettings.catNudgesKey, store: StreakNudge.settings) private var catNudges = true
     @AppStorage(Hints.resetKey) private var hintsReset = false
     @State private var confirmingErase = false
     @State private var showsPlus = false
@@ -35,6 +36,13 @@ struct SettingsView: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "–") (\(info?["CFBundleVersion"] as? String ?? "–"))"
+    }
+
+    private var remindersFooter: String {
+        let streak = "Streak at risk: one note at 8 pm on a day your love streak would go out at midnight."
+        guard session != nil else { return streak }
+        return streak + " Cat nudges: \(CatProfile.name()) sends a gentle note when your partner has been around and "
+            + "you haven't, at most a couple a week, never at night."
     }
 
     @ViewBuilder private var portrait: some View {
@@ -101,9 +109,16 @@ struct SettingsView: View {
                 .sheet(isPresented: $showsClaim) { ClaimSheet(model: claim) }
             }
 
-            GroupedSection(header: "Reminders",
-                         footer: "One note at 8 pm on a day your love streak would go out at midnight.") {
+            GroupedSection(header: "Reminders", footer: remindersFooter) {
                 ToggleRow("Streak at risk", symbol: "flame.fill", tint: UsTint.coral.color, isOn: $streakNudge)
+                if session != nil {
+                    ToggleRow("Cat nudges", symbol: "pawprint.fill", tint: UsTint.honey.color, isOn: $catNudges)
+                        .accessibilityIdentifier("settings.catNudges")
+                }
+            }
+            .onChange(of: catNudges) {
+                guard let session else { return }
+                Task { await session.catNudges.changed() }
             }
 
             if let session {

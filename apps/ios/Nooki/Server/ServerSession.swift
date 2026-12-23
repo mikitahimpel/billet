@@ -581,6 +581,8 @@ final class ServerSession {
         await DrawingSync.app(api: backend.api, accounts: backend.accounts).registerPushTokens()
     }
 
+    var catNudges: CatNudgeSync { .app(api: backend.api) }
+
     nonisolated static let inviteKey = "pairing.shownInvite"
 
     /// The shown invite, in `defaults`.

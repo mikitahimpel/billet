@@ -13,6 +13,7 @@ import { PairGamesResult } from "@billet/backend-pair-room/pair-games";
 import { RoomDecision } from "@billet/backend-pair-room/room-decision";
 import { SequencedNote } from "@billet/backend-pair-room/room-state";
 import { CatEntry } from "@billet/contracts-domain/cat";
+import { CatNudgesSaved } from "@billet/backend-pair-room/cat-nudge";
 import { ActivityResponse } from "@billet/contracts-http-api/activity";
 import { CatResponse } from "@billet/contracts-http-api/cat";
 import { CoinsResponse } from "@billet/contracts-http-api/coins";
@@ -28,6 +29,7 @@ const decodeNotes = Schema.decodeUnknownEffect(Schema.Array(SequencedNote));
 const decodeCat = Schema.decodeUnknownEffect(Schema.NullOr(CatResponse));
 const decodeReactions = Schema.decodeUnknownEffect(Schema.Array(NoteReaction));
 const decodeJournal = Schema.decodeUnknownEffect(Schema.Array(CatEntry));
+const decodeNudgesSaved = Schema.decodeUnknownEffect(CatNudgesSaved);
 const decodeActivity = Schema.decodeUnknownEffect(ActivityResponse);
 const decodeUnread = Schema.decodeUnknownEffect(Schema.Int);
 const decodeInks = Schema.decodeUnknownEffect(Schema.Array(InkId));
@@ -125,6 +127,8 @@ export const PairRoomsLive = (rooms: DurableObjectNamespace<PairRoom>): Layer.La
         cat: (pairId) => callRoom(() => rooms.getByName(pairId).cat(), decodeCat),
         catJournal: (pairId, afterSeq, limit) =>
           callRoom(() => rooms.getByName(pairId).catJournal(afterSeq, limit), decodeJournal),
+        setCatNudges: (pairId, user, on) =>
+          callRoom(() => rooms.getByName(pairId).setCatNudges(user, on), decodeNudgesSaved),
         activity: (pairId, caller, before, limit) =>
           callRoom(() => rooms.getByName(pairId).activity(caller, before, limit), decodeActivity),
         react: (pairId, by, request) =>

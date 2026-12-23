@@ -49,6 +49,7 @@ import Testing
       "setMood": Routes.setMood,
       "setDisplayName": Routes.setDisplayName,
       "setTogetherSince": Routes.setTogetherSince,
+      "setCatNudges": Routes.setCatNudges,
       "getStreak": Routes.getStreak,
       "recordStreakDay": Routes.recordStreakDay,
       "restoreStreak": Routes.restoreStreak,

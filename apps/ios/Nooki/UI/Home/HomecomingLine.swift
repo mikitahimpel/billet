@@ -34,6 +34,12 @@ struct HomecomingLine: Equatable {
 }
 
 extension HomecomingLine {
+    /// The deed the line tells, without its time.
+    static func mostTellingDeed(_ care: [LifeEvent], partner: String, cat: String) -> String? {
+        order.lazy.filter { kind in care.contains { $0.kind == kind } }
+            .compactMap { deed($0, partner: partner, cat: cat) }.first
+    }
+
     static func deed(_ kind: LifeEvent.Kind, partner: String, cat: String) -> String? {
         switch kind {
         case .feed: "\(partner) fed \(cat)"

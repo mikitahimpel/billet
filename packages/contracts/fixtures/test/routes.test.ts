@@ -352,6 +352,10 @@ it("pins the routes that clients call", () => {
         "method": "POST",
         "path": "/v1/school/routines",
       },
+      "setCatNudges": {
+        "method": "PUT",
+        "path": "/v1/cat/nudges",
+      },
       "setDisplayName": {
         "method": "PUT",
         "path": "/v1/me",

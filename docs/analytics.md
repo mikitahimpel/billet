@@ -61,7 +61,7 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `CaseSolved` | the episode's id (`fish-plush`) | | How many pairs reach the end of an episode? |
 | `InviteShared` | `messages`, `copy` or `other` | | Which way do invite links go out? From the share sheet's answer. |
 | `InviteLinkOpened` | `app` (the link opened the installed app), `after-install` (the first launch found it on the clipboard) or `web` (its page was served) | | Where are invites lost? `web` is counted by the server when a browser loads `/i/<code>`, apart from anyone (`event_details` only, never the code); link previews from Messages and chat apps are left out. |
-| `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`…) | | Do notifications arrive? The notification extension notes each alert; the app counts them when it next comes to the front. |
+| `PushReceived` | the notification's kind: its thread (`notes`, `reactions`, `streak`, `draw-guess`, `cat-nudge`…) | | Do notifications arrive? The notification extension notes each alert that sets `mutable-content`; the app counts them when it next comes to the front. Which threads that is: [cat-nudge.md](cat-nudge.md#pushes-today). |
 | `PushOpened` | the same | | Which notifications bring people in? |
 | `PaywallShown` | where the Plus sheet came up: `home`, `settings`, `shop`, `report` (the couple quiz) or `games` (a feature module's sheet, such as tier lists) | | Is Plus seen, and from where? |
 | `PaywallSkipped` | the same place | | How often is the offer closed with no purchase started? Sent when the sheet closes while it offers Plus and Buy was not tapped. |

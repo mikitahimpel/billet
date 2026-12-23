@@ -42,6 +42,7 @@ import {
   withScore,
 } from "@billet/backend-pair-room/guess";
 import { RoomService } from "@billet/backend-pair-room/room-service";
+import type { CatNudgesSaved } from "@billet/backend-pair-room/cat-nudge";
 import { RiddleRoom, RiddleStore } from "@billet/backend-pair-room/riddle";
 import {
   endedAt,
@@ -328,6 +329,7 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
   const objects = new Map<MediaKey, Uint8Array>();
   const rooms = new Map<PairId, ReturnType<typeof makeRoom>>();
   const recorded: Array<MetricEvent> = [];
+  const nudges = new Map<UserId, boolean>();
 
   const roomOf = (pairId: PairId) => {
     const room = rooms.get(pairId) ?? makeRoom();
@@ -452,11 +454,22 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
       roomOf(pairId)
         .listsFor(by, request)
         .pipe(Effect.map(({ result }) => result)),
+    setCatNudges: (pairId, user, on) =>
+      roomOf(pairId).state.pipe(
+        Effect.map((state): CatNudgesSaved => {
+          if (state._tag !== "Active") return "RoomNotOpen";
+          if (!state.members.some((member) => member.user === user)) return "NotAMember";
+          nudges.set(user, on);
+          return "Saved";
+        }),
+      ),
   };
 
   return {
     objects,
     recorded,
+    /** Each member's cat nudge switch, as last set. */
+    nudges,
     media,
     pairRooms,
     repository,

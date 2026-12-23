@@ -368,6 +368,9 @@ extension APIClient {
         try await http.performEmpty(
           try await json(Routes.setTogetherSince, signed: true, body: body))
       },
+      setCatNudges: { (body) async throws(TransportError) in
+        try await http.performEmpty(try await json(Routes.setCatNudges, signed: true, body: body))
+      },
       reportInstall: { (body) async throws(TransportError) in
         try await http.performEmpty(try await json(Routes.reportInstall, signed: false, body: body))
       })

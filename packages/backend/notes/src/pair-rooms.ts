@@ -35,6 +35,7 @@ import type { SchoolCommand, SchoolResult } from "@billet/backend-pair-room/scho
 import type { StoryCommand, StoryResult } from "@billet/backend-pair-room/story";
 import type { PairGamesCommand, PairGamesResult } from "@billet/backend-pair-room/pair-games";
 import type { ListsResult } from "@billet/backend-pair-room/lists";
+import type { CatNudgesSaved } from "@billet/backend-pair-room/cat-nudge";
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
 import type { RoomJoin } from "@billet/backend-pair-room/room-command";
 import type { RoomDecision } from "@billet/backend-pair-room/room-decision";
@@ -173,6 +174,12 @@ export class PairRooms extends Context.Service<
       afterSeq: number,
       limit: number,
     ) => Effect.Effect<ReadonlyArray<CatEntry>, NotesUnavailable>;
+    /** Turns the cat's nudges to `user` on or off (docs/cat-nudge.md). */
+    readonly setCatNudges: (
+      pairId: PairId,
+      user: UserId,
+      on: boolean,
+    ) => Effect.Effect<CatNudgesSaved, NotesUnavailable>;
     /** One page of the Inbox as `caller` sees it. A room not opened yet has none. */
     readonly activity: (
       pairId: PairId,

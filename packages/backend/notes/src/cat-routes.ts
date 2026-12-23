@@ -14,6 +14,7 @@ import {
   RecordCatEventRequest,
   RecordCatEventResponse,
   SaveCatRequest,
+  SetCatNudgesRequest,
 } from "@billet/contracts-http-api/cat";
 import { routes } from "@billet/contracts-http-api/routes";
 import { CatService } from "./cat-service.ts";
@@ -92,6 +93,17 @@ export const CatRoutes = HttpRouter.use((router) =>
         const request =
           yield* HttpServerRequest.schemaBodyJson(RecordCatEventRequest).pipe(limited);
         return yield* respondRecord(yield* cat.record(userId, request));
+      }).pipe(respondCatFailures),
+    );
+
+    yield* router.add(
+      routes.setCatNudges.method,
+      routes.setCatNudges.path,
+      Effect.gen(function* () {
+        const { userId } = yield* principal;
+        const { on } = yield* HttpServerRequest.schemaBodyJson(SetCatNudgesRequest).pipe(limited);
+        yield* cat.setNudges(userId, on);
+        return HttpServerResponse.empty({ status: 204 });
       }).pipe(respondCatFailures),
     );
 
