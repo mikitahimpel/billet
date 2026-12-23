@@ -17,10 +17,14 @@ struct RoomHost: View, Equatable {
 
     var body: some View {
         let _ = controller.probe.hostBody()
-        RoomStage(input: input, controller: controller)
-            .onChange(of: PartnerSight(input), initial: true) { _, sight in
-                controller.partnerSeen(here: sight.here, visible: sight.visible)
-            }
+        ZStack {
+            RoomStage(input: input, controller: controller)
+            // Over the room, under everything the shell draws over the room.
+            RoomCover(controller: controller)
+        }
+        .onChange(of: PartnerSight(input), initial: true) { _, sight in
+            controller.partnerSeen(here: sight.here, visible: sight.visible)
+        }
     }
 }
 
@@ -107,10 +111,14 @@ private struct RoomStage: View {
                             paused: !visible || controller.corner != nil, petPulse: controller.petPulse,
                             showsBubble: !input.decor.isArranging, rendering: input.rendering, loop: loop,
                             onPet: { controller.petted() }, onTouch: { controller.fingerMoved($0) })
+                .background(RoomPixelsProbe(pixels: controller.pixels))
                 .simultaneousGesture(SpatialTapGesture().onEnded { controller.roomTapped(at: $0.location) })
                 .frame(width: shrunk ? 1 : nil, height: shrunk ? 1 : nil)
+                .onGeometryChange(for: Bool.self, of: { $0.size.width > 1 }) { controller.coverSized($0) }
                 .allowsHitTesting(visible && controller.game == nil)
-                .opacity(visible ? 1 : 0)
+                // With no picture to stand in, the room fades in on the backdrop once it has drawn.
+                .opacity(visible && !controller.hidesRoom ? 1 : 0)
+                .animation(Motion.fade(RoomCoverTiming.fade), value: controller.hidesRoom)
                 .accessibilityHidden(true)
                 .modifier(RoomTapCounter())
                 .ignoresSafeArea()
@@ -126,12 +134,35 @@ private struct RoomStage: View {
             if scenePhase == .active { shrunkInFront = wanted }
         }
         .onChange(of: scenePhase) { _, phase in
+            SceneTrace.event("phase", "\(phase)")
             if phase == .active { shrunkInFront = wantsShrunk }
+            if phase == .background { controller.coverWentAway() }
         }
         // The room's view no longer drives a room it doesn't show; the next look starts it again.
         .onChange(of: visible) { _, visible in
-            if !visible { controller.stop() }
+            SceneTrace.event("room visible", "\(visible) \(input.visibility)")
+            if visible {
+                controller.coverShown(input.scene)
+            } else {
+                controller.coverLeft()
+                controller.stop()
+            }
             controller.looked()
+        }
+        .onAppear { if visible { controller.coverShown(input.scene) } }
+        // Another room in this one's place: the one leaving stands in until the new one has drawn.
+        .onChange(of: input.scene) { _, scene in
+            guard visible else { return }
+            controller.coverLeft()
+            controller.coverShown(scene)
+        }
+        // A game in its own corner holds the room still and empty under it; coming back, the room draws again.
+        .onChange(of: controller.corner != nil) { _, cornered in
+            if cornered {
+                controller.coverLeft()
+            } else if visible {
+                controller.coverShown(input.scene)
+            }
         }
         .onChange(of: input.rendering, initial: true) { _, rendering in controller.setRendering(rendering) }
         .onChange(of: LampsInput(input), initial: true) { _, lamps in controller.setLights(lamps.choice, fades: lamps.fades) }
