@@ -32,8 +32,9 @@ struct PairingSheet: View {
                 content
             }
         }
-        // Closing a sheet that is not paired yet gives up on the code it started.
-        .onDisappear { if !isPaired { model.cancel() } }
+        // Closing gives up on a code still being made or claimed. A shown invite stays out: the partner may already
+        // have its link, and a new code would replace it on the server.
+        .onDisappear { if givesUpOnClose { model.cancel() } }
         .interactiveDismissDisabled(isPaired)
         .onAppear { if code.isEmpty { code = InviteCode.cleaned(prefill) } }
         // The server already has a partner for this account; there is nothing to pair, so the sheet closes.
@@ -194,6 +195,7 @@ struct PairingSheet: View {
                 Label("Send the link", systemImage: "square.and.arrow.up")
             }
             .buttonStyle(SecondaryButtonStyle())
+            SecondaryButton(String(localized: "I have their code instead"), style: .quiet) { model.cancel() }
         }
     }
 
@@ -236,6 +238,13 @@ struct PairingSheet: View {
 
     private var isPaired: Bool {
         if case .paired = model.state { true } else { false }
+    }
+
+    private var givesUpOnClose: Bool {
+        switch model.state {
+        case .creating, .claiming: true
+        case .choosing, .waiting, .paired: false
+        }
     }
 
     /// Asks first: joining from Home means this phone has a cat of its own, and the pair takes the inviter's.

@@ -41,6 +41,8 @@ final class Hints {
     @ObservationIgnored var isHeldOut: @MainActor () -> Bool = { false }
     /// Where each hint's control is on screen while it is there, for `HintLayer`.
     private(set) var spots: [String: HintSpot] = [:]
+    /// The hint staged for this visit, as `HintStage.current`, which views can't observe; empty for none.
+    private(set) var staged = ""
 
     init(
         report: @escaping @Sendable ([ClientEvent]) async throws(TransportError) -> Void,
@@ -94,7 +96,7 @@ final class Hints {
     func visit(_ context: @escaping @MainActor () -> HintContext) {
         lastVisit = context
         visiting?.cancel()
-        HintStage.current = ""
+        stage("")
         visiting = Task { [weak self] in
             try? await Task.sleep(for: HintPlan.settle)
             guard !Task.isCancelled, let self else { return }
@@ -109,7 +111,7 @@ final class Hints {
         for id in HintPlan.skipped(context, seen: seen) { see(id) }
         let id = plan(context)
         if let id { shown(id) }
-        HintStage.current = id.flatMap { isHeldOut() ? nil : $0 } ?? ""
+        stage(id.flatMap { isHeldOut() ? nil : $0 } ?? "")
         return id
     }
 
@@ -122,7 +124,7 @@ final class Hints {
 
     /// The person did the thing the hint points at, whether or not it was on screen. It won't show again.
     func done<T: HintTip>(_ tip: T) {
-        if HintStage.current == T.hintId { HintStage.current = "" }
+        if HintStage.current == T.hintId { stage("") }
         if let shownAt = shownAt(T.hintId), now().timeIntervalSince(shownAt) <= Self.actionWindow {
             record(.tipAction, T.hintId)
         }
@@ -133,12 +135,17 @@ final class Hints {
 
     func close(_ tip: any Tip) {
         record(.tipDismissed, tip.id)
-        if HintStage.current == tip.id { HintStage.current = "" }
+        if HintStage.current == tip.id { stage("") }
         see(tip.id)
         tip.invalidate(reason: .tipClosed)
     }
 
     func appeared(_ tip: any Tip) { shown(tip.id) }
+
+    private func stage(_ id: String) {
+        HintStage.current = id
+        if staged != id { staged = id }
+    }
 
     func place(_ id: String, _ spot: HintSpot?) {
         if spots[id] != spot { spots[id] = spot }
