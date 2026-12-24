@@ -3,7 +3,7 @@ import { ShopCatalogItem, ShopRarity } from "@billet/contracts-domain/shop-catal
 import { Result, Schema, SchemaParser } from "effect";
 import { fromLocalInput, toLocalInput } from "../maintenance/status-form.ts";
 import { type Problem, problemsOf } from "../ui/schema-problems.ts";
-import type { AdminShopItem } from "./shop-api.ts";
+import type { AdminShopItem } from "@billet/contracts-admin-api/shop";
 
 export const RARITIES: ReadonlyArray<ShopRarity> = ["common", "rare", "epic", "legendary"];
 /** Suggestions only: the kind and the shelf are open, and the app skips ones it doesn't know. */

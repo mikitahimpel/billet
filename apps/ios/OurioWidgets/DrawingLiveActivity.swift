@@ -2,6 +2,7 @@ import ActivityKit
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import ProfileInterface
 import SwiftUI
 import Design
@@ -14,25 +15,26 @@ import WidgetKit
 struct DrawingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DrawingAttributes.self) { context in
-            DrawingActivityBanner(state: context.state, partner: CoupleStore().partnerName)
+            DrawingActivityBanner(state: context.state, partner: CoupleStore(directory: AppGroup.container).partnerWords)
                 .activityBackgroundTint(Ink.surface)
                 .activitySystemActionForegroundColor(Ink.text)
                 .widgetURL(DeepLink.draw.url)
         } dynamicIsland: { context in
-            let partner = CoupleStore().partnerName
+            let couple = CoupleStore(directory: AppGroup.container)
+            let partner = couple.partnerWords
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    PartnerDot(initial: partner, size: 32)
+                    PartnerDot(initial: couple.initial(of: couple.couple.other), size: 32)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     DrawingTile(state: context.state, margin: 0.08)
                         .frame(height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-                        .accessibilityLabel("A drawing from \(partner)")
+                        .accessibilityLabel("A drawing from \(partner.subject)")
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Text("\(partner) drew you something")
+                        Text("\(partner.sentenceStart) drew you something")
                             .font(.ourioCaption.weight(.semibold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -43,7 +45,7 @@ struct DrawingLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "scribble.variable").foregroundStyle(Color.honey)
             } compactTrailing: {
-                PartnerDot(initial: partner, size: 20)
+                PartnerDot(initial: couple.initial(of: couple.couple.other), size: 20)
             } minimal: {
                 Image(systemName: "scribble.variable").foregroundStyle(Color.honey)
             }
@@ -55,11 +57,18 @@ struct DrawingLiveActivity: Widget {
 
 /// Their initial on a honey dot: the one honey mark of the activity, so the island reads as theirs at a glance.
 private struct PartnerDot: View {
-    let initial: String
+    /// Nil while this phone lacks the partner's name: a person, never a stand-in letter.
+    let initial: String?
     let size: CGFloat
 
     var body: some View {
-        Text(initial.prefix(1))
+        Group {
+            if let initial {
+                Text(initial)
+            } else {
+                Image(systemName: "person.fill")
+            }
+        }
             .font(.ourioMicro)
             .foregroundStyle(Ink.heroInk)
             .frame(width: size, height: size)
@@ -82,7 +91,7 @@ private struct DrawBackPill: View {
 /// The lock-screen banner: the drawing as a print on its wallpaper beside who sent it, and the way to answer.
 private struct DrawingActivityBanner: View {
     let state: DrawingAttributes.ContentState
-    let partner: String
+    let partner: PartnerWords
 
     var body: some View {
         HStack(spacing: Space.l) {
@@ -93,7 +102,7 @@ private struct DrawingActivityBanner: View {
                 .background(Ink.paper, in: RoundedRectangle(cornerRadius: Radius.inner + Space.xs, style: .continuous))
                 .rotationEffect(.degrees(-2))
             VStack(alignment: .leading, spacing: Space.s) {
-                Text("\(partner) drew you something")
+                Text("\(partner.sentenceStart) drew you something")
                     .font(.ourioHeadline)
                     .foregroundStyle(Ink.text)
                     .lineLimit(2)

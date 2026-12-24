@@ -55,7 +55,8 @@ ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" "mkdir -p '$remote'" || {
 started=$(date +%s)
 echo "== sync $name -> $host:$remote"
 excludes=(--exclude .git --exclude node_modules --exclude DerivedData --exclude .build
-  --exclude .turbo --exclude '.env' --exclude '.env.local' --exclude '*.xcodeproj')
+  --exclude .turbo --exclude '.env' --exclude '.env.local' --exclude '*.xcodeproj'
+  --exclude /.claude/worktrees)
 if [[ -n $ref ]]; then
   stage="billet-ci/.stage-$name"
   ssh "$host" "rm -rf '$stage' && mkdir -p '$stage'"

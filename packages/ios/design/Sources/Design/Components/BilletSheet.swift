@@ -57,7 +57,7 @@ public struct BilletSheet<Content: View, Actions: View>: View {
   /// The tallest this sheet has been: its large height, which the first layout (large alone) reaches.
   @State private var tallest: CGFloat = 0
   @State private var askingToDiscard = false
-  /// A page pushed with `expandsSheet()` took the sheet to full height; it stays there.
+  /// A page pushed with `expandsSheet()` took the sheet to full height, until the root shows again.
   @State private var expanded = false
 
   init(
@@ -90,6 +90,9 @@ public struct BilletSheet<Content: View, Actions: View>: View {
           .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar }
+        // Back at the root from a page that expanded the sheet: a fitted sheet would otherwise stay
+        // at full height with its few rows at the top.
+        .onAppear(perform: collapse)
         .confirmationDialog(
           "Discard changes?", isPresented: $askingToDiscard, titleVisibility: .visible
         ) {
@@ -152,6 +155,9 @@ public struct BilletSheet<Content: View, Actions: View>: View {
       } action: { _, height in
         viewport = max(0, height)
       }
+      // The viewport above is only measured once the scroll geometry changes, which a page shown
+      // fresh in a new sheet may never do; this centres short content from the first frame.
+      .defaultScrollAnchor(alignment == .center ? .center : .top, for: .alignment)
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
@@ -165,6 +171,11 @@ public struct BilletSheet<Content: View, Actions: View>: View {
 
   private func expand() {
     withAnimation(Motion.spring(0.3)) { expanded = true }
+  }
+
+  private func collapse() {
+    guard expanded else { return }
+    withAnimation(Motion.spring(0.3)) { expanded = false }
   }
 
   /// Once a page has asked for full height, large is the only detent, so the sheet goes there. So it

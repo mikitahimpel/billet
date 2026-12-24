@@ -53,4 +53,21 @@ private typealias Fixtures = TiersFixtures
       String(decoding: try encoder.encode(request), as: UTF8.self)
         == #"{"game":"game-1","guesses":[{"card":"pizza","row":"a"}],"ranking":{"pizza":"s"}}"#)
   }
+
+  @Test func whilePlusIsClosedOnlyWhatCanStartIsShown() {
+    let closed = Fixtures.home(plus: "closed", own: Fixtures.brunch)
+    #expect(!closed.offersPlus)
+    #expect(closed.shownThemes.map(\.slug) == ["dinners"])
+    #expect(closed.shownPacks.map(\.id) == ["starter"])
+    #expect(closed.shownOwnThemes.isEmpty)
+
+    let locked = Fixtures.home(past: Fixtures.pastDinners, newGame: "locked", plus: "closed")
+    #expect(locked.shownThemes.isEmpty)
+    #expect(locked.shownPacks.isEmpty)
+
+    let offered = Fixtures.home(own: Fixtures.brunch)
+    #expect(offered.offersPlus)
+    #expect(offered.shownThemes.map(\.slug) == ["dinners", "gifts"])
+    #expect(offered.shownOwnThemes.map(\.id) == ["own-1"])
+  }
 }

@@ -13,7 +13,7 @@ hover.
 
 | Page | Shows | Changes |
 | --- | --- | --- |
-| Overview | for the last 7, 30 or 90 days against the same span before it: daily active (mean per day), weekly active (on the last day), new pairs, pair completion (inviters whose first invite fell in the range and are now in a pair), notes per pair per day (notes over the days each pair existed), D1/D7 retention (pairs formed in the range, both partners active on day N), each with its change and a sparkline or its 95% interval; active people and notes per day; the funnel installed → signed in → paired → first note → second day (all time) with each step's conversion from the one before | nothing |
+| Overview | for the last 7, 30 or 90 days against the same span before it: daily active (mean per day), weekly active (on the last day), new pairs, pair completion (inviters whose first invite fell in the range and are now in a pair), notes per pair per day (notes over the days each pair existed), D1/D7 retention (pairs formed in the range, both partners active on day N), each with its change and a sparkline or its 95% interval; active people and notes per day; the funnel installed → signed in → paired → first note → second day (all time; a person counts in a step only after the one before it, so "second day" is people who sent a first note and were seen on two days) with each step's conversion from the one before | nothing |
 | In the app | every event in the contract (sent by the app or counted by the server): its count in the range against the range before, a daily sparkline, the pairs that had it in the last 7 days, people, and the first and latest day it landed; one event per day on its detail page. An event never reported shows "not seen yet". "Hints against the holdout": per hint, shown to acted for the pairs that saw it against the `hints` holdout, the lift in points and how many closed it (from `event_details`; under 5 shown, no rate). "Most chosen": the top cats, shop items, room pieces, toys and tricks over the range, with stamps spent on bought items (from `event_details`, which holds no person or pair; see [analytics.md](analytics.md)) | nothing |
 | Retention | pairs by the week they formed (UTC, from Monday), one row per week and one for all weeks, and columns for day 1, 3, 7, 14, 30 and 60 after forming. Three modes: **both active** (both partners opened the app or a room, or sent a note, on day N), **either active**, and **both sent a note** (the north star at day 7). Filters: an experiment's variant (from `pair_flags`) and the build the pair formed on. Each cell is a share of the week's pairs that have reached that day, coloured from faint to strong within the view; hover shows the count and its 95% Wilson interval. A day no pair of the week has reached is hatched grey, and a share resting on only some of the week's pairs (the others are too young) is in italics. See [below](#retention-grid) | nothing |
 | Funnels | a funnel built from 2 to 6 steps picked from the closed event list, a window (the same UTC day as step 1, within 1 day, within 7 days), counted per pair or per person, for step 1 in the last 7, 30 or 90 days or all time; per step the count, the share of the step before (95% interval on hover), and the median time from the step before; split by an experiment's variants. Saved funnels as chips. See [below](#funnel-builder) | save a funnel under a name, delete one after a confirmation |
@@ -21,7 +21,7 @@ hover.
 | Feature usage | for each product event (cat, room, shop, streak, widget) and each area as a whole, the share of pairs active in the last 7 and the last 30 days that used it, with a bar; split by an experiment's variants side by side; the count and 95% interval on hover. See [below](#feature-usage) | nothing |
 | Experiments | a table of each `experiment` with its status, exposure, variants, pairs and result; on its page the variants side by side (split, pairs, the north star with its 95% Wilson interval, median time to first note), every variant's north star on one axis as an error bar, and a plain verdict: "not enough data yet", "no difference yet", or "B looks better" only when B's interval doesn't overlap any other's; then secondary and guardrail metrics per variant, each with its 95% interval and its difference from the default, and a warning when a guardrail is worse (also a "guardrail worse" pill in the table). See [below](#experiment-metrics) | start, stop, kill, unkill, each after a confirmation |
 | Flags | a table of every registry entry (experiments and remote flags) with its state, what it serves, exposure, version and who changed it; on its page a form for its configuration that shows the field-by-field diff before saving, and the history of changes with who made each | weights, default, exposure, status, kill switch, targeting, description |
-| Pairs | one pair by **pair id only** (there is no search by person): members, when it formed, its Analytics Engine hash, stored variants, overrides, what it is sent now and why, event counts | set or clear an override for testing |
+| Pairs | one pair by **pair id only** (there is no search by person): members, when it formed, its pair hash (Basin's `pair_ref`), stored variants, overrides, what it is sent now and why, event counts | set or clear an override for testing |
 | Maintenance | one card: the current state with a switch, the maintenance message and "back around" time, the minimum build, the notice, the product analytics switch ([analytics.md](analytics.md#switching-it-off)), a preview of the app's maintenance screen or notice, and every change with who made it ([maintenance.md](maintenance.md)) | all of it, turning maintenance on or analytics off after a confirmation; works while D1 is down |
 | Shop | every shop item, active or not, in shelf order: kind, shelf, rarity, price (and sale price while a sale holds), deals draw, state, who changed it last and when; an item's page has its form and its history ([below](#shop-catalog)) | create an item, edit it, make it active or inactive (inactive after a confirmation), move it up or down, set its price, a sale window and its place in the daily deals, upload its picture |
 | Web flows | each quiz on the website ([web-flows.md](web-flows.md)): its live version or split, its published versions and its draft. A flow's page has the draft editor (title and the definition as JSON, checked as typed with the Schema and `validateFlow`, problems listed by step), a preview of the draft at phone or desktop width with "Run through" (answers at random down one path), the versions with who saved each, the step counts per version and event over 7, 30 or 90 days ("too few" under 5) and every change. See [below](#web-flows) | create a flow, save its draft against its revision, publish the draft (only with no problems, after a confirmation), roll back to a published version (after a confirmation), split visitors between published versions by whole percents |
@@ -51,12 +51,12 @@ redirect to the same page under `/admin/` with a 301.
   `admin-fetch.ts` (any path under `/admin/` outside `/admin/api/` gets the page, which routes
   itself; a missing hashed file is a 404). After a change: `pnpm --filter @billet/backend-admin-ui build`, and commit the
   module. The package's `test` builds afresh and fails when the committed module is stale.
-- **Shared Schemas.** The page decodes the API's answers and checks its forms with the Schemas
-  the Worker uses (`FlagConfig`, `FlagChange` from `@billet/backend-flags`), so the two cannot
-  disagree about what is valid.
-  The analytics answers are TypeScript interfaces on the Worker, so each page's Schema carries a
-  compile-time check (`Decodes<Server, Decoded>` in `ui/answer.ts`): a field the page reads that
-  the builder stops sending, or sends in another type, fails the typecheck.
+- **One contract.** The page calls the Worker through typed clients made from the contract
+  (`AdminClient` in `ui/admin-client.ts`, over `AdminReadApi` and `AdminPanelApi` in
+  `@billet/contracts-admin-api`), so paths, queries, bodies, answers and errors are the Worker's
+  own Schemas: a field the page reads that the Worker stops sending, or a route that changes,
+  fails the typecheck. A query's failure is an `AdminApiError` with the status it stands for; a
+  write maps the contract's tagged errors (`Conflict`, `Refused`, `Exists`, …) to its outcome.
 - **State** is each component's Model, changed only through its `update`; I/O is a Command or a
   Query, and a form's stage is a tagged union (`Editing`, `Reviewing`, `Conflict`). The editor's
   transitions are tested as Stories (`test/flag-editor.test.ts`).
@@ -109,11 +109,27 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
   `--empty` (no flags, no events, no records) and `--fail-writes` (App Review's actions answer 503)
   show the other states. The record pages' answers are in `scripts/stand-in-records.mjs`.
 
+## Where the event rows come from
+
+Overview, Retention, Funnels, Trends, In the app, Features and the experiment metrics all take the
+same rows: per pair, person, name and UTC day, a count, the day's first and last moment, and the
+build and system of the day's latest report; and per name, detail and day, a count and a sum.
+
+- **Basin SQL** answers them once the Worker has `BASIN_SQL_TOKEN` and the copy of D1 into Basin
+  is done (`analytics_backfill`, [analytics.md](analytics.md#backfill)). The queries are built by
+  `personRowsSql` and `detailRowsSql` (`packages/backend/admin/src/basin-events.ts`) and sent by
+  `packages/backend/platform/src/admin-basin-live.ts` to `/basin-sql/query/<bucket>`, 10,000 rows
+  a page. Each event id counts once. A person is their `analytics_id`, never a user id; a pair hash
+  is turned back into the pair id for every pair still in `pair_members` or `pair_flags`.
+- **D1** (`pair_events`, `event_details`) answers before that, and on a Worker without the token.
+- A failed Basin read answers 503 (`basin-unavailable`); the reason is a status code, never the
+  answer's body.
+
 ## Retention grid
 
 `GET /admin/api/retention[?variant=<key>=<variant>&version=<build>]`, built by
-`buildRetentionGrid` (`packages/backend/admin/src/admin-retention.ts`) from the `pair_events` and
-`pair_flags` rows the Overview reads.
+`buildRetentionGrid` (`packages/backend/admin/src/admin-retention.ts`) from the event rows
+([above](#where-the-event-rows-come-from)) and the `pair_flags` rows the Overview reads.
 
 - **A pair** is the people with a `PairClaimed` row under its id; it formed on the earliest of those
   days (UTC), and day N is N days after that. It is counted in day N only once that day has come.
@@ -135,7 +151,7 @@ built by `buildFunnel` (`packages/backend/admin/src/admin-funnel.ts`) from the s
 Overview.
 
 - **Steps** are names from the closed list (`metrics.ts`, `analytics.md`), 2 to 6, all different.
-  `AccountDeleted` is not offered: it is written to Analytics Engine only.
+  `AccountDeleted` is not offered: it has no person behind it once the account is gone.
 - **A unit enters** at its first step 1 whose day falls in the range (default 90 days). Per pair,
   the pair's rows after pairing, whichever partner did each step; per person, all their rows.
 - **Each later step** counts at the first moment it happened at or after the step before, and
@@ -159,25 +175,16 @@ Overview.
 `GET /admin/api/trends?event=<name>&metric=count|people|pairs|perPair&interval=day|week&range=30|90|180|365&split=none|version|os|variant[&key=<experiment>]`,
 built by `buildTrends` (`packages/backend/admin/src/admin-trends.ts`).
 
-- **Two sources.** D1 (`pair_events`) answers everything. Analytics Engine answers, for its last
-  90 days, the count (by day, added up into weeks) and the unique pairs by day of an event the app
-  reports, overall or by build or system. It has no person, no variant, and none of the names the
-  server records (`NoteSent`, `PairClaimed`, `InviteCreated`), so those always come from D1, as
-  does anything older than 90 days. Each point says where it came from, and the page says which
-  applied. Totals are from D1.
-- **Analytics Engine needs a read token in the Worker** (owner step 5's token): a deploy that adds
-  `.env.pass.analytics-read` binds it as `ANALYTICS_READ_TOKEN`, with the account id. Without it,
-  or when Analytics Engine fails (logged once with a fixed reason), the trends use D1 alone. The
-  query is one SELECT built only from the closed event list and generated days
-  (`engineSql`); the reader never logs the answer's body.
-- **Build and system** are the ones the app sent (`pair_events.app_version`, `os`); a name the
+- **One source**: the event rows ([above](#where-the-event-rows-come-from)), for every day and
+  every measure. Analytics Engine is not read.
+- **Build and system** are the ones the app sent (Basin's `app_version`, `os`); a name the
   server records takes the person's build from their other rows that day; rows from before
   2026-11-04 are `unknown`.
 - **Too few**: a point (or total) resting on fewer than 5 pairs (people, for what happened before
   pairing) is left out of the answer and drawn as a gap.
 - **Checked against SQL.** `packages/backend/platform/test/admin-trends.test.ts` compares every
   point of five queries (each measure, day and week, each split, 30 to 180 days) and the period
-  before with hand-written queries on the seed, and the reader against a stand-in for the API.
+  before with hand-written queries on the seed.
 
 ## Feature usage
 
@@ -263,7 +270,7 @@ panel's **Shop** page edits them; the app reads the active ones from `GET /v1/sh
   409 and the page asks you to reload. Every create, edit, activation, deactivation and reorder is
   a row in `shop_item_changes` with the Access email, the time and the item before and after, shown
   on the item's page. Writes need the panel's origin, like every other write.
-- **Agents** read `GET /admin/api/agent/shop-items` and `shop-history[?limit=<1-500>]`.
+- **Agents** read the items and the history (`pnpm admin shop items`, `shop history [--limit <1-500>]`).
 
 ### Sand3D items
 
@@ -386,22 +393,24 @@ The Worker does not trust that alone: `packages/backend/platform/src/admin-fetch
   cached by Cloudflare for 10 minutes);
 - issuer is the configured team domain, audience contains the configured AUD tag;
 - not expired, not before `nbf`;
-- a person (a token with an email) must carry the panel's AUD. A service token (a `common_name`,
-  no email) must carry the agent application's AUD (`ACCESS_AGENT_AUD`), and may only `GET`
-  `/admin/api/agent/...` ([Agent API](#agent-api)).
+- a person (a token with an email) with the panel's AUD uses the panel. A token with the agent
+  application's AUD (`ACCESS_AGENT_AUD`) may only `GET` `/admin/api/agent/...`
+  ([Agent API](#agent-api)), whether it has an email (a reader: the owner signed in to that
+  application) or a `common_name` (a service token). A token with both AUDs is a reader.
 
 Anything else gets the same bare `403 Forbidden`, whatever the path, including a request with no
-header, an expired or forged token, the wrong audience, a service token anywhere outside the agent
-reads or sending any write, and a Worker with no or malformed `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD`
+header, an expired or forged token, the wrong audience, a reader or service token anywhere outside
+the agent reads or sending any write, and a Worker with no or malformed `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD`
 (it fails closed; without a valid `ACCESS_AGENT_AUD` only the agent API is closed). Writes must also come from the panel's own
 origin (`Origin` and `Sec-Fetch-Site`), so another site cannot use the Access cookie. Every page and
 answer has `Cache-Control: no-store` and a strict Content Security Policy (no inline script, no
 third-party anything). Each change is stored with the Access email in `flag_changes`.
 
 Tests: `packages/backend/admin/test/access.test.ts` (missing, expired, not yet valid, wrong
-audience or team, no identity, service tokens for the wrong audience, unknown key, unsigned) and
-`packages/backend/platform/test/admin-fetch.test.ts` (the same through the Worker, fail-closed
-configuration, cross-site writes, and every write and panel route refused to a service token).
+audience or team, no identity, readers and service tokens for the wrong audience, unknown key,
+unsigned) and `packages/backend/platform/test/admin-fetch.test.ts` (the same through the Worker,
+fail-closed configuration, cross-site writes, and every write and panel route refused to a reader
+and to a service token).
 
 ## Owner steps (once)
 
@@ -417,15 +426,11 @@ Nothing here has been done in the Cloudflare account. The steps for the owner:
    - Login method: One-time PIN is enough.
 3. **Copy two values.** The application's **AUD tag** (Applications → billet admin → Overview,
    64 hex digits) and the **team domain** (Settings → Custom pages: `<team>.cloudflareaccess.com`).
-4. **Store them in Proton Pass**, vault `Billet`, item `Cloudflare Access`, fields `team_domain`
+4. **Store them in Proton Pass**, vault `Ourio` (dev; prod's go in `Ourio Release`), item
+   `Cloudflare Access`, fields `team_domain`
    and `aud`. `.env.pass` already refers to them (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`); the deploy
    passes them to the Worker. Not secrets, but kept out of this public repo.
-5. **Analytics read token** (for Analytics Engine SQL, not needed by the panel): My Profile → API
-   Tokens → Create token → Custom: Permissions Account → Account Analytics → Read, this account
-   only. Store it in vault `Billet`, item `cloudflare-analytics`, field `api_token`. The panel's
-   trends read Analytics Engine with it once a deploy adds `.env.pass.analytics-read`.
-   `.env.pass.analytics` refers to it.
-6. **Deploy** through the manager, with the owner's OK for the exact commit (`docs/alchemy.md`).
+5. **Deploy** through the manager, with the owner's OK for the exact commit (`docs/alchemy.md`).
    Until `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` reach the Worker, `/admin` answers 403 to everyone.
 
 ## Opening it
@@ -436,73 +441,134 @@ does not match the application (step 3).
 
 ## Agent API
 
-Agents (Claude Code sessions working on billet) read the same data the panel shows, as JSON, with
-a Cloudflare Access **service token**. They can't change anything.
+The Worker's whole admin API is defined once in `@billet/contracts-admin-api`
+(`packages/contracts/admin-api`) as two Effect `HttpApi`s, with the query, path, body and answer
+Schemas and the errors of every route:
 
-| Route (`GET /admin/api/agent/...`) | Same as the panel's |
-| --- | --- |
-| `overview[?days=7\|30\|90]` | Overview (30 days by default) |
-| `retention[?variant=<key>=<variant>&version=<build>]` | Retention |
-| `funnel?steps=…&window=…&unit=…[&range=…&split=…]` | Funnels: one funnel |
-| `funnels` | Funnels: the saved ones, and the event names a step may be |
-| `trends?event=…&metric=…&interval=…&range=…&split=…[&key=…]` | Trends |
-| `features[?split=…]` | Feature usage |
-| `experiments` | Experiments, with per-variant results |
-| `flags` | Flags: configuration, version, who changed it last |
-| `flag-history[?key=<key>&limit=<1-500>]` | the history of changes (default 100) |
-| `shop-items` | Shop: every item with its state and audit fields |
-| `shop-history[?limit=<1-500>]` | Shop: the audit log (default 100) |
-| `pairs/<pair id>` | Pairs: one pair by id only, at the panel's detail |
-| `status` | Maintenance: the current service status, version, who set it |
-| `status-history[?limit=<1-200>]` | Maintenance: the changes, newest first (default 50) |
-| `purchases[?limit=<1-1000>]` | Purchases: purchases, coin ledger and App Store notifications, newest first (default 200) |
-| `economy[?range=<1-90>&hold=<1-365>]` | Economy: coins by day and source, balance spread, hoarding and cap hit rate over `range` days (30 by default; `hold` is N days of earnings, 14 by default) |
+- `AdminReadApi`: the reads both the panel and agents make (analytics, experiments and flags, a
+  pair, status, purchases, economy, onboarding, shop). The Worker serves it twice: under
+  `/admin/api` to a person (the panel), and under `/admin/api/agent` to whoever holds a token of
+  the agents' Access application: a **service token** (agents) or the owner signed in there by
+  email (a **reader**, how `pnpm admin` reads on the owner's machine).
+- `AdminPanelApi`: what only a person may do, under `/admin/api`: who is signed in, app events,
+  reports, and every write (flags, experiments, overrides, saved funnels, status, the shop, web
+  flows, the App Review pair).
 
-- The answers carry the same fields as the panel's, so the Overview's `range` and `stats` and an
-  experiment's `results.verdict` are there too. Routes and access are as before.
-- The Worker serves these only to a token whose `common_name` is set and whose audience is the
-  agent application's AUD. Only `GET`; every write route, the page and the panel's own API answer
-  `403` to a service token. Changes stay with the owner's email.
-- Each read is logged (Workers logs) as `admin agent read` with the token's `common_name` (its
-  client id, not the secret) and the path.
-- `scripts/admin-read.sh <route>` sends the `CF-Access-Client-Id` / `CF-Access-Client-Secret`
-  headers and prints the JSON. The credentials come from `.env.pass.agents`; the API host from a
-  local file that is never committed (`~/.config/billet/admin.env`, a line
-  `BILLET_ADMIN_HOST=<host>`, or `BILLET_ADMIN_HOST` in the environment):
+The Worker implements them in `admin-read-api-live.ts` and `admin-panel-api-live.ts`
+(`backend-admin`). A reader or service token gets `403` for anything outside the agent reads, and
+writes must come from the panel's origin, so changes stay with the owner's email. Each agent read
+is logged (Workers logs) as `admin agent read` with the path and who: a service token's
+`common_name` (its client id, not the secret), or a reader's `readerRef`, the
+[opaque ref](observability.md) of the email (logs never hold an email). Access's own log
+(Zero Trust → Logs → Access) has the email of each sign-in.
+
+An answer is encoded with the contract's Schema, so a field the Worker computes but the contract
+doesn't name is not sent; the handlers' types fail to compile when they no longer fit. A missing
+value is left out of the JSON rather than sent as `null`. Errors carry their `_tag`:
+
+| Error | Status | Body |
+| --- | --- | --- |
+| `Refused` | 400 | `message`: a rule the request breaks, or what the Schema says about a query, path or body that doesn't decode |
+| `FlowHasProblems` | 400 | `message`, `problems`: a publish of a draft `validateFlow` refuses |
+| `NotFound` | 404 | |
+| `Conflict` | 409 | `current`: someone saved since the version or revision read |
+| `Exists` | 409 | `message`: a create under a taken id or slug |
+| `TooLarge` | 413 | `message`: a picture over 1 MiB |
+| `Unavailable` | 503 | storage failed; the cause is only in the log |
+
+A picture is uploaded as `application/octet-stream`; the Worker reads its type from the bytes and
+stores only WebP, PNG or JPEG. Any other content type is `415`.
+
+### The CLI
+
+`pnpm admin` (`apps/admin-cli`) is `billet-admin`, built with `effect/cli` on the same contract:
+one command per route, grouped as the contract groups them, with each route's description as its
+help. `pnpm admin --help` and `pnpm admin <group> --help` list what there is; an agent starts there.
 
 ```sh
-PROTON_PASS_AGENT_REASON="read experiment results" pp run --env-file .env.pass.agents -- \
-  scripts/admin-read.sh experiments
+pnpm -s admin analytics overview --days 7
+pnpm -s admin analytics funnel --steps PairClaimed,NoteSent --window 7d
+pnpm -s admin experiments experiments
+pnpm -s admin pairs pair <pair id>
 ```
+
+| Group | Commands |
+| --- | --- |
+| `analytics` | `overview`, `retention`, `funnel`, `funnels`, `trends`, `features` |
+| `experiments` | `experiments` (with results and verdict), `flags`, `flag-history` |
+| `pairs` | `pair <pair id>` |
+| `operations` | `status`, `status-history`, `purchases`, `economy`, `onboarding` |
+| `shop` | `items`, `history` |
+
+It prints the answer as JSON. One more command puts several reads together:
+
+```sh
+pnpm -s admin report usage-retention --days 30               # JSON: overview, retention, features
+pnpm -s admin report usage-retention --days 7 --format csv > usage.csv
+```
+
+The CSV has one measurement per line, `section,metric,group,period,value,count,of,low,high`:
+`overview` (each stat for the range and the span before it), `daily`, `retention` (per cohort week
+and mode, `period` is the day since pairing) and `features` (per area or event and variant, over
+7 and 30 days). `value` is the number or the share; shares also fill `count`, `of` and the 95%
+bounds. `--days` sets only the overview's range.
+
+The host comes from `BILLET_ADMIN_HOST`, or that line in `~/.config/billet/admin.env` (never
+committed):
+
+```sh
+mkdir -p ~/.config/billet && echo 'BILLET_ADMIN_HOST=<api host>' > ~/.config/billet/admin.env
+```
+
+It always reads `/admin/api/agent`. Who it reads as:
+
+- **An agent:** with `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in the environment it
+  sends the service token:
+
+  ```sh
+  PROTON_PASS_AGENT_REASON="read experiment results" pp run --env-file .env.pass.agents -- \
+    pnpm -s admin experiments experiments
+  ```
+
+- **The owner, by email:** without them it asks `cloudflared` (in the repo's `nix develop`) for
+  the token of the agents' application (`cloudflared access token -app=https://<host>/admin/api/agent`)
+  and sends it as `cf-access-token`. With none saved, it runs
+  `cloudflared access login https://<host>/admin/api/agent`, which opens the browser; sign in with
+  the owner's email and the command goes on. The token lasts the application's session.
 
 ### Owner steps for the agent API (once)
 
-Agents never create credentials; the owner does.
+Agents never create credentials or change Access; the owner does. Do it once per stage: dev's
+host and vault `Ourio`, then prod's host and vault `Ourio Release`.
 
-1. **Create the service token.** Zero Trust → Access → Service credentials → Service Tokens →
-   Create Service Token, name `billet-agents`, duration as you like (a year is fine; renew it
-   before it ends). Copy the Client ID and the Client Secret: the secret is shown only once.
-2. **Store it in Proton Pass**, vault `Billet`, item `cloudflare-agents`, fields `client_id` and
-   `client_secret`.
-3. **Create the agents' Access application.** Zero Trust → Access → Applications → Add →
-   Self-hosted: name `billet admin agents`, hostname the API host, path `admin/api/agent`. Policy:
-   name `agents`, action **Service Auth**, Include → Service Token → `billet-agents`. Nothing else.
-   Access uses the most specific path, so this application, not `billet admin`, guards the agent
-   routes, and a browser login can't reach them.
-4. **Copy its AUD tag** into item `Cloudflare Access`, field `agent_aud`. It is optional:
-   `.env.pass.agent-access` passes it to the Worker as `ACCESS_AGENT_AUD`, and a deploy adds that
-   file (`--env-file .env.pass --env-file .env.pass.agent-access`) only once the field exists.
-   Without it the agent API stays closed.
+1. **Create the service token** (only if agents should read without you). Zero Trust → Access →
+   Service credentials → Service Tokens → Create Service Token, name `billet-agents`, duration as
+   you like (a year is fine; renew it before it ends). Copy the Client ID and the Client Secret:
+   the secret is shown only once. Store them in vault `Ourio`, item `cloudflare-agents`, fields
+   `client_id` and `client_secret` (`.env.pass.agents`).
+2. **Create the agents' Access application.** Zero Trust → Access → Applications → Add →
+   Self-hosted: name `billet admin agents`, hostname the API host, path `admin/api/agent`,
+   session duration 24 hours. Policies:
+   - `owner`: action **Allow**, Include → Emails → the owner's email. Login method: One-time PIN.
+   - `agents` (optional, with step 1): action **Service Auth**, Include → Service Token →
+     `billet-agents`.
 
-## Querying Analytics Engine
+   Nothing else. Access uses the most specific path, so this application, not `billet admin`,
+   guards the agent routes, and its tokens carry its own AUD: the Worker lets them only read.
+3. **Copy its AUD tag** (Applications → billet admin agents → Overview, 64 hex digits) into item
+   `Cloudflare Access`, field `agent_aud`: vault `Ourio` for dev, `Ourio Release` for prod.
+4. **Deploy with it.** Without `ACCESS_AGENT_AUD` the agent API stays closed; the panel is
+   unaffected.
+   - dev: `pp run --env-file .env.pass --env-file .env.pass.agent-access -- pnpm exec alchemy deploy --stage dev`
+   - prod (the owner only; agents never deploy prod): the Deploy workflow reads `agent_aud` from
+     Proton Pass at run time (its token reads the whole `Ourio Release` vault). Then Actions →
+     Deploy → Run
+     workflow, stage `prod`, and approve the run ([alchemy.md](alchemy.md#deploy-workflow)).
+5. **Check it.** `pnpm -s admin experiments flags` opens the browser once, then prints JSON. A 403
+   after signing in means the Worker's `ACCESS_AGENT_AUD` doesn't match step 3.
 
-With the token from step 5, never typed:
+## Analytics Engine
 
-```sh
-PROTON_PASS_AGENT_REASON="billet analytics query" pp run --env-file .env.pass.analytics -- \
-  sh -c 'curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
-    -H "Authorization: Bearer $CLOUDFLARE_ANALYTICS_TOKEN" \
-    --data "SELECT blob4 AS app_version, SUM(_sample_interval * double1) AS events FROM ourio_dev_events WHERE timestamp > NOW() - INTERVAL '"'"'7'"'"' DAY GROUP BY app_version"'
-```
-
-The columns are in [experiments.md](experiments.md#analytics-engine).
+The Worker still writes each event to Analytics Engine (`EVENTS`) while D1 and Basin are both
+written; nothing reads it, and it goes with the D1 event tables. The columns are in
+[experiments.md](experiments.md#analytics-engine).

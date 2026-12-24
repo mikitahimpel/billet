@@ -13,7 +13,7 @@ struct MoodPicker: View {
     @State private var note = ""
 
     var body: some View {
-        BilletSheet("How are you, \(state.profile.name(of: state.viewer))?", size: .fit) {
+        BilletSheet(state.profile.couple.greeting, size: .fit) {
             VStack(alignment: .leading, spacing: Space.l) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)],
                           spacing: Space.s) {

@@ -8,7 +8,7 @@ import {
   startingPick,
   visiblePairFlags,
 } from "../src/pairs/pair-rows.ts";
-import type { Pair } from "../src/pairs/pairs-api.ts";
+import type { PairDetail as Pair } from "@billet/contracts-admin-api/pairs";
 import { flagItem } from "./fixtures.ts";
 
 const pair: Pair = {
@@ -22,7 +22,7 @@ const pair: Pair = {
   ],
   decisions: [
     { key: "home-layout", variant: "immersive", reason: "override" },
-    { key: "hints", variant: null, reason: "draft" },
+    { key: "hints", reason: "draft" },
   ],
   events: [
     { name: "NoteSent", count: 3 },

@@ -1,7 +1,6 @@
 import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { ReloadPanel } from "../flags/flags-api.ts";
 import { AdminRoute } from "../routes.ts";
 import { writeFailureText } from "../ui/admin-http.ts";
@@ -12,15 +11,9 @@ import { Banner, Card, Field } from "../ui/field.ts";
 import { Toast, ToastRegion, toastTimer } from "../ui/toast.ts";
 import { checkFlowText, flowText, problemsByStep } from "./flow-check.ts";
 import { FlowPreview } from "./flow-preview.ts";
-import {
-  createFlow,
-  FlowDetail,
-  FlowProblem,
-  FlowsTag,
-  FlowWriteOutcome,
-  publishFlow,
-  saveDraft,
-} from "./flows-api.ts";
+import { FlowDetail, FlowProblem } from "@billet/contracts-admin-api/flows";
+import { AdminClient } from "../ui/admin-client.ts";
+import { createFlow, FlowsTag, FlowWriteOutcome, publishFlow, saveDraft } from "./flows-api.ts";
 
 /** As the Worker checks it. */
 const TITLE_MAX = 80;
@@ -69,20 +62,21 @@ export class WriteFlow extends Command.Service<WriteFlow>()("admin/WriteFlow", {
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ action, slug, title, definition, expectedRevision }) => {
         const write = (() => {
           switch (action) {
             case "create":
-              return createFlow(client, title, definition);
+              return createFlow(title, definition);
             case "save":
-              return saveDraft(client, slug, { title, definition, expectedRevision });
+              return saveDraft(slug, { title, definition, expectedRevision });
             case "publish":
-              return publishFlow(client, slug, expectedRevision);
+              return publishFlow(slug, expectedRevision);
           }
         })();
         return write.pipe(
           Effect.map((outcome) => DraftEditorMessage.CompletedWrite({ action, outcome })),
+          Effect.provideService(AdminClient, admin),
         );
       };
     }),

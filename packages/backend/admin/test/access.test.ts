@@ -7,6 +7,7 @@ import {
   cryptoLayer,
   signAccess,
   signAgent,
+  signReader,
   strangerKey,
   testAgent,
   teamKeys,
@@ -51,6 +52,29 @@ describe("the Access check", () => {
     });
   });
 
+  it("lets in a person for the agent audience as a reader, by email", async () => {
+    const result = await verify(await signReader({ email: "Owner@Example.com" }));
+    expect(result).toMatchObject({
+      _tag: "Success",
+      success: { kind: "reader", email: "owner@example.com" },
+    });
+  });
+
+  it("makes a person with both audiences a reader, never a panel person", async () => {
+    const result = await verify(
+      await signAccess({ aud: [testAccess.audience, testAccess.agentAudience] }),
+    );
+    expect(result).toMatchObject({ _tag: "Success", success: { kind: "reader" } });
+  });
+
+  it("refuses a reader when no agent audience is configured", async () => {
+    const result = await verify(
+      await signReader(),
+      accessVerifierLayer({ ...testAccess, agentAudience: undefined }),
+    );
+    expect(result._tag).toBe("Failure");
+  });
+
   it("refuses a service token when no agent audience is configured", async () => {
     const result = await verify(
       await signAgent(),
@@ -61,7 +85,7 @@ describe("the Access check", () => {
 
   it.each([
     ["a service token for the panel's audience", () => signAgent({ aud: ["a".repeat(64)] })],
-    ["a person for the agent audience only", () => signAccess({ aud: ["c".repeat(64)] })],
+    ["a reader whose token is expired", () => signReader({ exp: seconds - 1 })],
     ["a service token that is expired", () => signAgent({ exp: seconds - 1 })],
     [
       "a service token from another team",

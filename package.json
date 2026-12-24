@@ -17,6 +17,7 @@
     "typecheck:root": "tsc --noEmit -p tsconfig.json",
     "lint:root": "oxlint --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --ignore-pattern 'tools/cat-gen/**' .",
     "metrics:report": "pnpm --filter @billet/backend-metrics metrics:report",
+    "admin": "node apps/admin-cli/src/main.ts",
     "admin:seed": "node packages/backend/admin/scripts/seed.ts",
     "db:generate": "pnpm --filter @billet/backend-platform db:generate"
   },
@@ -25,6 +26,7 @@
     "@alchemy.run/drizzle": "catalog:",
     "@billet/backend-platform": "workspace:*",
     "@effect/platform-node": "catalog:",
+    "@sentry/cli": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "catalog:",
     "drizzle-kit": "catalog:",

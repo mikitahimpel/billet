@@ -39,6 +39,12 @@ export interface KeptPurchases {
   readonly postage: ReadonlyArray<string>;
 }
 
+export const StoredPairHistory = Schema.Struct({
+  userId: UserId,
+  pairId: PairId,
+  joinedAt: EpochMillis,
+});
+
 export const StoredKeptWallet = Schema.Struct({
   userId: UserId,
   coins: Schema.Int,
@@ -90,7 +96,8 @@ export class PairingRepository extends Context.Service<
       invite: StoredInvite,
     ) => Effect.Effect<void, AlreadyPaired | PairingUnavailable>;
     /**
-     * All or nothing: of concurrent claims of one code only one wins. Own code is `InvalidInvite`.
+     * All or nothing: of concurrent claims of one code only one wins. A refusal's reason is read in
+     * the same transaction, so it describes the invite the claim saw.
      */
     readonly claimInvite: (
       claim: InviteClaim,
@@ -107,7 +114,8 @@ export class PairingRepository extends Context.Service<
     /** Removes the lookup of both partners. Does nothing for a user without a partner. */
     readonly unpair: (userId: UserId) => Effect.Effect<void, PairingUnavailable>;
     /**
-     * Atomic with the unpair; later invite claims between the two are `InvalidInvite`. Idempotent.
+     * Atomic with the unpair; later claims between the two are `InvalidInvite`: `blocked` for the
+     * blocker, `unknown` for the one blocked. Idempotent.
      */
     readonly block: (block: {
       readonly blocker: UserId;
@@ -119,6 +127,28 @@ export class PairingRepository extends Context.Service<
     readonly kept: (userId: UserId) => Effect.Effect<KeptPurchases, PairingUnavailable>;
     /** Forgets what `userId` keeps, once the new pair's room has it. */
     readonly clearKept: (userId: UserId) => Effect.Effect<void, PairingUnavailable>;
+    /**
+     * Tells `userId` their partner ended the pair, until they pair again. One notice per user: a
+     * newer one replaces it. A block is told the same way, so it never shows itself.
+     */
+    readonly noticePairEnded: (
+      userId: UserId,
+      at: EpochMillis,
+    ) => Effect.Effect<void, PairingUnavailable>;
+    /** Whether `userId` was in a pair before `pairId`, and so had that room's welcome. */
+    readonly pairedBefore: (
+      userId: UserId,
+      pairId: PairId,
+    ) => Effect.Effect<boolean, PairingUnavailable>;
+    /** Who `blocker` blocked, newest first. */
+    readonly blocked: (
+      blocker: UserId,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly userId: UserId; readonly at: EpochMillis }>,
+      PairingUnavailable
+    >;
+    /** Lets the two pair again. Idempotent. */
+    readonly unblock: (blocker: UserId, blocked: UserId) => Effect.Effect<void, PairingUnavailable>;
     /** Keeps a report for the team. The pair is untouched. */
     readonly saveReport: (report: PartnerReport) => Effect.Effect<void, PairingUnavailable>;
   }

@@ -9,7 +9,7 @@ import {
   replaceStep,
   stepsOf,
 } from "../src/funnels/funnel-builder.ts";
-import { funnelQuery, type FunnelGroup } from "../src/funnels/funnels-api.ts";
+import type { FunnelGroup } from "@billet/contracts-admin-api/funnel";
 
 const group: FunnelGroup = {
   variant: null,
@@ -71,13 +71,5 @@ describe("group lines", () => {
     expect(groupTitle(group)).toBe("Everyone");
     expect(enteredText(group, "person")).toBe("40 people did step 1");
     expect(enteredText({ ...group, entered: null }, "pair")).toBe("Under 5 pairs: too few");
-  });
-});
-
-describe("funnelQuery", () => {
-  it("adds the split only when there is one", () => {
-    const args = { steps: ["A", "B"], window: "7d", unit: "pair", range: "90" };
-    expect(funnelQuery(args)).toBe("steps=A%2CB&window=7d&unit=pair&range=90");
-    expect(funnelQuery({ ...args, split: "home-layout" })).toContain("&split=home-layout");
   });
 });

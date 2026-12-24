@@ -110,6 +110,36 @@ describe("PairingService", () => {
     expect(await Effect.runPromise(memory.repository.findPair(ana))).toEqual(Option.none());
   });
 
+  it("tells the partner left behind, not the one who ended it, until they pair again", async () => {
+    const { memory, run } = setup();
+    const { code } = await run((service) => service.createInvite(ana));
+    await run((service) => service.claimInvite(ben, code));
+    await run((service) => service.unpair(ben));
+    expect(memory.noticeOf(ana)).toEqual(expect.any(Number));
+    expect(memory.noticeOf(ben)).toBeUndefined();
+
+    const again = await run((service) => service.createInvite(ana));
+    await run((service) => service.claimInvite(ben, again.code));
+    expect(memory.noticeOf(ana)).toBeUndefined();
+  });
+
+  it("tells a blocked partner the same as an unpaired one, and lets the blocker unblock", async () => {
+    const { memory, run } = setup();
+    const { code } = await run((service) => service.createInvite(ana));
+    await run((service) => service.claimInvite(ben, code));
+    await run((service) => service.blockPartner(ben));
+    expect(memory.noticeOf(ana)).toEqual(expect.any(Number));
+    expect(await run((service) => service.blocked(ben))).toEqual({
+      blocked: [{ userId: ana, at: expect.any(Number) }],
+    });
+    await run((service) => service.unblock(ben, ana));
+    expect(await run((service) => service.blocked(ben))).toEqual({ blocked: [] });
+    const again = await run((service) => service.createInvite(ana));
+    expect(await run((service) => service.claimInvite(ben, again.code))).toEqual(
+      expect.any(String),
+    );
+  });
+
   it("reports the partner, then blocks them: unpaired, and the report is kept", async () => {
     const { memory, run } = setup();
     const { code } = await run((service) => service.createInvite(ana));
@@ -121,7 +151,7 @@ describe("PairingService", () => {
     const dump = JSON.parse(await Effect.runPromise(memory.dump));
     expect(dump.reports).toHaveLength(1);
     expect(dump.reports[0]).toMatchObject({ reporter: ben, reported: ana, reason: "harassment" });
-    expect(dump.blocks).toEqual([`${ben}>${ana}`]);
+    expect(dump.blocks.map(([key]: [string, number]) => key)).toEqual([`${ben}>${ana}`]);
   });
 
   it("keeps which note a report is about", async () => {

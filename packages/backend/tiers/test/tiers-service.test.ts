@@ -32,6 +32,8 @@ const miaList: Ranking = { ...allIn("b"), pizza: "s", salad: "a" };
 interface World {
   readonly tables: Ref.Ref<TiersTables>;
   readonly sent: Ref.Ref<ReadonlyArray<{ to: UserId; alert: PartnerAlert }>>;
+  /** Ids already given, so games started across calls never share one. */
+  readonly ids: Ref.Ref<number>;
 }
 
 const makeWorld = (): Promise<World> =>
@@ -39,6 +41,7 @@ const makeWorld = (): Promise<World> =>
     Effect.all({
       tables: Ref.make<TiersTables>({ games: [], lists: [], themes: [] }),
       sent: Ref.make<ReadonlyArray<{ to: UserId; alert: PartnerAlert }>>([]),
+      ids: Ref.make(0),
     }),
   );
 
@@ -71,7 +74,11 @@ const as = <A, E>(
                 plus: options.plus ?? "offered",
                 ...(options.media === undefined ? {} : { media: options.media }),
               }),
-              TierGameIds.counting,
+              Layer.succeed(TierGameIds, {
+                next: Ref.updateAndGet(world.ids, (n) => n + 1).pipe(
+                  Effect.map((n) => `game-${n}`),
+                ),
+              }),
               PartnerPush.recording(world.sent),
             ),
           ),
@@ -372,6 +379,68 @@ describe("own themes", () => {
     await as(world, leo, (tiers) => tiers.forgetPairs([pairId]));
     const tables = await Effect.runPromise(Ref.get(world.tables));
     expect(tables.themes).toEqual([]);
+  });
+});
+
+describe("while Plus is closed", () => {
+  const closed = { plus: "closed" as const };
+
+  const playBoth = async (world: World, theme: string) => {
+    const game = value(await as(world, leo, (tiers, who) => tiers.start(who, { theme }), closed));
+    const cards = themeOf(theme)!.cards.map(({ id }) => id);
+    const ranking: Ranking = Object.fromEntries(cards.map((card) => [card, "b"]));
+    for (const who of [leo, mia]) {
+      await as(
+        world,
+        who,
+        (tiers, caller) => tiers.saveList(caller, { game: game.id, ranking, guesses: [] }),
+        closed,
+      );
+    }
+    return game;
+  };
+
+  it("keeps new games on starter themes open after the free one", async () => {
+    const world = await makeWorld();
+    const first = await playBoth(world, "dinners");
+    expect(first.free).toBe(true);
+
+    const home = value(await as(world, leo, (tiers, who) => tiers.home(who), closed));
+    expect(home).toMatchObject({ plus: "closed", newGame: "free", current: null });
+
+    const second = await playBoth(world, "chores");
+    expect(second.free).toBe(true);
+    const after = value(await as(world, mia, (tiers, who) => tiers.home(who), closed));
+    expect(after.past).toHaveLength(2);
+  });
+
+  it("still starts no Plus theme, own theme or list together", async () => {
+    const world = await makeWorld();
+    const plusTheme = await as(
+      world,
+      leo,
+      (tiers, who) => tiers.start(who, { theme: "evening-kinds" }),
+      closed,
+    );
+    expect(failureTag(plusTheme)).toBe("TiersNeedsPlus");
+    const own = await as(world, leo, (tiers, who) => tiers.saveTheme(who, ownTheme()), closed);
+    expect(failureTag(own)).toBe("TiersNeedsPlus");
+    const game = await playBoth(world, "dinners");
+    const together = await as(
+      world,
+      leo,
+      (tiers, who) => tiers.saveTogether(who, { game: game.id, ranking: leoList, version: 0 }),
+      closed,
+    );
+    expect(failureTag(together)).toBe("TiersNeedsPlus");
+  });
+
+  it("locks new games again once Plus is offered", async () => {
+    const world = await makeWorld();
+    await playBoth(world, "dinners");
+    await playBoth(world, "chores");
+    const offered = value(await as(world, leo, (tiers, who) => tiers.home(who)));
+    expect(offered.newGame).toBe("locked");
   });
 });
 

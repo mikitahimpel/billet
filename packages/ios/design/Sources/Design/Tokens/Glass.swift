@@ -126,10 +126,11 @@ extension View {
   /// A count, a dot or a small mark on a glass control's corner. A `GlassEffectContainer` draws its
   /// glass over everything inside it that is not glass, so in a `GlassGroup` the group draws the
   /// badge above itself, at this view's corner. Never hit-testable or read aloud: the control says it.
+  /// With `shown` false nothing is lifted, so a group with no badge lays nothing over its glass.
   public func glassControlBadge<Badge: View>(
-    alignment: Alignment = .topTrailing, @ViewBuilder _ badge: () -> Badge
+    shown: Bool = true, alignment: Alignment = .topTrailing, @ViewBuilder _ badge: () -> Badge
   ) -> some View {
-    modifier(BadgeOverGlass(alignment: alignment, badge: AnyView(badge())))
+    modifier(BadgeOverGlass(shown: shown, alignment: alignment, badge: AnyView(badge())))
   }
 }
 
@@ -151,14 +152,17 @@ private struct LiftedBadges: PreferenceKey {
 }
 
 private struct BadgeOverGlass: ViewModifier {
+  let shown: Bool
   let alignment: Alignment
   let badge: AnyView
   @Environment(\.liftsGlassBadges) private var lifts
 
   func body(content: Content) -> some View {
     if lifts {
+      // The same modifier with or without a badge, so a badge coming or going keeps the control's
+      // identity.
       content.anchorPreference(key: LiftedBadges.self, value: .bounds) {
-        [LiftedBadge(bounds: $0, alignment: alignment, view: badge)]
+        shown ? [LiftedBadge(bounds: $0, alignment: alignment, view: badge)] : []
       }
     } else {
       content.overlay(alignment: alignment) {

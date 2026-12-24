@@ -48,6 +48,11 @@ packages:
     path: ../../packages/ios/features
   BilletPayments:
     path: ../../packages/ios/payments
+  # Crash and hang reports (Nooki/Crashes/CrashReports.swift). The binary xcframework is pinned by checksum in its
+  # Package.swift.
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.35.0
 targets:
   Billet:
     type: application
@@ -84,6 +89,10 @@ targets:
         # What the build carries, for check-archive.sh: the store (none, mock or storekit) and Labs (YES or NO).
         BilletPayments: $(BILLET_PAYMENTS_MODE)
         BilletLabs: $(BILLET_LABS_MODE)
+        # Sentry's DSN for crash reports, from the BILLET_SENTRY_DSN environment variable at build time; empty reports
+        # nothing. A Debug build reports only when also built with BILLET_SENTRY_IN_DEBUG=YES (Crashes/CrashReports).
+        SentryDSN: $(BILLET_SENTRY_DSN)
+        SentryInDebug: $(BILLET_SENTRY_IN_DEBUG)
         # The invite step scans the partner's QR code (FeatureOnboarding/InviteScanner).
         NSCameraUsageDescription: Ourio uses the camera to scan the invite code on your partner's screen.
         # ourio:// links from the widgets and controls, and nooki:// from invites sent before the rename
@@ -95,6 +104,7 @@ targets:
       - target: OurioWidgets
       - target: OurioNotifications
       - target: OurioShare
+      - target: OurioStickers
       - target: WindowViews
       - package: BilletContracts
         products: [Wire]
@@ -126,6 +136,7 @@ targets:
             FeatureShop,
             FeatureStory,
             FeatureUs,
+            FeatureWhatsNew,
             ServerSync,
             DecorInterface,
             DrawInterface,
@@ -145,12 +156,15 @@ targets:
             ShopInterface,
             StoryInterface,
             UsInterface,
+            WhatsNewInterface,
             WidgetBridge,
             WidgetInterface,
             WidgetUI,
           ]
       - package: BilletPayments
         products: [Payments, PaymentsLive]
+      - package: Sentry
+        product: Sentry
     entitlements:
       path: Nooki/Ourio.entitlements
       properties:
@@ -313,6 +327,39 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ourio.app.share
         SKIP_INSTALL: YES
+  # The Ourio app in Messages: the pair's drawings as stickers (StickerDrawings, written by the app).
+  OurioStickers:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: OurioStickers
+    info:
+      path: OurioStickers/Info.plist
+      properties:
+        CFBundleDisplayName: Ourio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.message-payload-provider
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MessagesViewController
+    entitlements:
+      path: OurioStickers/OurioStickers.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.ourio.app]
+    dependencies:
+      - package: BilletContracts
+        products: [Wire]
+      - package: BilletCore
+        products: [Ink, Persistence]
+      - package: BilletDesign
+        products: [Design]
+      - package: BilletFeatures
+        products: [DrawInterface, WidgetUI]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ourio.app.stickers
+        ASSETCATALOG_COMPILER_APPICON_NAME: iMessage App Icon
+        SKIP_INSTALL: YES
   # The widgets' views rendered into BILLET_SAMPLES for review (WidgetGalleryTests). An extension can't host tests, so
   # the widget sources are compiled in, without their @main bundle; the app hosts it so their images load.
   OurioWidgetsTests:
@@ -372,5 +419,12 @@ schemes:
     test:
       config: Debug
       targets: [OurioTests, OurioWidgetsTests, OurioUITests]
+      # The argument domain comes before what a Simulator saved from a hand run, so the unit tests always see the
+      # classic look and Mochi as she starts: grey, named Mochi, worded "they". The tests never write these keys.
+      commandLineArguments:
+        "-design.look classic": true
+        "-catCoat grey": true
+        "-catName Mochi": true
+        "-catPronouns they": true
     archive:
       config: Release

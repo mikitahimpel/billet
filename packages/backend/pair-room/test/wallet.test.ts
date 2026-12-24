@@ -2,7 +2,7 @@ import { Duration, Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
 import { CatGameId, type CatEvent } from "@billet/contracts-domain/cat";
-import { dailyEarnCaps, localDayOf } from "@billet/contracts-domain/coins";
+import { CoinEntryId, dailyEarnCaps, localDayOf } from "@billet/contracts-domain/coins";
 import type { EpochMillis } from "@billet/contracts-domain/ids";
 import { freeInk } from "@billet/contracts-domain/inks";
 import { welcomeCoins } from "@billet/contracts-domain/shop";
@@ -202,6 +202,7 @@ describe("buying an ink", () => {
 describe("RoomService: the wallet", () => {
   it("charges a retried buy once, and lists the wallet oldest first", async () => {
     const store = memoryStore();
+    const topUp = 30;
     const result = await Effect.runPromise(
       TestClock.setTime(start).pipe(
         Effect.andThen(
@@ -230,6 +231,13 @@ describe("RoomService: the wallet", () => {
                   SendNoteRequest.cases.Text.make({ key: uuid(n), text: "hi", ink: freeInk }),
                 );
               }
+              // A day's play and the welcome don't reach a 60-coin ink on their own.
+              yield* room.creditPurchase({
+                kind: "purchase",
+                id: Schema.decodeSync(CoinEntryId)("purchase:topup"),
+                ref: "pack",
+                coins: topUp,
+              });
               const first = yield* room.buy(alice, uuid(20), rose);
               const retry = yield* room.buy(alice, uuid(20), rose);
               const page = yield* room.coinEntriesAfter(undefined, 2);
@@ -252,12 +260,12 @@ describe("RoomService: the wallet", () => {
       outputs: [{ _tag: "CoinsRepeated", entry: { id: `spend:${uuid(20)}`, amount: -60 } }],
     });
     // The welcome coins come first. Five wins pay 3 and then 1 up to the games cap, four notes
-    // pay 1 each up to the notes cap, and a 60-coin ink takes 60 back.
+    // pay 1 each up to the notes cap, a pack tops it up, and a 60-coin ink takes 60 back.
     const earned = dailyEarnCaps.games + dailyEarnCaps.notes;
     expect(result.state._tag === "Active" && result.state.wallet.balance).toBe(
-      welcomeCoins + earned - 60,
+      welcomeCoins + earned + topUp - 60,
     );
     expect(result.page.map((e) => e.amount)).toEqual([welcomeCoins, 3]);
-    expect(result.rest.map((e) => e.amount)).toEqual([1, 1, 1, 1, -60]);
+    expect(result.rest.map((e) => e.amount)).toEqual([1, 1, 1, 1, topUp, -60]);
   });
 });

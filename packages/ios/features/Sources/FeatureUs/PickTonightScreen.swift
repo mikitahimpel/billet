@@ -252,7 +252,7 @@
       state.us.upsertPlan(plan)
       state.streak.record()
       let title = DateIdea.idea(idea)?.title ?? "Movie night"
-      let organizer = state.profile.name(of: state.viewer)
+      let organizer = state.profile.couple.subject(state.viewer)
       Task { await DateReminders.schedule(plan, title: title, organizer: organizer) }
       report(.pickTonightPlanned)
       model?.dismissMatch()

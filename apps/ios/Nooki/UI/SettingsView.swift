@@ -3,6 +3,7 @@ import FeatureShop
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import Pet
 import ProfileInterface
 import RoomInterface
@@ -10,6 +11,8 @@ import StoreKit
 import SwiftUI
 import Design
 import UsInterface
+import WhatsNewInterface
+import FeatureWhatsNew
 import WidgetBridge
 
 /// The account is anonymous and needs no sign-in (see `AccountRow`). Labs shows only in a debug or Labs build.
@@ -32,6 +35,12 @@ struct SettingsView: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "–") (\(info?["CFBundleVersion"] as? String ?? "–"))"
+    }
+
+    @ViewBuilder private var portrait: some View {
+        if let image = state.thumbnail("Hero-\(state.coatName)", 512) {
+            Image(uiImage: image).resizable()
+        }
     }
 
     var body: some View {
@@ -103,7 +112,12 @@ struct SettingsView: View {
                 }
                 AppleAccountSection(model: session.appleLink)
                 DeliveryHealthSection()
-                PartnerAndAccountSections(session: session, erase: erase)
+                PartnerAndAccountSections(
+                    session: session,
+                    stakes: PairStakes(partner: state.profile.couple.knownName(of: state.profile.couple.other),
+                                       cat: state.petName, coins: state.shop.coins,
+                                       streakDays: state.streak.streak.count),
+                    pastPairs: PastPairs(directory: AppGroup.container), erase: erase)
             } else {
                 DeliveryHealthSection()
             }
@@ -135,6 +149,15 @@ struct SettingsView: View {
             #endif
 
             GroupedSection(footer: nil) {
+                if let release = AppVersion.bundle.flatMap(WhatsNewCatalog.latest(upTo:)) {
+                    NavigationLink {
+                        WhatsNewPage(release: release) { portrait }
+                    } label: {
+                        Row("What's new", symbol: "newspaper.fill", tint: UsTint.sage.color) { RowChevron() }
+                    }
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityIdentifier("settings.whats-new")
+                }
                 NavigationLink { DataCreditsView() } label: {
                     Row("Data and credits", symbol: "film.fill", tint: UsTint.coral.color) { RowChevron() }
                 }

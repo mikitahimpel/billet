@@ -1,6 +1,6 @@
 import { pairCell } from "../pairs/pair-cell.ts";
 import { cell, monoCell, momentCell, pill, type RecordRow, textCell } from "../ui/records.ts";
-import type { Report } from "./reports-api.ts";
+import type { Report } from "@billet/contracts-admin-api/panel";
 
 export const reportRow = (r: Report): RecordRow => ({
   key: r.id,

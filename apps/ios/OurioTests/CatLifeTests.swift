@@ -404,6 +404,27 @@ private let profile = Wire.CatProfile(
         #expect(relaunched.lastSeq == 1)
     }
 
+    @Test func theCatThisPhoneHadAloneComesBackWhenThePairEnds() async {
+        let look = Look("Pixel", "cream")
+        let life = life(look: look)
+        let soloSeed = life.seed
+        let room = FakeCatRoom(profile: profile)
+        await life.connect(room.client, pair: pair)
+        // The joiner wears the pair's cat while paired.
+        look.name = "Mochi"
+        look.coat = "grey"
+
+        await life.connect(nil, pair: nil)
+        #expect(life.seed == soloSeed)
+        #expect(look.name == "Pixel")
+        #expect(look.coat == "cream")
+
+        // Kept once: a later pair keeps whichever cat the phone has then.
+        await life.connect(room.client, pair: pair)
+        await life.connect(nil, pair: nil)
+        #expect(look.name == "Pixel")
+    }
+
     @Test func aNewPairStartsOverAndUnpairingLeavesThisPhonesOwnCat() async {
         let room = FakeCatRoom(profile: profile)
         room.partner(.petted)

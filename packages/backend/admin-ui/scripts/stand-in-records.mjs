@@ -338,12 +338,12 @@ export const answer = async (request, response, url, stand) => {
     return respond(200, reviewStatus(options.empty));
   }
   if (request.method !== "POST" || !path.startsWith("/admin/api/review/")) return false;
-  if (options["fail-writes"]) return respond(503, { error: "unavailable" });
+  if (options["fail-writes"]) return respond(503, { _tag: "Unavailable" });
   if (path === "/admin/api/review/code") {
     const { days } = await readBody(request);
     if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
       return respond(400, {
-        error: "invalid",
+        _tag: "Refused",
         message: "The request is not in the expected shape.",
       });
     }

@@ -578,6 +578,18 @@ describe("the Api Worker", () => {
     const kept = await env.DB.prepare("SELECT user_id, kind, item_id FROM kept_items").all();
     expect(kept.results).toHaveLength(6);
 
+    // The owner was left behind: their account says so, with what they keep. The claimer ended it.
+    const accountOf = async (token: string) =>
+      (await (await call("/v1/account", { method: "GET", headers: bearer(token) })).json()) as {
+        pairEnded?: { reason: string };
+        kept?: { coins: number; pieces: number };
+      };
+    const left = await accountOf(owner);
+    expect(left.pairEnded).toEqual({ reason: "partner-unpaired", at: expect.any(Number) });
+    expect(wallets).toContain(left.kept?.coins);
+    expect(left.kept?.pieces).toBe(3);
+    expect((await accountOf(claimer)).pairEnded).toBeUndefined();
+
     // The owner pairs again: the new room gets their share, the pieces, the ink and the stamp; their
     // rows go.
     const third = await signedInAs("subject-third");
@@ -595,6 +607,28 @@ describe("the Api Worker", () => {
     expect(
       (await env.DB.prepare("SELECT coins FROM kept_wallets").all<{ coins: number }>()).results,
     ).toHaveLength(1);
+    expect((await accountOf(owner)).pairEnded).toBeUndefined();
+  });
+
+  it("pays welcome coins once per account: two people who each had a room get none again", async () => {
+    const shopOf = async (token: string) =>
+      (await (await call("/v1/shop", { method: "GET", headers: bearer(token) })).json()) as {
+        balance: number;
+      };
+    const { owner, claimer, pairId } = await pairOf("subject-welcome-a", "subject-welcome-b");
+    await env.PAIR_ROOM.getByName(pairId).creditPurchase({
+      kind: "purchase",
+      id: Schema.decodeSync(CoinEntryId)("buy:welcome-pack"),
+      ref: "pack",
+      coins: 100,
+    });
+    expect((await shopOf(owner)).balance).toBe(welcomeCoins + 100);
+    expect((await call("/v1/pair", { method: "DELETE", headers: bearer(claimer) })).status).toBe(
+      204,
+    );
+    expect((await claimWith(claimer, await inviteFrom(owner))).status).toBe(200);
+    // Only their kept halves come back: the welcome isn't paid a second time.
+    expect((await shopOf(owner)).balance).toBe(welcomeCoins + 100);
   });
 
   it.each([
@@ -1135,11 +1169,14 @@ describe("notes", () => {
         headers: { ...bearer(owner), "content-type": "application/json" },
         body: JSON.stringify({ id: crypto.randomUUID(), item }),
       });
-    // The welcome coins pay for exactly one 60-coin ink.
-    expect((await buy("ink-rose")).status).toBe(200);
+    // The welcome coins are a start towards a first piece, not one: a 60-coin ink is out of reach.
     const broke = await buy("ink-sea");
     expect(broke.status).toBe(409);
-    expect(await broke.json()).toEqual({ _tag: "NotEnoughCoins", needed: 60, have: 0 });
+    expect(await broke.json()).toEqual({
+      _tag: "NotEnoughCoins",
+      needed: 60,
+      have: welcomeCoins,
+    });
     const free = await buy("ink-graphite");
     expect(free.status).toBe(409);
     expect(await free.json()).toEqual({ _tag: "AlreadyOwned", itemId: "ink-graphite" });

@@ -1,3 +1,4 @@
+import { EventStore, type PendingEvent } from "../src/event-store.ts";
 import { Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
@@ -28,7 +29,10 @@ describe("Metrics", () => {
         yield* metrics.record({ userId: ana, pairId: pair, name: "NoteSent" });
       }).pipe(
         Effect.provide(
-          Metrics.layer.pipe(Layer.provide(Layer.succeed(MetricsRepository, repository))),
+          Metrics.layer.pipe(
+            Layer.provide(EventStore.silent),
+            Layer.provide(Layer.succeed(MetricsRepository, repository)),
+          ),
         ),
         Effect.provide(TestClock.layer()),
       ),
@@ -49,6 +53,38 @@ describe("Metrics", () => {
     ]);
   });
 
+  it("sends Basin what D1 counted, leaving out an id counted before", async () => {
+    const { repository } = makeInMemoryMetricsRepository();
+    const appended: Array<PendingEvent> = [];
+    const store = Layer.succeed(EventStore, {
+      append: (events) => Effect.sync(() => void appended.push(...events)),
+    });
+    const client = { appVersion: "1.1+2", os: "iOS 26.1" };
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const metrics = yield* Metrics;
+        yield* metrics.recordMany([{ userId: ana, name: "CatPetted", client, eventId: "e-1" }]);
+        yield* metrics.recordMany([
+          { userId: ana, name: "CatPetted", client, eventId: "e-1" },
+          { userId: ana, name: "CatFed", detail: "treat", client, eventId: "e-2" },
+        ]);
+        yield* metrics.recordDetail("InviteLinkOpened", "web");
+      }).pipe(
+        Effect.provide(
+          Metrics.layer.pipe(
+            Layer.provide(store),
+            Layer.provide(Layer.succeed(MetricsRepository, repository)),
+          ),
+        ),
+      ),
+    );
+    expect(appended.map(({ eventId, name, userId }) => [eventId, name, userId])).toEqual([
+      ["e-1", "CatPetted", "user-a"],
+      ["e-2", "CatFed", "user-a"],
+      [undefined, "InviteLinkOpened", undefined],
+    ]);
+  });
+
   it("records an empty pair before pairing", async () => {
     const { repository, rows } = makeInMemoryMetricsRepository();
     await Effect.runPromise(
@@ -56,7 +92,10 @@ describe("Metrics", () => {
         yield* (yield* Metrics).record({ userId: ana, name: "InviteCreated" });
       }).pipe(
         Effect.provide(
-          Metrics.layer.pipe(Layer.provide(Layer.succeed(MetricsRepository, repository))),
+          Metrics.layer.pipe(
+            Layer.provide(EventStore.silent),
+            Layer.provide(Layer.succeed(MetricsRepository, repository)),
+          ),
         ),
       ),
     );
@@ -99,7 +138,11 @@ describe("Metrics", () => {
               { appVersion: "1.1.0", os: "iOS 26.1" },
             );
             return "carried on";
-          }).pipe(Effect.provide(Metrics.layer.pipe(Layer.provide(repository)))),
+          }).pipe(
+            Effect.provide(
+              Metrics.layer.pipe(Layer.provide(EventStore.silent), Layer.provide(repository)),
+            ),
+          ),
         ),
       ).resolves.toBe("carried on");
     }

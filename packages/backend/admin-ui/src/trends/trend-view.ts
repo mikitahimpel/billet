@@ -1,7 +1,7 @@
-import type { TrendSplit } from "@billet/backend-admin/admin-trends";
 import { type Series, type SeriesTone, splitTone } from "../ui/chart.ts";
 import { dayLabel, formatNumber } from "../ui/format.ts";
-import type { TrendEngine, TrendGroup, TrendsAnswer } from "./trends-api.ts";
+import type { TrendGroup, Trends } from "@billet/contracts-admin-api/trends";
+import { type TrendSplit } from "@billet/contracts-admin-api/trends";
 
 export const METRICS = [
   { value: "count", label: "Count" },
@@ -73,7 +73,7 @@ export const groupName = (group: string, metric: string): string =>
   group === "all" ? metricLabel(metric) : group;
 
 /** The lines to draw: each group, and the period before as a dashed line behind a lone group. */
-export const trendSeries = (answer: TrendsAnswer): ReadonlyArray<Series> => {
+export const trendSeries = (answer: Trends): ReadonlyArray<Series> => {
   const tone = toneOf(answer.groups);
   const lines = answer.groups.map((group) => ({
     name: groupName(group.group, answer.query.metric),
@@ -90,11 +90,11 @@ export const trendSeries = (answer: TrendsAnswer): ReadonlyArray<Series> => {
   return [...lines, previous];
 };
 
-export const pointLabels = (answer: TrendsAnswer): ReadonlyArray<string> =>
+export const pointLabels = (answer: Trends): ReadonlyArray<string> =>
   (answer.groups[0]?.points ?? []).map((point) => dayLabel(point.start));
 
 /** What the point under the pointer says. */
-export const trendReadout = (answer: TrendsAnswer, index: number): string | null => {
+export const trendReadout = (answer: Trends, index: number): string | null => {
   const first = answer.groups[0]?.points[index];
   if (first === undefined) return null;
   const { metric, interval } = answer.query;
@@ -107,18 +107,9 @@ export const trendReadout = (answer: TrendsAnswer, index: number): string | null
     .join(" · ");
   const before =
     answer.groups.length === 1 ? ` (period before: ${formatTrend(first.previous, metric)})` : "";
-  const engine = first.source === "analytics-engine" ? " · from Analytics Engine" : "";
-  return `${when}: ${values}${before}${engine}`;
+  return `${when}: ${values}${before}`;
 };
 
-export const ENGINE_NOTES: Readonly<Record<TrendEngine, string>> = {
-  used: "The last 90 days come from Analytics Engine, older days from D1.",
-  unavailable:
-    "All from D1: Analytics Engine can't be read from the panel (no read token), or didn't answer.",
-  "not-applicable":
-    "All from D1: Analytics Engine has no person, no variant, and none of the names the server " +
-    "records, so it can't answer this.",
-};
-
-export const sourceLabel = (source: "d1" | "analytics-engine"): string =>
-  source === "d1" ? "D1" : "Analytics Engine";
+/** Where every trend comes from. */
+export const TRENDS_SOURCE_NOTE =
+  "From Basin: every event since the first count, each event id once (docs/analytics.md).";

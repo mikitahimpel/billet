@@ -158,6 +158,27 @@ final class HostedLayout {
     }
     func element(label: String) -> Element? { elements().first { $0.label == label } }
 
+    /// The first UIKit view of `type` in the window, waiting up to ``identifierWait`` for it. For Apple's sign-in
+    /// button: the view is in place before its SwiftUI identifier, which a loaded Mac or runner can hold back for
+    /// longer than that wait.
+    func waitForView<V: UIView>(_ type: V.Type) -> V? {
+        let deadline = Date.now + Self.identifierWait
+        var found = view(type)
+        while found == nil && Date.now < deadline {
+            settle(0.25)
+            found = view(type)
+        }
+        return found
+    }
+
+    private func view<V: UIView>(_ type: V.Type) -> V? {
+        func first(in view: UIView) -> V? {
+            if let match = view as? V { return match }
+            return view.subviews.lazy.compactMap(first(in:)).first
+        }
+        return first(in: window)
+    }
+
     private static func string(_ object: NSObject, _ key: String) -> String {
         guard object.responds(to: Selector(key)) else { return "" }
         return object.value(forKey: key) as? String ?? ""

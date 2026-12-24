@@ -1,10 +1,7 @@
 import { Command, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { AgeBand, ExperimentStatus } from "@billet/backend-flags/experiments";
-import { FlagConfig } from "@billet/backend-flags/flag-config";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { Clock, Effect, Result, Schema } from "effect";
-import { HttpClient } from "effect/http";
 import { Badge } from "../ui/badge.ts";
 import { SplitBar } from "../ui/chart.ts";
 import { Dialog } from "../ui/dialog.ts";
@@ -17,8 +14,11 @@ import { writeFailureText } from "../ui/admin-http.ts";
 import { diffRows } from "./config-diff.ts";
 import { FlagForm, formOf, pairedSinceAt, readForm } from "./flag-form.ts";
 import { splitShares } from "./flag-list.ts";
-import { FlagItem, FlagsTag, putFlag, ReloadPanel } from "./flags-api.ts";
+import { FlagItem } from "@billet/contracts-admin-api/experiments";
+import { AdminClient } from "../ui/admin-client.ts";
+import { FlagsTag, putFlag, ReloadPanel } from "./flags-api.ts";
 import { LoadLatestButton, latestArrived } from "../ui/conflict.ts";
+import { AgeBand, ExperimentStatus, FlagConfig } from "@billet/contracts-domain/flag-config";
 
 const Problem = Schema.Struct({ path: Schema.String, message: Schema.String });
 
@@ -75,9 +75,10 @@ export class SaveFlag extends Command.Service<SaveFlag>()("admin/SaveFlag", {
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
+      const admin = yield* AdminClient;
       return ({ key, config, expectedVersion }) =>
-        putFlag(client, key, config, expectedVersion).pipe(
+        putFlag(key, config, expectedVersion).pipe(
+          Effect.provideService(AdminClient, admin),
           Effect.map((outcome) =>
             outcome._tag === "Saved"
               ? FlagEditorMessage.SucceededSaveFlag({ item: outcome.item })

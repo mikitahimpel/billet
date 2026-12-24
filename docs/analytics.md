@@ -90,9 +90,10 @@ phone never loses good events for one bad one. Only a body that is not a list of
 is refused with 400. The number skipped is logged, never the event.
 
 Each event carries an `id`, a random UUID the phone gives it when it is queued (builds before
-1.0.1 send none). The server counts an id once per person: a batch sent again after its answer was
-lost counts nothing twice, in D1 or Analytics Engine. The ids are kept in `reported_events` (D1)
-with the person and the time only, for 30 days, and deleted with the account.
+1.0.1 send none; the server makes one for those and for what it records itself). A batch sent again
+after its answer was lost carries the same ids, and every query over Basin counts each id once, so
+nothing counts twice. While D1 still counts (see [Basin](#basin)), D1 also skips an id it counted
+for the same person in the last 30 days (`reported_events`), and Basin is sent only what D1 counted.
 
 ## The first launch (`AppFirstLaunched`)
 
@@ -135,29 +136,102 @@ today, so no build sends them. Each is sent once the thing it names is in the ap
 
 ## Crashes
 
-Not reported. Whether the app gets crash reports from MetricKit or from Sentry is the owner's
-decision still to make; until then there is no crash SDK and no `AppCrashed` event, and only
-Apple's own TestFlight and App Store crash reports exist.
+Sentry is the only crash reporter, for the app and the Worker (Worker side:
+[observability.md](observability.md#crash-reports)). Crashes never go through the events above:
+there is no `AppCrashed` event, and nothing about a crash reaches our own backend.
 
-## Where it is kept
+The app starts sentry-cocoa (`apps/ios/Nooki/Crashes/CrashReports.swift`, first thing in
+`OurioApp.init`) when its build has a DSN: `BILLET_SENTRY_DSN` at build time, Info.plist
+`SentryDSN`. A build without one never starts the SDK. Debug builds report only when also built
+with `BILLET_SENTRY_IN_DEBUG=YES`; TestFlight and App Store builds get the DSN from the TestFlight
+workflow ([testflight-ci.md](testflight-ci.md)). The Sentry environment is `debug`, `testflight`
+or `appstore`.
 
-- **`pair_events`** (D1): per person, pair, name and UTC day, a count, with the build and system
-  the app sent that day. The same table as before, so the funnel and the admin's per-pair views
-  see the new names too, and the admin can split pairs by build past Analytics Engine's 90 days.
-- **`event_details`** (D1): per name, detail and UTC day, a count and the sum of the values. No
-  person and no pair, so it can say which cats and items are chosen without saying by whom.
-- **`economy_days`** and **`economy_pair_days`** (D1): the coin economy, apart from the events above.
-  Per UTC day and source, the coins that came in and went out; per pair and UTC day, the coins
-  earned, the balance after the last change and which daily caps were reached. Written by the
-  pair's room after each commit that enters coins, never in the request path and never failing it.
-  No person, no note, no item: see [economy.md](economy.md#metrics).
-- **Analytics Engine** (`EVENTS`): one row per event, with the detail as `blob6` and the value as
-  `double2`. See [experiments.md](experiments.md#analytics-engine).
+What it sends:
 
-The admin panel's "In the app" page (`GET /admin/api/app-events`) reads the two D1 tables. For
-each event it shows the daily counts over the chosen range (7, 30 or 90 days), how many pairs did
-it at least once in the last 7 days, and how many people did it. Under "Most chosen" it shows the
-five most chosen things per name over the same range, with the coins spent for purchases.
+- crashes from the SDK's crash handler, app hangs, and watchdog terminations;
+- MetricKit's diagnostics with their call stacks: crashes, hangs, CPU and disk write exceptions
+  and slow launches (`enableMetricKit`, `experimental.metrickit.enabledDiagnosticReports`). A
+  crash can arrive twice, once from each; MetricKit also sees terminations the handler cannot.
+
+Each report holds the stack, the device model, iOS and app version and build, and the IP address
+Sentry receives it from, from which Sentry derives a coarse location (country, region, city). It
+never holds an account, pair or device id of ours, Sentry's install id, a name, a note or any text
+typed in the app. `sendDefaultPii` is on only so the SDK lets Sentry take that address; in
+sentry-cocoa 9 it changes nothing else that is enabled. There are no breadcrumbs, screenshots, view
+hierarchy, session replay, sessions, logs, metrics, failed-request reports or tracing, and the SDK
+adds no trace headers to the app's requests. `beforeSend` drops any request, breadcrumbs and
+extras and replaces the user with `ip_address: {{auto}}` alone, which Sentry fills in.
+The Sentry projects' setting "Prevent Storing of IP Addresses" must be off, or the address and the
+location are dropped.
+
+`Perf/PerfMetrics.swift` is separate: Labs' daily MetricKit performance numbers, kept on the phone.
+
+Symbols: the TestFlight workflow uploads the archive's dSYMs to the Sentry project `ios` with
+`SENTRY_AUTH_TOKEN`; without the token it uploads nothing and says so in the run.
+
+## Basin
+
+Basin (Cloudflare Pipelines, Catalog and SQL) is the one store of product events. D1 keeps product
+data only. Analytics Engine has no person and samples rows, so it cannot answer funnels or
+retention; Basin keeps every event.
+
+The Worker sends each accepted event to the stream `EventStream` (binding `EVENT_STREAM`); the
+pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in the bucket
+`Analytics`, through the sink `EventTable`. One row per event:
+
+| Column | What |
+| --- | --- |
+| `id` | the app's event id, a server-made UUID, or for a [copied](#backfill) row an id made from its D1 key |
+| `ts` | epoch milliseconds: when the server took the event (a copied row: its first time that day) |
+| `day` | the UTC day, `YYYY-MM-DD` |
+| `name`, `detail`, `value` | the event as above; `value` is a price in coins (a copied detail row: the day's sum) |
+| `analytics_id` | the person, as a random id, never the user id; null when there is no person |
+| `pair_ref` | the pair hash (`pairHashOf`), null before pairing |
+| `app_version`, `os` | what the app reported with it; null for what the server records |
+| `source` | `app`, `server` or `legacy` (copied from D1) |
+| `count` | 1, or a copied row's day count |
+
+- **`analytics_id`** is made on a person's first event and kept in `users.analytics_id` (D1). The
+  account's deletion takes the row, so that person's events stay in Basin with no way back to
+  anyone: they still count, as nobody.
+- **`pair_ref`** is the existing pair hash, the first 16 hex digits of SHA-256 over a fixed prefix
+  and the pair id. It is one-way, and the admin computes it from the pair ids it knows to join
+  variants and the pair page, so no new column on the pair is needed.
+- **Duplicates** are removed in the queries: each `id` counts once.
+- **Latency**: the sink closes a file every 60 seconds (`eventRollSeconds` in `alchemy.run.ts`);
+  an event shows in Basin SQL after that.
+- **What stays in D1**: `app_installs` (first launches, before any account) and the coin economy
+  (`economy_days`, `economy_pair_days`; see [economy.md](economy.md#metrics)).
+
+During the switch the Worker writes both: D1's counters (`pair_events` per person, pair, name and
+day; `event_details` per name, detail and day; `reported_events`) and Basin, which is sent what D1
+counted. Analytics Engine (`EVENTS`, see [experiments.md](experiments.md#analytics-engine)) is
+still written then, and no longer read; it goes with the D1 tables once prod's numbers match.
+
+The admin panel ("In the app", Overview, Retention, Funnels, Trends) reads Basin SQL once the
+Worker has the read token and the copy below is done, and D1 before that
+([admin.md](admin.md)). For each event it shows the daily counts over the chosen range (7, 30 or
+90 days), how many pairs did it at least once in the last 7 days, and how many people did it.
+Under "Most chosen" it shows the five most chosen things per name over the same range, with the
+coins spent for purchases.
+
+## Backfill
+
+The days before Basin are copied once from `pair_events` and `event_details` into Basin as
+`source = legacy` rows, by the Worker itself: a cron every 5 minutes
+(`packages/backend/platform/src/analytics-backfill.ts`), with no one holding a secret.
+
+- A `pair_events` row becomes one row with its count, build, system, the person's
+  `analytics_id` and the pair hash; an `event_details` row one row with its count and its sum as
+  `value`, with no person or pair.
+- `analytics_backfill` (D1) keeps one row per source table: `through`, the UTC day of the first
+  run (the day Basin's own writes began), the key of the last row sent, and `done_at`. Each run
+  sends up to 20 batches of 500 rows. The `through` day is copied only once it has ended, since D1
+  counts it in full until then; `done_at` is set after that.
+- A row's `id` is made from its D1 key, so a batch sent again counts once.
+- The queries take only `legacy` rows up to the last copied day and the stream's own rows after
+  it, so no day is counted twice.
 
 ## On the phone
 

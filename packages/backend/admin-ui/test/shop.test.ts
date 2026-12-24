@@ -1,6 +1,6 @@
 import { Result } from "effect";
 import { describe, expect, it } from "vitest";
-import type { AdminShopItem } from "../src/shop/shop-api.ts";
+import type { AdminShopItem } from "@billet/contracts-admin-api/shop";
 import { formOf, newForm, readShopForm } from "../src/shop/shop-form.ts";
 import {
   movedIds,
@@ -68,7 +68,7 @@ describe("shop list", () => {
   });
 
   it("reads the price change from the saved snapshots", () => {
-    const change = { id: 1, itemId: "x", at: 0, by: "a", action: "edit" };
+    const change = { id: 1, itemId: "x", at: 0, by: "a", action: "edit" } as const;
     expect(priceChange({ ...change, before: { price: 120 }, after: { price: 90 } })).toBe(
       "120 → 90",
     );

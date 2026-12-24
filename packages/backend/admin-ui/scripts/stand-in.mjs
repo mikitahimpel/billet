@@ -360,7 +360,7 @@ const api = async (request, response, url) => {
       : undefined;
   if (url.pathname !== "/admin/api/flags" && url.pathname.startsWith("/admin/api/")) {
     const isRead = request.method === "GET";
-    if (options.fail && isRead && url.pathname !== "/admin/api/history") {
+    if (options.fail && isRead && url.pathname !== "/admin/api/flag-history") {
       const known = analytics("GET", url, undefined);
       if (known !== null) return json(response, 500, { message: "stand-in failure" });
     }
@@ -373,7 +373,7 @@ const api = async (request, response, url) => {
       return json(response, answer.status, answer.body);
     }
   }
-  if (url.pathname === "/admin/api/history") {
+  if (url.pathname === "/admin/api/flag-history") {
     return json(response, 200, { changes: historyOf(url.searchParams.get("key")) });
   }
   const put = url.pathname.match(/^\/admin\/api\/flags\/([a-z0-9-]+)$/);

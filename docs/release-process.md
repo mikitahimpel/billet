@@ -73,7 +73,9 @@ old shape in a later backend release.
 2. The server is baked into the build. A release candidate is built with `-f server=prod`; test
    builds keep the default `dev`. The run summary prints `API host: <host>`: read it.
 3. Build: `gh workflow run testflight.yml --ref main -f server=prod` (no `-f labs=true`: it has no
-   Labs) and approve the run. Install the TestFlight build and walk the checklist in
+   Labs) and approve the run; with no runner free, `nix run .#testflight -- --server prod` on the
+   Mac does the same ([testflight-ci.md](testflight-ci.md)). Install the TestFlight build and walk
+   the checklist in
    [qa/](qa/) on a real phone.
 4. App Store Connect: choose that build for the version, fill what is new, answer the review
    questions, add the review pair ([app-review-runbook.md](app-review-runbook.md)), submit. Release

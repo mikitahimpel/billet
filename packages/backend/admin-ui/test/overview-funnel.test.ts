@@ -1,7 +1,8 @@
+import type { OverviewFunnelStep } from "@billet/contracts-admin-api/analytics";
 import { describe, expect, it } from "vitest";
 import { funnelRates, funnelRows, funnelStarted } from "../src/overview/overview-funnel.ts";
 
-const steps = [
+const steps: ReadonlyArray<OverviewFunnelStep> = [
   { step: "install", label: "Installed", count: null, note: "App Store Connect" },
   { step: "signedIn", label: "Signed in", count: 200 },
   { step: "paired", label: "Paired", count: 150 },

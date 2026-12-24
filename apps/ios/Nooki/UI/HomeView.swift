@@ -23,6 +23,7 @@ import TipKit
 import Transport
 import UsInterface
 import WidgetBridge
+import WidgetKit
 import Wire
 
 struct HomeView: View {
@@ -93,6 +94,12 @@ struct HomeView: View {
     @State private var playPlace = PlayPlace.store()
     @State private var playOpening: PlayOpening?
     var hasRoomChoice: Bool { state.rooms.variant.hasRoomChoice }
+    /// Shown once, after onboarding: a swipe down counts as seen too.
+    private var pairEndedNotice: Binding<PairEnded?> {
+        Binding(
+            get: { onboarded ? session?.pairEndNotice : nil },
+            set: { if $0 == nil { session?.pairEndedSeen() } })
+    }
     @State private var height: CGFloat = 0
     /// The rooms already counted as opened since the app came to the front, so each is reported once.
     @State var reportedRooms: Set<RoomKind> = []
@@ -314,7 +321,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $state.drawing) {
             LockCanvasView(
                 state: state, api: session?.api,
-                model: DrawModel(room: session?.liveRoom(), partnerName: state.profile.name(of: state.otherPartner)),
+                model: DrawModel(room: session?.liveRoom(), partner: state.partnerWords),
                 coinPacks: coinPacks)
         }
         .task { await DrawingSync.watchLiveActivities() }
@@ -348,6 +355,9 @@ struct HomeView: View {
         .onChange(of: state.tab) { _, tab in
             if tab != .world { plusInviteShown = nil }
         }
+        .modifier(WhatsNewPresenting(
+            homeShown: !launching && onboarded,
+            portrait: { [state] in state.thumbnail("Hero-\(state.coatName)", 512) }))
         .sheet(isPresented: $showsPlus) {
             if let plus {
                 PlusSheet(
@@ -357,8 +367,20 @@ struct HomeView: View {
         }
         .environment(plus)
         .task(id: session?.isPaired) { await followPair() }
-        .onChange(of: session?.isPaired, initial: true) { _, paired in
+        .onChange(of: session?.isPaired, initial: true) { old, paired in
             partnerSync?.send(paired == true ? .paired : .unpaired)
+            // The session moved notes and moments to Past pairs as the pair began or ended: read what's left
+            // before anything sends the unsent ones.
+            if let old, old != paired {
+                state.refresh(reloading: true)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
+        .sheet(item: pairEndedNotice) { notice in
+            PairEndedSheet(notice: notice, kept: session?.kept) { invite in
+                session?.pairEndedSeen()
+                if invite { state.showsProfile = true }
+            }
         }
         .modifier(ResendsUnsent(
             paired: session?.isPaired == true, photos: state.moments.unsent.map(\.id), notes: state.notes.unsent.map(\.id),
@@ -366,7 +388,7 @@ struct HomeView: View {
             sendNotes: { await textSync?.sendUnsent() ?? false },
             sendCatEvents: { await room.flushCat() }))
         .onReceive(NotificationCenter.default.publisher(for: .pushTokenChanged)) { _ in
-            Task { await session?.drawingSync?.registerPushTokens() }
+            Task { await session?.registerPushTokens() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .coupleChanged)) { _ in state.profile.reload() }
         .onOpenURL { url in
@@ -434,7 +456,7 @@ struct HomeView: View {
                     AppHeader(state: state, erase: {
                         room.stop()
                         HomeState.eraseAll()
-                        state = HomeState(stores: .live(events: state.events))
+                        state = HomeState(stores: .live(events: state.events, directory: AppGroup.container))
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {
@@ -622,7 +644,7 @@ struct HomeView: View {
             visitHints()
             Task {
                 await DrawingSync.requestPushes(asking: false)
-                await session?.drawingSync?.registerPushTokens()
+                await session?.registerPushTokens()
             }
             // The pair's cat and streak catch up, and what this phone did offline goes. Their own task, so a slow
             // download above doesn't hold them up.

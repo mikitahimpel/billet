@@ -17,6 +17,12 @@ two or three minutes each.
   the starter pack, both rankings, the guesses and side by side. Starting any later game needs
   Plus; one subscription covers both, so either partner's Plus starts it, and a game started under
   Plus is played to the end by both even if Plus ends meanwhile.
+- **Where Plus can't be bought, nothing is locked behind it.** While Plus is `closed` to the caller
+  (the `plus` flag off, as in the first release, or an account that answered 13 to 17), the one-free-
+  game limit does not apply: `newGame` stays `free` after every game, so new games on the starter
+  themes stay open. The app then shows only what can start: no Plus pack, chip or line, no "Your free
+  game", no own themes, no "Make your own" and no "Make one together". Once Plus is offered, the pair
+  is `locked` again if it has had a free game.
 - **Nothing made is ever locked.** Every finished game stays on the pair's list for both of them,
   the free one included, with both lists and the guesses. The partner's list is never behind Plus.
 - **Plus adds:** new games, every theme pack after the starter, own themes and cards, photos on
@@ -73,6 +79,7 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
 | --- | --- | --- | --- |
 | No game, free game left | Tier lists | Rank twelve things on your own, then see both lists side by side. | Start |
 | No game, free game used, no Plus | Tier lists | Your free game is kept here. New games come with Ourio Plus. | Open (the sheet: past games and "See Ourio Plus") |
+| No game, Plus closed | Tier lists | Rank twelve things on your own, then see both lists side by side. | Start (starter themes only, no Plus words) |
 | No game, Plus | Tier lists | Pick a theme and rank it, each on your own. | New game |
 | [Mia] started, I haven't ranked | Tier lists | [Mia] started [Dinners]. Your turn. | Rank |
 | I started, I haven't ranked | Tier lists | You started [Dinners]. Your turn to rank. | Rank |
@@ -129,13 +136,15 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
 ### Guess (optional)
 
 - Title **"Guess [Mia]'s list"**. Line "Where did [Mia] put these three?" Three cards, the same for
-  both of you in this game, each with the five rows as a segmented choice. Buttons "Done" and "Skip
-  guessing".
+  both of you in this game, each with the five rows as five chips across. "Done" is pinned at the
+  sheet's bottom, with the quieter "Skip guessing" above it.
 
 ### Waiting
 
-- **"Your list is in"** "When [Mia] finishes, you'll see both side by side." Button "Done";
-  secondary "Change my list" (until [Mia] finishes).
+- **"Your list is in"** "When [Mia] finishes, you'll see both side by side." Under it, one line
+  each: "You've ranked yours", "[Mia] is still ranking". "Done" pinned at the bottom; the quieter
+  "Change my list" above it (until [Mia] finishes).
+- The board keeps this phone's placed cards for the game, so quitting before "Done" loses none.
 
 ### Side by side
 
@@ -163,8 +172,12 @@ the design system: `Screen`, `PrimaryButton`, `SecondaryButton`, `Card`, `Groupe
   more, as "A / D". None: "Nothing more than one row apart."
 - Guesses: "Your guesses: 2 of 3 right" and "[Mia]'s guesses: 1 of 3 right"; tap opens the three:
   "Salad: you said B, [Mia] put it in D." A side that skipped: "No guesses this time."
-- Buttons: "Make one together" (Plus; without Plus it opens the Plus sheet with the line "Making one
-  list together comes with Ourio Plus."), "New game".
+- The columns are headed "You" and "[Mia]"; under them a legend: a honey "Same row" chip, "in both
+  lists".
+- "Make one together" in the page (Plus; where Plus is sold but not bought it opens the Plus sheet
+  with the line "Making one list together comes with Ourio Plus."; where Plus is closed, nothing).
+  Pinned at the bottom: "Done", and above it the quieter "New game" (or "See Ourio Plus" when the
+  free game is used and Plus is sold).
 
 ### Make one together (Plus)
 
@@ -261,7 +274,7 @@ theme refuses a key outside the pair's media.
 | Route | Does |
 | --- | --- |
 | `GET /v1/tiers` | `TiersHome` |
-| `POST /v1/tiers/games` | `{ theme }` (a slug or an own theme id): starts a game; 409 when one is open, 403 without Plus once the free game is used, for a Plus theme or for an own theme |
+| `POST /v1/tiers/games` | `{ theme }` (a slug or an own theme id): starts a game; 409 when one is open, 403 without Plus once the free game is used (never while Plus is `closed`), for a Plus theme or for an own theme |
 | `GET /v1/tiers/games/<id>` | `TierGame` |
 | `POST /v1/tiers/lists` | `{ game, ranking, guesses }`: my list; 409 once open |
 | `POST /v1/tiers/drop` | `{ game }`: the starter drops a game not yet open |

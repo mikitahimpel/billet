@@ -11,6 +11,7 @@ import StoreKit
 import SwiftUI
 import Design
 import UsInterface
+import WhatsNewInterface
 import Wire
 
 @main
@@ -25,10 +26,13 @@ struct OurioApp: App {
     @State private var events: EventQueue?
     /// Nil in a build without a server.
     @State private var installs: InstallReporter?
+    /// Nil in a bundle without a version, and in a launch that skips onboarding by argument.
+    @State private var whatsNew: WhatsNewStore?
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessions = SessionMeter()
 
     init() {
+        if !Self.isHostingTests { CrashReports.start() }
         LaunchSignposts.event("app init")
         #if LABS_YES
         // Metal reads it when it first draws; Labs > Performance switches it, and it starts off.
@@ -44,6 +48,7 @@ struct OurioApp: App {
         _home = State(initialValue: parts.home)
         _events = State(initialValue: parts.events)
         _installs = State(initialValue: parts.installs)
+        _whatsNew = State(initialValue: parts.whatsNew)
     }
 
     /// Everything a launch builds from what is on the phone; building it again after the account is deleted is a
@@ -55,6 +60,7 @@ struct OurioApp: App {
         let home: HomeState
         let events: EventQueue?
         let installs: InstallReporter?
+        let whatsNew: WhatsNewStore?
     }
 
     nonisolated private static let eventsFile = "analytics-events.json"
@@ -81,7 +87,9 @@ struct OurioApp: App {
     }
 
     private static func assemble() -> Parts {
-        let session: ServerSession? = Self.isHostingTests ? nil : Backend.live().map { ServerSession(backend: $0) }
+        let session: ServerSession? = Self.isHostingTests ? nil : Backend.live().map {
+            ServerSession(backend: $0, pastPairs: PastPairs(directory: AppGroup.container))
+        }
         let client: OnboardingClient = session?.onboarding ?? .offline
         let api: APIClient = session?.api ?? .offline
         let canInvite = session.map { !$0.isPaired } ?? false
@@ -93,13 +101,13 @@ struct OurioApp: App {
             client: client, report: api.reportEvents, queue: AnswerQueue(), defaults: .standard, catNames: CatProfile.store, canInvite: canInvite,
             hasServer: session != nil, asksTogetherSince: true,
             togetherSinceChosen: { day in
-                let profile = CoupleStore()
+                let profile = CoupleStore(directory: AppGroup.container)
                 profile.update(names: profile.couple.names ?? [:], togetherSince: day)
                 NotificationCenter.default.post(name: .coupleChanged, object: nil)
             },
             requestPushes: { await DrawingSync.requestPushes(asking: true) },
             nameChosen: { name in
-                let profile = CoupleStore()
+                let profile = CoupleStore(directory: AppGroup.container)
                 var names = profile.couple.names ?? [:]
                 names[profile.couple.viewer] = name
                 profile.update(names: names, togetherSince: profile.couple.togetherSince)
@@ -108,10 +116,15 @@ struct OurioApp: App {
             coatChanged: { CatRoom.forgetMochi() })
         let events = session.map { eventQueue($0.api) }
         let installs = session.map { installReporter($0.api, firstLaunch: !onboarding.isFinished) }
-        let stores = LaunchSignposts.interval("stores") { HomeStores.live(events: events?.reporter ?? .none) }
+        // Read before onboarding can finish in this launch: a fresh install never gets the sheet.
+        let whatsNew = AppVersion.bundle.flatMap { version in
+            onboardingSkippedByArgument
+                ? nil : WhatsNewStore.whatsNew(current: version, onboarded: onboarding.isFinished, memory: .preferences)
+        }
+        let stores = LaunchSignposts.interval("stores") { HomeStores.live(events: events?.reporter ?? .none, directory: AppGroup.container) }
         return Parts(
             session: session, hints: hints, onboarding: onboarding, home: HomeState(stores: stores), events: events,
-            installs: installs)
+            installs: installs, whatsNew: whatsNew)
     }
 
     private func startOver() {
@@ -123,6 +136,7 @@ struct OurioApp: App {
         home = parts.home
         events = parts.events
         installs = parts.installs
+        whatsNew = parts.whatsNew
     }
 
     var body: some Scene {
@@ -141,6 +155,7 @@ struct OurioApp: App {
                     .environment(\.startOver, StartOver { startOver() })
                     .environment(\.eventReporter, events?.reporter ?? .none)
                     .environment(\.haptics, .setting)
+                    .environment(whatsNew)
                     .overlay {
                         if !onboarding.isFinished {
                             OnboardingView(
@@ -227,6 +242,17 @@ struct OurioApp: App {
         #else
         Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
         #endif
+    }
+
+    /// UI tests, screenshots and perf runs skip onboarding with `-onboardingDone YES`. Such a launch is no update from
+    /// 1.0: it neither shows What's new over Home nor saves a version, unless a Debug build's `-uitestWhatsNew YES`
+    /// asks for the sheet.
+    private static var onboardingSkippedByArgument: Bool {
+        let defaults = UserDefaults.standard
+        #if DEBUG
+        if defaults.bool(forKey: "uitestWhatsNew") { return false }
+        #endif
+        return defaults.volatileDomain(forName: UserDefaults.argumentDomain)[OnboardingFlow.doneKey] != nil
     }
 
     private static let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil

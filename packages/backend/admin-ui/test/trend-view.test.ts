@@ -8,7 +8,8 @@ import {
   trendReadout,
   trendSeries,
 } from "../src/trends/trend-view.ts";
-import { trendQuery, type TrendGroup, type TrendsAnswer } from "../src/trends/trends-api.ts";
+import type { TrendGroup, Trends } from "@billet/contracts-admin-api/trends";
+import { trendQuery } from "../src/trends/trends-api.ts";
 
 const groupOf = (group: string, values: ReadonlyArray<number | null>): TrendGroup => ({
   group,
@@ -18,7 +19,6 @@ const groupOf = (group: string, values: ReadonlyArray<number | null>): TrendGrou
     start: `2026-11-0${index + 2}`,
     value,
     previous: index === 0 ? null : 4,
-    source: index === 0 ? "d1" : "analytics-engine",
   })),
 });
 
@@ -28,10 +28,9 @@ const answerOf = (groups: ReadonlyArray<TrendGroup>, interval: "day" | "week" = 
     query: { event: "AppOpened", metric: "count", interval, range: "90", split: "none" },
     from: "2026-09-01",
     previousFrom: "2026-06-03",
-    engine: "used",
     groups,
     experiments: [],
-  }) satisfies TrendsAnswer;
+  }) satisfies Trends;
 
 describe("formatTrend", () => {
   it("writes counts whole, per pair with two decimals, and a hidden point as too few", () => {
@@ -76,10 +75,8 @@ describe("trendSeries", () => {
 });
 
 describe("trendReadout", () => {
-  it("reads a point with the period before and its source", () => {
-    expect(trendReadout(answerOf([groupOf("all", [5, 7])]), 1)).toBe(
-      "Nov 3: 7 (period before: 4) · from Analytics Engine",
-    );
+  it("reads a point with the period before", () => {
+    expect(trendReadout(answerOf([groupOf("all", [5, 7])]), 1)).toBe("Nov 3: 7 (period before: 4)");
     expect(trendReadout(answerOf([groupOf("a", [5]), groupOf("b", [null])], "week"), 0)).toBe(
       "Week of Nov 2: a 5 · b too few",
     );
@@ -88,10 +85,8 @@ describe("trendReadout", () => {
 
 describe("trendQuery", () => {
   it("sends the key only with a split by variant", () => {
-    const base = { event: "AppOpened", metric: "count", interval: "day", range: "90" };
-    expect(trendQuery({ ...base, split: "os", key: "home-layout" })).not.toContain("key=");
-    expect(trendQuery({ ...base, split: "variant", key: "home-layout" })).toContain(
-      "&key=home-layout",
-    );
+    const base = { event: "AppOpened", metric: "count", interval: "day", range: "90" } as const;
+    expect(trendQuery({ ...base, split: "os", key: "home-layout" }).key).toBeUndefined();
+    expect(trendQuery({ ...base, split: "variant", key: "home-layout" }).key).toBe("home-layout");
   });
 });

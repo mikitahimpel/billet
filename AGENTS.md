@@ -8,7 +8,7 @@ work: GitHub issues, tracker #46.
 
 | Path | What |
 | --- | --- |
-| `apps/ios` | App, widgets, notification and share extensions. XcodeGen (`project.yml`). |
+| `apps/ios` | App, widgets, notification, share and Messages extensions. XcodeGen (`project.yml`). |
 | `apps/api` | Worker entry. |
 | `packages/ios/<layer>` | Swift packages: `contracts`, `core`, `design`, `pet`, `features`, `payments`. |
 | `packages/backend/<context>` | Backend contexts and `platform`. |
@@ -28,10 +28,11 @@ pnpm alchemy dev                   # local backend (docs/alchemy.md)
 pnpm db:generate                   # Drizzle migrations
 pnpm ios:test                      # Swift packages (Mac)
 pnpm ios:build                     # Swift packages (Mac)
-scripts/verify-ios.sh              # what the PR's iOS run checks, on this Mac (--packages, --app)
+nix run .#test-ios                 # what the PR's iOS run checks, on this Mac (--packages, --app, --all)
 pnpm turbo run ios:format:check    # swift-format, packages only
 pnpm turbo run ios:generate        # apps/ios/Billet.xcodeproj
 pnpm appstore:shots                # App Store panels from raw Simulator shots (tools/appstore-shots)
+nix run .#testflight -- --no-upload  # TestFlight's archive and check on this Mac (docs/testflight-ci.md)
 xcodebuild test -project apps/ios/Billet.xcodeproj -scheme Billet \
   -destination 'platform=iOS Simulator,name=<iPhone>' CODE_SIGNING_ALLOWED=NO
 ```
@@ -39,10 +40,10 @@ xcodebuild test -project apps/ios/Billet.xcodeproj -scheme Billet \
 Debug builds in every worktree share one compilation cache, `~/Library/Caches/billet-compilation-cache`
 (project.yml); a build that fails for no reason in the code is retried after deleting it. When Warmbuild runs on
 this Mac (`~/.warmbuild/bin/warmbuild status`), builds read what CI compiled on main: pass
-`XCODE_XCCONFIG_FILE=~/.warmbuild/warmbuild.xcconfig` to `xcodebuild` (`scripts/verify-ios.sh` does it). Warmbuild
+`XCODE_XCCONFIG_FILE=~/.warmbuild/warmbuild.xcconfig` to `xcodebuild` (`nix run .#test-ios` does it). Warmbuild
 comes only from the flake: `nix develop` has it, and `nix run .#warmbuild-setup` signs a Mac in and starts it, once
 (it asks you to enter a GitHub device code). flake.nix and `warmbuild/action` in ios.yml pin the same release; bump
-both together. Keep
+both together, then run `nix run .#warmbuild-setup` again on each Mac. Keep
 `-derivedDataPath` under `~/Library/Caches/<name>`, never under `/tmp`: Swift keys from there never match CI's.
 
 `<iPhone>`: any from `xcrun simctl list devices available`. Swift scripts are named `ios:*`, never
@@ -57,8 +58,14 @@ macOS runners are few and shared by every agent.
 
 - The pull request's own `iOS` run is the check. Don't `gh workflow run ios.yml` for a full run;
   a dispatch takes about an hour and holds a runner from everyone else.
-- UI tests (`OurioUITests`) run on main only, and some skip on GitHub Actions. Run the ones your
-  change can reach locally with `-only-testing:OurioUITests/<Class>`.
+- `nix run .#test-ios` runs the steps the iOS workflow runs (`scripts/checks.sh`: `ios-packages`,
+  `ios-build`, `ios-test`), on the Simulator CI picks (`.github/scripts/pick-simulator.sh`). It waits
+  for a quiet Mac and the shared build lock, and runs the app tests your change can reach
+  (`warmbuild tests --changed`); `--all` runs every one.
+- Pull requests and pushes to main run the unit tests. UI tests (`OurioUITests`) run on a schedule
+  every 3 hours when main changed, and some skip on GitHub Actions. A red scheduled run opens one
+  `area:ci` issue for the owner; the next green one closes it ([docs/ci.md](docs/ci.md)). Run the
+  ones your change can reach locally: `nix run .#test-ios -- --app -only-testing:OurioUITests/<Class>`.
 - Before you debug a red run, compare it with the latest `iOS` run on main
   (`gh run list --workflow ios.yml --branch main`). A test that fails there with the same error
   isn't yours: report it, don't rerun.
@@ -134,8 +141,8 @@ app, `design`, a View or RealityKit needs the Mac or CI.
 - Secrets in Proton Pass; commit only `pass://` references in `.env.pass`, run with
   `pp run --env-file .env.pass -- <command>`.
 - Admin data, read-only: `PROTON_PASS_AGENT_REASON="<why>" pp run --env-file .env.pass.agents --
-  scripts/admin-read.sh <route>` ([docs/admin.md](docs/admin.md#agent-api)). Never change Access
-  credentials.
+  pnpm -s admin <group> <command>`; `pnpm admin --help` lists them
+  ([docs/admin.md](docs/admin.md#agent-api)). Never change Access credentials.
 
 ## Never
 

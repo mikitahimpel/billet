@@ -65,12 +65,21 @@ export const PairingObserverLive: Layer.Layer<
       );
     // The pair's first Inbox item: the room opens now, with who joined, instead of on first use.
     // If this fails, the first note or look at the cat opens it, without that item.
-    const openRoom = (pairId: PairId, members: ReadonlyArray<UserId>, joined: RoomJoin) => {
+    // Welcome coins come once per account: a room opens without them when both members had a room
+    // before. Unreadable history counts as none, so a failed lookup errs towards paying.
+    const openRoom = Effect.fn("PairingObserver.openRoom")(function* (
+      pairId: PairId,
+      members: ReadonlyArray<UserId>,
+      joined: RoomJoin,
+    ) {
       const [first, second] = members;
-      return first === undefined || second === undefined
-        ? Effect.void
-        : rooms.open(pairId, [first, second], joined).pipe(Effect.ignore);
-    };
+      if (first === undefined || second === undefined) return;
+      const earlier = yield* Effect.forEach(members, (userId) =>
+        pairing.pairedBefore(userId, pairId).pipe(Effect.orElseSucceed(() => false)),
+      );
+      const welcomed = earlier.every(Boolean);
+      yield* rooms.open(pairId, [first, second], joined, welcomed).pipe(Effect.ignore);
+    });
     const isBot = (userId: UserId) =>
       demos.isBot(userId).pipe(Effect.catchCause(() => Effect.succeed(false)));
 

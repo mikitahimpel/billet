@@ -150,6 +150,9 @@ extension HomeView {
         await state.lists.connect(nil)
         await state.streak.follow(nil)
         await room.connectCat(nil, pair: nil)
+        // The wallet shows what this account keeps for its next pair, not the 0 an unpaired phone has.
+        await session?.readPartnerLeft()
+        if let kept = session?.kept { state.keepCoins(kept.coins) }
     }
 
     /// Each tab shown, and each return to the app, is a visit that may show one hint.

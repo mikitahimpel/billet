@@ -62,7 +62,7 @@ final class TabBarTouchTests: XCTestCase {
         let shop = bar.buttons["Shop"]
         let us = bar.buttons["Us"]
         XCTAssertTrue(world.waitForExistence(timeout: 60))
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
         snapshot("world")
 
         world.press(forDuration: 0.3, thenDragTo: us, withVelocity: .slow, thenHoldForDuration: 0.5)
@@ -95,7 +95,7 @@ final class TabBarTouchTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoRoom", "YES", "-uitestNoHints", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["World"].waitForExistence(timeout: 60))
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
 
         for tab in ["Shop", "Us"] {
             app.buttons[tab].tap()
@@ -119,7 +119,7 @@ final class TabBarTouchTests: XCTestCase {
         app.launch()
         let bar = app.otherElements["tabbar"]
         XCTAssertTrue(bar.buttons["Us"].waitForExistence(timeout: 60))
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
 
         bar.buttons["Us"].tap()
         let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Places to go")).firstMatch
@@ -139,7 +139,7 @@ final class TabBarTouchTests: XCTestCase {
         app.launch()
         let bar = app.otherElements["tabbar"]
         XCTAssertTrue(bar.buttons["World"].waitForExistence(timeout: 60))
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
 
         let home = bar.frame
         let add = app.buttons["Add"].frame
@@ -159,7 +159,7 @@ final class TabBarTouchTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoRoom", "YES", "-uitestStill", "YES", "-uitestNoHints", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["World"].waitForExistence(timeout: 60))
-        Thread.sleep(forTimeInterval: 8)
+        waitForTheSplashToLift(in: app)
 
         var first: [CGRect]?
         for tab in ["World", "Moments", "Shop", "Us"] {

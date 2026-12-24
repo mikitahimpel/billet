@@ -2,6 +2,7 @@ import FeatureShop
 import FeatureUs
 import FeatureOnboarding
 import FeaturePairing
+import ProfileInterface
 import SwiftUI
 import Design
 import Wire
@@ -19,10 +20,14 @@ struct PairingSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.eventReporter) private var eventReporter
     @State private var code = ""
+    @State private var typedCode = ""
+    @State private var typedLookalike = false
+    @State private var pasteMissed = false
+    @State private var confirmingJoin = false
     @FocusState private var typing: Bool
 
     var body: some View {
-        BilletSheet("Pair with your partner") {
+        BilletSheet("Pair with your partner", alignment: alignment) {
             VStack(spacing: Space.l + 2) {
                 content
             }
@@ -43,7 +48,7 @@ struct PairingSheet: View {
         switch model.state {
         case .choosing(let failure, _):
             if let failure {
-                Text(PairingCopy.message(for: failure))
+                Text(failure.message)
                     .font(.ourioCallout)
                     .foregroundStyle(ShopInk.coral)
                     .multilineTextAlignment(.center)
@@ -89,28 +94,71 @@ struct PairingSheet: View {
             Text("I have their code")
                 .font(.ourioTitle)
                 .foregroundStyle(Ink.text)
-            Field(
-                "K7QM4 R2XHP",
-                text: Binding { InviteCode.grouped(code) } set: { code = InviteCode.cleaned($0) },
-                font: .system(.title2, design: .monospaced, weight: .semibold)
-            )
-                .multilineTextAlignment(.center)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                // Latin letters and digits whatever keyboard the phone has open.
-                .keyboardType(.asciiCapable)
-                .focused($typing)
-                .submitLabel(.join)
-                .onSubmit(submit)
-                .accessibilityLabel("Invite code")
-            HStack(spacing: Space.s) {
+            VStack(spacing: Space.s) {
+                codeField
+                // Wraps rather than cut off when the keyboard leaves the sheet little height.
+                codeStatus.fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: Space.m) {
                 PasteCapsuleButton(String.self) { texts in
-                    Task { @MainActor in code = InviteInput.pasted(texts.first ?? "") }
+                    Task { @MainActor in
+                        code = InviteInput.pasted(texts.first ?? "")
+                        pasteMissed = code.isEmpty
+                        typedLookalike = false
+                    }
                 }
                 Button("Pair", action: submit)
                     .buttonStyle(SecondaryButtonStyle())
-                    .disabled(code.isEmpty)
+                    .disabled(InviteCode.parsed(code) == nil)
+                    // On the button, so the popover it becomes on a sheet points at the tap.
+                    .confirmationDialog(JoinNotice.title, isPresented: $confirmingJoin, titleVisibility: .visible) {
+                        Button("Pair", action: join)
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(JoinNotice.message(catName: CatProfile.name())).font(.ourioBody)
+                    }
             }
+            .padding(.top, Space.s)
+        }
+    }
+
+    private var codeField: some View {
+        Field("K7QM4 R2XHP", text: $typedCode, font: .system(.title2, design: .monospaced, weight: .semibold))
+            .multilineTextAlignment(.center)
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            // Latin letters and digits whatever keyboard the phone has open.
+            .keyboardType(.asciiCapable)
+            .focused($typing)
+            .submitLabel(.join)
+            .onSubmit(submit)
+            .accessibilityLabel("Invite code")
+            // A focused field doesn't redraw from a binding that rewrites what was typed, so the field keeps its own
+            // text and is set back to the grouped code after each edit.
+            .onChange(of: typedCode) { _, typed in
+                guard typed != InviteCode.grouped(code) else { return }
+                let entry = InviteInput.Entry(typed)
+                code = entry.code
+                pasteMissed = entry.isMessageWithoutCode
+                typedLookalike = entry.droppedLookalike
+                typedCode = InviteCode.grouped(entry.code)
+            }
+            .onChange(of: code, initial: true) { _, code in
+                if typedCode != InviteCode.grouped(code) { typedCode = InviteCode.grouped(code) }
+            }
+    }
+
+    /// One line under the field: what went wrong, or else what a code looks like. They never stack.
+    @ViewBuilder private var codeStatus: some View {
+        if pasteMissed {
+            ErrorLine(String(localized: "There's no code in what you copied. Copy your partner's message again."))
+        } else if typedLookalike {
+            ErrorLine(InviteInput.lookalikeHint)
+        } else {
+            Text(InviteInput.rule)
+                .font(.ourioCaption)
+                .foregroundStyle(Ink.textSecondary)
+                .multilineTextAlignment(.center)
         }
     }
 
@@ -178,27 +226,43 @@ struct PairingSheet: View {
             .cardSurface()
     }
 
+    /// The two cards to choose from start at the top; a single card, waiting or done, sits centred.
+    private var alignment: SheetAlignment {
+        switch model.state {
+        case .choosing: .top
+        case .creating, .claiming, .waiting, .paired: .center
+        }
+    }
+
     private var isPaired: Bool {
         if case .paired = model.state { true } else { false }
     }
 
+    /// Asks first: joining from Home means this phone has a cat of its own, and the pair takes the inviter's.
     private func submit() {
+        guard InviteCode.parsed(code) != nil else { return }
         typing = false
+        confirmingJoin = true
+    }
+
+    private func join() {
         model.submit(code: code)
+    }
+}
+
+/// What joining a partner does to what this phone has alone (the owner's choice on #1145): the inviter's cat becomes
+/// the pair's, this phone's waits for the pair to end, and its notes and photos stay here.
+enum JoinNotice {
+    static let title = String(localized: "You'll share your partner's cat")
+
+    static func message(catName: String) -> String {
+        String(localized: "\(catName) stays on this phone and comes back if you ever unpair. ")
+            + String(localized: "Notes and photos you made alone stay here too, in Settings under Past pairs.")
     }
 }
 
 /// The words the pairing sheet uses, kept apart so they can be tested.
 enum PairingCopy {
-    static func message(for failure: PairingFailure) -> String {
-        switch failure {
-        case .invalidCode: "That code isn't working. It may be mistyped, expired, already used or your own."
-        case .alreadyPaired: "You already have a partner."
-        case .signedOut: "This phone was signed out. Open Ourio again to sign back in."
-        case .unavailable: "Ourio can't reach its server right now. Try again in a moment."
-        }
-    }
-
     /// Messages and Mail turn the link into a tap that opens Ourio; the code is there for typing it in.
     static func invite(code: String, server: URL) -> String {
         "Join me in Ourio! \(InviteCode(code).link(on: server).absoluteString) or enter my code: \(code)"

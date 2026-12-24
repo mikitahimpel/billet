@@ -1,13 +1,13 @@
-# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#warmbuild-setup (once
-# per Mac). Xcode stays outside Nix.
+# nix develop, nix run .#test-backend, nix run .#test-swift (Linux), nix run .#test-ios (Mac),
+# nix run .#warmbuild-setup (once per Mac), nix run .#testflight (Mac, docs/testflight-ci.md).
+# Xcode stays outside Nix. The checks: scripts/checks.sh.
 {
   description = "billet's development tools";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-  # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together.
-  # Private, hence SSH.
-  inputs.warmbuild.url =
-    "git+ssh://git@github.com/warmbuild/warmbuild?rev=0c4f0efd4375b003a3dc82b495d0ce6709551aed";
+  # The same release as warmbuild/action in .github/workflows/ios.yml: bump both together, then run
+  # `warmbuild start` again on each Mac.
+  inputs.warmbuild.url = "github:warmbuild/action/v1.14.4";
   inputs.warmbuild.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, warmbuild, ... }:
@@ -22,6 +22,8 @@
         pnpm_10
         jq
         libwebp
+        # `pnpm admin` signs a person in to Cloudflare Access with it.
+        cloudflared
       ];
 
       # Xcode 27.2's Swift. nixpkgs' Swift is years behind, so this is swift.org's Ubuntu build.
@@ -86,13 +88,32 @@
           exec ${pcEnvFor linuxPkgs}/bin/pc-env scripts/checks.sh ${suite}
         ''}";
       };
+      darwinCheckTools = commonTools darwinPkgs ++ [ warmbuildCli ];
+      # Run in a checkout: the checks are the checkout's own. "$@" passes nix run's arguments on.
       darwinCheck = suite: {
         type = "app";
         program = "${darwinPkgs.writeShellScript "test-${suite}" ''
-          export PATH="${darwinPkgs.lib.makeBinPath (commonTools darwinPkgs)}:$PATH"
-          exec scripts/checks.sh ${suite}
+          export PATH="${darwinPkgs.lib.makeBinPath darwinCheckTools}:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          exec scripts/checks.sh ${suite} "$@"
         ''}";
       };
+
+      # The releases' own macOS builds, pinned by hash; nixpkgs builds XcodeGen from source with a
+      # whole Swift toolchain. .github/scripts/install-xcodegen.sh pins the same XcodeGen.
+      xcodegen = darwinPkgs.fetchzip {
+        name = "xcodegen-2.46.0";
+        url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip";
+        hash = "sha256-7NjCsInBjkOL1RqWSaWKGDJxp/gn71rmhTWG2ErHDqA=";
+      };
+      sentryCli = darwinPkgs.runCommand "sentry-cli-3.8.2" {
+        src = darwinPkgs.fetchurl {
+          url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.2/"
+            + "sentry-cli-Darwin-universal";
+          hash = "sha256-LRsRj6RpYLpejgzKmm4Zc2aQV3ag3cWonH0Fo5CLd9s=";
+        };
+      } "install -D -m 755 $src $out/bin/sentry-cli";
+      testflightTools = commonTools darwinPkgs ++ [ xcodegen sentryCli ];
     in
     {
       apps = {
@@ -102,11 +123,21 @@
         };
         aarch64-darwin = {
           test-backend = darwinCheck "backend";
+          test-ios = darwinCheck "ios";
+          # Archives and uploads to TestFlight; testflight.yml runs the same command.
+          testflight = {
+            type = "app";
+            program = "${darwinPkgs.writeShellScript "testflight" ''
+              export PATH="${darwinPkgs.lib.makeBinPath testflightTools}:$PATH"
+              cd "$(git rev-parse --show-toplevel)"
+              exec apps/ios/scripts/testflight/testflight.sh "$@"
+            ''}";
+          };
           warmbuild-setup = {
             type = "app";
             program = "${darwinPkgs.writeShellScript "warmbuild-setup" ''
-              export PATH="${darwinPkgs.lib.makeBinPath [ warmbuildCli darwinPkgs.jq ]}:$PATH"
-              exec scripts/warmbuild-setup.sh
+              export PATH="${darwinPkgs.lib.makeBinPath [ warmbuildCli ]}:$PATH"
+              exec ${./scripts/warmbuild-setup.sh}
             ''}";
           };
         };

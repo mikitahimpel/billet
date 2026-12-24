@@ -199,12 +199,23 @@ one. Pairing keeps two tables in D1:
 A claim is one D1 batch. The first statement adds the claimer only if the invite is live, belongs to
 someone else, and neither user has a partner. The next adds the owner only if the first wrote a row,
 and the next deletes both users' invites. Batches run one at a time, so the claim that comes second
-finds no invite and gets `InvalidInvite`. A last statement reads the claimer's row to tell the outcomes
-apart.
+finds no invite and gets `InvalidInvite`. The last statements read the claimer's row to tell the
+outcomes apart, and the invite and any block by the claimer to say why a claim was refused.
 
-Failures are `InvalidInvite` (404) for any code that can't be claimed, with no hint why, and
-`AlreadyPaired` (409) for a caller with a partner. Unpair removes both rows, and succeeds for a user
+Failures are `InvalidInvite` (404) for any code that can't be claimed, and `AlreadyPaired` (409) for a
+caller with a partner. `InvalidInvite` carries a `reason`: `expired`, `own-code`, `blocked` (the
+caller blocked the code's owner) or `unknown` (a wrong, used or replaced code). A partner who was
+blocked hears `unknown`, so a block never shows itself to them. Servers before the field sent none,
+which reads as `unknown`. Unpair removes both rows, and succeeds for a user
 with no partner so that a client can retry it. Pairing again gives a new `pair_id`, so a new room.
+
+When a pair ends, the partner who didn't end it gets a `partner_notices` row (`unpaired`; a block reads
+the same, so it never shows itself), and `GET /v1/account` returns it as `pairEnded` while they stay
+unpaired, with `kept`: the coins and pieces they keep for their next pair. `partnerLeft` stays for
+account deletions only, because app 1.0 reads its reason as a closed list. A block lasts until the
+blocker lifts it: `GET /v1/blocks` lists whom the caller blocked and `DELETE /v1/blocks/:userId`
+unblocks. A new room pays welcome coins unless both members had a room before (`pair_events` or a kept
+share says so), so they come once per account.
 
 `packages/backend/pairing` holds this logic on an injected `PairingRepository`, which `platform`
 provides.
@@ -275,7 +286,7 @@ comes back. Afterwards the old session is unauthorized, which is also the answer
 
 The partner keeps their own notes and their account; the cat, its journal and the room's activity
 go, as the pair is over. They are unpaired, and
-`GET /v1/account` returns `partnerLeft` while they stay unpaired, so the app can tell them gently;
+`GET /v1/account` returns `partnerLeft` and `pairEnded` while they stay unpaired, so the app can tell them gently;
 pairing again clears it. Analytics Engine points hold no user id, only the pair hash, so nothing
 there names the user. `packages/backend/account` holds this logic on an injected
 `AccountRepository` and `AppleTokenRevoker`, which `platform` provides.

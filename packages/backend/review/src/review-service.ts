@@ -20,9 +20,7 @@ import {
   ReviewRepository,
   type StoredReviewChange,
 } from "./review-repository.ts";
-
-/** How long a new code lives, at most. App Review rarely takes more than a week. */
-export const reviewCodeMaxDays = 30;
+import { reviewCodeMaxDays } from "@billet/contracts-admin-api/review";
 
 /** What the review partner has already written when the reviewer first opens the room. */
 export const reviewWelcomeNotes = Schema.decodeSync(Schema.NonEmptyArray(NoteText))([
@@ -134,7 +132,8 @@ export class ReviewService extends Context.Service<
         const now = yield* Clock.currentTimeMillis;
         const codeHash = yield* hash(code);
         const found = yield* repository.liveCode(codeHash, now);
-        if (Option.isNone(found) || found.value === claimerId) return yield* new InvalidInvite();
+        if (Option.isNone(found)) return yield* new InvalidInvite({ reason: "unknown" });
+        if (found.value === claimerId) return yield* new InvalidInvite({ reason: "own-code" });
         const partner = found.value;
 
         const mine = yield* pairOf(claimerId);

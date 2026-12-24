@@ -34,7 +34,7 @@ import {
 import { PushToken } from "@billet/contracts-domain/push-token";
 import { AccountResponse, DeleteAccountRequest } from "@billet/contracts-http-api/account";
 import { ApiError } from "@billet/contracts-http-api/api-error";
-import { ReportPartnerRequest } from "@billet/contracts-http-api/safety";
+import { BlockedResponse, ReportPartnerRequest } from "@billet/contracts-http-api/safety";
 import {
   AccountKey,
   AuthChallengeResponse,
@@ -1353,10 +1353,25 @@ export const catalog: ReadonlyArray<Fixture> = [
       linked: false,
       partnerLeft: { reason: "account-deleted", at: 1_700_000_400_000 },
     },
+    "pair-ended": {
+      userId: alice,
+      linked: false,
+      pairEnded: { reason: "partner-unpaired", at: 1_700_000_400_000 },
+      kept: { coins: 70, pieces: 3 },
+    },
   }),
   fixture("DeleteAccountRequest", DeleteAccountRequest, {
     anonymous: {},
     linked: { appleAuthorizationCode: "c0ffee.0.abcd.code" },
+  }),
+  fixture("BlockedResponse", BlockedResponse, {
+    empty: { blocked: [] },
+    named: {
+      blocked: [
+        { userId: bob, displayName: Schema.decodeSync(DisplayName)("Ben"), at: 1_700_000_400_000 },
+        { userId: alice, at: 1_700_000_300_000 },
+      ],
+    },
   }),
   fixture("ReportPartnerRequest", ReportPartnerRequest, {
     reason: { reason: "spam" },
@@ -1377,6 +1392,7 @@ export const catalog: ReadonlyArray<Fixture> = [
     unavailable: ApiError.cases.Unavailable.make({}),
     "not-found": ApiError.cases.NotFound.make({}),
     "invalid-invite": ApiError.cases.InvalidInvite.make({}),
+    "invalid-invite-expired": ApiError.cases.InvalidInvite.make({ reason: "expired" }),
     "already-paired": ApiError.cases.AlreadyPaired.make({}),
     "apple-id-in-use": ApiError.cases.AppleIdInUse.make({}),
     "invalid-purchase": ApiError.cases.InvalidPurchase.make({}),

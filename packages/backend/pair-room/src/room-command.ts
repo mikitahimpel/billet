@@ -33,6 +33,8 @@ export const RoomCommand = Schema.TaggedUnion({
     pairId: PairId,
     members: Schema.Tuple([UserId, UserId]),
     joined: Schema.optionalKey(RoomJoin),
+    /** Both members had welcome coins in an earlier room, so this one opens without them. */
+    welcomed: Schema.optionalKey(Schema.Boolean),
   },
   SendNote: { note: Note, key: IdempotencyKey },
   SetPresence: { user: UserId, state: PresenceState },

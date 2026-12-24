@@ -1,7 +1,7 @@
 import { Schema } from "effect";
-import type { FlagItem } from "../flags/flags-api.ts";
+import type { FlagItem } from "@billet/contracts-admin-api/experiments";
 import { type Cell, matchesQuery, type SortDirection, sortRows } from "../ui/sort.ts";
-import type { Pair } from "./pairs-api.ts";
+import type { PairDetail as Pair } from "@billet/contracts-admin-api/pairs";
 
 /** Why the pair gets what it gets, in the owner's words. */
 const REASONS: Readonly<Record<string, string>> = {

@@ -2,6 +2,7 @@ import DrawInterface
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
+import Persistence
 import ProfileInterface
 import SwiftUI
 import Design
@@ -12,14 +13,14 @@ import WidgetKit
 struct DrawingEntry: TimelineEntry {
     let date: Date
     let drawing: LatestDrawing?
-    let partner: String
+    let partner: PartnerWords
 }
 
 /// Reads the latest drawing from the App Group. The app and the notification extension reload these widgets when
 /// they save a new one, so the timeline holds one entry and never refreshes on its own.
 struct DrawingProvider: TimelineProvider {
     func placeholder(in context: Context) -> DrawingEntry {
-        DrawingEntry(date: .now, drawing: nil, partner: "Partner")
+        DrawingEntry(date: .now, drawing: nil, partner: PartnerWords(name: nil))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DrawingEntry) -> Void) {
@@ -31,7 +32,7 @@ struct DrawingProvider: TimelineProvider {
     }
 
     private func entry() -> DrawingEntry {
-        DrawingEntry(date: .now, drawing: LatestDrawing.load(), partner: CoupleStore().partnerName)
+        DrawingEntry(date: .now, drawing: LatestDrawing.load(), partner: CoupleStore(directory: AppGroup.container).partnerWords)
     }
 }
 
@@ -86,7 +87,7 @@ struct DrawingWidgetView: View {
                         .widgetAccentable()
                 }
                 if family != .systemSmall && family != .accessoryRectangular {
-                    Text("from \(entry.partner) · \(drawing.sentAt, style: .relative)")
+                    Text("from \(entry.partner.subject) · \(drawing.sentAt, style: .relative)")
                         .font(.ourioMicro)
                         // The wallpapers are pastel in either appearance, so dark text on a soft chip, not white.
                         .foregroundStyle(Ink.heroInk.opacity(0.85))
@@ -101,7 +102,7 @@ struct DrawingWidgetView: View {
             VStack(spacing: Space.xs) {
                 Image(systemName: "scribble.variable")
                     .font(.system(size: family == .accessoryRectangular ? 16 : 26, weight: .semibold))
-                Text(family == .accessoryRectangular ? "Draw for \(entry.partner)" : "Nothing from \(entry.partner) yet")
+                Text(family == .accessoryRectangular ? "Draw for \(entry.partner.subject)" : "Nothing from \(entry.partner.subject) yet")
                     .font(.ourioCaption.weight(.semibold))
                 if family != .accessoryRectangular {
                     Text("Tap to draw on their lock screen")

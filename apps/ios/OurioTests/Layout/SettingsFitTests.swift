@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Design
 import FeatureOnboarding
 import Persistence
@@ -55,7 +56,7 @@ import Wire
     @Test(arguments: Screen.allCases)
     func nothingReachesPastTheEdges(screen: Screen) async throws {
         UserDefaults.standard.set(true, forKey: "uitestStill")
-        let state = HomeState(stores: .live(events: .none))
+        let state = HomeState(stores: .live(events: .none, directory: scratchFolder()))
         let session = Self.session()
         // The card asks the stubbed server when it appears; a window without a scene never says so: asked here.
         session.appleLink.appeared()
@@ -63,7 +64,7 @@ import Wire
         let layout = HostedLayout(
             NavigationStack { SettingsView(state: state, erase: {}) }.environment(session), phone: screen.phone)
         layout.settle(1)
-        let button = layout.waitForElement(id: "signInWithApple")
+        let button = layout.waitForView(ASAuthorizationAppleIDButton.self)
         #expect(button != nil, "Apple's button is on the page: \(session.appleLink.state)")
         let page = try #require(layout.scrollViews.max { $0.bounds.height < $1.bounds.height }, "no page")
         #expect(page.contentSize.width <= page.bounds.width + 1,
@@ -102,7 +103,8 @@ import Wire
         }
         let layout = HostedLayout(Page { AppleAccountSection(model: model) }, phone: screen.phone)
         layout.settle(1)
-        let button = try #require(layout.waitForElement(id: "signInWithApple"), "no button").frame
+        let apple = try #require(layout.waitForView(ASAuthorizationAppleIDButton.self), "no button")
+        let button = apple.convert(apple.bounds, to: nil)
         let gutters = Space.gutter...(layout.bounds.width - Space.gutter)
         #expect(button.minX >= gutters.lowerBound - 1 && button.maxX <= gutters.upperBound + 1,
                 "the button spans \(button.minX)...\(button.maxX) on a \(layout.bounds.width) wide screen")

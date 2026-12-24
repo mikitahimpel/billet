@@ -29,18 +29,18 @@
         ]
       },
       "locked": {
-        "lastModified": 1797103228,
-        "narHash": "sha256-s8pxSxlTkuBvASaDgmSBeMDSbWziuqFcovHxs4LWojk=",
-        "ref": "refs/heads/main",
-        "rev": "0c4f0efd4375b003a3dc82b495d0ce6709551aed",
-        "revCount": 174,
-        "type": "git",
-        "url": "ssh://git@github.com/warmbuild/warmbuild"
+        "lastModified": 1797118539,
+        "narHash": "sha256-fTa+7W03cTSSz8HPi1EkSrMq6bqZ6/ITGm4xOgyEzGw=",
+        "owner": "warmbuild",
+        "repo": "action",
+        "rev": "8a826471f015ffe58b81dcd5df831c012cc7e058",
+        "type": "github"
       },
       "original": {
-        "rev": "0c4f0efd4375b003a3dc82b495d0ce6709551aed",
-        "type": "git",
-        "url": "ssh://git@github.com/warmbuild/warmbuild"
+        "owner": "warmbuild",
+        "ref": "v1.14.4",
+        "repo": "action",
+        "type": "github"
       }
     }
   },

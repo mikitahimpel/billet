@@ -19,10 +19,14 @@ catalog:
   better-auth: 1.7.30
   "@cloudflare/vitest-plugin": 1.11.3
   "@cloudflare/workers-types": 5.20261210.1
-  # Alchemy peers on effect ~4.2, so the root tooling and the packages share one effect.
+  # Alchemy peers on effect ~4.2, so the root tooling, the admin CLI (apps/admin-cli) and the
+  # packages share one effect.
   "@effect/platform-node": 4.2.1
   "@effect/sql-d1": 4.2.1
   "@effect/sql-sqlite-do": 4.2.1
+  # Crash reports (docs/observability.md#crash-reports); sentry-cli uploads the Worker's maps.
+  "@sentry/cli": 3.8.2
+  "@sentry/core": 11.29.0
   # The Node that runs the tooling (.node-version); its types follow it, not Node's newest major.
   "@types/node": 24.19.5
   # Landing (apps/landing): Astro bundles its own Vite 8. wrangler deploys it to Cloudflare Pages.

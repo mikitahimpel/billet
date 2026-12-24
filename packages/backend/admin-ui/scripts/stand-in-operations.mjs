@@ -272,9 +272,9 @@ export const answer = async (request, response, url, stand) => {
   if (action !== null && request.method === "POST") {
     const { expectedVersion } = await readBody(request);
     const item = stand.flags().find((candidate) => candidate.key === action[1]);
-    if (item === undefined) return respond(404, { error: "not-found" });
+    if (item === undefined) return respond(404, { _tag: "NotFound" });
     if (options.conflict || expectedVersion !== item.version) {
-      return respond(409, { error: "conflict", current: item.version + 1 });
+      return respond(409, { _tag: "Conflict", current: item.version + 1 });
     }
     const saved = {
       ...item,
@@ -286,7 +286,7 @@ export const answer = async (request, response, url, stand) => {
     stand.setFlags(stand.flags().map((c) => (c.key === item.key ? saved : c)));
     return respond(200, saved);
   }
-  if (url.pathname === "/admin/api/history" && !url.searchParams.has("key")) {
+  if (url.pathname === "/admin/api/flag-history" && !url.searchParams.has("key")) {
     const changes = stand
       .flags()
       .flatMap((item, index) =>
@@ -308,9 +308,9 @@ export const answer = async (request, response, url, stand) => {
   if (url.pathname === "/admin/api/status" && request.method === "PUT") {
     const { status, expectedVersion } = await readBody(request);
     if (expectedVersion !== statusVersion()) {
-      return respond(409, { error: "conflict", current: statusVersion() });
+      return respond(409, { _tag: "Conflict", current: statusVersion() });
     }
-    if (options.conflict) return respond(409, { error: "conflict", current: statusVersion() + 1 });
+    if (options.conflict) return respond(409, { _tag: "Conflict", current: statusVersion() + 1 });
     const saved = { version: statusVersion() + 1, at: Date.now(), by: "owner@example.com", status };
     statusChanges = [saved, ...statusChanges];
     return respond(200, {
@@ -322,19 +322,19 @@ export const answer = async (request, response, url, stand) => {
   }
   const pair = url.pathname.match(/^\/admin\/api\/pairs\/([^/]+)$/);
   if (pair !== null && request.method === "GET") {
-    if (decodeURIComponent(pair[1]) !== PAIR_ID) return respond(404, { error: "not-found" });
+    if (decodeURIComponent(pair[1]) !== PAIR_ID) return respond(404, { _tag: "NotFound" });
     return respond(200, pairOf(stand.flags()));
   }
   const override = url.pathname.match(/^\/admin\/api\/pairs\/([^/]+)\/overrides\/([a-z0-9-]+)$/);
   if (override !== null && (request.method === "PUT" || request.method === "DELETE")) {
     const key = override[2];
     const flag = stand.flags().find((item) => item.key === key);
-    if (flag === undefined) return respond(404, { error: "not-found" });
+    if (flag === undefined) return respond(404, { _tag: "NotFound" });
     overrides = overrides.filter((o) => o.key !== key);
     if (request.method === "PUT") {
       const { variant } = await readBody(request);
       if (!flag.variants.includes(variant)) {
-        return respond(400, { error: "invalid", message: `${key} has no variant ${variant}` });
+        return respond(400, { _tag: "Refused", message: `${key} has no variant ${variant}` });
       }
       overrides = [...overrides, { key, variant, setAt: Date.now(), setBy: "owner@example.com" }];
     }
@@ -342,7 +342,7 @@ export const answer = async (request, response, url, stand) => {
     response.end();
     return true;
   }
-  if (url.pathname === "/admin/api/status/history") {
+  if (url.pathname === "/admin/api/status-history") {
     const limit = Number(url.searchParams.get("limit") ?? "50");
     return respond(200, { changes: options.empty ? [] : statusChanges.slice(0, limit) });
   }

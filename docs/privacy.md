@@ -1,6 +1,6 @@
 # Billet privacy policy
 
-Last updated: 2 December 2026
+Last updated: 13 December 2026
 
 Billet is a private app for two people to send each other drawings and photos. This policy covers the current test version, distributed through TestFlight.
 
@@ -21,7 +21,7 @@ Billet is a private app for two people to send each other drawings and photos. T
 - **App version and system:** each request from the app says which version of Billet it is and which iOS version it runs on (for example "1.2.0, iOS 26.1"). It says nothing about you or your phone beyond that. We use it to see whether a version works, and to show a new variant only to versions that have it.
 - **Test variants:** to compare two versions of a screen, each pair is placed in one version. Both partners always get the same one. We keep which version each pair was given.
 
-We don't ask for your contacts or location. The app has no ads, and no third-party analytics or tracking: the usage counts and events above are kept on our own backend only, which runs on Cloudflare.
+We don't ask for your contacts or location. The app has no ads, and no third-party analytics or tracking: the usage counts above are kept on our own backend only, which runs on Cloudflare. Crash reports are the one exception, below.
 
 ## Where it goes
 Everything above is stored on our backend, which runs on Cloudflare.
@@ -34,14 +34,14 @@ Everything above is stored on our backend, which runs on Cloudflare.
 - **Kept purchases** (your coins and the ink colours and room pieces you bought) are kept for your account after your pair ends, until your next pair has them, and are deleted with your account.
 - **Ourio Plus**, when you subscribe: which account pays, the plan, Apple's transaction numbers, when each period was bought and ends, whether it renews, a payment grace period or a refund, and which parcel either of you opened as what. They are kept as long as the paying account exists and deleted with it. Your partner sees only that the pair has Plus, never your plan, dates, renewal or refund. Deleting your account does not cancel the subscription with Apple.
 - **Blocks and reports** are kept after the pair or an account ends. A block records which account blocked which, so the two can't pair again; it is deleted with either account. A report records who reported whom, the pair, the reason you chose and the time, so we can act on it; it is kept so we can still act on it after the pair or either account is gone, and you can ask us to delete yours.
-- **Usage counts and test variants** are kept as long as the account exists, and are not removed when you unpair.
-- **Usage event numbers:** each usage event the app sends carries a random number made for that event alone, so an event sent twice (when the phone did not hear our answer) counts once. We keep the number with your account and the time for 30 days, then delete it, and delete it with your account. It says nothing about what the event was.
-- **Usage events:** the named things above are also written, one by one, to Cloudflare's analytics storage for our backend (Workers Analytics Engine). Each entry holds the event's name, which thing it was when there is one (and a price in stamps for a purchase), a one-way hash of your pair (never your account, your Apple identifier, your email or your network address), the test variants of your pair, the app version and the iOS version. It holds no location and nothing you draw or write. When an account is deleted, an entry saying so is written, with the same hash and nothing else about the account. Cloudflare keeps these entries for three months, then deletes them. They are not shared with anyone else.
+- **Usage counts and test variants:** the usage counts are kept in our own storage on Cloudflare (Basin, in Cloudflare R2), one entry per thing done. An entry holds its name, which thing it was when there is one (and a price in stamps for a purchase), the day and time, the app version and the iOS version, a one-way hash of your pair, and a random ID made for your account for this purpose alone. That ID is never your account ID, your Apple identifier, your email or your network address, and is never sent to the app. The test variants of your pair are kept with your account. Neither is removed when you unpair. When you delete your account, we delete the random ID with it: the entries stay only as anonymous counts that can no longer be tied to you or anyone. We keep these entries for as long as Ourio is offered, to compare how the app is used over time. They are not shared with anyone else.
+- **Usage event numbers:** each usage event the app sends carries a random number made for that event alone, so an event sent twice (when the phone did not hear our answer) counts once. The number is kept with the event's entry above. It says nothing about what the event was.
 - **Switching it off:** we can switch these usage counts off for everyone at once; the app then stops recording them and deletes the ones it was waiting to send.
 - **Abuse protection:** to limit abuse we count requests per minute against a one-way hash of the caller's network address. The address itself is not stored, and counters older than a minute are removed as new requests arrive.
+- **Crash reports:** when the app crashes, freezes, starts very slowly or is stopped by iOS, or when our backend fails on a request, a report goes to Sentry (Functional Software, Inc.), which processes it for us and stores it in its EU region, in Germany. A report from the app holds where in the app's code it went wrong, the phone model, the iOS version and the app version. A report from our backend holds where in its code it went wrong, the kind of request (never its web address or contents) and a reference to that request in our own logs. Both hold the IP address of the phone the report or the failed request came from, and Sentry works out a coarse location from it (country, region and city, never a precise position). Neither holds your account, your pair, your device ID, your name, anything you drew, wrote or typed, or a picture of the screen, so a report is never joined to who you are. Sentry deletes reports after at most 90 days, and they are not used for anything but fixing the app.
 - **Logs:** our server logs record the type of request, whether it succeeded and how long it took, with a pseudonymous reference to the account and couple so one request can be followed. They don't contain note content, tokens, codes, emails, account ids or addresses, and are kept for 7 days.
 
-Notifications are sent through Apple Push Notification service. Apple also provides TestFlight and may share crash reports and usage data with us, as described in its own terms.
+Notifications are sent through Apple Push Notification service. Apple also provides TestFlight and may share crash reports and usage data with us, as described in its own terms; Apple's own crash reports are separate from the Sentry reports above.
 
 We don't sell your data or use it for advertising, and we don't use your drawings or photos to train AI.
 
@@ -52,7 +52,7 @@ Some test builds exchange notes through a temporary test room instead. A test ro
 The app keeps your session, device ID and recent notes on your device to show them. Deleting the app removes these from your device, but not from our backend.
 
 ## Questions and deletion
-You can unpair at any time in Settings, which deletes the room you shared, and delete your account there too: that removes your account and the notes and photos you sent from our backend, and your partner is unpaired. If you linked your Apple ID, the app asks Apple to confirm once more and sends us a one-time code, and we use it to revoke Ourio's access to your Apple ID at Apple before the link is deleted with the rest of the account. To ask about your data, or to have a report deleted, email <SUPPORT_EMAIL>.
+You can unpair at any time in Settings, which deletes the room you shared, and delete your account there too: that removes your account and the notes and photos you sent from our backend, and your partner is unpaired. If you linked your Apple ID, the app asks Apple to confirm once more and sends us a one-time code, and we use it to revoke Ourio's access to your Apple ID at Apple before the link is deleted with the rest of the account. To ask about your data, or to have a report deleted, email support@ourio.app.
 
 ## App Privacy answers for App Store Connect
 

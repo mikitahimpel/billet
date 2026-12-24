@@ -31,6 +31,7 @@ import { GetRetention } from "./retention/retention-api.ts";
 import { AdminRoute } from "./routes.ts";
 import { GetTrends } from "./trends/trends-api.ts";
 import { App } from "./shell/app.ts";
+import { AdminClient } from "./ui/admin-client.ts";
 import { GetMe } from "./shell/me-api.ts";
 import "./styles.css";
 
@@ -89,6 +90,7 @@ const Main = BrowserHost.mount(App, props, root).pipe(
   // (style-src 'self') refuses; the shell announces each page instead.
   Layer.provide(BrowserRouter.layer({ routes: AdminRoute, announce: false })),
   Layer.provide(Services),
+  Layer.provide(AdminClient.layerAt(location.origin)),
   Layer.provide(FetchHttpClient.layer),
 );
 

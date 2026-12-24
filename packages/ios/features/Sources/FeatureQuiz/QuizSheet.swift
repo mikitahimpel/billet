@@ -14,6 +14,7 @@
     @State private var showsPlus = false
     @State private var choice: QuizAnswer?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.haptics) private var haptics
 
     public init(model: QuizModel, partner: String?, plusSheet: @escaping () -> AnyView) {
       self.model = model
@@ -23,6 +24,7 @@
 
     public var body: some View {
       sheet
+        .haptic(trigger: model.state, QuizSheetHaptics.pick)
         .sheet(isPresented: $showsPlus, onDismiss: { model.send(.appeared) }, content: plusSheet)
     }
 
@@ -39,7 +41,9 @@
         let quiz = loaded.pack.quiz
         let question =
           quiz.questions.indices.contains(draft.index) ? quiz.questions[draft.index] : nil
-        BilletSheet(QuizCopy.title) {
+        // Centred, so a short question and its options sit near the actions instead of under
+        // the bar over an empty sheet; a long one scrolls from the top as usual.
+        BilletSheet(QuizCopy.title, alignment: .center) {
           QuizQuestionPage(quiz: quiz, draft: draft, failure: loaded.failure, choice: $choice)
             .sheetBack(action: { model.send(draft.index > 0 ? .backTapped : .cancelTapped) })
         } primary: {
@@ -47,7 +51,10 @@
           PrimaryButton(isLast ? "Send my answers" : "Continue") { model.send(.answered(choice)) }
             .disabled(!(question.map { QuizChoices.isComplete(choice, kind: $0.kind) } ?? false))
         } secondary: {
-          SecondaryButton("Skip this one", style: .quiet) { model.send(.answered(nil)) }
+          SecondaryButton("Skip this one", style: .quiet) {
+            haptics.play(.selection)
+            model.send(.answered(nil))
+          }
         }
       case .idle, .loading, .restarting, .closed, .failed, .loaded, .saving:
         page(pinned)
@@ -64,13 +71,12 @@
 
     @ViewBuilder private func page(_ pinned: QuizLoaded?) -> some View {
       if let pinned, pinned.phase == .notStarted || pinned.phase == .partnerDone {
-        BilletSheet(QuizCopy.title) {
+        // The bar's close is the one way out; "Start" is the one thing to do.
+        BilletSheet(QuizCopy.title, alignment: .center) {
           intro
         } primary: {
           PrimaryButton("Start") { model.send(.startTapped) }
             .disabled(isRefreshing)
-        } secondary: {
-          SecondaryButton("Not now", style: .quiet) { dismiss() }
         }
       } else if let pinned, pinned.phase == .waiting {
         BilletSheet(QuizCopy.title, alignment: .center) {
@@ -118,16 +124,9 @@
     }
 
     private var intro: some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        Text("How alike are your answers?")
-          .font(.ourioTitle)
-          .foregroundStyle(Ink.text)
-        Text(
-          "Ten questions for each of you, answered on your own. You'll see where your answers match. It doesn't measure your relationship and it isn't a test of anyone's personality."
-        )
-        .font(.ourioBody)
-        .foregroundStyle(Ink.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
+      EmptyState(title: QuizCopy.introTitle, text: QuizCopy.introLine) {
+        QuizIntroArt(partner: partner)
+      } actions: {
         Text(QuizCopy.disclaimer)
           .font(.ourioCaption)
           .foregroundStyle(Ink.textTertiary)
@@ -138,38 +137,88 @@
       EmptyState(
         title: QuizCopy.savedTitle, text: QuizCopy.savedLine(paired: pack.paired, partner: partner)
       ) {
-        QuizBothStates(partner: partner, paired: pack.paired)
+        QuizIntroArt(partner: partner)
       } actions: {
-        EmptyView()
+        QuizBothStates(partner: partner, paired: pack.paired)
+          .padding(.top, Space.s)
       }
     }
   }
 
-  /// Where each of the two stands: my answers in, the partner's still to come.
+  /// The quiz's haptics, read from its state: answers sent is a success, a failed send a miss.
+  enum QuizSheetHaptics {
+    static func pick(_ old: QuizMachine.State, _ new: QuizMachine.State) -> Haptic? {
+      guard case .saving = old else { return nil }
+      switch new {
+      case .loaded(let loaded) where loaded.phase == .waiting || loaded.phase == .compared:
+        return .success
+      case .answering(let loaded, _) where loaded.failure != nil:
+        return .wrong
+      case .idle, .loading, .restarting, .closed, .failed, .loaded, .answering, .saving:
+        return nil
+      }
+    }
+  }
+
+  /// Two answer slips side by side, the same topics in the same order and two of them alike:
+  /// what the quiz shows at the end, as its picture.
+  struct QuizIntroArt: View {
+    let partner: String
+
+    private static let mine = ["🏡", "🌙", "🧳"]
+    private static let theirs = ["🏡", "☀️", "🧳"]
+
+    var body: some View {
+      HStack(alignment: .top, spacing: Space.m) {
+        slip(QuizCopy.you, Self.mine)
+        slip(QuizCopy.shortName(partner), Self.theirs)
+      }
+      .accessibilityHidden(true)
+    }
+
+    private func slip(_ name: String, _ emoji: [String]) -> some View {
+      VStack(spacing: Space.xs) {
+        ForEach(emoji.indices, id: \.self) { index in
+          Text(emoji[index])
+            .font(.ourioTitle)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Space.xxs)
+            .wellSurface()
+        }
+        Text(name)
+          .font(.ourioMicro)
+          .foregroundStyle(Ink.textSecondary)
+          .lineLimit(1)
+      }
+      .frame(maxWidth: .infinity)
+    }
+  }
+
+  /// Where each of the two stands, one short line each: my answers in, the partner's to come.
   struct QuizBothStates: View {
     let partner: String
     let paired: Bool
 
     var body: some View {
-      HStack(alignment: .top, spacing: Space.xl) {
-        side(QuizCopy.youAnswered, symbol: "checkmark.bubble.fill", tint: .sage)
+      VStack(alignment: .leading, spacing: Space.s) {
+        line(QuizCopy.youAnswered, symbol: "checkmark.circle.fill", tint: .sage)
         if paired {
-          side(QuizCopy.partnerNotYet(partner), symbol: "ellipsis.bubble.fill", tint: .blushPink)
+          line(QuizCopy.partnerNotYet(partner), symbol: "ellipsis.circle.fill", tint: .blushPink)
         }
       }
       .accessibilityElement(children: .combine)
     }
 
-    private func side(_ label: String, symbol: String, tint: Color) -> some View {
-      VStack(spacing: Space.xs) {
-        RowIcon(symbol: symbol, tint: tint, size: Size.cardMark, style: .clay)
+    private func line(_ label: String, symbol: String, tint: Color) -> some View {
+      Label {
         Text(label)
-          .font(.ourioCaption)
-          .foregroundStyle(Ink.textSecondary)
-          .multilineTextAlignment(.center)
+          .font(.ourioCallout)
+          .foregroundStyle(Ink.text)
           .fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: symbol)
+          .foregroundStyle(tint)
       }
-      .frame(maxWidth: .infinity)
     }
   }
 
@@ -180,6 +229,7 @@
     let draft: QuizDraft
     let failure: QuizFailure?
     @Binding var choice: QuizAnswer?
+    @Environment(\.haptics) private var haptics
 
     private var question: QuizQuestion? {
       quiz.questions.indices.contains(draft.index) ? quiz.questions[draft.index] : nil
@@ -212,6 +262,7 @@
               question.question, points: points, low: low, high: high, value: scaleValue
             ) { point in
               choice = .scale(value: point)
+              haptics.play(.selection)
             }
           } else {
             choiceRows(question)
@@ -236,6 +287,7 @@
         ForEach(QuizChoices.rows(question), id: \.id) { row in
           Button {
             choice = QuizChoices.toggled(choice, row: row, kind: question.kind)
+            haptics.play(.selection)
           } label: {
             Row(row.label) {
               if QuizChoices.isChosen(row, in: choice) {

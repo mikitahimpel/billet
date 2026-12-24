@@ -70,17 +70,17 @@ private nonisolated final class FakeListRoom: @unchecked Sendable {
 
 @MainActor
 @Suite struct ListsModelTests {
-    private let files = (0..<2).map { "Tests/\(UUID().uuidString)-lists-\($0).json" }
+    private let folders = (0..<2).map { _ in scratchFolder() }
     private let users = ["L": "user-l", "M": "user-m"]
 
     private func phone(_ me: String, file: Int) -> (UsStore, ListsModel) {
-        let us = UsStore(file: files[file])
+        let us = UsStore(directory: folders[file])
         let users = users
         return (us, ListsModel(us: us) { (me, users) })
     }
 
     private func clean() {
-        for file in files { try? FileManager.default.removeItem(at: SharedFile.url(file)) }
+        folders.forEach(removeScratch)
     }
 
     private func groceries(_ us: UsStore) -> [UsList] { us.lists.filter { $0.kind == .groceries } }
@@ -189,7 +189,7 @@ private nonisolated final class FakeListRoom: @unchecked Sendable {
         lena.addItem("Pears", to: list, author: "L")
         await lenas.refresh()
 
-        let widget = UsStore(file: files[0])
+        let widget = UsStore(directory: folders[0])
         widget.setItem(widget.list(list)!.items[0].id, in: list, done: true)
         lena.reload()
         #expect(lena.pendingLists.count == 1)
@@ -212,14 +212,14 @@ private nonisolated final class FakeListRoom: @unchecked Sendable {
 
     @Test func aFileFromBeforeSharedListsStillReads() throws {
         defer { clean() }
-        let url = SharedFile.url(files[0])
+        let url = folders[0].appending(path: "Us/us.json")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(#"""
         {"lists":[{"id":"00000000-0000-4000-8000-0000000000C1","kind":"groceries","title":"Groceries",
         "icon":{"symbol":"basket.fill","tint":"sage"},"items":[{"id":"00000000-0000-4000-8000-0000000000C2",
         "text":"Milk","author":"L","added":0}]}],"wishes":[],"loves":{},"events":[],"planned":[],"swipes":{}}
         """#.utf8).write(to: url)
-        let us = UsStore(file: files[0])
+        let us = UsStore(directory: folders[0])
         #expect(us.lists.first?.items.first?.text == "Milk")
         #expect(us.lists.first?.items.first?.wants == [])
         #expect(!us.followsRoomLists)

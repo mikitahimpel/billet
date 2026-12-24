@@ -28,11 +28,21 @@ Effect v4), so older posts do not apply. Check the `.d.ts` files in `node_module
 | `Titles` | `Cloudflare.KV.Namespace`, TMDB's answers (`tmdb:`) and what we read from Wikidata (`wd:`) for the To watch list ([titles-source.md](titles-source.md)) | `TITLES` |
 | `PairRoom` | `Cloudflare.DurableObject`, SQLite-backed, one object per couple | `PAIR_ROOM` |
 | `Events` | `Cloudflare.AnalyticsEngine.Dataset`, dataset `<stack>_<stage>_events` | `EVENTS` |
+| `Analytics` | `Cloudflare.R2.Bucket` holding the Basin catalog and the `analytics.events` table | `BASIN_BUCKET` (its name) |
+| `AnalyticsCatalog` | `Cloudflare.Basin.Catalog`, the Iceberg catalog on `Analytics` | |
+| `EventStream` | `Cloudflare.Basin.Stream`, the event columns (`eventColumns` in alchemy.run.ts) | `EVENT_STREAM` |
+| `EventTable` | `Cloudflare.Basin.Sink`, writes `analytics.events` through the catalog, a file every 60 s | |
+| `EventPipeline` | `Cloudflare.Basin.Pipeline`, `INSERT INTO` the sink `SELECT * FROM` the stream | |
 | `Api` | `Cloudflare.Worker`, `main: ./apps/api/src/worker.ts`, static assets from `./apps/api/public`, custom domain `API_DOMAIN` when set | `ASSETS` |
 
 - `Events` is only a binding: Analytics Engine creates the dataset on the first write, so there is
   nothing to provision and nothing to destroy. The row layout is in
   [experiments.md](experiments.md#analytics-engine).
+- The five Basin resources are made only when the deploy has `BASIN_CATALOG_TOKEN`
+  ([analytics.md](analytics.md#basin)); without it the Worker counts events in D1 alone. A
+  stream's schema and a sink cannot change in place: a new column is a new stream, sink and table.
+- `Api` has a cron, every 5 minutes, for the one-off copy of D1's event counters into Basin
+  ([analytics.md](analytics.md#backfill)). Once the copy is done a run is one D1 read.
 - `Api` is an async Worker: a plain module that exports `fetch` and the `PairRoom` class. The Worker
   code never imports `alchemy` or `@alchemy.run/*` (see [Drizzle](#drizzle)).
 - `Api`'s static assets are served assets-first: a path that matches a file in `apps/api/public`
@@ -67,7 +77,7 @@ resources: the Worker `billet-api-dev-<hash>`, its D1, R2, KV and Durable Object
 `billet_dev_events` and the state D1 `billet-alchemy-state` stay in the account, unmanaged, until
 someone deletes them in the dashboard (or runs `ALCHEMY_STACK=billet pnpm exec alchemy destroy
 --stage dev`, which the state D1 still describes). Their data does not move. TestFlight builds
-already installed keep talking to the old `billet-api-dev` host until `testflight.yml`'s
+already installed keep talking to the old `billet-api-dev` host until `testflight.sh`'s
 `server` hosts name the new Worker and a new build ships ([testflight-ci.md](testflight-ci.md)); the agents' `~/.config/billet/admin.env` and the Access
 applications in front of `/admin` ([admin.md](admin.md)) name the host too.
 
@@ -90,7 +100,7 @@ script, Alchemy finds the former host by the Worker's logical id (the old script
 tags), ships Cloudflare's `transferred_classes` migration, and the rooms move with their data. On a
 stage with nothing to move (a fresh stage, or once the transfer has happened) the declaration is
 inert and stays in place. So the first `dev` deploy after this change turns `ourio-api-dev-<hash>`
-into `ourio-api-dev`, keeping the rooms: afterwards the hosts in `testflight.yml`, the
+into `ourio-api-dev`, keeping the rooms: afterwards the hosts in `testflight.sh`, the
 agents' `~/.config/billet/admin.env` and the Access applications in front of `/admin`
 must name the new host, like after the `billet` to `ourio` switch above. Prod has not been deployed
 with the generated name, so its first deploy creates `ourio-api` outright.
@@ -188,12 +198,21 @@ of what prod needs:
 | `CLOUDFLARE_API_TOKEN` | `Ourio Release`, `Cloudflare` | `api_token` |
 | `APNS_KEY`, `APNS_KEY_ID` | `Ourio Release`, `Apple` | same names |
 | `APPLE_SIGN_IN_KEY`, `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple` | same names |
-| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud` |
-| `TMDB_TOKEN` | `Ourio Release`, `TMDB` | `api_token` |
+| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access` | `team_domain`, `aud`, `agent_aud` |
 | `API_DOMAIN` | `Ourio Release`, `Cloudflare` | `api_domain` |
+| `SENTRY_WORKER_DSN`, `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry` | same names |
+| `BASIN_CATALOG_TOKEN`, `BASIN_SQL_TOKEN` | `Ourio Release`, `Cloudflare Basin` | `catalog_token`, `sql_token` |
+
+On dev the same two are in vault `Ourio`, item `Cloudflare Basin`, same fields (`.env.pass`).
+`BASIN_CATALOG_TOKEN` is the sink's: an account token with Workers R2 Storage Edit and Workers R2
+Data Catalog Edit; Cloudflare keeps it in the sink, and the Worker never sees it.
+`BASIN_SQL_TOKEN` is the admin's: Basin SQL (Workers R2 SQL) Read and Workers R2 Data Catalog Read,
+plus Workers R2 Storage Edit while Basin SQL still asks for it; the Worker sends it to
+`api.sql.cloudflarestorage.com` and nowhere else.
 
 The prod API token is its own token, separate from dev's: Account, Workers Scripts, D1 and R2, all
-Edit, on this account only. The deploy also makes KV namespaces, an Analytics Engine dataset and
+Edit, on this account only, plus Pipelines Edit and Workers R2 Data Catalog Edit for Basin (dev's
+token needs the same two). The deploy also makes KV namespaces, an Analytics Engine dataset and
 Durable Object migrations; if a deploy fails with an authentication error naming one of them, add
 that permission (Workers KV Storage: Edit) to the token and rerun.
 
@@ -225,6 +244,15 @@ The `dev` stage is deployed locally, by the manager, through `pp`:
 PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
 ```
 
+For readable stacks in Sentry, name the release and upload the bundle's source maps after it
+([Crash reports](observability.md#crash-reports)):
+
+```sh
+export SENTRY_RELEASE=$(git rev-parse HEAD)
+PROTON_PASS_AGENT_REASON="billet deploy dev" pp run --env-file .env.pass -- pnpm exec alchemy deploy --stage dev
+PROTON_PASS_AGENT_REASON="billet dev source maps" pp run --env-file .env.pass -- scripts/upload-worker-source-maps.sh dev
+```
+
 Do not pass `--env-file` to `alchemy` itself: the file would then win over the shell, and Alchemy
 would read the literal `pass://` strings.
 
@@ -236,29 +264,34 @@ never run `.env.pass.release` through `pp`, and never run the sync script.
 [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) is manual only
 (`workflow_dispatch`, stage `prod`). It never runs from a pull request or a push. It runs on a
 GitHub-hosted runner in the GitHub environment `prod`, which needs the owner's approval (required
-reviewer) and accepts only the `main` branch. Its secrets are the environment's secrets, a copy of
-the Proton Pass items above; Proton Pass stays the source of truth. The `dev` stage has no GitHub
-environment and does not run here.
+reviewer) and accepts only the `main` branch. It reads the Proton Pass items above at run time
+([`.github/actions/proton-pass-env`](../.github/actions/proton-pass-env/action.yml)): the
+environment holds one secret, `PROTON_PASS_PERSONAL_ACCESS_TOKEN`, a token that can only read the
+items `.env.pass.release` names. The `dev` stage has no GitHub environment and does not run here.
 
-The workflow checks that the six required secrets are present (names only) and warns about missing optional ones, runs
+After the install and the checks it loads the secrets, then checks that the six required ones
+are present (names only) and warns about missing optional ones, runs
 `pnpm turbo run lint typecheck test format:check`, then
 `pnpm exec alchemy deploy --stage prod --yes --no-input`, prints the log with the `workers.dev`
-address masked (public repository logs are public; the account ID is a secret, so GitHub masks it
+address masked (public repository logs are public; every loaded value is masked, the account ID
 too), smoke-tests the Worker (`https://<API_DOMAIN>` when it is set, else the `workers.dev` URL from
 the log) for HTTP 200 and `"service":"ourio-api"`, and deletes the raw log in a last step. The job
 sets `ALCHEMY_STACK=ourio` ([Stack name](#stack-name)), the same as the default, so the smoke test
 checks the name the deploy used.
 
-Owner steps, once. The secrets are copied from Proton Pass to GitHub; the Mac's `pp` session is
-the agents' session and cannot read the prod vault, so the main path is by hand.
+Owner steps, once. The Mac's `pp` session is the agents' session and cannot read the prod vault,
+so these run in the owner's own `pass-cli` login.
 
 1. Create the prod items in Proton Pass (the vault and field names are in the table above), and
    back up the Apple `.p8` keys in the item `Apple`: Apple shows each one only once.
-2. **Manual copy (main path).** GitHub, Settings, Environments, `prod`, Environment secrets, Add
-   secret, for each name below, pasting the value from Proton Pass. `APPLE_SIGN_IN_KEY` and
-   `APNS_KEY` are multi-line PEM (`.p8`) values: paste them whole, with the BEGIN and END lines.
+2. `scripts/ci-token.sh prod` creates the token `billet-ci-prod` (one year), grants it read access
+   to the vault `.env.pass.release` names (`Ourio Release`; a token with only item grants can't
+   resolve `pass://<vault>/...`), and sets it as the `prod`
+   environment's `PROTON_PASS_PERSONAL_ACCESS_TOKEN` through a pipe, never printing it.
+   `--dry-run` lists the items. It needs `pp admin login` first (the owner's own session; each
+   step asks for Touch ID) and `gh` logged in.
 
-   | Secret | Proton item and field | Needed |
+   | Variable | Proton item and field | Needed |
    | --- | --- | --- |
    | `CLOUDFLARE_ACCOUNT_ID` | `Ourio Release`, `Cloudflare`, `account_id` | required |
    | `CLOUDFLARE_API_TOKEN` | `Ourio Release`, `Cloudflare`, `api_token` | required |
@@ -268,25 +301,24 @@ the agents' session and cannot read the prod vault, so the main path is by hand.
    | `APPLE_SIGN_IN_KEY_ID` | `Ourio Release`, `Apple`, `APPLE_SIGN_IN_KEY_ID` | required |
    | `ACCESS_TEAM_DOMAIN` | `Ourio Release`, `Cloudflare Access`, `team_domain` | optional |
    | `ACCESS_AUD` | `Ourio Release`, `Cloudflare Access`, `aud` | optional |
-   | `TMDB_TOKEN` | `Ourio Release`, `TMDB`, `api_token` | optional |
-   | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | optional |
+   | `ACCESS_AGENT_AUD` | `Ourio Release`, `Cloudflare Access`, `agent_aud` | optional |
+   | `API_DOMAIN` | `Ourio Release`, `Cloudflare`, `api_domain` | yes: the app's API host |
+   | `SENTRY_WORKER_DSN` | `Ourio Release`, `Sentry`, `SENTRY_WORKER_DSN` | optional |
+   | `SENTRY_AUTH_TOKEN` | `Ourio Release`, `Sentry`, `SENTRY_AUTH_TOKEN` | optional |
 
-   The first prod deploy works without the four optional ones: the Access application needs the
-   deployed host first, so `/admin` stays closed until `ACCESS_*` are set, without `TMDB_TOKEN`
-   prod serves no titles, and without `API_DOMAIN` the Worker answers on `workers.dev` only
-   ([Custom domain](#custom-domain)). The workflow warns by name. Add them later and run Deploy
-   again.
-3. **Script (optional).** `scripts/sync-secrets.sh prod` does the same copy without printing a
-   value: `--dry-run` lists names; it skips an optional variable whose Proton item does not exist
-   yet and lists what it skipped. It needs a `pp` session that can read the prod vault, that is the
-   owner's own login (`PROTON_PASS_SESSION_DIR` pointing at a directory logged in as the owner),
-   and `gh` logged in.
-4. Actions, Deploy, Run workflow, stage `prod`. Approve the waiting run in the GitHub app or the
+   The first prod deploy works without the optional ones: the Access application needs the
+   deployed host first, so `/admin` stays closed until `ACCESS_*` are set. `API_DOMAIN` is required
+   for prod: the app calls that host, and a deploy without it would take the custom domain off the
+   Worker ([Custom domain](#custom-domain)). Without the `SENTRY_*` pair prod reports no crashes and
+   uploads no source maps ([observability.md](observability.md#crash-reports)). The workflow warns
+   by name. Add them later and run Deploy again; the token reads the whole vault, so a new item
+   needs no new grant.
+3. Actions, Deploy, Run workflow, stage `prod`. Approve the waiting run in the GitHub app or the
    run page. Then check `GET /` and `/v1/flags` on the prod host.
 
-Rotation: change the value in Proton Pass first, update the secret in GitHub (by hand or with the script), then run
-the workflow so the Worker gets the new value. A new variable goes into `.env.pass.release` and
-`deploy.yml` together.
+Rotation: change the value in Proton Pass, then run the workflow so the Worker gets the new value.
+A new variable goes into `.env.pass.release` and `deploy.yml` together. The token lasts a year;
+`scripts/ci-token.sh prod` renews it (the old one stops working at once).
 
 State: the deploy keeps its state in the account's D1 database `ourio-alchemy-state`
 ([Stages and state](#stages-and-state)), not on the runner, so CI and a local deploy agree on what

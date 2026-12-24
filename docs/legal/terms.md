@@ -6,7 +6,7 @@
 Last updated: 2026-11-15
 
 ## Who we are
-Ourio is provided by Mikita Himpel, Kamionkowska 9, apt. 97, 03-805 Warsaw, Poland ("we"). Contact: ourio@mikitahimpel.com.
+Ourio is provided by Mikita Himpel, Kamionkowska 9, apt. 97, 03-805 Warsaw, Poland ("we"). Contact: support@ourio.app.
 
 ## What Ourio is
 Ourio is a private app for two people to send each other drawings and photos, and to share a cat, a room and
