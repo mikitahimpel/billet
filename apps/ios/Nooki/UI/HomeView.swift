@@ -975,8 +975,9 @@ struct HomeView: View {
     private var catAskClear: Bool {
         let sheet = state.composingNote != nil || state.drawing || state.showsProfile || state.showsInbox
             || state.openedShopItem != nil
+        let card = plusInviteShown != nil || widgetOffers?.state.card != nil
         return state.tab == .world && !launching && hud != .hidden && room.game == nil && !arranging && !sheet
-            && hints.staged.isEmpty && plusInviteShown == nil && room.showcase == nil
+            && hints.staged.isEmpty && !card && room.showcase == nil
     }
 
     private var roomDecor: RoomDecor {
