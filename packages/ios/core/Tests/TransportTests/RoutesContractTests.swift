@@ -37,6 +37,7 @@ import Testing
       "deleteAccount": Routes.deleteAccount,
       "authSignOut": Routes.authSignOut,
       "registerPushToken": Routes.registerPushToken,
+      "forgetPushToken": Routes.forgetPushToken,
       "createInvite": Routes.createInvite,
       "claimInvite": Routes.claimInvite,
       "claimReviewCode": Routes.claimReviewCode,

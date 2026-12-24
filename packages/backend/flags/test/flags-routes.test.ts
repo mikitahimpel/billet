@@ -38,6 +38,7 @@ describe("flags route", () => {
       account: () => Effect.die("unused"),
       signOut: () => Effect.die("unused"),
       registerPushToken: () => Effect.die("unused"),
+      forgetPushToken: () => Effect.die("unused"),
       authenticate: (token) => {
         const raw = Redacted.value(token);
         if (raw.startsWith("rejected")) return Effect.fail(new AuthRejected({ reason: "fake" }));

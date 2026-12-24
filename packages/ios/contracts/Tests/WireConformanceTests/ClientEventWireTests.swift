@@ -186,6 +186,8 @@ import Testing
         detail = .none
       } else if body.contains(#"detail: "id""#) {
         detail = .id
+      } else if let named = body.firstMatch(of: #/detail:\s*([A-Za-z]+)\s*,/#) {
+        detail = .oneOf(try Self.constantList(String(named.1), in: source))
       } else {
         let list = try #require(body.firstMatch(of: #/detail:\s*\[([^\]]*)\]/#)).1
         detail = .oneOf(list.matches(of: #/"([^"]+)"/#).map { String($0.1) })
@@ -195,6 +197,13 @@ import Testing
         value: body.contains("value: true"))
     }
     return (names, rules)
+  }
+
+  /// The strings of `const <name> = [...] as const;`, a closed list too long for one line.
+  static func constantList(_ name: String, in source: String) throws -> [String] {
+    let start = try #require(source.firstRange(of: "const \(name) = [")).upperBound
+    let end = try #require(source[start...].firstRange(of: "]")).lowerBound
+    return source[start..<end].matches(of: #/"([^"]+)"/#).map { String($0.1) }
   }
 
   @Test func theNamesAreTheContracts() throws {

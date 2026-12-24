@@ -1600,6 +1600,7 @@ export const catalog: ReadonlyArray<Fixture> = [
       togetherSince: giftDay,
       pairedAt: 1_760_000_000_000,
     },
+    "drawing-widget": { pairId, members: [alice, bob], moods: [], partnerHasDrawingWidget: true },
   }),
   fixture("SetDisplayNameRequest", SetDisplayNameRequest, {
     default: { displayName: Schema.decodeSync(DisplayName)("Alex") },
