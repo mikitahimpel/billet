@@ -25,7 +25,6 @@ import { AppStatusStore } from "../src/app-status-store.ts";
 import { makeInMemoryAppStatusStore } from "./in-memory-app-status-store.ts";
 import { makeInMemoryFunnelStore } from "./in-memory-funnel-store.ts";
 import { FunnelStore } from "../src/funnel-store.ts";
-import { AnalyticsEngineReader } from "../src/analytics-engine-reader.ts";
 import { InMemoryShopArt } from "@billet/backend-shop/test/in-memory-shop-art";
 import { InMemoryShopStore } from "@billet/backend-shop/test/in-memory-shop-store";
 
@@ -204,7 +203,6 @@ const handlerFor = (email: string) =>
                   ),
               }),
               Layer.succeed(FunnelStore, funnels.store),
-              AnalyticsEngineReader.none,
               Layer.succeed(AppStatusStore, {
                 current: Effect.suspend(() => appStatus.store.current),
                 history: (limit) => appStatus.store.history(limit),
@@ -457,13 +455,12 @@ describe("the admin API", () => {
     expect((await call(api.funnels)).body.funnels).toEqual([]);
   });
 
-  it("serves trends from D1 when there is no Analytics Engine, and refuses a bad query", async () => {
+  it("serves trends, and refuses a bad query", async () => {
     events.push(...makeSeed({ today, weeks: 4 }).events);
     const ok = await call(
       `${api.trends}?event=AppOpened&metric=count&interval=week&range=90&split=version`,
     );
     expect(ok.status).toBe(200);
-    expect(ok.body.engine).toBe("unavailable");
     expect(ok.body.groups.length).toBeGreaterThan(0);
     for (const bad of [
       "event=Nope&metric=count&interval=day&range=30&split=none",

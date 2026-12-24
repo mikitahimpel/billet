@@ -8,7 +8,6 @@ import { FetchHttpClient, HttpClient, HttpRouter } from "effect/http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeSeed } from "@billet/backend-admin/seed-data";
 import { AdminData } from "@billet/backend-admin/admin-data";
-import { AnalyticsEngineReader } from "@billet/backend-admin/analytics-engine-reader";
 import { AppStatusStore } from "@billet/backend-admin/app-status-store";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
 import {
@@ -230,7 +229,6 @@ const makeWorker = (seeded: boolean) => {
             }),
             Layer.succeed(FunnelStore, funnels.store),
             Layer.succeed(ReviewService, reviewService(seeded)),
-            AnalyticsEngineReader.none,
             Layer.succeed(AppStatusStore, appStatus.store),
             Experiments.live,
             OnboardingCatalogue.seed,

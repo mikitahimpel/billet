@@ -200,3 +200,20 @@ describe("installs, which have no account", () => {
     expect(buildOverview([], [], 5, today, 7).funnel[0]).toMatchObject({ count: null });
   });
 });
+
+describe("the funnel's last step, came back a second day", () => {
+  it("counts only people who sent a first note and were seen on two days", () => {
+    const events = [
+      // Sent a note, seen on two days: counted.
+      row("NoteSent", "noter", addDays(today, -2)),
+      row("AppOpened", "noter", addDays(today, -1)),
+      // Seen on two days, never sent a note: not past the step before.
+      row("AppOpened", "opener", addDays(today, -2)),
+      row("AppOpened", "opener", addDays(today, -1)),
+      // Sent a note on one day only.
+      row("NoteSent", "once", today),
+    ];
+    const step = buildOverview(events, [], 3, today, 7).funnel.at(-1);
+    expect(step).toMatchObject({ step: "secondDay", count: 1 });
+  });
+});

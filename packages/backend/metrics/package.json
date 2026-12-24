@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./analytics": "./src/analytics.ts",
+    "./event-store": "./src/event-store.ts",
     "./funnel": "./src/funnel.ts",
     "./metrics": "./src/metrics.ts",
     "./metrics-error": "./src/metrics-error.ts",

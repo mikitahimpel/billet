@@ -212,8 +212,14 @@ export const buildOverview = (
   const current = retention(from, today);
   const previous = retention(previousFrom, previousTo);
 
-  const usersWith = (name: EventRow["name"]) =>
-    new Set(events.filter((row) => row.name === name).map(({ userId }) => userId)).size;
+  const peopleWith = (name: EventRow["name"]) =>
+    new Set(events.filter((row) => row.name === name).map(({ userId }) => userId));
+  const usersWith = (name: EventRow["name"]) => peopleWith(name).size;
+  // A funnel step counts only people who passed the step before it: a first note.
+  const noteSenders = peopleWith("NoteSent");
+  const cameBack = [...daysByUser].filter(
+    ([userId, seen]) => noteSenders.has(userId) && seen.size >= 2,
+  ).length;
 
   return {
     today,
@@ -265,7 +271,7 @@ export const buildOverview = (
       {
         step: "secondDay",
         label: "Came back a second day",
-        count: [...daysByUser.values()].filter((seen) => seen.size >= 2).length,
+        count: cameBack,
       },
     ],
     pairCompletion: report.inviterPaired,

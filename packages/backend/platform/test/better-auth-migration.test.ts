@@ -162,6 +162,7 @@ describe("the move to Better Auth", () => {
       { name: "id" },
       { name: "created_at" },
       { name: "display_name" },
+      { name: "analytics_id" },
     ]);
   });
 });

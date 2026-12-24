@@ -18,7 +18,7 @@ import {
 } from "../ui/chart.ts";
 import { countDelta, shareDelta, tileDelta } from "../ui/delta.ts";
 import { dayLabel, formatInterval, formatNumber, formatPercent } from "../ui/format.ts";
-import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingPage } from "../ui/states.ts";
 import { DayRangePicker } from "../ui/range-picker.ts";
 import type { Overview, ShareStat, Stat } from "@billet/contracts-admin-api/analytics";
 import { GetOverview } from "./overview-api.ts";
@@ -217,7 +217,8 @@ export const OverviewPage = OverviewPageDef.make({
           retrying: h.isRunning(ReloadPanel),
         });
       }
-      if (!AsyncResult.isSuccess(overview)) return LoadingBlock(h, "Loading the overview");
+      if (!AsyncResult.isSuccess(overview))
+        return LoadingPage(h, "Loading the overview", ["stats", "chart", "chart"]);
       return h.div
         .class("stack")
         .attr("aria-busy", overview.waiting ? "true" : "false")

@@ -8,11 +8,11 @@ import { AdminRoute, pushHistory } from "../routes.ts";
 import { ChartCard, ChartTable, LineChart, StatGrid, StatTile } from "../ui/chart.ts";
 import { countDelta, tileDelta } from "../ui/delta.ts";
 import { FilterBar, FilterSelect } from "../ui/filter-select.ts";
-import { EmptyState, ErrorState, failedStatus, LoadingBlock } from "../ui/states.ts";
+import { EmptyState, ErrorState, failedStatus, LoadingPage } from "../ui/states.ts";
 import { Segmented } from "../ui/table.ts";
 import {
   effectiveSplit,
-  ENGINE_NOTES,
+  TRENDS_SOURCE_NOTE,
   formatTrend,
   groupName,
   INTERVALS,
@@ -21,7 +21,6 @@ import {
   PLAIN_SPLITS,
   pointLabels,
   RANGES,
-  sourceLabel,
   splitOf,
   splitValue,
   TOTALS_SHOWN,
@@ -101,7 +100,7 @@ const trendCard = TrendsPageDef.fragment((h, answer: Trends, hovered: number | n
   const lines = `${answer.groups.length} line${lone ? "" : "s"}`;
   return ChartCard(h, {
     title: `${event}: ${metricLabel(metric).toLowerCase()}`,
-    description: ENGINE_NOTES[answer.engine],
+    description: TRENDS_SOURCE_NOTE,
     legend: series.map((line) => ({ name: line.name, tone: line.tone })),
     children: [
       h.p
@@ -136,7 +135,6 @@ const trendCard = TrendsPageDef.fragment((h, answer: Trends, hovered: number | n
                 },
               ]
             : []),
-          { name: "Source", values: points.map((point) => sourceLabel(point.source)) },
         ],
       }),
     ],
@@ -214,7 +212,8 @@ export const TrendsPage = TrendsPageDef.make({
           retrying,
         });
       }
-      if (!AsyncResult.isSuccess(trends)) return LoadingBlock(h, "Loading the trend");
+      if (!AsyncResult.isSuccess(trends))
+        return LoadingPage(h, "Loading the trend", ["stats", "chart"]);
       if (trends.value.groups.length === 0) {
         return EmptyState(h, {
           icon: "chart",

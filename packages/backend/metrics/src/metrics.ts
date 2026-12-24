@@ -3,6 +3,7 @@ import type { UserId } from "@billet/contracts-domain/ids";
 import type { MetricEventName } from "@billet/contracts-domain/metrics";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { InstallReport } from "@billet/contracts-http-api/installs";
+import { EventStore, type PendingEvent } from "./event-store.ts";
 import { type MetricOccurrence, MetricsRepository } from "./metrics-repository.ts";
 
 /** The UTC calendar day of a moment, `YYYY-MM-DD`. */
@@ -35,6 +36,11 @@ const occurrenceOf = (
   eventId,
 });
 
+const pendingOf = (
+  { userId, pairId, name, detail, value, client, eventId }: MetricEvent,
+  at: number,
+): PendingEvent => ({ userId, pairId, name, detail, value, client, eventId, at });
+
 /** The events behind the occurrences a repository counted; it answers the objects it was given. */
 const countedEvents = (
   occurrences: ReadonlyArray<readonly [MetricOccurrence, MetricEvent]>,
@@ -49,6 +55,7 @@ const countedEvents = (
 
 /**
  * `record` never fails: a broken counter is logged with a fixed label and the request carries on.
+ * Every event goes to D1's counters and to Basin (`EventStore`); Basin is sent what D1 counted.
  */
 export class Metrics extends Context.Service<
   Metrics,
@@ -56,11 +63,11 @@ export class Metrics extends Context.Service<
     readonly record: (event: MetricEvent) => Effect.Effect<void>;
     /** `record` of each at one moment, in one storage round trip: all or none. Answers the ones
      * counted, leaving out an event whose id was counted before. When storage fails it answers
-     * them all, so Analytics Engine still gets what D1 lost. */
+     * them all, so Analytics Engine and Basin still get what D1 lost. */
     readonly recordMany: (
       events: ReadonlyArray<MetricEvent>,
     ) => Effect.Effect<ReadonlyArray<MetricEvent>>;
-    /** Counts a detail with no person behind it, in `event_details` only. */
+    /** Counts a detail with no person behind it: in `event_details`, and in Basin with no person. */
     readonly recordDetail: (name: MetricEventName, detail: string) => Effect.Effect<void>;
     /** An install's first launch (`AppFirstLaunched`), kept once per install id. */
     readonly recordInstall: (
@@ -69,33 +76,43 @@ export class Metrics extends Context.Service<
     ) => Effect.Effect<void>;
   }
 >()("@billet/backend-metrics/Metrics") {
-  static readonly layer: Layer.Layer<Metrics, never, MetricsRepository> = Layer.effect(
+  static readonly layer: Layer.Layer<Metrics, never, MetricsRepository | EventStore> = Layer.effect(
     Metrics,
     Effect.gen(function* () {
       const repository = yield* MetricsRepository;
+      const store = yield* EventStore;
       return Metrics.of({
-        record: ({ userId, pairId, name, detail, value, client }) =>
-          Clock.currentTimeMillis.pipe(
-            Effect.flatMap((at) =>
-              repository.record({ pairId: pairId ?? "", userId, name, at, detail, value, client }),
-            ),
-            Effect.catchCause(() => Effect.logWarning("metric not recorded")),
-          ),
+        record: (event) =>
+          Effect.gen(function* () {
+            const at = yield* Clock.currentTimeMillis;
+            yield* repository
+              .record(occurrenceOf(event, at))
+              .pipe(Effect.catchCause(() => Effect.logWarning("metric not recorded")));
+            yield* store.append([pendingOf(event, at)]);
+          }),
         recordMany: (events) =>
-          Clock.currentTimeMillis.pipe(
-            Effect.flatMap((at) => {
-              const occurrences = events.map((event) => [occurrenceOf(event, at), event] as const);
-              return repository
-                .recordMany(occurrences.map(([occurrence]) => occurrence))
-                .pipe(Effect.map((counted) => countedEvents(occurrences, counted)));
-            }),
-            Effect.catchCause(() => Effect.as(Effect.logWarning("metrics not recorded"), events)),
-          ),
+          Effect.gen(function* () {
+            const at = yield* Clock.currentTimeMillis;
+            const occurrences = events.map((event) => [occurrenceOf(event, at), event] as const);
+            const counted = yield* repository
+              .recordMany(occurrences.map(([occurrence]) => occurrence))
+              .pipe(
+                Effect.map((stored) => countedEvents(occurrences, stored)),
+                Effect.catchCause(() =>
+                  Effect.as(Effect.logWarning("metrics not recorded"), events),
+                ),
+              );
+            yield* store.append(counted.map((event) => pendingOf(event, at)));
+            return counted;
+          }),
         recordDetail: (name, detail) =>
-          Clock.currentTimeMillis.pipe(
-            Effect.flatMap((at) => repository.recordDetail({ name, detail, at })),
-            Effect.catchCause(() => Effect.logWarning("metric detail not recorded")),
-          ),
+          Effect.gen(function* () {
+            const at = yield* Clock.currentTimeMillis;
+            yield* repository
+              .recordDetail({ name, detail, at })
+              .pipe(Effect.catchCause(() => Effect.logWarning("metric detail not recorded")));
+            yield* store.append([{ name, detail, at }]);
+          }),
         recordInstall: (report, client) =>
           Clock.currentTimeMillis.pipe(
             Effect.flatMap((at) =>

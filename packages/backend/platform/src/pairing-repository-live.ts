@@ -15,7 +15,7 @@ import {
   invites,
   keptItems,
   keptWallets,
-  pairEvents,
+  pairHistory,
   pairMembers,
   partnerNotices,
   partnerReports,
@@ -182,6 +182,20 @@ const makePairingRepository = (db: DirectoryDatabase): PairingRepository["Servic
                   ),
                 ),
               ),
+            // Last, so the reads above keep their places in the results.
+            db
+              .insert(pairHistory)
+              .select((qb) =>
+                qb
+                  .select({
+                    userId: pairMembers.userId,
+                    pairId: pairMembers.pairId,
+                    joinedAt: pairMembers.createdAt,
+                  })
+                  .from(pairMembers)
+                  .where(eq(pairMembers.pairId, pairId)),
+              )
+              .onConflictDoNothing(),
           ]).pipe(
             Effect.flatMap((results) =>
               Effect.all({
@@ -333,15 +347,15 @@ const makePairingRepository = (db: DirectoryDatabase): PairingRepository["Servic
             .onConflictDoUpdate({ target: partnerNotices.userId, set: { reason: "unpaired", at } }),
         ).pipe(Effect.asVoid),
 
-      // Every pair leaves `PairClaimed` rows for both members, and a pair that ended may leave a
-      // kept share: either one means an earlier room.
+      // Every pair a person joined is in `pair_history`, and a pair that ended may leave a kept
+      // share: either one means an earlier room.
       pairedBefore: (userId, pairId) =>
         guarded(
           Effect.all([
             db
-              .select({ pairId: pairEvents.pairId })
-              .from(pairEvents)
-              .where(and(eq(pairEvents.userId, userId), ne(pairEvents.pairId, pairId)))
+              .select({ pairId: pairHistory.pairId })
+              .from(pairHistory)
+              .where(and(eq(pairHistory.userId, userId), ne(pairHistory.pairId, pairId)))
               .limit(1),
             db
               .select({ userId: keptWallets.userId })
