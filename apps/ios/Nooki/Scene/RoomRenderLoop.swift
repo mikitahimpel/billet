@@ -29,6 +29,9 @@ final class RoomRenderLoop: RoomSurface {
     private var idleHertz = 20.0
     private var activeHertz = 30.0
     private var lastDrawn: CFTimeInterval?
+    /// Frames handed to the screen since the loop was made; a change means the room drew.
+    private(set) var framesDrawn = 0
+    private var drawnSinceRunning = false
 
     /// Nil where RealityKit cannot make a renderer; the room then stays on `RealityView`.
     init?() {
@@ -65,6 +68,7 @@ final class RoomRenderLoop: RoomSurface {
     func show(_ room: CatRoom) {
         guard scene !== room else { return }
         if let scene { renderer.entities.remove(scene.root) }
+        SceneTrace.event("loop shows", "\(type(of: room))")
         scene = room
         renderer.entities.append(room.root)
     }
@@ -74,6 +78,8 @@ final class RoomRenderLoop: RoomSurface {
         guard on != running else { return }
         running = on
         lastDrawn = nil
+        drawnSinceRunning = false
+        SceneTrace.event("loop running", "\(on)")
         if on { startLink() } else { link?.isPaused = true }
     }
 
@@ -121,6 +127,11 @@ final class RoomRenderLoop: RoomSurface {
             try renderer.updateAndRender(deltaTime: dt, cameraOutput: output, onComplete: { _ in
                 shown.drawable.present()
             })
+            framesDrawn += 1
+            if !drawnSinceRunning {
+                drawnSinceRunning = true
+                SceneTrace.event("loop drew", "frame \(framesDrawn)")
+            }
         } catch {
             print("Room renderer failed: \(error)")
         }

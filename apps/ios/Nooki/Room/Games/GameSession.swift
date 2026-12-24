@@ -66,6 +66,7 @@ final class GameSession {
             }
             return
         }
+        SceneTrace.event("game stage starting")
         room.isPlayingGame = true
         wasDirected = room.walker?.directed ?? false
         room.walker?.directed = true
