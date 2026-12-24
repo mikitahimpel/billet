@@ -12,6 +12,10 @@ const coreClientEventNames = [
   "WidgetAdded",
   /** The last widget of this family went away. */
   "WidgetRemoved",
+  /** A widget of this kind appeared on the Home or Lock Screen. detail: a `widgetKindDetails`. */
+  "WidgetKindAdded",
+  /** The last widget of this kind went away. */
+  "WidgetKindRemoved",
   "OpeningWatched",
   "OpeningSkipped",
 
@@ -127,6 +131,25 @@ export type EventDetail = typeof EventDetail.Type;
 
 export const maxEventValue = 100_000;
 
+/** The app's widget kinds without `com.ourio.app.`, dots as hyphens; `other` for a kind this
+ * list doesn't name yet (docs/widgets.md). */
+export const widgetKindDetails = [
+  "cat",
+  "us",
+  "partner",
+  "coins",
+  "memory",
+  "day",
+  "block",
+  "lock-us",
+  "lock-streak",
+  "lock-cat",
+  "lock-partner",
+  "note",
+  "drawing",
+  "other",
+] as const;
+
 export interface ClientEventRule {
   readonly detail: "none" | "id" | ReadonlyArray<string>;
   readonly required?: boolean;
@@ -140,6 +163,8 @@ const coreClientEventRules: { readonly [Name in CoreClientEventName]: ClientEven
   /** WidgetKit's family in kebab case: `system-small`, `accessory-circular`… */
   WidgetAdded: { detail: "id", required: true },
   WidgetRemoved: { detail: "id", required: true },
+  WidgetKindAdded: { detail: widgetKindDetails, required: true },
+  WidgetKindRemoved: { detail: widgetKindDetails, required: true },
   OpeningWatched: { detail: "none" },
   OpeningSkipped: { detail: "none" },
   CatPetted: { detail: "none" },

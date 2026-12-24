@@ -43,6 +43,14 @@ export const makeInMemoryAuthRepository = (): InMemoryAuthRepository => {
         const others = (pushTokens.get(deviceId) ?? []).filter((held) => held.kind !== record.kind);
         pushTokens.set(deviceId, [...others, record]);
       }),
+    deletePushToken: (deviceId, kind) =>
+      Effect.sync(() => {
+        const held = pushTokens.get(deviceId) ?? [];
+        pushTokens.set(
+          deviceId,
+          held.filter((record) => record.kind !== kind),
+        );
+      }),
     listPushTokens: (deviceId) => Effect.sync(() => pushTokens.get(deviceId) ?? []),
     deleteExpired: (now) =>
       Effect.sync(() => {

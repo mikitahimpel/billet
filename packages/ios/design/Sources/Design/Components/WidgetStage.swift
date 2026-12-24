@@ -54,33 +54,72 @@ public struct LockScreenStage<Circular: View, Rectangular: View, Inline: View>: 
   private typealias M = StageMetrics
   private static var width: CGFloat { M.circle + Space.s + M.rectangle.width }
   private static var height: CGFloat { M.circle + Space.s + M.inlineHeight }
+  private static var headerHeight: CGFloat { 64 }
+
+  /// Only the rectangle is drawn, for a stage that shows one widget.
+  private var rectangleAlone: Bool {
+    Circular.self == EmptyView.self && Inline.self == EmptyView.self
+  }
 
   public var body: some View {
-    ScaledStage(width: Self.width, height: Self.height, headerHeight: 64) {
-      VStack(spacing: Space.s) {
-        HStack(spacing: Space.s) {
-          circular
-            .frame(width: M.circle, height: M.circle)
-            .background(.white.opacity(0.16), in: Circle())
-          rectangular
-            .frame(width: M.rectangle.width, height: M.rectangle.height)
-            .background(
-              .white.opacity(0.16),
-              in: RoundedRectangle(cornerRadius: M.rectangleRadius, style: .continuous))
-        }
-        inline.frame(height: M.inlineHeight)
+    if rectangleAlone {
+      // As wide as the three-widget stage, so the one widget keeps its size beside the clock.
+      ScaledStage(width: Self.width, height: M.rectangle.height, headerHeight: Self.headerHeight) {
+        rectangle.lockScreenInk()
+      } wallpaper: {
+        M.wallpaper
+      } header: {
+        clock
       }
-      .foregroundStyle(.white)
+    } else {
+      ScaledStage(width: Self.width, height: Self.height, headerHeight: Self.headerHeight) {
+        VStack(spacing: Space.s) {
+          HStack(spacing: Space.s) {
+            circular
+              .frame(width: M.circle, height: M.circle)
+              .background(.white.opacity(0.16), in: Circle())
+            rectangle
+          }
+          inline.frame(height: M.inlineHeight)
+        }
+        .lockScreenInk()
+      } wallpaper: {
+        M.wallpaper
+      } header: {
+        clock
+      }
+    }
+  }
+
+  private var rectangle: some View {
+    rectangular
+      .frame(width: M.rectangle.width, height: M.rectangle.height)
+      .background(
+        .white.opacity(0.16),
+        in: RoundedRectangle(cornerRadius: M.rectangleRadius, style: .continuous))
+  }
+
+  private var clock: some View {
+    Text("9:41")
+      .font(.ourioNumber)
+      .foregroundStyle(.white.opacity(0.9))
+      .frame(height: Self.headerHeight)
+  }
+}
+
+extension LockScreenStage where Circular == EmptyView, Inline == EmptyView {
+  /// One rectangular widget under the clock: the one a how-to is about to add.
+  public init(@ViewBuilder rectangular: () -> Rectangular) {
+    self.init(circular: { EmptyView() }, rectangular: rectangular, inline: { EmptyView() })
+  }
+}
+
+extension View {
+  /// The vibrant white the system draws Lock Screen widgets in.
+  fileprivate func lockScreenInk() -> some View {
+    foregroundStyle(.white)
       .environment(\.colorScheme, .dark)
       .allowsHitTesting(false)
-    } wallpaper: {
-      M.wallpaper
-    } header: {
-      Text("9:41")
-        .font(.ourioNumber)
-        .foregroundStyle(.white.opacity(0.9))
-        .frame(height: 64)
-    }
   }
 }
 
@@ -152,4 +191,20 @@ extension ScaledStage where Header == EmptyView {
     self.init(
       width: width, height: height, content: content, wallpaper: wallpaper, header: { EmptyView() })
   }
+}
+
+#Preview("Lock Screen stages") {
+  VStack(spacing: Space.l) {
+    LockScreenStage {
+      Image(systemName: "heart.fill")
+    } rectangular: {
+      Text("12 days together").font(.ourioCaption)
+    } inline: {
+      Text("Next date in 4 days").font(.ourioMicro)
+    }
+    LockScreenStage {
+      Image(systemName: "scribble.variable").font(.ourioTitle)
+    }
+  }
+  .padding(Space.gutter)
 }

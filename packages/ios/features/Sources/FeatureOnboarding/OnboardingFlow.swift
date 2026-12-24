@@ -148,6 +148,17 @@ public final class OnboardingFlow {
     #endif
   }
 
+  /// The goals picked in onboarding, as kept in `defaults`; empty when the step was skipped.
+  public static func goals(in defaults: UserDefaults) -> Set<OnboardingOptionId> {
+    let picks = saved([OnboardingStepId: [OnboardingOptionId]].self, picksKey, in: defaults)
+    return Set(picks?[goalsStep] ?? [])
+  }
+
+  /// When this phone's onboarding began: the terms are accepted on its first page.
+  public static func startedAt(in defaults: UserDefaults) -> Date? {
+    defaults.object(forKey: termsAcceptedKey) as? Date
+  }
+
   /// The cat's name as saved so far: titles and subtitles after the naming step use it.
   var cat: String { CatProfile.name(in: catNames) }
 

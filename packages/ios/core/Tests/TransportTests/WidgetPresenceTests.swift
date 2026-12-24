@@ -27,4 +27,31 @@ import Wire
     #expect(WidgetPresence.events(seen: ["system-small"], now: ["system-small"]).isEmpty)
     #expect(WidgetPresence.events(seen: [], now: []).isEmpty)
   }
+
+  @Test func kindsAreCountedApartFromFamilies() {
+    let events = WidgetPresence.kindEvents(seen: [.cat, .lockUs], now: [.cat, .drawing])
+    #expect(
+      events == [
+        ClientEvent(.widgetKindAdded, detail: "drawing"),
+        ClientEvent(.widgetKindRemoved, detail: "lock-us"),
+      ])
+    #expect(WidgetPresence.kindEvents(seen: nil, now: [.note]).count == 1)
+  }
+
+  @Test(arguments: [
+    ("com.ourio.app.cat", WidgetKindDetail.cat),
+    ("com.ourio.app.lock.partner", .lockPartner),
+    ("com.ourio.app.drawing", .drawing),
+    ("com.ourio.app.lock.weather", .other),
+    ("com.example.cat", .other),
+  ])
+  func aKindIsNamedFromItsWidgetKitKind(kind: String, detail: WidgetKindDetail) {
+    #expect(WidgetKindDetail(kind: kind) == detail)
+  }
+
+  @Test func everyKindIsAValidDetail() {
+    for detail in WidgetKindDetail.allCases {
+      #expect(ClientEvent(.widgetKindAdded, detail: detail.rawValue).problem == nil)
+    }
+  }
 }

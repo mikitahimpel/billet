@@ -24,6 +24,8 @@ export const routes = {
   /** Deletes the caller's account and everything it owns, and ends their pair. */
   deleteAccount: route("DELETE", "/v1/account"),
   registerPushToken: route("PUT", "/v1/devices/current/push-token"),
+  /** Takes back the caller's token of `:kind`, a `PushTokenKind`; 204 whether or not it was there. */
+  forgetPushToken: route("DELETE", "/v1/devices/current/push-token/:kind"),
   createInvite: route("POST", "/v1/invites"),
   claimInvite: route("POST", "/v1/invites/claim"),
   /** Pairs the caller with the App Review partner; answers as `claimInvite` does. */
