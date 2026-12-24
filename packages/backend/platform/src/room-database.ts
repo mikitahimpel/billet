@@ -18,7 +18,7 @@ export const openRoomDatabase = (
 ) =>
   Effect.gen(function* () {
     const services = yield* Layer.build(SqliteClient.layer({ storage }));
-    const db = yield* makeWithDefaults({ storage }).pipe(Effect.provideContext(services));
+    const db = yield* makeWithDefaults({}).pipe(Effect.provideContext(services));
     yield* migrate(db, { migrations: migrations.migrations });
     return db;
   }).pipe(Effect.orDie);
