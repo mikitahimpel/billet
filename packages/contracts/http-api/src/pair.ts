@@ -29,6 +29,9 @@ export type MemberName = typeof MemberName.Type;
  * `GET /v1/pair`: 404 unpaired. `moods`: each member's latest check-in, if any. `names`: the
  * members who set one. `togetherSince`: the pair's day once a partner set it; until then the pair
  * counts from `pairedAt`, the moment its invite was claimed. Older servers send none of the three.
+ * `partnerHasDrawingWidget`: the partner's phone has registered the Drawing widget's push token and
+ * not taken it back, so a drawing sent now shows on their widget or Lock Screen. A yes/no only;
+ * older servers send none.
  */
 export const PairResponse = Schema.Struct({
   pairId: PairId,
@@ -37,6 +40,7 @@ export const PairResponse = Schema.Struct({
   names: Schema.optionalKey(Schema.Array(MemberName)),
   togetherSince: Schema.optionalKey(LocalDay),
   pairedAt: Schema.optionalKey(EpochMillis),
+  partnerHasDrawingWidget: Schema.optionalKey(Schema.Boolean),
 });
 export type PairResponse = typeof PairResponse.Type;
 

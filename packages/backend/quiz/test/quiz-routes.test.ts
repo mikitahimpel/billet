@@ -27,6 +27,7 @@ const FakeAuth = Layer.succeed(
     account: () => Effect.die("unused"),
     signOut: () => Effect.die("unused"),
     registerPushToken: () => Effect.die("unused"),
+    forgetPushToken: () => Effect.die("unused"),
     authenticate: (token) => {
       const name = Redacted.value(token);
       return name === "leo" || name === "mia"

@@ -59,8 +59,8 @@ public struct DrawingSync {
     LatestDrawing.widgetKinds.forEach(reloadWidgets)
   }
 
-  /// Sends the server any APNs token it does not have yet: the alert token, the widgets' token and the Live
-  /// Activity push-to-start token.
+  /// Sends the server any APNs token it does not have yet: the alert token and the Live Activity push-to-start
+  /// token. The widgets' token follows the widget being placed (`syncWidgetToken`).
   public func registerPushTokens() async {
     let tokens = PushTokens.load()
     #if DEBUG
@@ -74,12 +74,6 @@ public struct DrawingSync {
     {
       PushTokens.update { $0.registeredAlert = alert }
     }
-    if let widget = tokens.widget, widget != tokens.registeredWidget,
-      (try? await api.registerPushToken(
-        .init(kind: .widget, environment: environment, token: PushToken(widget)))) != nil
-    {
-      PushTokens.update { $0.registeredWidget = widget }
-    }
     if let start = tokens.liveActivity, start != tokens.registeredLiveActivity,
       (try? await api.registerPushToken(
         .init(
@@ -88,5 +82,33 @@ public struct DrawingSync {
     {
       PushTokens.update { $0.registeredLiveActivity = start }
     }
+  }
+
+  /// While a Drawing widget is `placed`, the server has its token; once none is, the server forgets it. What the
+  /// server holds is the yes or no the partner's canvas shows (`PairResponse.partnerHasDrawingWidget`).
+  public func syncWidgetToken(placed: Bool) async {
+    let tokens = PushTokens.load()
+    switch WidgetTokenStep.next(
+      placed: placed, token: tokens.widget, registered: tokens.registeredWidget)
+    {
+    case .register(let widget):
+      let request = RegisterPushTokenRequest(
+        kind: .widget, environment: Self.environment, token: PushToken(widget))
+      guard (try? await api.registerPushToken(request)) != nil else { return }
+      PushTokens.update { $0.registeredWidget = widget }
+    case .forget:
+      guard (try? await api.forgetPushToken(.widget)) != nil else { return }
+      PushTokens.update { $0.registeredWidget = nil }
+    case .nothing:
+      return
+    }
+  }
+
+  private static var environment: ApnsEnvironment {
+    #if DEBUG
+      .sandbox
+    #else
+      .production
+    #endif
   }
 }

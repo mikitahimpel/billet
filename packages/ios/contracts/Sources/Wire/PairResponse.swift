@@ -12,7 +12,8 @@ public struct MemberName: Codable, Hashable, Sendable {
 /// The caller first; 404 while unpaired. `moods` holds members who have checked in; a server
 /// before moods sends none, and a check-in this build can't read is left out. `names`,
 /// `togetherSince` (YYYY-MM-DD, once a partner set it) and `pairedAt` (epoch ms) are absent from
-/// older servers.
+/// older servers. `partnerHasDrawingWidget`: the partner's phone holds the Drawing widget's push
+/// token; nil from older servers.
 public struct PairResponse: Codable, Hashable, Sendable {
   public let pairId: PairId
   public let members: [UserId]
@@ -20,10 +21,11 @@ public struct PairResponse: Codable, Hashable, Sendable {
   public let names: [MemberName]?
   public let togetherSince: String?
   public let pairedAt: Int?
+  public let partnerHasDrawingWidget: Bool?
 
   public init(
     pairId: PairId, members: [UserId], moods: [PartnerCheckIn] = [], names: [MemberName]? = nil,
-    togetherSince: String? = nil, pairedAt: Int? = nil
+    togetherSince: String? = nil, pairedAt: Int? = nil, partnerHasDrawingWidget: Bool? = nil
   ) {
     self.pairId = pairId
     self.members = members
@@ -31,6 +33,7 @@ public struct PairResponse: Codable, Hashable, Sendable {
     self.names = names
     self.togetherSince = togetherSince
     self.pairedAt = pairedAt
+    self.partnerHasDrawingWidget = partnerHasDrawingWidget
   }
 
   /// The member's name, if they set one.
@@ -54,6 +57,8 @@ public struct PairResponse: Codable, Hashable, Sendable {
       ? try container.decodeLossyArray(MemberName.self, forKey: .names) : nil
     togetherSince = try container.decodeOptionalKey(String.self, forKey: .togetherSince)
     pairedAt = try container.decodeOptionalKey(Int.self, forKey: .pairedAt)
+    partnerHasDrawingWidget = try container.decodeOptionalKey(
+      Bool.self, forKey: .partnerHasDrawingWidget)
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -63,5 +68,6 @@ public struct PairResponse: Codable, Hashable, Sendable {
     case names
     case togetherSince
     case pairedAt
+    case partnerHasDrawingWidget
   }
 }
