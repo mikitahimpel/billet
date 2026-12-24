@@ -51,6 +51,38 @@ draws them. The questions come from the server (`GET /v1/onboarding`) or the bun
   takes a whole shared message.
 - **A closed app** opens again on the page it was on, with the questions and picks it had. A
   pairing that finished while it was closed moves the code page on.
+- **Without a partner:** see [below](#without-a-partner).
 - **Sign in with Apple** is not part of onboarding: the account is anonymous, and linking an Apple ID is
   optional, in Settings > Account (`AppleAccountSection`, under Settings' Account row). Recovering an account from the welcome is not built
   yet ([release-checklist.md](release-checklist.md) S1).
+
+## Without a partner
+
+About half of signed-in accounts never pair, and 40% leave the invite page with "I'll invite them later"
+(admin, December 2026). Until this section, an inviter who skipped or sent the invite came to a Home that looked
+like a paired one: inviting again was the avatars, Profile, "Invite your partner", "Get a code", "Send the link",
+and closing that sheet dropped the shown code, so the next one replaced a link the partner might already have.
+
+![The strip with the invite out, the cat asking, the strip with no invite](images/pairing/without-a-partner.webp)
+
+- **The strip:** while the account is signed in, past onboarding and unpaired, a glass strip over the room, above
+  the cat's portrait, reads "Mochi is waiting for your partner" (the partner's name when this phone has one). Its
+  Invite pill opens the share sheet with the link at once, making a code first when none is out
+  (`InviteSendMachine`); with a code out it reads "Your invite is out" and Send again. A code that can't be made
+  opens the pairing sheet, which says why. The rest of the strip opens the pairing sheet, for the code or the
+  partner's code. It goes as soon as the account is paired.
+- **The pairing sheet keeps a shown code** when it closes: the partner may have the link already, and a new code
+  replaces it on the server. "I have their code instead" under it goes back to the choice.
+- **The cat asks** (`CatAskMachine`, `PartnerWait`): at most once a day, after the first care of the day (a pet, a
+  treat) or when the app opens on a later day than the first, the cat says a line over its portrait with Invite
+  and Not now. Never while an invite is out, and only on a clear World: no sheet, hint, game, Plus card or showcase.
+  Covered before it is answered, it waits for the next day. After three Not nows in a row it asks once a week; an
+  Invite starts the count over. It never opens a screen by itself. Counted as `TipShown`, `TipAction` and
+  `TipDismissed` with `invite-cat` ([analytics.md](analytics.md)).
+- **Reminders:** only when notifications are already allowed (this never asks), one local notification at 19:00 on
+  the first, third and seventh day after the account was first seen unpaired, and none after. Only the next is
+  pending; it is planned again each time the app leaves the front and taken back once paired (`InviteReminder`).
+  A tap is `PushOpened` `invite`.
+- **The funnel:** `InviteCreated` (server) → `InviteShared` (the share sheet's answer, from onboarding, the strip,
+  the cat's line or the sheet) → `InviteLinkOpened` → `PairClaimed`. The strip and the line need no event of their
+  own: their shares are `InviteShared`, and the line's own steps are the hint events above.
