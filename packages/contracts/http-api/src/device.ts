@@ -8,3 +8,7 @@ export const RegisterPushTokenRequest = Schema.Struct({
   token: PushToken,
 });
 export type RegisterPushTokenRequest = typeof RegisterPushTokenRequest.Type;
+
+/** The path of `forgetPushToken`. */
+export const ForgetPushTokenParams = Schema.Struct({ kind: PushTokenKind });
+export type ForgetPushTokenParams = typeof ForgetPushTokenParams.Type;

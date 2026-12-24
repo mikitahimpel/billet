@@ -8,6 +8,7 @@ import SwiftUI
 import Design
 import TipKit
 import UsInterface
+import WidgetOffersInterface
 import enum Wire.EarnAmount
 
 struct TabBar: View {
@@ -200,13 +201,18 @@ struct AddButton: View {
     /// Something was picked from the menu.
     private var adding: Bool { route != nil || picking || state.composingNote != nil }
 
+    /// With a partner, the canvas is named for where the drawing lands.
+    private var drawTitle: String {
+        state.profile.couple.pair == nil ? "Draw" : DrawingReach.menuTitle(partner: state.partnerWords)
+    }
+
     var body: some View {
         Menu {
             Button { picking = true } label: {
                 Label("Moment · +\(EarnAmount.moment)", systemImage: "photo.badge.plus")
             }
             Button { state.drawing = true } label: {
-                Label("Draw", systemImage: "scribble.variable")
+                Label(drawTitle, systemImage: "scribble.variable")
             }
             Button { state.composingNote = .write } label: {
                 Label("Note · +\(EarnAmount.note)", systemImage: "note.text")

@@ -12,6 +12,10 @@ public enum ClientEventName: String, Codable, Hashable, Sendable, CaseIterable {
   case widgetAdded = "WidgetAdded"
   /// The last widget of a family went away.
   case widgetRemoved = "WidgetRemoved"
+  /// A widget of a kind appeared; the detail is a ``WidgetKindDetail``.
+  case widgetKindAdded = "WidgetKindAdded"
+  /// The last widget of a kind went away.
+  case widgetKindRemoved = "WidgetKindRemoved"
   case openingWatched = "OpeningWatched"
   case openingSkipped = "OpeningSkipped"
 
@@ -206,6 +210,8 @@ extension ClientEventName {
       ClientEventRule(detail: .oneOf(["room", "city"]), required: true)
     case .widgetButtonTapped:
       ClientEventRule(detail: .oneOf(["pet", "treat"]), required: true)
+    case .widgetKindAdded, .widgetKindRemoved:
+      ClientEventRule(detail: .oneOf(WidgetKindDetail.allCases.map(\.rawValue)), required: true)
     case .sessionEnded:
       ClientEventRule(detail: .oneOf(SessionLength.allCases.map(\.rawValue)), required: true)
     case .signInPromptAnswered:

@@ -5,8 +5,13 @@ import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { DisplayName } from "@billet/contracts-http-api/pair";
 import type { PairProfileRepository } from "../src/pair-profile-repository.ts";
 
-/** The test double for `PairProfileRepository`. A pair's day stays after the pair ends. */
-export const makeInMemoryPairProfileRepository = (): PairProfileRepository["Service"] => {
+/**
+ * The test double for `PairProfileRepository`. A pair's day stays after the pair ends. The users in
+ * `drawingWidgets` hold a Drawing widget token.
+ */
+export const makeInMemoryPairProfileRepository = (
+  drawingWidgets: ReadonlySet<UserId> = new Set(),
+): PairProfileRepository["Service"] => {
   const names = new Map<UserId, DisplayName>();
   const days = new Map<PairId, LocalDay>();
   return {
@@ -26,5 +31,6 @@ export const makeInMemoryPairProfileRepository = (): PairProfileRepository["Serv
         return true;
       }),
     togetherSince: (pairId) => Effect.sync(() => Option.fromNullishOr(days.get(pairId))),
+    hasDrawingWidget: (userId) => Effect.sync(() => drawingWidgets.has(userId)),
   };
 };

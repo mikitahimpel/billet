@@ -82,6 +82,17 @@ describe("auth routes", () => {
     );
     expect(register.status).toBe(204);
 
+    const forget = (kind: string) =>
+      handler(
+        request(`/v1/devices/current/push-token/${kind}`, {
+          method: "DELETE",
+          headers: { authorization: `Bearer ${session.sessionToken}` },
+        }),
+      );
+    expect((await forget("widget")).status).toBe(204);
+    expect((await forget("widget")).status).toBe(204);
+    expect((await forget("pager")).status).toBe(400);
+
     const signOut = await handler(request("/v1/auth/sign-out", json({}, session.sessionToken)));
     expect(signOut.status).toBe(204);
 
