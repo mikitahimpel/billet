@@ -8,6 +8,33 @@
 	<string>Ourio</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconFiles</key>
+			<array>
+				<string>MessagesIcon27x20</string>
+				<string>MessagesIcon32x24</string>
+				<string>MessagesIcon60x45</string>
+				<string>MessagesIcon29x29</string>
+			</array>
+		</dict>
+	</dict>
+	<key>CFBundleIcons~ipad</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconFiles</key>
+			<array>
+				<string>MessagesIcon27x20</string>
+				<string>MessagesIcon32x24</string>
+				<string>MessagesIcon67x50</string>
+				<string>MessagesIcon74x55</string>
+				<string>MessagesIcon29x29</string>
+			</array>
+		</dict>
+	</dict>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>

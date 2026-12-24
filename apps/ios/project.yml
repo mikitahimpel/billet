@@ -341,6 +341,14 @@ targets:
         CFBundleDisplayName: Ourio
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Xcode 27's actool keeps only the 1024x768 marketing image of the iMessage icon set, and App Store Connect
+        # rejects an upload without the small Messages icons: they ship as loose files (OurioStickers/MessagesIcons).
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles: [MessagesIcon27x20, MessagesIcon32x24, MessagesIcon60x45, MessagesIcon29x29]
+        CFBundleIcons~ipad:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles: [MessagesIcon27x20, MessagesIcon32x24, MessagesIcon67x50, MessagesIcon74x55, MessagesIcon29x29]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.message-payload-provider
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MessagesViewController
