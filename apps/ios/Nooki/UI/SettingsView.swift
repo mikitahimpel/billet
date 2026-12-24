@@ -39,9 +39,9 @@ struct SettingsView: View {
     }
 
     private var remindersFooter: String {
-        let streak = "Streak at risk: one note at 8 pm on a day your love streak would go out at midnight."
-        guard session != nil else { return streak }
-        return streak + " Cat nudges: \(CatProfile.name()) sends a gentle note when your partner has been around and "
+        guard session != nil else { return "One note at 8 pm on a day your love streak would go out at midnight." }
+        return "Streak at risk: one note at 8 pm on a day your love streak would go out at midnight."
+            + " Cat nudges: \(CatProfile.name()) sends a gentle note when your partner has been around and "
             + "you haven't, at most a couple a week, never at night."
     }
 
