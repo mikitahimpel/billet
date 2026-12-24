@@ -92,6 +92,10 @@ it("pins the routes that clients call", () => {
         "method": "POST",
         "path": "/v1/coins/earn",
       },
+      "forgetPushToken": {
+        "method": "DELETE",
+        "path": "/v1/devices/current/push-token/:kind",
+      },
       "getAccount": {
         "method": "GET",
         "path": "/v1/account",

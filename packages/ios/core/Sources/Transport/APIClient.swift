@@ -18,6 +18,8 @@ public struct APIClient: Sendable {
   public var signOut: @Sendable () async throws(TransportError) -> Void
   public var registerPushToken:
     @Sendable (RegisterPushTokenRequest) async throws(TransportError) -> Void
+  /// Takes back this device's token of a kind; succeeds whether or not the server had one.
+  public var forgetPushToken: @Sendable (PushTokenKind) async throws(TransportError) -> Void
   public var createInvite: @Sendable () async throws(TransportError) -> CreateInviteResponse
   public var claimInvite:
     @Sendable (ClaimInviteRequest) async throws(TransportError) -> ClaimInviteResponse
@@ -185,6 +187,7 @@ public struct APIClient: Sendable {
     registerPushToken:
       @escaping @Sendable (RegisterPushTokenRequest) async throws(TransportError)
       -> Void,
+    forgetPushToken: @escaping @Sendable (PushTokenKind) async throws(TransportError) -> Void,
     createInvite: @escaping @Sendable () async throws(TransportError) -> CreateInviteResponse,
     claimInvite:
       @escaping @Sendable (ClaimInviteRequest) async throws(TransportError) ->
@@ -419,6 +422,7 @@ public struct APIClient: Sendable {
     self.deleteAccount = deleteAccount
     self.signOut = signOut
     self.registerPushToken = registerPushToken
+    self.forgetPushToken = forgetPushToken
     self.createInvite = createInvite
     self.claimInvite = claimInvite
     self.unpair = unpair
@@ -495,6 +499,7 @@ extension APIClient {
     signInWithApple: { (_) async throws(TransportError) in throw .network("offline") },
     signOut: { () async throws(TransportError) in throw .network("offline") },
     registerPushToken: { (_) async throws(TransportError) in throw .network("offline") },
+    forgetPushToken: { (_) async throws(TransportError) in throw .network("offline") },
     createInvite: { () async throws(TransportError) in throw .network("offline") },
     claimInvite: { (_) async throws(TransportError) in throw .network("offline") },
     unpair: { () async throws(TransportError) in throw .network("offline") },

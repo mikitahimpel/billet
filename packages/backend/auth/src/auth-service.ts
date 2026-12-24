@@ -10,6 +10,7 @@ import {
   type SessionResponse,
 } from "@billet/contracts-http-api/auth";
 import type { AccountResponse } from "@billet/contracts-http-api/account";
+import type { PushTokenKind } from "@billet/contracts-domain/push-token";
 import type { RegisterPushTokenRequest } from "@billet/contracts-http-api/device";
 import { AccountNotices } from "./account-notices.ts";
 import { AppleIdInUse, AuthRejected, type AuthUnavailable } from "./auth-error.ts";
@@ -72,6 +73,10 @@ export class AuthService extends Context.Service<
     readonly registerPushToken: (
       principal: Principal,
       request: RegisterPushTokenRequest,
+    ) => Effect.Effect<void, AuthUnavailable>;
+    readonly forgetPushToken: (
+      principal: Principal,
+      kind: PushTokenKind,
     ) => Effect.Effect<void, AuthUnavailable>;
   }
 >()("@billet/backend-auth/AuthService") {
@@ -228,6 +233,7 @@ export class AuthService extends Context.Service<
         account,
         signOut: (principal) => engine.endSession(principal.sessionHash),
         registerPushToken,
+        forgetPushToken: (principal, kind) => repository.deletePushToken(principal.deviceId, kind),
       });
     }),
   );

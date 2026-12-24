@@ -7,7 +7,7 @@ import { PairingUnavailable } from "@billet/backend-pairing/pairing-error";
 import { PairProfileRepository } from "@billet/backend-pairing/pair-profile-repository";
 import { spanMethods } from "@billet/backend-observability/span-methods";
 import { type DirectoryDatabase, openDirectoryDatabase } from "./directory-database.ts";
-import { pairMembers, users } from "./directory-schema.ts";
+import { devices, pairMembers, pushTokens, users } from "./directory-schema.ts";
 
 // A storage error can quote bound values, so nothing from it survives this label.
 const guarded = <A, E>(effect: Effect.Effect<A, E>) =>
@@ -69,6 +69,18 @@ const makePairProfileRepository = (db: DirectoryDatabase): PairProfileRepository
           .limit(1)
           .pipe(Effect.flatMap(decodeDays)),
       ).pipe(Effect.map(([row]) => Option.fromNullishOr(row?.togetherSince))),
+
+    // The widget extension hands the app its token only while a Drawing widget is placed, and the
+    // app takes it back when the last one goes (docs/widgets.md).
+    hasDrawingWidget: (userId) =>
+      guarded(
+        db
+          .select({ deviceId: pushTokens.deviceId })
+          .from(pushTokens)
+          .innerJoin(devices, eq(devices.id, pushTokens.deviceId))
+          .where(and(eq(devices.userId, userId), eq(pushTokens.kind, "widget")))
+          .limit(1),
+      ).pipe(Effect.map((rows) => rows.length > 0)),
   });
 
 /** Build it once per request, as `openDirectoryDatabase` asks. */

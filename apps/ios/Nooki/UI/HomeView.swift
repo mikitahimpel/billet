@@ -24,6 +24,8 @@ import Transport
 import UsInterface
 import WidgetBridge
 import WidgetKit
+import WidgetOffersInterface
+import FeatureWidgetOffers
 import Wire
 
 struct HomeView: View {
@@ -71,6 +73,9 @@ struct HomeView: View {
     @AppStorage(OnboardingFlow.doneKey) private var onboarded = false
     /// What the partner did while this phone was away, shown a few seconds after coming back.
     @State private var homecoming: HomecomingLine?
+    /// One offer per open of the app: the widget offers and the notification primer share it.
+    @State private var offerSlot = HomeOfferSlot()
+    @Environment(WidgetOfferStore.self) private var widgetOffers: WidgetOfferStore?
     /// The header and the tab bar as a perf run wants them drawn; glass, as shipped, otherwise.
     @State private var hud = HUDArm.launch
     @State private var sheetGround = SheetGroundStyle.opaque
@@ -325,6 +330,7 @@ struct HomeView: View {
             LockCanvasView(
                 state: state, api: session?.api,
                 model: DrawModel(room: session?.liveRoom(), partner: state.partnerWords),
+                reach: canvasReach,
                 coinPacks: coinPacks)
         }
         .task { await DrawingSync.watchLiveActivities() }
@@ -361,6 +367,11 @@ struct HomeView: View {
         .modifier(WhatsNewPresenting(
             homeShown: !launching && onboarded,
             portrait: { [state] in state.thumbnail("Hero-\(state.coatName)", 512) }))
+        .modifier(WidgetOffersPresenting(
+            store: widgetOffers, homeShown: !launching && onboarded && state.tab == .world,
+            paired: session?.isPaired == true || WidgetOffersPresenting.isDemo,
+            notes: state.notes, viewer: state.viewer, partner: state.partnerWords, slot: $offerSlot,
+            otherCard: plusInviteShown != nil))
         .sheet(isPresented: $showsPlus) {
             if let plus {
                 PlusSheet(
@@ -583,6 +594,10 @@ struct HomeView: View {
                 HomecomingLabel(line: homecoming)
                     .transition(.opacity)
             }
+            if let offer = widgetOffers?.state.card {
+                widgetOfferCard(offer)
+                    .transition(.opacity)
+            }
             if let plusInviteShown {
                 PlusWelcomeCard(invite: plusInviteShown) {
                     self.plusInviteShown = nil
@@ -623,6 +638,29 @@ struct HomeView: View {
         }
     }
 
+    /// Where a drawing lands for the partner, for the canvas; nil without one. A Debug launch with
+    /// `-drawReachDemo yes`, `no` or `unknown` says it without a server.
+    private var canvasReach: DrawingReach? {
+        #if DEBUG
+        if let demo = UserDefaults.standard.string(forKey: "drawReachDemo") {
+            return DrawingReach(partnerHasDrawingWidget: demo == "unknown" ? nil : demo == "yes")
+        }
+        #endif
+        guard session?.isPaired == true else { return nil }
+        return DrawingReach(partnerHasDrawingWidget: session?.partnerHasDrawingWidget)
+    }
+
+    private func widgetOfferCard(_ shown: WidgetOfferShown) -> some View {
+        let content = PartnerNewsOnPhone.content(notes: state.notes, viewer: state.viewer)
+        return WidgetOfferCard(copy: WidgetOfferCopy(shown, partner: state.partnerWords)) {
+            widgetOffers?.send(.howToOpened)
+        } dismiss: {
+            withAnimation(Motion.fade(0.3)) { widgetOffers?.send(.dismissed) }
+        } art: {
+            WidgetOfferArt(shown: shown, content: content, avatar: state.coatAvatarName)
+        }
+    }
+
     /// Made on first use for the session in the environment, and again for a new one; nil without a server.
     private var partnerSync: PartnerSync? {
         guard let session else { return nil }
@@ -648,6 +686,9 @@ struct HomeView: View {
             Task {
                 await DrawingSync.requestPushes(asking: false)
                 await session?.registerPushTokens()
+                if let kinds = await WidgetFamilyWatch.kindsOnScreen() {
+                    await session?.syncDrawingWidgetToken(placed: kinds.contains(.drawing))
+                }
             }
             // The pair's cat and streak catch up, and what this phone did offline goes. Their own task, so a slow
             // download above doesn't hold them up.
@@ -667,6 +708,8 @@ struct HomeView: View {
             state.didEnterBackground()
             partnerSync?.send(.wentAway)
             reportedRooms = []
+            widgetOffers?.send(.backgrounded)
+            offerSlot.free()
         default: break
         }
     }

@@ -27,6 +27,8 @@ export class PairProfileRepository extends Context.Service<
     readonly togetherSince: (
       pairId: PairId,
     ) => Effect.Effect<Option.Option<LocalDay>, PairingUnavailable>;
+    /** Whether any of the user's devices holds a Drawing widget push token. */
+    readonly hasDrawingWidget: (userId: UserId) => Effect.Effect<boolean, PairingUnavailable>;
   }
 >()("@billet/backend-pairing/PairProfileRepository") {
   /** Keeps nothing. For tests that never read a name or a day. */
@@ -35,5 +37,6 @@ export class PairProfileRepository extends Context.Service<
     names: () => Effect.succeed([]),
     setTogetherSince: () => Effect.succeed(false),
     togetherSince: () => Effect.succeed(Option.none()),
+    hasDrawingWidget: () => Effect.succeed(false),
   });
 }

@@ -147,6 +147,7 @@ export class PairingService extends Context.Service<
         const names = yield* profiles.names([userId, partner]);
         const togetherSince = yield* profiles.togetherSince(pairId);
         const pairedAt = yield* repository.pairedAt(pairId);
+        const partnerHasDrawingWidget = yield* profiles.hasDrawingWidget(partner);
         return {
           pairId,
           members: [userId, partner],
@@ -154,6 +155,7 @@ export class PairingService extends Context.Service<
           names,
           ...(Option.isSome(togetherSince) ? { togetherSince: togetherSince.value } : {}),
           ...(Option.isSome(pairedAt) ? { pairedAt: pairedAt.value } : {}),
+          partnerHasDrawingWidget,
         };
       });
 

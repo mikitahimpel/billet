@@ -35,6 +35,7 @@ const FakeAuth = Layer.succeed(
     account: () => Effect.die("unused"),
     signOut: () => Effect.die("unused"),
     registerPushToken: () => Effect.die("unused"),
+    forgetPushToken: () => Effect.die("unused"),
     authenticate: (token) => {
       const raw = Redacted.value(token);
       if (raw.startsWith("rejected")) return Effect.fail(new AuthRejected({ reason: "fake" }));
@@ -74,7 +75,13 @@ const request = (path: string, name: string, init: RequestInit = {}) =>
   });
 
 describe("pairing routes", () => {
-  const app = setup(makeInMemoryPairingRepository().repository);
+  // Ivy's phone has the Drawing widget; no one else's does.
+  const drawingWidgets = new Set([Schema.decodeSync(UserId)(tokenOf("ivy"))]);
+  const app = setup(
+    makeInMemoryPairingRepository().repository,
+    PairMoods.none,
+    makeInMemoryPairProfileRepository(drawingWidgets),
+  );
   const { handler } = app;
   afterAll(() => app.dispose());
 
@@ -154,9 +161,11 @@ describe("pairing routes", () => {
       moods: [],
       names: [],
       pairedAt: expect.any(Number),
+      partnerHasDrawingWidget: true,
     });
     expect(await (await pair("ivy")).json()).toMatchObject({
       members: [tokenOf("ivy"), tokenOf("hal")],
+      partnerHasDrawingWidget: false,
     });
     await unpair("hal");
     expect((await pair("ivy")).status).toBe(404);

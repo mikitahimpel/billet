@@ -53,7 +53,13 @@ const coreAreas: ReadonlyArray<AreaEvents> = [
   {
     area: "widget",
     label: "Widget",
-    events: ["WidgetAdded", "WidgetRemoved", "WidgetButtonTapped"],
+    events: [
+      "WidgetAdded",
+      "WidgetRemoved",
+      "WidgetKindAdded",
+      "WidgetKindRemoved",
+      "WidgetButtonTapped",
+    ],
   },
   { area: "notifications", label: "Notifications", events: ["PushReceived", "PushOpened"] },
   {
