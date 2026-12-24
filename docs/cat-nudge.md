@@ -22,8 +22,9 @@ Every push names a thread; the app counts it under that kind as `PushReceived` a
 | `cat-nudge` | The cat nudges the partner who stays away (below) | Alert (room ledger) | yes |
 
 "Counted on arrival" is whether the push sets `mutable-content`: only then does the notification
-extension run and note it. Opening is counted for every thread. The streak's 20:00 reminder is a
-local notification the phone plans itself (`StreakNudge`), not a push.
+extension run and note it. Opening is counted for every thread. The streak's 20:00 reminder and the
+reminders to invite the partner (`InviteReminder`, opened as `invite`) are local notifications the
+phone plans itself, not pushes.
 
 ## When the app asks for notifications
 

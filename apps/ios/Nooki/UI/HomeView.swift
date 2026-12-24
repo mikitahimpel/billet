@@ -1004,7 +1004,7 @@ struct HomeView: View {
     private var catAskClear: Bool {
         let sheet = state.composingNote != nil || state.drawing || state.showsProfile || state.showsInbox
             || state.openedShopItem != nil
-        let card = plusInviteShown != nil || widgetOffers?.state.card != nil
+        let card = plusInviteShown != nil || widgetOffers?.state.card != nil || pushPrimer.state.offer != nil
         return state.tab == .world && !launching && hud != .hidden && room.game == nil && !arranging && !sheet
             && hints.staged.isEmpty && !card && room.showcase == nil
     }
