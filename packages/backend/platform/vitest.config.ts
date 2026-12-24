@@ -2,6 +2,17 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { defaultTestNow } from "./test/test-now.ts";
 
+// The module runner sends each module to workerd in one WebSocket message with its source map
+// inline, and workerd closes the socket (1009) on a message over 1 MiB, which kills that test
+// file. effect's Effect.js and Schema.js carry maps that embed their TypeScript sources and come
+// to about 1.3 MB that way, so dependencies run without source maps.
+const dependenciesWithoutSourceMaps = {
+  name: "dependencies-without-source-maps",
+  enforce: "post" as const,
+  transform: (code: string, id: string) =>
+    id.includes("/node_modules/") ? { code, map: { mappings: "" } } : undefined,
+};
+
 // The instant the test rooms live at; see test/test-now.ts.
 const bindings = { TEST_NOW: process.env["TEST_NOW"] ?? defaultTestNow };
 
@@ -23,6 +34,7 @@ export default defineConfig({
                 ? { code: `export default ${JSON.stringify(code)};`, map: null }
                 : undefined,
           },
+          dependenciesWithoutSourceMaps,
           cloudflareTest({
             main: "./test/test-worker.ts",
             miniflare: {
@@ -52,6 +64,7 @@ export default defineConfig({
       {
         extends: true,
         plugins: [
+          dependenciesWithoutSourceMaps,
           cloudflareTest({
             main: "./test/demo-worker.ts",
             miniflare: {
