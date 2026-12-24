@@ -56,7 +56,9 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored private var polaroids: [UIImage] = []
     @ObservationIgnored private var polaroidSlots = MomentWall.freeSlots
     @ObservationIgnored private var motes = false
-    @ObservationIgnored let decorStage = DecorStage()
+    /// Lazy: its first materials start RealityKit, seconds on a slow phone, so it is made by `load()` after the launch
+    /// and not with the controller, which Home makes before its first frame.
+    @ObservationIgnored private(set) lazy var decorStage = DecorStage()
     @ObservationIgnored let perf = RoomPerfCoordinator()
     /// What Labs switches off, and what the quality tier does; the scene holds back both.
     @ObservationIgnored var labsSwitches = RoomPerfSwitches()
@@ -96,7 +98,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
 
     // MARK: Loading
 
-    /// Builds Mochi's room. Called after the first frame, so launch shows the backdrop.
+    /// Builds Mochi's room. Home calls it a beat after it appears, so the launch ends on the backdrop.
     func load() {
         guard home == nil, !usesStandIn else { return }
         let room = DioramaScene()

@@ -17,7 +17,7 @@ public struct SpeechBubble<Content: View>: View {
     content
       .padding(.horizontal, Space.m)
       .padding(.vertical, Space.s)
-      .padding(tail == .leading ? .leading : .top, SpeechBubbleShape.tailLength)
+      .padding(tail.side, SpeechBubbleShape.tailLength)
       .background { shape.fill(Ink.cardFill).flipsForRightToLeftLayoutDirection(true) }
       .overlay {
         shape.stroke(
@@ -41,6 +41,17 @@ public enum SpeechTail: Equatable, Sendable {
   case leading
   /// Above the bubble; the tail stands this far from its leading edge.
   case top(x: CGFloat)
+  /// Below the bubble, as over a control the speaker is drawn on; this far from its leading edge.
+  case bottom(x: CGFloat)
+
+  /// The edge the tail takes its room from.
+  var side: Edge.Set {
+    switch self {
+    case .leading: .leading
+    case .top: .top
+    case .bottom: .bottom
+    }
+  }
 }
 
 /// The bubble's outline as one path, so the rim runs round the tail with no seam.
@@ -60,6 +71,8 @@ struct SpeechBubbleShape: Shape {
       body.size.width -= Self.tailLength
     case .top:
       body.origin.y += Self.tailLength
+      body.size.height -= Self.tailLength
+    case .bottom:
       body.size.height -= Self.tailLength
     }
     // The tail needs a straight run of edge to stand on.
@@ -82,6 +95,12 @@ struct SpeechBubbleShape: Shape {
     path.addArc(
       tangent1End: CGPoint(x: maxX, y: maxY), tangent2End: CGPoint(x: maxX - corner, y: maxY),
       radius: corner)
+    if case .bottom(let x) = tail {
+      let tip = min(max(x, minX + corner + half), maxX - corner - half)
+      path.addLine(to: CGPoint(x: tip + half, y: maxY))
+      path.addLine(to: CGPoint(x: tip, y: rect.maxY))
+      path.addLine(to: CGPoint(x: tip - half, y: maxY))
+    }
     path.addLine(to: CGPoint(x: minX + corner, y: maxY))
     path.addArc(
       tangent1End: CGPoint(x: minX, y: maxY), tangent2End: CGPoint(x: minX, y: maxY - corner),
