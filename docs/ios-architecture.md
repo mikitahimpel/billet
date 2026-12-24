@@ -641,7 +641,7 @@ changes. The parent cannot pass `HomeState`, a store or a binding: the initializ
 
 ```swift
 public enum RoomEvent: Equatable, Sendable {
-  case ready                                     // first frame drawn; the splash can lift
+  case drew(RoomScene)                           // drawn whole; the cover lifts (docs/scene-loading.md)
   case catPetted
   case itemTapped(RoomItemID)
   case photoTapped(MomentID), photoLeft

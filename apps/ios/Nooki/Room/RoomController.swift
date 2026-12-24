@@ -1,3 +1,4 @@
+import BilletKit
 import DecorInterface
 import FeatureGames
 import GamesInterface
@@ -41,6 +42,21 @@ final class RoomController: RoomControlling, CatStatusProviding {
     /// The cat's life the brain runs on; `connectCat` makes it the pair's.
     @ObservationIgnored let catLife: CatLife
     @ObservationIgnored let probe = RoomProbe()
+    @ObservationIgnored let pixels = RoomPixels()
+    /// What stands over the room while it is not drawn (`RoomController+Cover`).
+    @ObservationIgnored let cover: Store<RoomCoverMachine>
+    /// The picture the cover shows, while it stands.
+    var picture: RoomPicture?
+    /// A picture kept from an earlier launch covers this one: the shell needs no splash.
+    @ObservationIgnored let coversLaunch: Bool
+    @ObservationIgnored let keptPicture: RoomKeptPicture
+    /// The room the cover waits on, and whether its view has its full size again after a point.
+    @ObservationIgnored var coverTarget: RoomScene = .home
+    @ObservationIgnored var roomSized = false
+    /// The room and its frame count when the wait began to count frames drawn at full size.
+    @ObservationIgnored var settleFrom: (room: ObjectIdentifier, frame: Int, drawn: Int)?
+    /// When the Living room's picture was last kept, so a busy session doesn't write it again and again.
+    @ObservationIgnored var keptAt: TimeInterval?
     @ObservationIgnored private var publishedNeeds: CatNeedsGlance?
     /// The spots last told to the shell, so it hears only a change.
     @ObservationIgnored var spotsTold = MischiefSpotMap()
@@ -77,7 +93,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored private var sway = true
     @ObservationIgnored private var pins: [BoardPin] = []
     @ObservationIgnored private var partnerNotice = PartnerNoticeMachine.State.away
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
     /// A homecoming not told yet: since when this phone was away, and until when the partner's care still counts as
     /// news, as the journal may arrive a little after the app opens.
     @ObservationIgnored private var homecoming: (since: Date, until: Date)?
@@ -87,13 +103,20 @@ final class RoomController: RoomControlling, CatStatusProviding {
 
     /// `usesStandIn` leaves the real room out (UI tests, where RealityKit can't draw) and gives games a bare one.
     init(usesStandIn: Bool = UserDefaults.standard.bool(forKey: "uitestNoRoom"), catLife: CatLife = CatRoom.catLife,
-         defaults: UserDefaults = .standard) {
+         defaults: UserDefaults = .standard, keptPicture: RoomKeptPicture = .live) {
         self.usesStandIn = usesStandIn
         // On unless Labs puts the room back on a `RealityView`, which draws every frame the screen offers.
         ownLoop = PerfLabMachine.State.saved(in: defaults).isOn(.ownLoop)
         self.catLife = catLife
         self.defaults = defaults
+        self.keptPicture = keptPicture
         (events, emit) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(8))
+        let kept = usesStandIn
+            ? nil
+            : LaunchSignposts.interval("room picture") { keptPicture.load(for: CatCoat.current(in: defaults)) }
+        picture = kept.map(RoomPicture.kept)
+        coversLaunch = kept != nil
+        cover = Self.makeCover(initial: usesStandIn ? .live(wait: 0) : RoomCoverMachine.launch(pictured: kept != nil))
     }
 
     // MARK: Loading
@@ -101,10 +124,14 @@ final class RoomController: RoomControlling, CatStatusProviding {
     /// Builds Mochi's room. Home calls it a beat after it appears, so the launch ends on the backdrop.
     func load() {
         guard home == nil, !usesStandIn else { return }
+        SceneTrace.event("home building")
         let room = DioramaScene()
         home = room
         room.pivot.addChild(decorStage.root)
-        decorStage.onBaseReady = { [weak room] in room?.baseFurnished = true }
+        decorStage.onBaseReady = { [weak room] in
+            room?.baseFurnished = true
+            SceneTrace.event("home furnished")
+        }
         room.flatSurfaces = { [decorStage] in decorStage.flatSurfaces() }
         wire(room)
         showDecor(decor)
@@ -119,6 +146,11 @@ final class RoomController: RoomControlling, CatStatusProviding {
         guard let built = home else { return }
         // The furniture moves over as it stands, so the base it already told of is not told again.
         let furnished = built.baseFurnished
+        SceneTrace.event("rooms rebuilt", "coat")
+        // The room as it was stands in, in the old coat, until the new one has drawn.
+        let onScreen = cover.state.isOnScreen
+        coverLeft()
+        defer { if onScreen { coverShown(shown) } }
         CatRoom.forgetMochi()
         for room in [home, city, board].compactMap({ $0 }) { room.stop() }
         home = nil
@@ -127,11 +159,6 @@ final class RoomController: RoomControlling, CatStatusProviding {
         load()
         home?.baseFurnished = furnished
         prepare(shown)
-    }
-
-    /// Returns once the room looks finished, or after `timeout`.
-    func ready(timeout: Duration) async {
-        await ScreenFrames.until(timeout: timeout) { [weak self] in self?.isReady != false }
     }
 
     var isStandIn: Bool { usesStandIn }
@@ -261,6 +288,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
     /// a stopped room only holds memory.
     func show(_ target: RoomScene) {
         guard target != shown else { return }
+        SceneTrace.event("room shown", "\(target)")
         scene(for: shown)?.stop()
         prepare(target)
         shown = target
@@ -273,13 +301,18 @@ final class RoomController: RoomControlling, CatStatusProviding {
         switch target {
         case .home: break
         case .board:
-            if board == nil { board = makeBoard() }
+            if board == nil {
+                SceneTrace.event("board building")
+                board = makeBoard()
+            }
         case .city:
             if city == nil {
+                SceneTrace.event("city building")
                 let built = CityRoomScene()
                 wire(built)
                 city = built
                 built.arrange(decor)
+                SceneTrace.event("city built")
             }
         }
     }
@@ -288,13 +321,6 @@ final class RoomController: RoomControlling, CatStatusProviding {
         guard let current else { return }
         OurioPerf.shown(current, kind: kind)
         if kind == .home, game == nil, let game = OurioPerf.game() { play(game) }
-    }
-
-    /// Returns once the room has drawn a frame it had not, or after `timeout`.
-    func nextFrame(timeout: Duration = .seconds(2)) async {
-        guard let room = current else { return }
-        let start = room.frame
-        await ScreenFrames.until(timeout: timeout) { room.frame != start }
     }
 
     func stop() { current?.stop() }
@@ -406,11 +432,13 @@ final class RoomController: RoomControlling, CatStatusProviding {
     func play(_ game: MiniGame) {
         gameStarted = ProcessInfo.processInfo.systemUptime
         scenery = GameScenery.start(game)
+        SceneTrace.event("game began", "\(game) corner \(scenery.isCorner)")
         if scenery.isCorner, !usesStandIn { corner = TabletopRoom(scenery: scenery) }
         withAnimation(.easeInOut(duration: 0.25)) { self.game = game }
     }
 
     func endGame() {
+        SceneTrace.event("game ended")
         if let corner, let room = current { corner.leave(to: room) }
         withAnimation(.easeInOut(duration: 0.25)) { game = nil }
         corner = nil

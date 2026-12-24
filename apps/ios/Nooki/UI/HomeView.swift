@@ -43,12 +43,8 @@ struct HomeView: View {
     @State private var tabCapsule = CGRect.zero
     /// The splash is still drawn while it fades out after `launching` ends, though it takes no touches by then.
     @State private var splashDrawn = true
-    /// The screen as the World last showed it, held up on the way back until the room draws again.
-    @State private var worldSnapshot: UIView?
-    /// Whether the room has drawn since the World came back; until then `worldSnapshot` stands in for it.
-    @State private var roomLive = true
-    /// Counts the World coming on screen; a return's task acts only while it is still the latest one.
-    @State private var worldShows = 0
+    /// The room has drawn whole once (`RoomEvent.drew`): launch is over.
+    @State private var roomDrew = false
     /// The screen as the tab just left showed it, fading out over the page coming in.
     @State private var pageLeaving: UIView?
     /// A room switch is under way; another waits for it.
@@ -234,28 +230,6 @@ struct HomeView: View {
         .onChange(of: state.rooms.variant) { _, variant in
             if !variant.kinds.contains(state.room) { select(variant.kinds[0]) }
         }
-        .onChange(of: worldOnScreen) { old, new in
-            // The room view goes when the World can't be seen (see above): keep what it showed, to show again on the
-            // way back and under a cover. Not while something is presented, a hint's popover say: the snapshot would
-            // bring it back with the room.
-            if old, !new, !(showsBoard && !roomCovered) {
-                worldSnapshot =
-                    Hints.keyWindowIsPresenting() ? nil : Self.keyWindow?.snapshotView(afterScreenUpdates: false)
-            }
-            if new { worldShows += 1 }
-            if new, room.hasHome, worldSnapshot != nil {
-                roomLive = false
-                let show = worldShows
-                let current = { show == worldShows && worldOnScreen }
-                Task {
-                    await room.nextFrame()
-                    guard current() else { return }
-                    withAnimation(Motion.fade()) { roomLive = true }
-                    try? await Task.sleep(for: .milliseconds(250))
-                    if current(), roomLive { worldSnapshot = nil }
-                }
-            }
-        }
         .onChange(of: state.tab) { _, tab in
             // Still the old tab's frame: the new page is on screen with the next one. Not while something is
             // presented, a hint's popover say: the snapshot would show it a second time.
@@ -431,14 +405,6 @@ struct HomeView: View {
             // The City window's view, seen through the hole in the room's wall; never takes a touch.
             RoomHost(input: roomInput, controller: room).equatable()
 
-            // A new RealityView takes a moment to draw its first frame; the last one shows meanwhile.
-            if state.tab == .world, !roomLive || roomCovered, let worldSnapshot {
-                SnapshotView(view: worldSnapshot)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
-
             Group {
                 switch state.tab {
                 case .shop:
@@ -569,13 +535,14 @@ struct HomeView: View {
         }
         // Covered by the splash, Home is not there for VoiceOver or UI tests either: a tap aimed at a control under
         // the splash would land on the splash.
-        .accessibilityHidden(launching)
+        .accessibilityHidden(launching && showsSplash)
         // Over the room rather than in place of it: RealityKit keeps drawing underneath, so the room is already
-        // warmed up and whole when the splash lifts.
+        // warmed up and whole when the splash lifts. With a picture of the room kept from before, that picture is
+        // the launch and no splash is drawn.
         .overlay {
             // Faded by state, not by a removal transition: a view on its way out keeps its last state, so it would
             // still take touches and still be in the accessibility tree through the fade.
-            if splashDrawn {
+            if showsSplash {
                 LaunchSplash()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Ourio is opening")
@@ -801,6 +768,14 @@ struct HomeView: View {
     /// The first streak the app celebrates.
     private static let firstStreakDays = LoveStreak.milestones[0]
 
+    /// The splash's own intro: the cat, the glow and the name landing (`LaunchSplash`).
+    private static let splashIntro = Duration.seconds(1.6)
+    /// A splash never stays longer than this, room drawn or not.
+    private static let splashLongest = Duration.seconds(6)
+
+    /// The splash is drawn only for a launch with no picture of the room kept: the first, or after a coat change.
+    private var showsSplash: Bool { splashDrawn && !room.coversLaunch }
+
     private func loadCoinPacks() {
         guard coinPacks == nil, let payments = session?.payments else { return }
         let shop = state.shop
@@ -810,13 +785,14 @@ struct HomeView: View {
         }
     }
 
-    /// Lifts the splash once the room is ready, never sooner than its own little intro and never later than 6 s.
+    /// Ends the launch once the room has drawn whole. Under the splash, never sooner than its own little intro and
+    /// never later than 6 s. Under the room's kept picture there is no intro to wait for, and the room's cover itself
+    /// gives up after `RoomCoverMachine.longestWait`.
     private func lift() async {
-        try? await Task.sleep(for: .seconds(1.6))
-        await room.ready(timeout: .seconds(4.4))
+        if showsSplash { try? await Task.sleep(for: Self.splashIntro) }
+        let wait = showsSplash ? Self.splashLongest - Self.splashIntro : RoomCoverMachine.longestWait
+        await ScreenFrames.until(timeout: wait) { roomDrew }
         LaunchSignposts.event("room ready")
-        // A few frames for the last loaded pieces to draw.
-        try? await Task.sleep(for: .milliseconds(250))
         withAnimation(Motion.fade(0.8)) { launching = false } completion: {
             splashDrawn = false
             visitHints()
@@ -839,28 +815,21 @@ struct HomeView: View {
         await ShopView.prewarm(state.shop.offers)
     }
 
-    /// Visits another room with one crossfade: the screen as it is stands in over the swap, and fades out once the
-    /// new room has drawn. The City is built under the stand-in, which hides the moment it holds the main thread.
+    /// Visits another room with one crossfade: the room's cover stands in with the room as it was, and fades out once
+    /// the new room has drawn. The City is built under the cover, which hides the moment it holds the main thread.
     private func select(_ kind: RoomKind) {
         guard kind != state.room, !switchingRoom else { return }
         if kind == .city { hints.done(RoomsHint()) }
+        SceneTrace.event("room switch began", "\(kind)")
         switchingRoom = true
-        worldSnapshot = Hints.keyWindowIsPresenting() ? nil : Self.keyWindow?.snapshotView(afterScreenUpdates: false)
-        var still = Transaction(animation: nil)
-        still.disablesAnimations = true
-        withTransaction(still) { roomLive = false }
-        // The switch moves at once; the room under the stand-in follows it.
+        // The switch moves at once; the room under the cover follows it.
         withAnimation(Motion.spring(0.25)) { state.room = kind }
         Task {
-            // One pass for the stand-in to be on screen before the room under it changes.
+            // One pass for the cover to be on screen before the room under it changes.
             try? await Task.sleep(for: .milliseconds(60))
             // The Board may have come on screen since the tap; the room driven is the one drawn now.
             self.room.show(roomScene)
             self.room.perfShown(kind)
-            await self.room.nextFrame()
-            withAnimation(Motion.fade(0.25)) { roomLive = true }
-            try? await Task.sleep(for: .milliseconds(300))
-            if roomLive { worldSnapshot = nil }
             switchingRoom = false
         }
     }
@@ -1005,6 +974,7 @@ struct HomeView: View {
         case .careAsked: state.showsPetSheet = true
         case .spotsKnown(let map): state.mischief.roomSpots(map)
         case .playOpened: openPlay()
+        case .drew: roomDrew = true
         case .partnerCared(let care):
             withAnimation(Motion.spring(0.3)) {
                 homecoming = HomecomingLine(

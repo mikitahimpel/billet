@@ -23,6 +23,9 @@ public enum RoomEvent: Equatable, Sendable {
   case spotsKnown(MischiefSpotMap)
   /// The piece the games live at (`RoomInput.play`) was tapped, or VoiceOver pressed it.
   case playOpened
+  /// The room on screen has drawn whole: built, furnished, with her in it, and its pixels on screen. Sent each time
+  /// the room's cover lifts, launch first.
+  case drew(RoomScene)
 }
 
 /// What the player did to the pieces in the room. A drag reports the snapped spot each time it

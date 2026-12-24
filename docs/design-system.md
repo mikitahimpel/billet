@@ -395,8 +395,10 @@ One scale, in `Tokens/Motion.swift`: two durations and one spring. Screens never
 - **Keep the switch's frame light.** It already builds the new page; state written in
   `onChange(of: state.tab)` runs Home's body a second time, so write only what changes the screen.
 - **Reduce Motion fades.** The selection pill fades out of one tab and into the next instead of sliding.
-- **The room comes and goes at once.** Leaving the World, its last frame fades out under the new page; coming
-  back, the room mounts in the switch's frame under that last frame, which fades once the room has drawn.
+- **The room is never seen empty or filling in.** Leaving the World, its last frame fades out under the new page;
+  coming back, after a sheet, a game, a switch of rooms or a launch, a picture of the room as it was stands in
+  its place and fades out (`Motion.standard`) once the room has drawn whole. With no picture yet, the room fades
+  in on the backdrop. One treatment, `RoomCover` at `RoomHost` ([scene-loading.md](scene-loading.md)).
 
 ## Haptics
 
