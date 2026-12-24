@@ -49,6 +49,12 @@ extension APIClient {
         try await http.performEmpty(
           try await json(Routes.registerPushToken, signed: true, body: body))
       },
+      forgetPushToken: { (kind) async throws(TransportError) in
+        let path = Routes.forgetPushToken.path.replacingOccurrences(
+          of: ":kind", with: kind.rawValue)
+        try await http.performEmpty(
+          try await request(Route(Routes.forgetPushToken.method, path), signed: true))
+      },
       createInvite: { () async throws(TransportError) in
         try await http.perform(
           try await request(Routes.createInvite, signed: true), as: CreateInviteResponse.self)

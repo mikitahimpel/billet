@@ -41,6 +41,8 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `StreakMilestoneSeen` | the milestone's id | | How far do streaks get? |
 | `WidgetAdded` | the family: `system-small`, `system-medium`, `system-large`, `accessory-circular`, `accessory-rectangular` or `accessory-inline` | | Which widget sizes go on the Home and Lock Screen? Each time the app comes to the front it compares WidgetKit's families with the ones it saw last; the first look counts every family already there. |
 | `WidgetRemoved` | the family | | Do widgets stay? Reported when the last widget of a family goes. |
+| `WidgetKindAdded` | the kind, from a closed list: `cat`, `us`, `partner`, `coins`, `memory`, `day`, `block`, `lock-us`, `lock-streak`, `lock-cat`, `lock-partner`, `note`, `drawing`, or `other` for a kind the list doesn't name yet | | Which widgets go on the Home and Lock Screen? The same look as `WidgetAdded`, by kind instead of size; the first look counts every kind already there ([widgets.md](widgets.md#measuring-it)). |
+| `WidgetKindRemoved` | the kind | | Which widgets are taken off? Reported when the last widget of a kind goes. |
 | `WidgetButtonTapped` | `pet` or `treat` | | Are the widget's buttons used? |
 | `PickTonightOpened` | none | | How many Pick tonight sessions a week? |
 | `PickTonightMatched` | none | | How many matches per session? |
@@ -54,9 +56,9 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `OnboardingStepAnswered` | the step's id | | Which steps are answered? (Never the answer: that is in `onboarding_answers`.) |
 | `OnboardingStepSkipped` | the step's id | | Which steps are skipped? |
 | `AgeGateStopped` | none | | How many are turned away for being under 13? |
-| `TipShown` | the tip's id | | Which hints after the onboarding are seen? A pair in the `hints` holdout reports the hint it would have had as `<id>-hold`. `invite-cat` is the cat asking an account with no partner to invite them ([onboarding.md](onboarding.md#without-a-partner)), with `TipAction` for its Invite and `TipDismissed` for Not now; it is in no holdout. |
+| `TipShown` | the tip's id | | Which hints after the onboarding are seen? A pair in the `hints` holdout reports the hint it would have had as `<id>-hold`. The widget offers report here too, as `widget-partner` and `widget-goal` ([widgets.md](widgets.md#the-offers)). `invite-cat` is the cat asking an account with no partner to invite them ([onboarding.md](onboarding.md#without-a-partner)), with `TipAction` for its Invite and `TipDismissed` for Not now; it is in no holdout. |
 | `TipDismissed` | the tip's id | | Which hints are closed without trying them? |
-| `TipAction` | the tip's id | | Which hints lead to the thing they point at? Only within 24 hours of the show. |
+| `TipAction` | the tip's id | | Which hints lead to the thing they point at? Only within 24 hours of the show. For a widget offer, "Show me how" was tapped. |
 | `ClueFound` | the beat's id (`empty-basket`) | | How far do pairs get in a story episode? Reported once per clue found, in the `story` experiment. |
 | `CaseSolved` | the episode's id (`fish-plush`) | | How many pairs reach the end of an episode? |
 | `InviteShared` | `messages`, `copy` or `other` | | Which way do invite links go out? From the share sheet's answer. |

@@ -1,0 +1,9 @@
+{
+  "members": [
+    "user-alice",
+    "user-bob"
+  ],
+  "moods": [],
+  "pairId": "pair-1",
+  "partnerHasDrawingWidget": true
+}

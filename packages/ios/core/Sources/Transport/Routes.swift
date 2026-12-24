@@ -25,6 +25,8 @@ public enum Routes {
   public static let deleteAccount = Route(.delete, "/v1/account")
   public static let authSignOut = Route(.post, "/v1/auth/sign-out")
   public static let registerPushToken = Route(.put, "/v1/devices/current/push-token")
+  /// `:kind` is a `PushTokenKind`.
+  public static let forgetPushToken = Route(.delete, "/v1/devices/current/push-token/:kind")
   public static let createInvite = Route(.post, "/v1/invites")
   public static let claimInvite = Route(.post, "/v1/invites/claim")
   /// The App Review pair's longer code: the same body and answers as `claimInvite`.
