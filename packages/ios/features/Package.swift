@@ -97,6 +97,10 @@ let tests: [(name: String, dependencies: [String])] = [
   ("TiersInterfaceTests", ["TiersInterface", "BilletKit", "Wire"]),
   ("DrawInterfaceTests", ["DrawInterface", "BilletKit", "Wire"]),
   ("WhatsNewInterfaceTests", ["WhatsNewInterface", "BilletKit"]),
+  (
+    "WidgetOffersInterfaceTests",
+    ["WidgetOffersInterface", "BilletKit", "ProfileInterface", "Wire"]
+  ),
 ]
 
 let usTests: Target = .testTarget(
@@ -285,6 +289,15 @@ let whatsNewInterface: Target = .target(
 let whatsNew: Target = .target(
   name: "FeatureWhatsNew", dependencies: dependencies(["WhatsNewInterface", "Design"]))
 
+// The offers to put a widget on screen (docs/widgets.md): the rules and the machine in the
+// interface, so they test on Linux; the card and the how-to in the feature.
+let widgetOffersInterface: Target = .target(
+  name: "WidgetOffersInterface",
+  dependencies: dependencies(["BilletKit", "ProfileInterface", "Wire"]))
+let widgetOffers: Target = .target(
+  name: "FeatureWidgetOffers",
+  dependencies: dependencies(["WidgetOffersInterface", "Design", "DrawInterface", "WidgetUI"]))
+
 let products =
   features + [
     "StoryInterface", "FeatureStory", "SchoolInterface", "FeatureSchool",
@@ -296,6 +309,7 @@ let products =
     "FeatureMischief", "RaidInterface", "FeatureRaid", "FoldInterface", "FeatureFold",
     "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles", "QuizInterface",
     "FeatureQuiz", "TiersInterface", "FeatureTiers", "WhatsNewInterface", "FeatureWhatsNew",
+    "WidgetOffersInterface", "FeatureWidgetOffers",
   ]
 
 let package = Package(
@@ -318,7 +332,7 @@ let package = Package(
       school, mischiefInterface,
       mischief, raidInterface, raid, foldInterface, fold, packInterface, pack,
       puzzlesInterface, puzzles, quizInterface, quiz, tiersInterface, tiers, whatsNewInterface,
-      whatsNew,
+      whatsNew, widgetOffersInterface, widgetOffers,
     ]
     + tests.map { .testTarget(name: $0.name, dependencies: dependencies($0.dependencies)) }
     + [usTests, shopTests, onboardingTests, serverSyncTests],
@@ -332,6 +346,6 @@ let package = Package(
       "FeatureCanvas", "FeatureCanvasTests", "FeatureInbox", "FeatureInboxTests",
       "FeatureOnboardingTests", "FeatureOnboarding",
       "WidgetBridge", "WidgetBridgeTests", "WidgetUI", "FeatureUs", "FeatureUsTests", "FeatureShop",
-      "FeatureShopTests", "FeatureQuiz", "FeatureTiers", "FeatureWhatsNew",
+      "FeatureShopTests", "FeatureQuiz", "FeatureTiers", "FeatureWhatsNew", "FeatureWidgetOffers",
     ])
 #endif

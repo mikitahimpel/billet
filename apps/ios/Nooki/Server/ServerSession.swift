@@ -43,6 +43,9 @@ final class ServerSession {
     private(set) var kept: KeptShare?
     /// Dev server only; nil without dev tools and until `checkDemoPartner()` has asked.
     private(set) var demoPartner: Bool?
+    /// Whether the partner's phone has the Drawing widget, as the server last said; nil until it has, or when it
+    /// says nothing (an older server). Kept across launches, so the canvas can say it offline.
+    private(set) var partnerHasDrawingWidget: Bool?
     let inbox: InboxModel
     /// Nil until this account has a partner.
     private(set) var reactions: ReactionsModel?
@@ -115,7 +118,10 @@ final class ServerSession {
         whoKnows = Self.whoKnowsModel(backend, paired: saved?.record.isPaired ?? false)
         drawGuess = Self.drawGuessModel(backend, paired: saved?.record.isPaired ?? false)
         if isPaired { reactions = Self.reactionsModel(backend) }
+        partnerHasDrawingWidget = defaults.object(forKey: Self.partnerDrawingWidgetKey) as? Bool
     }
+
+    nonisolated static let partnerDrawingWidgetKey = "pair.partnerHasDrawingWidget"
 
     private static func whoKnowsModel(_ backend: Backend, paired: Bool) -> WhoKnowsModel {
         let userID = paired ? (try? backend.accounts.load())?.record.userID : nil
@@ -386,7 +392,12 @@ final class ServerSession {
 
     /// The pair as the server has it, this account first. `.api(.notFound)` once the server has no pair for it.
     func pair() async throws(TransportError) -> PairResponse {
-        try await backend.api.pair()
+        let pair = try await backend.api.pair()
+        if partnerHasDrawingWidget != pair.partnerHasDrawingWidget {
+            partnerHasDrawingWidget = pair.partnerHasDrawingWidget
+            defaults.set(pair.partnerHasDrawingWidget, forKey: Self.partnerDrawingWidgetKey)
+        }
+        return pair
     }
 
     /// Keeps a changed catalog for the next launch; offline, the cards stay as they are.
@@ -582,6 +593,13 @@ final class ServerSession {
     }
 
     var catNudges: CatNudgeSync { .app(api: backend.api) }
+
+    /// The Drawing widget's token goes to the server while one is placed and is taken back once none is, so the
+    /// partner's canvas can say whether a drawing reaches this Lock Screen.
+    func syncDrawingWidgetToken(placed: Bool) async {
+        guard isSignedIn else { return }
+        await DrawingSync.app(api: backend.api, accounts: backend.accounts).syncWidgetToken(placed: placed)
+    }
 
     nonisolated static let inviteKey = "pairing.shownInvite"
 

@@ -75,6 +75,11 @@ export class AuthRepository extends Context.Service<
       deviceId: DeviceId,
       record: PushTokenRecord,
     ) => Effect.Effect<void, AuthUnavailable>;
+    /** Does nothing when the device holds no token of `kind`. */
+    readonly deletePushToken: (
+      deviceId: DeviceId,
+      kind: PushTokenKind,
+    ) => Effect.Effect<void, AuthUnavailable>;
     readonly listPushTokens: (
       deviceId: DeviceId,
     ) => Effect.Effect<ReadonlyArray<PushTokenRecord>, AuthUnavailable>;

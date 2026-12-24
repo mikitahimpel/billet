@@ -16,6 +16,8 @@ const coreEventLabels: { readonly [Name in Exclude<AdminEventName, ModuleEventNa
   SessionEnded: "Left the app",
   WidgetAdded: "Added a widget",
   WidgetRemoved: "Removed a widget",
+  WidgetKindAdded: "Added a widget, by kind",
+  WidgetKindRemoved: "Removed a widget, by kind",
   OpeningWatched: "Watched the opening",
   OpeningSkipped: "Skipped the opening",
   CatPetted: "Petted the cat",

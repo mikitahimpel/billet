@@ -55,6 +55,8 @@ export const topNames: ReadonlyArray<TopDetails["name"]> = [
   "TemperamentShown",
   "WidgetAdded",
   "WidgetRemoved",
+  "WidgetKindAdded",
+  "WidgetKindRemoved",
   installEventName,
   installStorefronts,
   "InviteShared",

@@ -12,6 +12,7 @@ import SwiftUI
 import Design
 import UsInterface
 import WhatsNewInterface
+import WidgetOffersInterface
 import Wire
 
 @main
@@ -28,6 +29,7 @@ struct OurioApp: App {
     @State private var installs: InstallReporter?
     /// Nil in a bundle without a version, and in a launch that skips onboarding by argument.
     @State private var whatsNew: WhatsNewStore?
+    @State private var widgetOffers: WidgetOfferStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessions = SessionMeter()
 
@@ -49,6 +51,7 @@ struct OurioApp: App {
         _events = State(initialValue: parts.events)
         _installs = State(initialValue: parts.installs)
         _whatsNew = State(initialValue: parts.whatsNew)
+        _widgetOffers = State(initialValue: parts.widgetOffers)
     }
 
     /// Everything a launch builds from what is on the phone; building it again after the account is deleted is a
@@ -61,6 +64,7 @@ struct OurioApp: App {
         let events: EventQueue?
         let installs: InstallReporter?
         let whatsNew: WhatsNewStore?
+        let widgetOffers: WidgetOfferStore
     }
 
     nonisolated private static let eventsFile = "analytics-events.json"
@@ -122,9 +126,11 @@ struct OurioApp: App {
                 ? nil : WhatsNewStore.whatsNew(current: version, onboarded: onboarding.isFinished, memory: .preferences)
         }
         let stores = LaunchSignposts.interval("stores") { HomeStores.live(events: events?.reporter ?? .none, directory: AppGroup.container) }
+        let reporter = events?.reporter ?? .none
+        let widgetOffers = WidgetOfferStore.widgetOffers(memory: .preferences) { reporter($0) }
         return Parts(
             session: session, hints: hints, onboarding: onboarding, home: HomeState(stores: stores), events: events,
-            installs: installs, whatsNew: whatsNew)
+            installs: installs, whatsNew: whatsNew, widgetOffers: widgetOffers)
     }
 
     private func startOver() {
@@ -137,6 +143,7 @@ struct OurioApp: App {
         events = parts.events
         installs = parts.installs
         whatsNew = parts.whatsNew
+        widgetOffers = parts.widgetOffers
     }
 
     var body: some Scene {
@@ -156,6 +163,7 @@ struct OurioApp: App {
                     .environment(\.eventReporter, events?.reporter ?? .none)
                     .environment(\.haptics, .setting)
                     .environment(whatsNew)
+                    .environment(widgetOffers)
                     .overlay {
                         if !onboarding.isFinished {
                             OnboardingView(
