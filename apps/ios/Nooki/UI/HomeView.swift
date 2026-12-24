@@ -190,6 +190,9 @@ struct HomeView: View {
             if let item = UserDefaults.standard.string(forKey: "decorate") { state.decor.send(.opened(item: item == "closet" ? nil : item)) }
             state.mischief.hint = { [room] in room.mischief($0) }
             state.schoolLink.stage.perform = { [room] in room.school($0) }
+            // After the launch: see `roomBuildDelay`.
+            try? await Task.sleep(for: Self.roomBuildDelay)
+            guard !Task.isCancelled else { return }
             room.load()
             for await event in room.events { handle(event) }
         }
@@ -677,6 +680,11 @@ struct HomeView: View {
         default: break
         }
     }
+
+    /// Building the room and RealityKit's first frames of it hold the main thread for seconds on a slow phone. Inside
+    /// the launch, that time counts toward the system's launch watchdog, which kills the app (App Review reports it as
+    /// a crash on launch). Waiting lets the backdrop's first frame end the launch.
+    private static let roomBuildDelay: Duration = .seconds(1)
 
     /// Its own method: inline in `body`, the closure tips the Release type-checker over its time limit on Xcode 26.
     private static let plusWelcomeStore = PlusWelcomeStore.storage(
