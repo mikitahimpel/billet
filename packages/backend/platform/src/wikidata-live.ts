@@ -9,7 +9,7 @@ const endpoint = "https://www.wikidata.org/w/api.php";
  * Wikimedia answers a generic or missing User-Agent with 403 and wants a name, a version and a
  * contact. It names the product and its public site only: no account, pair or person.
  */
-export const userAgent = "OurioTitles/1.0 (https://ourio.mikitahimpel.com/; title lookups) bot";
+export const userAgent = "OurioTitles/1.0 (https://ourio.app/; title lookups) bot";
 
 /** Wikimedia asks a client to wait at least this long after a 429 that names no time. */
 const defaultRetrySeconds = 5;

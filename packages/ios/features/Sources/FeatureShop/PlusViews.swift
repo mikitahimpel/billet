@@ -8,8 +8,8 @@
 
   /// Where Plus's legal and Apple's account pages are; the app has no cancel or refund flow of its own.
   public enum PlusLinks {
-    static let terms = URL(string: "https://ourio.mikitahimpel.com/terms/")!
-    static let privacy = URL(string: "https://ourio.mikitahimpel.com/privacy/")!
+    static let terms = URL(string: "https://ourio.app/terms/")!
+    static let privacy = URL(string: "https://ourio.app/privacy/")!
     public static let manage = URL(string: "https://apps.apple.com/account/subscriptions")!
     static let refund = URL(string: "https://reportaproblem.apple.com")!
   }
