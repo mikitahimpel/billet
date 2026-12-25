@@ -48,7 +48,8 @@ cd apps/landing && pnpm exec wrangler pages deploy dist --project-name ourio-lan
 pnpm --filter @billet/landing indexnow https://ourio.app/<changed>/   # changed URLs only; --all after a site-wide change
 ```
 
-The middleware sends www.ourio.app to ourio.app with a 301.
+The middleware sends www.ourio.app and the landing's first domain, ourio.mikitahimpel.com (still in the
+App Store listing of 1.0 and 1.1.0), to ourio.app with a 301.
 
 ## Images
 

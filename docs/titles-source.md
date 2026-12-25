@@ -130,7 +130,7 @@ providers and no link. Whether 1.0 must be retired first is the owner's call
 
 ### Being polite to Wikimedia
 
-- **User-Agent:** `OurioTitles/1.0 (https://ourio.mikitahimpel.com/; title lookups) bot`. It has
+- **User-Agent:** `OurioTitles/1.0 (https://ourio.app/; title lookups) bot`. It has
   the product, a version, a contact page and "bot", as the policy asks. It contains no account,
   pair or person. The contact is the landing's public address, the same one the store listing gives.
   Switch it to `ourio.app` when that domain moves to the owner.
