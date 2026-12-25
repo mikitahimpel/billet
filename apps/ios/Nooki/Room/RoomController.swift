@@ -378,6 +378,8 @@ final class RoomController: RoomControlling, CatStatusProviding {
 
     func pronounsChosen() { catLife.pronounsChosen() }
 
+    func nameChosen() { catLife.nameChosen() }
+
     func syncCat() async {
         await catLife.sync()
         tellHomecoming()

@@ -139,6 +139,7 @@ private struct PetSheet: View {
     @State private var declines = 0
     @State private var now = Date()
     @State private var temperamentCounted = false
+    @State private var renaming = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -148,7 +149,8 @@ private struct PetSheet: View {
             MochiSheetContent(name: state.petName, pronouns: state.pronouns, status: source?.status ?? CatStatus(), level: state.care.level,
                               progress: state.care.progress, days: state.daysTogether, care: give,
                               declined: { declined($0, source: source) },
-                              choosePronouns: { state.choosePronouns($0) }) {
+                              choosePronouns: { state.choosePronouns($0) },
+                              rename: { renaming = true }) {
                 PetPortrait(coat: CatCoat.current(), size: 88)
                     .keyframeAnimator(initialValue: 0.0, trigger: declines) { view, turn in
                         view.rotationEffect(.degrees(reduceMotion ? 0 : turn))
@@ -169,6 +171,10 @@ private struct PetSheet: View {
             }
         }
         .haptic(.confirm, trigger: state.care.petPulse)
+        .haptic(.success, trigger: state.petName)
+        .sheet(isPresented: $renaming) {
+            CatNameSheet(current: state.petName) { state.renameCat($0) }
+        }
         .haptic(.wrong, trigger: declines)
         .onReceive(Timer.publish(every: 15, on: .main, in: .common).autoconnect()) { now = $0 }
         // A buy the coins don't cover opens the Coins sheet, which can't show over this one.

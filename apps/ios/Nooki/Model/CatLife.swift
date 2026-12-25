@@ -40,6 +40,8 @@ final class CatLife: CatEventSource {
         var outbox: [RecordCatEventRequest] = []
         /// This phone chose the cat's pronouns after the room last heard them.
         var pronounsPending: Bool?
+        /// This phone renamed the cat after the room last heard her name.
+        var namePending: Bool?
     }
 
     static let key = "cat.life"
@@ -238,7 +240,8 @@ final class CatLife: CatEventSource {
                     look: CatLook(model: "mochi", coat: catCoat()),
                     utcOffsetSeconds: TimeZone.current.secondsFromGMT()))
             }
-            if let profile = cat.cat {
+            if var profile = cat.cat {
+                profile = try await settleName(with: profile, through: client)
                 take(profile)
                 try await settlePronouns(with: profile, through: client)
             }
@@ -276,6 +279,33 @@ final class CatLife: CatEventSource {
         } else if let theirs, theirs != mine {
             adoptPronouns(theirs)
         }
+    }
+
+    /// A name given on this phone after the room last heard one goes up before the room's is taken, so the sync
+    /// doesn't put the old name back. The room keeps the pronouns, look and clock it has.
+    private func settleName(with profile: Wire.CatProfile, through client: CatEventsClient)
+        async throws(TransportError) -> Wire.CatProfile {
+        guard saved.namePending == true else { return profile }
+        var settled = profile
+        let mine = catName()
+        if profile.name != mine {
+            let response = try await client.adopt(SaveCatRequest(
+                name: mine, pronouns: profile.pronouns, look: profile.look,
+                utcOffsetSeconds: profile.utcOffsetSeconds))
+            settled = response.cat ?? Wire.CatProfile(
+                name: mine, pronouns: profile.pronouns, look: profile.look, bornAt: profile.bornAt,
+                natureSeed: profile.natureSeed, utcOffsetSeconds: profile.utcOffsetSeconds)
+        }
+        saved.namePending = nil
+        save()
+        return settled
+    }
+
+    /// The cat was renamed on this phone: the room hears it at the next sync, now if reachable.
+    func nameChosen() {
+        saved.namePending = true
+        save()
+        Task { await sync() }
     }
 
     /// The pair chose different pronouns for the cat on this phone: the room hears it at the next sync, now if reachable.

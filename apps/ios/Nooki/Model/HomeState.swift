@@ -163,6 +163,8 @@ final class HomeState {
     private(set) var pronouns = CatProfile.pronouns()
     /// Takes a choice made on the cat's sheet: kept for the widgets, and told to the room by `sendPronouns`.
     @ObservationIgnored var sendPronouns: () -> Void = {}
+    /// Tells the room the name given on the cat's sheet.
+    @ObservationIgnored var sendName: () -> Void = {}
     var tab: HomeTab = .world
     /// Set by `openShop`; the Shop scrolls or opens there, then clears it.
     var shopFocus: ShopFocus?
@@ -180,6 +182,15 @@ final class HomeState {
         CatProfile.setPronouns(choice)
         WidgetCenter.shared.reloadAllTimelines()
         sendPronouns()
+    }
+
+    /// A name the room accepts (`CatName.clean`), kept for the widgets and told to the room by `sendName`.
+    func renameCat(_ raw: String) {
+        guard let name = CatName.clean(raw), name != petName else { return }
+        CatProfile.store.set(name, forKey: CatProfile.nameKey)
+        catNameRead += 1
+        WidgetCenter.shared.reloadAllTimelines()
+        sendName()
     }
 
     /// After the room was read: the partner's choice is this phone's too.
