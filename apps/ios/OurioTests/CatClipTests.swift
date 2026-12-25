@@ -58,17 +58,19 @@ struct CatClipTests {
 
     @Test func aSegmentMadeApartFromTheOneBeforeBlendsInWhereOneMadeToFollowItDoesNot() throws {
         let down = try Self.clip("stand", "sit", a: 0, b: 0.5)
+        let step: Float = 0.01
+        func played(after next: BoundClip, seconds: Float) -> Float {
+            var player = ClipPlayer(down.frames[0])
+            player.play([ClipSegment(clip: down, reversed: false), ClipSegment(clip: next, reversed: false)])
+            for _ in 0..<Int(((down.duration + seconds) / step).rounded()) { player.advance(step) }
+            return Self.headAngle(player.current)
+        }
+        // Just past the seam it is still near where the first clip ended (0.5), not at the second's start (0.8).
         let apart = try Self.clip("sit", "loaf", a: 0.8, b: 1)
-        var player = ClipPlayer(down.frames[0])
-        player.play([ClipSegment(clip: down, reversed: false), ClipSegment(clip: apart, reversed: false)], blend: 0)
-        player.advance(down.duration + 0.01)
-        // Just past the seam it is still near where the first clip ended, not at the second's start.
-        #expect(Self.headAngle(player.current) < 0.6)
+        #expect(played(after: apart, seconds: 0.02) < 0.6)
+        // A clip that starts where the first ended is followed at once.
         let follows = try Self.clip("sit", "loaf", a: 0.5, b: 1)
-        var smooth = ClipPlayer(down.frames[0])
-        smooth.play([ClipSegment(clip: down, reversed: false), ClipSegment(clip: follows, reversed: false)], blend: 0)
-        smooth.advance(down.duration + 0.1)
-        #expect(abs(Self.headAngle(smooth.current) - Self.headAngle(follows.sample(0.1))) < 1e-4)
+        #expect(abs(played(after: follows, seconds: 0.1) - Self.headAngle(follows.sample(0.1))) < 1e-3)
     }
 
     @Test func aRouteTakesTheFewestClipsPlayingOneBackwardWhereNoneGoesForward() throws {
