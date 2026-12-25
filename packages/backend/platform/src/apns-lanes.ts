@@ -5,9 +5,12 @@ import type { UserId } from "@billet/contracts-domain/ids";
 import type { NoteReaction } from "@billet/contracts-domain/reaction";
 import type { LoveStreak } from "@billet/contracts-domain/streak";
 import type { ApnsEnvironment, ApnsPush, ApnsPushType, ApnsResult } from "./apns-client.ts";
+import type { NudgeCare } from "@billet/backend-pair-room/cat-nudge";
 import {
   alertBody,
   byteLength,
+  catNudgeAlertBody,
+  catNudgeThread,
   guessAlertBody,
   liveActivityBody,
   matchAlertBody,
@@ -86,6 +89,11 @@ export interface PushLaneDependencies {
   >;
   /** The member who did not write the note. */
   readonly recipient: (note: Note) => Promise<string | undefined>;
+  /** Only while the nudge planned at `at` still holds for `to`. */
+  readonly catNudge: (
+    to: string,
+    at: number,
+  ) => Promise<{ readonly catName: string; readonly care: NudgeCare } | undefined>;
   readonly tokens: (user: string, kind: string) => Promise<ReadonlyArray<DeviceToken>>;
   readonly dropToken: (token: string, kind: string) => Promise<void>;
   readonly send: (push: ApnsPush) => Promise<ApnsResult>;
@@ -182,6 +190,22 @@ const streakOfDelivery = (
   const rest = deliveryId.slice((lit ? streakLitPrefix : streakTurnPrefix).length);
   const colon = rest.indexOf(":");
   return colon > 0 ? { day: rest.slice(0, colon), by: rest.slice(colon + 1), lit } : undefined;
+};
+
+const catNudgePrefix = "cat-nudge:";
+
+/** The cat nudges `to`, as planned at `at`. */
+export const catNudgeDeliveryId = (to: string, at: number): string =>
+  `${catNudgePrefix}${at}:${to}`;
+
+const catNudgeOfDelivery = (
+  deliveryId: string,
+): { readonly to: string; readonly at: number } | undefined => {
+  if (!deliveryId.startsWith(catNudgePrefix)) return undefined;
+  const rest = deliveryId.slice(catNudgePrefix.length);
+  const colon = rest.indexOf(":");
+  const at = Number(rest.slice(0, colon));
+  return colon > 0 && Number.isInteger(at) ? { to: rest.slice(colon + 1), at } : undefined;
 };
 
 const sendToAll = async (
@@ -300,6 +324,19 @@ const sendStreakLane = async (
   return sendToAll(partner, lane, body, `s-${delivery.day}`, deps);
 };
 
+/** Alert lane only; dropped once the partner came in or turned nudges off. */
+const sendCatNudgeLane = async (
+  lane: PushLane,
+  nudge: { readonly to: string; readonly at: number },
+  deps: PushLaneDependencies,
+): Promise<DeliveryOutcome> => {
+  if (lane !== "AlertPush") return "Delivered";
+  const found = await deps.catNudge(nudge.to, nudge.at);
+  if (found === undefined) return "Abandon";
+  const body = catNudgeAlertBody(found.catName, found.care);
+  return sendToAll(nudge.to, lane, body, catNudgeThread, deps);
+};
+
 /** Abandon when there is no one to send to or nothing will be accepted; n/a lanes count as done. */
 export const sendPushLane = async (
   entry: Pick<DeliveryEntry, "noteId" | "lane">,
@@ -316,6 +353,8 @@ export const sendPushLane = async (
   if (riddle !== undefined) return sendRiddleLane(entry.lane, riddle, deps);
   const streak = streakOfDelivery(entry.noteId);
   if (streak !== undefined) return sendStreakLane(entry.lane, streak, deps);
+  const nudge = catNudgeOfDelivery(entry.noteId);
+  if (nudge !== undefined) return sendCatNudgeLane(entry.lane, nudge, deps);
   const note = await deps.note(entry.noteId);
   if (note === undefined) return "Abandon";
   const body = bodyFor(entry.lane, note, deps.nowSeconds());

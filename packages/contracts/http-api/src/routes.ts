@@ -85,6 +85,8 @@ export const routes = {
   listCatJournal: route("GET", "/v1/cat/journal"),
   /** Appends one thing the caller did for the cat, once per `id`. */
   recordCatEvent: route("POST", "/v1/cat/events"),
+  /** Turns the cat's nudges to the caller on or off. 404 while the caller has no partner. */
+  setCatNudges: route("PUT", "/v1/cat/nudges"),
   /** The pair's recent activity, newest first, for the Inbox. See docs/activity.md. */
   listActivity: route("GET", "/v1/activity"),
   /** Marks the caller's activity read up to a cursor, and answers their unread count. */

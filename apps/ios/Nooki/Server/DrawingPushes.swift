@@ -28,6 +28,32 @@ extension DrawingSync {
         guard status == .authorized || status == .provisional || status == .ephemeral else { return }
         UIApplication.shared.registerForRemoteNotifications()
     }
+
+    static func pushPermission() async -> PushPrimerMachine.Permission {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: .notDetermined
+        case .denied: .denied
+        case .authorized, .provisional, .ephemeral: .allowed
+        @unknown default: .denied
+        }
+    }
+
+    /// The primer's last offer, in the app group with the other notification settings.
+    static func pushPrimerMemory(defaults: UserDefaults = StreakNudge.settings) -> PushPrimerMemory {
+        nonisolated(unsafe) let defaults = defaults
+        let key = "push.primerOffered"
+        return PushPrimerMemory(
+            lastOffered: { defaults.object(forKey: key) as? Date },
+            saveOffer: { defaults.set($0, forKey: key) })
+    }
+
+    /// The primer's card on Home.
+    static func pushPrimer(memory: PushPrimerMemory) -> PushPrimerStore {
+        .pushPrimer(memory: memory) {
+            await requestPushes(asking: true)
+            return await pushPermission()
+        }
+    }
 }
 
 extension DrawingSync {

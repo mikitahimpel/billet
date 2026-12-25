@@ -148,6 +148,21 @@ describe("the cat routes", () => {
     expect((await call("POST", "/v1/cat/events", "ana", body)).status).toBe(400);
   });
 
+  it("turns the cat's nudges off and on for the caller only, opening the room if it must", async () => {
+    const off = await call("PUT", "/v1/cat/nudges", "dan", { on: false });
+    expect(off.status).toBe(204);
+    expect(world.nudges.get(user("dan"))).toBe(false);
+    expect(world.nudges.has(user("cleo"))).toBe(false);
+    expect((await call("PUT", "/v1/cat/nudges", "dan", { on: true })).status).toBe(204);
+    expect(world.nudges.get(user("dan"))).toBe(true);
+  });
+
+  it("answers 404 to nudges with no pair and 400 to a body that is not a switch", async () => {
+    expect((await call("PUT", "/v1/cat/nudges", "eve", { on: false })).status).toBe(404);
+    expect((await call("PUT", "/v1/cat/nudges", "ana", { on: "no" })).status).toBe(400);
+    expect((await call("PUT", "/v1/cat/nudges", "ana", {})).status).toBe(400);
+  });
+
   it.each([
     ["an empty name", { ...mochi, name: "  " }],
     ["a name too long", { ...mochi, name: "M".repeat(25) }],

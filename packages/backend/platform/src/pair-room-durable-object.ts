@@ -44,6 +44,20 @@ import {
   storyMarkSeen,
   startDemoBot,
 } from "@billet/backend-demo-partner/demo-bot";
+import {
+  type CatNudges,
+  type CatNudgesSaved,
+  careSince,
+  type NudgeCare,
+  type NudgePlan,
+  type NudgeRoom,
+  planNudge,
+  readNudges,
+  seen,
+  sentTo,
+  stillDue,
+  switched,
+} from "@billet/backend-pair-room/cat-nudge";
 import { isMember } from "@billet/backend-pair-room/decide";
 import type { RoomJoin } from "@billet/backend-pair-room/room-command";
 import type { RoomDecision } from "@billet/backend-pair-room/room-decision";
@@ -100,6 +114,7 @@ import * as roomSchema from "./room-schema.ts";
 import type { Note, NoteText } from "@billet/contracts-domain/note";
 import { ProviderTokens, sendApns } from "./apns-client.ts";
 import {
+  catNudgeDeliveryId,
   enabledPushLanes,
   guessDeliveryId,
   matchDeliveryId,
@@ -126,6 +141,10 @@ const decodeDemoBot = Schema.decodeUnknownOption(DemoBotState);
 
 /** Where a demo pair's room keeps its bot's plans; absent in every other room. */
 const demoBotKey = "demoBot";
+/** When each member was last in and what the cat sent them (`CatNudges`). */
+const catNudgesKey = "catNudges";
+/** Journal entries read for what the partner did: well over a day of care for any couple. */
+const nudgeJournalWindow = 100;
 const decodeClientMessage = Schema.decodeUnknownOption(Schema.fromJsonString(ClientMessage));
 const encodeServerMessage = Schema.encodeSync(Schema.fromJsonString(ServerMessage));
 
@@ -300,6 +319,7 @@ export class PairRoom extends DurableObject {
             if (room._tag !== "Active") return undefined;
             return room.members.find((member) => member.user !== note.author)?.user;
           },
+          catNudge: (to, at) => this.catNudgeContent(to, at),
           tokens: (user, kind) => tokensOf(env.DB, user, kind),
           dropToken: (token, kind) => dropToken(env.DB, token, kind),
           send: (push) => sendApns(push, credentials, providerTokens),
@@ -613,6 +633,7 @@ export class PairRoom extends DurableObject {
         }
         if (output._tag === "NoteAppended") await this.showDemoBot(output.entry.note);
       }
+      await this.noteSeen(author);
       await this.pushNotes();
       await this.pushShop(decision);
       // A note to an adopted cat is also a journal entry.
@@ -757,6 +778,7 @@ export class PairRoom extends DurableObject {
       "PairRoom.recordCatEvent",
     );
     if (decision._tag === "Accepted") {
+      await this.noteSeen(by);
       await this.pushCatEntries();
       await this.pushShop(decision);
       await this.pushUnread((member) => member !== by);
@@ -846,13 +868,16 @@ export class PairRoom extends DurableObject {
     await this.scheduleAlarm();
   }
 
-  /** One alarm for deliveries and the demo bot; without a lane sender deliveries set none. */
+  /** One alarm for deliveries, cat nudges and the demo bot; without a lane sender only the bot's. */
   private async scheduleAlarm(): Promise<void> {
     const entries = await Effect.runPromise(deliveriesOf(await this.database).all);
     const bot = await this.demoBot();
+    const nudge = await this.planNudge();
     const times = [
       this.laneSender === undefined ? undefined : nextAlarmAt(entries),
       bot === undefined ? undefined : nextWakeAt(bot),
+      nudge._tag === "Later" ? nudge.at : undefined,
+      nudge._tag === "Send" ? this.clock() : undefined,
     ].filter((at) => at !== undefined);
     if (times.length > 0) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
@@ -870,10 +895,86 @@ export class PairRoom extends DurableObject {
    * A throwing sender is a retry; delivered and abandoned entries never resend, so reruns are safe.
    */
   override async alarm(): Promise<void> {
+    await this.nudgeIfDue();
     const sender = this.laneSender;
     if (sender !== undefined) await this.deliver(sender);
     await this.actAsDemoBot();
     await this.scheduleAlarm();
+  }
+
+  private async catNudges(): Promise<CatNudges> {
+    return Effect.runPromise(readNudges(await this.ctx.storage.get(catNudgesKey)));
+  }
+
+  /** Who of the couple the cat may nudge, in its time zone; none in a demo room or without a cat. */
+  private async nudgeRoom(): Promise<NudgeRoom | undefined> {
+    const room = await this.snapshot();
+    if (room._tag !== "Active" || room.cat === undefined) return undefined;
+    if ((await this.demoBot()) !== undefined) return undefined;
+    const [first, second] = room.members;
+    return {
+      members: [first.user, second.user],
+      utcOffsetSeconds: room.cat.profile.utcOffsetSeconds,
+    };
+  }
+
+  /** Idle without a lane sender: a nudge planned with nothing to send it would only spin. */
+  private async planNudge(): Promise<NudgePlan> {
+    if (this.laneSender === undefined) return { _tag: "Idle" };
+    const room = await this.nudgeRoom();
+    if (room === undefined) return { _tag: "Idle" };
+    return planNudge(await this.catNudges(), room, this.clock());
+  }
+
+  /** Counted against the caps before it is sent: one try, so a failure never sends twice. */
+  private async nudgeIfDue(): Promise<void> {
+    const plan = await this.planNudge();
+    if (plan._tag !== "Send") return;
+    const at = this.clock();
+    await this.ctx.storage.put(catNudgesKey, sentTo(await this.catNudges(), plan.to, at));
+    await this.enqueueDeliveries(catNudgeDeliveryId(plan.to, at));
+  }
+
+  /** `user` is in the app, or did something in it: their nudges wait, and the partner's may come. */
+  private async noteSeen(user: string): Promise<void> {
+    const room = await this.snapshot();
+    if (room._tag !== "Active") return;
+    const members = room.members.map((member) => member.user);
+    const seenUser = members.find((member) => member === user);
+    if (seenUser === undefined) return;
+    const next = seen(await this.catNudges(), members, seenUser, this.clock());
+    await this.ctx.storage.put(catNudgesKey, next);
+    await this.scheduleAlarm();
+  }
+
+  /** The push's words, while the nudge planned for `to` at `at` still holds. */
+  private async catNudgeContent(
+    to: string,
+    at: number,
+  ): Promise<{ readonly catName: string; readonly care: NudgeCare } | undefined> {
+    const room = await this.snapshot();
+    if (room._tag !== "Active" || room.cat === undefined) return undefined;
+    const recipient = room.members.find((member) => member.user === to)?.user;
+    const partner = room.members.find((member) => member.user !== to)?.user;
+    if (recipient === undefined || partner === undefined) return undefined;
+    const state = await this.catNudges();
+    if (!stillDue(state, recipient, at)) return undefined;
+    const since = state.members.find((member) => member.user === recipient)?.seenAt ?? 0;
+    const entries = await this.catJournal(
+      Math.max(0, room.cat.lastSeq - nudgeJournalWindow),
+      nudgeJournalWindow,
+    );
+    return { catName: room.cat.profile.name, care: careSince(entries, partner, since) };
+  }
+
+  /** Turns the cat's nudges to `user` on or off; the room opens on the first call that needs it. */
+  async setCatNudges(user: UserId, on: boolean): Promise<CatNudgesSaved> {
+    const room = await this.snapshot();
+    if (room._tag !== "Active") return "RoomNotOpen";
+    if (!isMember(room, user)) return "NotAMember";
+    await this.ctx.storage.put(catNudgesKey, switched(await this.catNudges(), user, on));
+    await this.scheduleAlarm();
+    return "Saved";
   }
 
   private deliver(sender: NonNullable<PairRoom["laneSender"]>): Promise<void> {
@@ -1189,6 +1290,7 @@ export class PairRoom extends DurableObject {
     await (await this.runtime).runPromise(GuessRoom.use((guess) => guess.forget));
     await (await this.runtime).runPromise(RiddleRoom.use((riddles) => riddles.forget));
     await this.run((room) => room.forgetLists, "PairRoom.forgetLists");
+    await this.ctx.storage.delete(catNudgesKey);
     const deliveries = deliveriesOf(await this.database);
     for (const { note } of forgotten) await Effect.runPromise(deliveries.forget(note.id));
     await this.endSessions();
@@ -1202,6 +1304,7 @@ export class PairRoom extends DurableObject {
     this.destroyed = true;
     await this.endSessions();
     await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.delete(catNudgesKey);
     const tables = Object.values(roomSchema).flatMap((value) =>
       is(value, SQLiteTable) ? [value] : [],
     );
@@ -1250,6 +1353,7 @@ export class PairRoom extends DurableObject {
         this.toPartner(user.value, { _tag: "Presence", state: own.presence });
       }
     }
+    await this.noteSeen(user.value);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -1483,6 +1587,8 @@ export class PairRoom extends DurableObject {
     const user = attachmentOf(socket)?.user;
     if (user === undefined) return;
     if (this.hasOpenSocket(user, socket)) return;
+    // Leaving is the last moment they were in: a long session counts from its end.
+    await this.noteSeen(user);
     const room = await this.snapshot();
     if (room._tag !== "Active") return;
     if (room.members.find((member) => member.user === user)?.presence === "drawing") {

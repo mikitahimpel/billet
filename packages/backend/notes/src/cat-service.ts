@@ -49,6 +49,11 @@ export class CatService extends Context.Service<
       afterSeq: number,
       limit: number,
     ) => Effect.Effect<ReadonlyArray<CatEntry>, NotesNotFound | NotesUnavailable>;
+    /** Whether the cat may nudge the caller when they stay away (docs/cat-nudge.md). */
+    readonly setNudges: (
+      userId: UserId,
+      on: boolean,
+    ) => Effect.Effect<void, NotesNotFound | NotesUnavailable>;
   }
 >()("@billet/backend-notes/CatService") {
   static readonly layer: Layer.Layer<
@@ -177,7 +182,24 @@ export class CatService extends Context.Service<
         return yield* rooms.catJournal(yield* pairOf(userId), afterSeq, limit);
       });
 
-      return CatService.of({ read, save, record, journal });
+      const setNudges = Effect.fn("CatService.setNudges")(function* (userId: UserId, on: boolean) {
+        const pairId = yield* pairOf(userId);
+        const attempt = yield* rooms.setCatNudges(pairId, userId, on);
+        const saved =
+          attempt === "RoomNotOpen"
+            ? yield* openRoom(pairId).pipe(Effect.andThen(rooms.setCatNudges(pairId, userId, on)))
+            : attempt;
+        switch (saved) {
+          case "Saved":
+            return;
+          // The directory and the room disagree on who is in the pair.
+          case "NotAMember":
+          case "RoomNotOpen":
+            return yield* Effect.fail(new NotesNotFound());
+        }
+      });
+
+      return CatService.of({ read, save, record, journal, setNudges });
     }),
   );
 }

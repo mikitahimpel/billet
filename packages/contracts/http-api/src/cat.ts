@@ -33,6 +33,10 @@ export const SaveCatRequest = Schema.Struct({
 });
 export type SaveCatRequest = typeof SaveCatRequest.Type;
 
+/** `PUT /v1/cat/nudges`: whether the cat may nudge the caller when they stay away (204). */
+export const SetCatNudgesRequest = Schema.Struct({ on: Schema.Boolean });
+export type SetCatNudgesRequest = typeof SetCatNudgesRequest.Type;
+
 /** What a phone may record. `NoteShared` is the room's own, written when a note is stored. */
 export const RecordableCatEvent = CatEvent.check(
   Schema.makeFilter((event) => event._tag !== "NoteShared" || "the room records notes itself"),

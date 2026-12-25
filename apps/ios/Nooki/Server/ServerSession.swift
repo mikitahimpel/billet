@@ -592,6 +592,8 @@ final class ServerSession {
         await DrawingSync.app(api: backend.api, accounts: backend.accounts).registerPushTokens()
     }
 
+    var catNudges: CatNudgeSync { .app(api: backend.api) }
+
     /// The Drawing widget's token goes to the server while one is placed and is taken back once none is, so the
     /// partner's canvas can say whether a drawing reaches this Lock Screen.
     func syncDrawingWidgetToken(placed: Bool) async {

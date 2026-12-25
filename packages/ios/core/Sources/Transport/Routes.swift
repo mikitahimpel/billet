@@ -41,6 +41,7 @@ public enum Routes {
   public static let setMood = Route(.put, "/v1/mood")
   public static let setDisplayName = Route(.put, "/v1/me")
   public static let setTogetherSince = Route(.put, "/v1/pair/together-since")
+  public static let setCatNudges = Route(.put, "/v1/cat/nudges")
   /// The pair's love streak; `POST` a day the caller did something together, or a restore.
   public static let getStreak = Route(.get, "/v1/streak")
   public static let recordStreakDay = Route(.post, "/v1/streak/days")

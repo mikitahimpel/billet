@@ -70,6 +70,7 @@ let roundTrips: [String: RoundTrip] = [
   "PairResponse": codec(PairResponse.self),
   "SetDisplayNameRequest": codec(SetDisplayNameRequest.self),
   "SetTogetherSinceRequest": codec(SetTogetherSinceRequest.self),
+  "SetCatNudgesRequest": codec(SetCatNudgesRequest.self),
   "MoodCheckIn": codec(PartnerCheckIn.self),
   "SetMoodRequest": codec(SetMoodRequest.self),
   "LoveStreak": codec(PairStreak.self),

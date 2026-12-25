@@ -6,6 +6,10 @@ import type { UserId } from "@billet/contracts-domain/ids";
 import type { Reaction } from "@billet/contracts-domain/reaction";
 import type { LoveStreak } from "@billet/contracts-domain/streak";
 import { PushPayload, pushPayloadKey } from "@billet/contracts-push/push-payload";
+import type { NudgeCare } from "@billet/backend-pair-room/cat-nudge";
+
+/** The notification group of the cat's nudges, also the kind `PushReceived` counts them under. */
+export const catNudgeThread = "cat-nudge";
 
 const encodePayload = Schema.encodeSync(PushPayload);
 
@@ -175,3 +179,34 @@ export const liveActivityBody = (note: Note, nowSeconds: number): unknown => {
 
 export const byteLength = (body: unknown): number =>
   new TextEncoder().encode(JSON.stringify(body)).length;
+
+/** What the partner did, as the cat's push tells it; the server knows no names but the cat's. */
+const catNudgeLine = (catName: string, care: NudgeCare): string => {
+  switch (care) {
+    case "MouseHidden":
+      return `Your partner hid a toy mouse in the room. ${catName} can't find it without you.`;
+    case "Note":
+      return `Your partner left you a note. ${catName} is sitting on it until you come.`;
+    case "Fed":
+      return `Your partner fed ${catName}. Come say hi.`;
+    case "Played":
+      return `Your partner played with ${catName}. Your turn next?`;
+    case "Petted":
+      return `Your partner gave ${catName} a cuddle. Come say hi.`;
+    case "Visited":
+      return "Your partner dropped by. Come say hi.";
+  }
+};
+
+/**
+ * `mutable-content` lets the notification extension count it as `cat-nudge`; with no payload it
+ * leaves the cat's title as it is.
+ */
+export const catNudgeAlertBody = (catName: string, care: NudgeCare): unknown => ({
+  aps: {
+    alert: { title: `${catName} is waiting for you`, body: catNudgeLine(catName, care) },
+    sound: "default",
+    "mutable-content": 1,
+    "thread-id": catNudgeThread,
+  },
+});

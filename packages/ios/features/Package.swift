@@ -95,7 +95,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
   ("QuizInterfaceTests", ["QuizInterface", "BilletKit", "Wire"]),
   ("TiersInterfaceTests", ["TiersInterface", "BilletKit", "Wire"]),
-  ("DrawInterfaceTests", ["DrawInterface", "Wire"]),
+  ("DrawInterfaceTests", ["DrawInterface", "BilletKit", "Wire"]),
   ("WhatsNewInterfaceTests", ["WhatsNewInterface", "BilletKit"]),
   (
     "WidgetOffersInterfaceTests",
@@ -199,7 +199,7 @@ let widgetUI: Target = .target(
   ]),
   swiftSettings: fromTheApp)
 let drawInterface: Target = .target(
-  name: "DrawInterface", dependencies: dependencies(["Persistence", "Wire"]))
+  name: "DrawInterface", dependencies: dependencies(["BilletKit", "Persistence", "Wire"]))
 let mood: Target = .target(
   name: "FeatureMood", dependencies: dependencies(["MoodInterface", "Transport", "Wire"]))
 // Moved from the app, so it keeps the app's default of main-actor isolation.

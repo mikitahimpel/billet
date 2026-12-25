@@ -8,6 +8,7 @@ import { Note } from "@billet/contracts-domain/note";
 import { PushPayload, pushPayloadKey } from "@billet/contracts-push/push-payload";
 import type { ApnsPush, ApnsResult } from "../src/apns-client.ts";
 import {
+  catNudgeDeliveryId,
   enabledPushLanes,
   guessDeliveryId,
   matchDeliveryId,
@@ -22,6 +23,7 @@ import {
 import {
   alertBody,
   byteLength,
+  catNudgeAlertBody,
   liveActivityBody,
   maxPushBytes,
   ordinal,
@@ -80,6 +82,7 @@ const deps = (overrides: Partial<PushLaneDependencies> = {}) => {
       state: "Open",
     }),
     streak: async () => undefined,
+    catNudge: async () => ({ catName: "Mochi", care: "Fed" }),
     recipient: async (note) => (note.author === alice ? bob : alice),
     tokens: async () => [
       { token: "aa", environment: "production" },
@@ -487,6 +490,56 @@ describe("a draw-guess riddle", () => {
       "22nd",
       "101st",
     ]);
+  });
+});
+
+describe("the cat's nudge", () => {
+  const nudge = { noteId: catNudgeDeliveryId(bob, 1_700_000_000_000), lane: "AlertPush" } as const;
+
+  it("goes to the absent partner on the alert lane, under its own thread", async () => {
+    const { dependencies, sent } = deps();
+    expect(await sendPushLane(nudge, dependencies)).toBe("Delivered");
+    expect(sent).toHaveLength(2);
+    expect(sent[0]?.collapseId).toBe("cat-nudge");
+    expect(sent[0]?.body).toEqual({
+      aps: {
+        alert: { title: "Mochi is waiting for you", body: "Your partner fed Mochi. Come say hi." },
+        sound: "default",
+        "mutable-content": 1,
+        "thread-id": "cat-nudge",
+      },
+    });
+  });
+
+  it("asks for the nudge of the partner and time it was planned for", async () => {
+    const asked: Array<[string, number]> = [];
+    const { dependencies } = deps({
+      catNudge: async (to, at) => {
+        asked.push([to, at]);
+        return { catName: "Mochi", care: "Note" };
+      },
+    });
+    await sendPushLane(nudge, dependencies);
+    expect(asked).toEqual([[bob, 1_700_000_000_000]]);
+  });
+
+  it("counts other lanes as done and drops a nudge that no longer holds", async () => {
+    const widget = deps();
+    expect(await sendPushLane({ ...nudge, lane: "WidgetPush" }, widget.dependencies)).toBe(
+      "Delivered",
+    );
+    expect(widget.sent).toEqual([]);
+    const stale = deps({ catNudge: async () => undefined });
+    expect(await sendPushLane(nudge, stale.dependencies)).toBe("Abandon");
+    expect(stale.sent).toEqual([]);
+  });
+
+  it("names what the partner did, and fits a push", () => {
+    for (const care of ["MouseHidden", "Note", "Fed", "Played", "Petted", "Visited"] as const) {
+      const body = catNudgeAlertBody("Mochi", care);
+      expect(JSON.stringify(body)).not.toContain("undefined");
+      expect(byteLength(body)).toBeLessThan(maxPushBytes);
+    }
   });
 });
 

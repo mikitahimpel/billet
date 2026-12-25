@@ -175,6 +175,8 @@ public struct APIClient: Sendable {
   /// Sets the pair's day together. `.api(.notFound)` while unpaired.
   public var setTogetherSince:
     @Sendable (SetTogetherSinceRequest) async throws(TransportError) -> Void
+  /// Turns the cat's nudges on or off for this user. `.api(.notFound)` while unpaired.
+  public var setCatNudges: @Sendable (SetCatNudgesRequest) async throws(TransportError) -> Void
   /// An install's first launch. Needs no session.
   public var reportInstall: @Sendable (InstallReport) async throws(TransportError) -> Void
 
@@ -410,6 +412,10 @@ public struct APIClient: Sendable {
       @escaping @Sendable (SetTogetherSinceRequest) async throws(TransportError) -> Void = {
         (_) async throws(TransportError) in throw .network("offline")
       },
+    setCatNudges:
+      @escaping @Sendable (SetCatNudgesRequest) async throws(TransportError) -> Void = {
+        (_) async throws(TransportError) in throw .network("offline")
+      },
     reportInstall: @escaping @Sendable (InstallReport) async throws(TransportError) -> Void = {
       (_) async throws(TransportError) in throw .network("offline")
     }
@@ -488,6 +494,7 @@ public struct APIClient: Sendable {
     self.shopCatalog = shopCatalog
     self.setDisplayName = setDisplayName
     self.setTogetherSince = setTogetherSince
+    self.setCatNudges = setCatNudges
     self.reportInstall = reportInstall
   }
 }
