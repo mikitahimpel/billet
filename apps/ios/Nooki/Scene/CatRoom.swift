@@ -405,7 +405,7 @@ class CatRoom {
                 do {
                     coat = try drawn ? CatCoat.current().bundle(poses: [name]) : .main
                 } catch CatCoat.Failure.mismatch(let file) {
-                    print("\(file) doesn't fit \(name), so she wears grey")
+                    print("\(file) doesn't fit \(name); the grey coat is used")
                     coat = .main
                 }
                 let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
