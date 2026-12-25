@@ -82,7 +82,7 @@ private nonisolated final class FakeCatRoom: Sendable {
                     state.adoptions.append(request)
                     let kept = state.profile
                     state.profile = Wire.CatProfile(
-                        name: kept?.name ?? request.name, pronouns: request.pronouns ?? kept?.pronouns,
+                        name: request.name, pronouns: request.pronouns ?? kept?.pronouns,
                         look: kept?.look ?? request.look, bornAt: kept?.bornAt ?? state.now,
                         natureSeed: kept?.natureSeed ?? "424242",
                         utcOffsetSeconds: kept?.utcOffsetSeconds ?? request.utcOffsetSeconds)
@@ -270,6 +270,57 @@ private let profile = Wire.CatProfile(
         room.set(online: true)
         await life.sync()
         #expect(room.state.withLock { $0.profile?.pronouns } == "she")
+    }
+
+    @Test func aNameGivenOnThisPhoneReachesTheRoomAndASyncKeepsIt() async {
+        let room = FakeCatRoom(profile: profile)
+        let look = Look("Pancake", "ginger")
+        let life = life(look: look)
+        await life.connect(room.client, pair: pair)
+
+        look.name = "Waffle"
+        life.nameChosen()
+        await settle()
+        #expect(room.state.withLock { $0.profile?.name } == "Waffle")
+        #expect(look.name == "Waffle")
+
+        // Nothing is pending now: the next sync neither saves again nor takes an old name back.
+        await life.sync()
+        #expect(room.state.withLock { $0.adoptions }.count == 1)
+        #expect(look.name == "Waffle")
+    }
+
+    @Test func aNameGivenOfflineWaitsForTheRoomInsteadOfTakingTheOldOne() async {
+        let room = FakeCatRoom(profile: profile)
+        let look = Look("Pancake", "ginger")
+        let life = life(look: look)
+        await life.connect(room.client, pair: pair)
+        room.set(online: false)
+        look.name = "Waffle"
+        life.nameChosen()
+        await settle()
+        #expect(room.state.withLock { $0.profile?.name } == "Pancake")
+
+        room.set(online: true)
+        await life.sync()
+        #expect(room.state.withLock { $0.profile?.name } == "Waffle")
+        #expect(look.name == "Waffle")
+    }
+
+    @Test func thePartnersNewNameIsTakenWhenThisPhoneGaveNone() async {
+        let room = FakeCatRoom(profile: profile)
+        let look = Look("Pancake", "ginger")
+        let life = life(look: look)
+        await life.connect(room.client, pair: pair)
+        room.state.withLock { state in
+            let kept = state.profile!
+            state.profile = Wire.CatProfile(
+                name: "Noodle", pronouns: kept.pronouns, look: kept.look, bornAt: kept.bornAt,
+                natureSeed: kept.natureSeed, utcOffsetSeconds: kept.utcOffsetSeconds)
+        }
+        await life.sync()
+        #expect(look.name == "Noodle")
+        #expect(room.state.withLock { $0.adoptions }.isEmpty)
     }
 
     @Test func thePartnersCareReachesThisPhonesCat() async {

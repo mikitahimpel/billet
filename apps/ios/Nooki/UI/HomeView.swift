@@ -670,6 +670,7 @@ struct HomeView: View {
             for _ in 0..<state.takeWidgetFeeds() { room.feed() }
             room.appOpened()
             state.sendPronouns = { room.pronounsChosen() }
+            state.sendName = { room.nameChosen() }
             visitHints()
             Task {
                 await DrawingSync.requestPushes(asking: false)

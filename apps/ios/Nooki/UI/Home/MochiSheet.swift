@@ -17,6 +17,8 @@ struct MochiSheetContent<Portrait: View, ExtraCare: View>: View {
     var declined: (NeedCare) -> String? = { _ in nil }
     /// Nil where the pronouns can't be changed, as in the gallery.
     var choosePronouns: ((CatPronouns) -> Void)?
+    /// Nil where her name can't be changed, as in the gallery.
+    var rename: (() -> Void)?
     @ViewBuilder var portrait: Portrait
     /// The care no need's tile offers, under the tiles.
     @ViewBuilder var extraCare: ExtraCare
@@ -33,6 +35,9 @@ struct MochiSheetContent<Portrait: View, ExtraCare: View>: View {
             if let about = status.about {
                 MochiDay(name: name, pronouns: pronouns, doing: status.doing, moments: about.day)
                 MochiNature(about: about, pronouns: pronouns)
+            }
+            if let rename {
+                CatNameCard(name: name, rename: rename)
             }
             if let choosePronouns {
                 PronounsCard(name: name, selection: pronouns, choose: choosePronouns)
