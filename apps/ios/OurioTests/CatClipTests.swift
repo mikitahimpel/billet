@@ -49,6 +49,28 @@ struct CatClipTests {
         #expect(throws: CatClip.Failure.self) { try BoundClip(decoded, bones: Self.bones) }
     }
 
+    @Test func aRouteGoesByClipsPlayedForwardBeforeOnePlayedBackward() throws {
+        let library = ClipLibrary(clips: [try Self.clip("sit", "loaf"), try Self.clip("loaf", "stand"),
+                                          try Self.clip("stand", "sit")])
+        #expect(library.route(from: "loaf", to: "sit")?.map(\.end) == ["stand", "sit"])
+        #expect(library.route(from: "loaf", to: "sit")?.map(\.reversed) == [false, false])
+    }
+
+    @Test func aSegmentMadeApartFromTheOneBeforeBlendsInWhereOneMadeToFollowItDoesNot() throws {
+        let down = try Self.clip("stand", "sit", a: 0, b: 0.5)
+        let apart = try Self.clip("sit", "loaf", a: 0.8, b: 1)
+        var player = ClipPlayer(down.frames[0])
+        player.play([ClipSegment(clip: down, reversed: false), ClipSegment(clip: apart, reversed: false)], blend: 0)
+        player.advance(down.duration + 0.01)
+        // Just past the seam it is still near where the first clip ended, not at the second's start.
+        #expect(Self.headAngle(player.current) < 0.6)
+        let follows = try Self.clip("sit", "loaf", a: 0.5, b: 1)
+        var smooth = ClipPlayer(down.frames[0])
+        smooth.play([ClipSegment(clip: down, reversed: false), ClipSegment(clip: follows, reversed: false)], blend: 0)
+        smooth.advance(down.duration + 0.1)
+        #expect(abs(Self.headAngle(smooth.current) - Self.headAngle(follows.sample(0.1))) < 1e-4)
+    }
+
     @Test func aRouteTakesTheFewestClipsPlayingOneBackwardWhereNoneGoesForward() throws {
         let library = ClipLibrary(clips: [try Self.clip("sit", "loaf"), try Self.clip("loaf", "sleep")])
         #expect(library.route(from: "sit", to: "sit")?.isEmpty == true)
@@ -115,13 +137,13 @@ struct CatClipTests {
         return try CatOneBody(CatOneBody.Files(body: rig, clips: clips))
     }
 
-    @Test func sheLivesInHerOneBodyUnlessLabsTurnsItOff() {
+    @Test func sheKeepsABodyPerPoseUnlessLabsTurnsHerOneBodyOn() {
         let defaults = UserDefaults.standard
         defer { defaults.removeObject(forKey: AppSettings.oneBodyKey) }
         defaults.removeObject(forKey: AppSettings.oneBodyKey)
-        #expect(AppSettings.oneBody)
-        defaults.set(false, forKey: AppSettings.oneBodyKey)
         #expect(!AppSettings.oneBody)
+        defaults.set(true, forKey: AppSettings.oneBodyKey)
+        #expect(AppSettings.oneBody)
     }
 
     @Test func aBodyWithNoSittingPoseIsRefusedSoTheOldBodiesStay() throws {
@@ -153,23 +175,46 @@ struct CatClipTests {
         #expect(!both.isPlaying)
     }
 
-    @Test func theShippedOneBodyStandsSitsLiesAndSleepsByItsOwnClips() throws {
+    @Test func theShippedOneBodySitsStandsWalksAndLiesByItsOwnClipsPlayedForward() throws {
         let rig = try CatRig.Files(named: "MochiOne", drawn: false, in: .main)
         let body = try CatOneBody(CatOneBody.Files(body: rig, clips: try CatClip.all(of: "MochiOne", in: .main)))
         let forward = { (from: String, to: String) in body.library.route(from: from, to: to)?.map(\.reversed) }
         #expect(forward(CatOneBody.home, CatOneBody.stand) == [false])
         #expect(forward(CatOneBody.stand, CatOneBody.home) == [false])
         #expect(forward(CatOneBody.home, "loaf") == [false])
-        #expect(forward("loaf", CatOneBody.home) == [false])
-        #expect(forward("loaf", "sleep") == [false])
+        #expect(forward("loaf", CatOneBody.stand) == [false])
+        #expect(forward("loaf", CatOneBody.home) == [false, false])
+        #expect(forward(CatOneBody.stand, "loaf") == [false, false])
+        // No clip curls her up: her sleep stays with the old splat.
+        #expect(!body.canGo(to: "sleep"))
         // Standing she is in the rig's rest, the stance the standing body walks in.
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
         #expect(body.walks)
-        #expect(body.standsAlone)
+        // Jumps, the stretch and the tricks stay with the standing splat.
+        #expect(!body.standsAlone)
         #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil })
         body.show(CatOneBody.stand)
-        #expect(body.canTurn(by: .pi / 2) && body.canTurn(by: -.pi))
+        #expect(!body.canTurn(by: .pi / 2))
+    }
+
+    @Test func theShippedCorrectivesWeighTheHipFoldInHerSitAndSphinxAndNotStanding() throws {
+        let files = try CatRig.Files(named: "MochiOne", drawn: true, in: .main)
+        let binding = try #require(files.binding)
+        let correctives = try #require(binding.correctives)
+        #expect(correctives.shapes.count == 4)
+        #expect(correctives.offsets.count == 4 * correctives.shapes.count * binding.vertexCount)
+        let names = files.rig.bones.map(\.name)
+        let clips = try CatClip.all(of: "MochiOne", in: .main).map { try BoundClip($0, bones: names) }
+        func weights(_ pose: SkeletonPose) -> [Float] {
+            correctives.weights { name in names.firstIndex(of: name).map { pose.bones[$0].q } }
+        }
+        let library = ClipLibrary(clips: clips.filter { $0.speed == nil })
+        #expect(weights(try #require(library.pose(CatOneBody.stand))).allSatisfy { $0 < 1e-3 })
+        // Sitting, each side's sit shape carries nearly all of its side (mochi-base corrective.py's weights).
+        let sitting = weights(try #require(library.pose(CatOneBody.home)))
+        #expect(sitting.max()! > 0.9)
+        #expect(sitting.reduce(0, +) < 2 + 1e-4)
     }
 
     private static func loop(frames: Int = 4, speed: Float = 0.1) throws -> CatClip {
@@ -332,12 +377,9 @@ struct CatClipTests {
         #expect(!body.isPlaying)
     }
 
-    @Test func theShippedOneBodyKnowsWhereEachPoseSplatLiesOverItsRestPoses() throws {
+    @Test func theShippedOneBodyHasNoPoseSplatPlacements() throws {
         let files = try CatOneBody.Files(named: "MochiOne", drawn: false)
-        #expect(files.holds["sit"]?.model == "Mochi")
-        #expect(files.holds["loaf"]?.model == "MochiLoaf")
-        #expect(files.holds["sleep"]?.model == "MochiSleep")
-        #expect(files.holds["stand"] == nil)
+        #expect(files.holds.isEmpty)
     }
 
     @Test func sheKnowsHowLongHerClipsStillTakeToBringHerIntoHerPose() throws {

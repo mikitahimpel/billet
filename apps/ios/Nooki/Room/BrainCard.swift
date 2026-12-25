@@ -26,10 +26,17 @@ extension AppSettings {
     static let livelyCatKey = "labs.livelyCat"
     static var livelyCat: Bool { UserDefaults.standard.bool(forKey: livelyCatKey) }
 
-    /// She lives in one rigged body (MochiOne) that changes pose by skeletal clips. Labs can turn it off for the old
-    /// splat per pose. Read when she loads, so a change holds from the next launch.
+    /// Labs: she lives in one rigged body (MochiOne) that changes pose by skeletal clips, in place of a splat per pose.
+    /// Off unless Labs turns it on, and never in a build without Labs. Read when she loads, so a change holds from the
+    /// next launch.
     static let oneBodyKey = "labs.oneBody"
-    static var oneBody: Bool { UserDefaults.standard.object(forKey: oneBodyKey) as? Bool ?? true }
+    static var oneBody: Bool {
+        #if DEBUG || LABS_YES
+        UserDefaults.standard.bool(forKey: oneBodyKey)
+        #else
+        false
+        #endif
+    }
 
     /// Labs: while her one body holds sitting, her loaf or her sleep, the splat made for that pose draws her, faded in
     /// over it and out again before she moves. Read when she loads, like `oneBody`.

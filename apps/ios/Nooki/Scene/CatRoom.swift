@@ -399,7 +399,15 @@ class CatRoom {
         do {
             let file = try await Task.detached {
                 // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
-                let coat = try drawn ? CatCoat.current().bundle(poses: [name]) : .main
+                // A coat made for other splats than the shipped ones (a body copied in without its coats) leaves her
+                // grey rather than without her one body.
+                let coat: Bundle
+                do {
+                    coat = try drawn ? CatCoat.current().bundle(poses: [name]) : .main
+                } catch CatCoat.Failure.mismatch(let file) {
+                    print("\(file) doesn't fit \(name), so she wears grey")
+                    coat = .main
+                }
                 let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
                 return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips,
                                         holds: file.holds)
@@ -474,7 +482,8 @@ class CatRoom {
         let task = Task {
             let drawn = SplatLoader.isSupported
             let one = await loadOneBody(drawn: drawn)
-            let holds = drawn && one != nil && AppSettings.holdBodies
+            // Pose splats hold her only where her one body says where each lies over it (`MochiOne.holds.json`).
+            let holds = drawn && one?.holds.isEmpty == false && AppSettings.holdBodies
             // With her one body the seated splat only lends its skeleton's measures, unless it holds her sitting. Nor
             // is the standing one drawn once her one body has a clip for everything she does standing.
             let seatedDrawn = drawn && (one == nil || holds)
@@ -505,8 +514,12 @@ class CatRoom {
             }
             for entity in [standing.entity, seated.entity, one?.entity].compactMap({ $0 }) { castShadow(entity) }
             // Her loaf and sleep come with her, so she never lies down before her lying body is there.
-            if drawn, one == nil || holds {
-                for (pose, name) in bodyFiles where bodies[pose] == nil {
+            // With her one body, only those it holds (Labs) or has no clips to; it draws the rest.
+            let lyingDrawn = bodyFiles.filter { pose, _ in
+                one.map { holds || !$0.canGo(to: pose.rawValue, from: CatOneBody.home) } ?? true
+            }
+            if drawn {
+                for (pose, name) in lyingDrawn where bodies[pose] == nil {
                     do {
                         let file = try await Task.detached {
                             try CatRig.Files(named: name, drawn: true, in: CatCoat.current().bundle(poses: [name]))

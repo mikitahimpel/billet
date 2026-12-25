@@ -21,8 +21,7 @@ struct LabsSections: View {
     @AppStorage(AppSettings.followMochiKey) private var followMochi = false
     @AppStorage(AppSettings.softSwapKey) private var softSwap = false
     @AppStorage(AppSettings.livelyCatKey) private var livelyCat = false
-    @AppStorage(AppSettings.oneBodyKey) private var oneBody = true
-    @AppStorage(AppSettings.holdBodiesKey) private var holdBodies = false
+    @AppStorage(AppSettings.oneBodyKey) private var oneBody = false
     @AppStorage(AppSettings.quietRoomKey) private var quietRoom = QuietChrome.dim
     @AppStorage(Hints.showAllKey) private var showAllHints = false
     @AppStorage(BakedShell.labsKey) private var roomShellLabs = ""
@@ -153,12 +152,8 @@ struct LabsSections: View {
             ToggleRow("Follow Mochi", symbol: "camera.viewfinder", tint: UsTint.sky.color, isOn: $followMochi)
             ToggleRow("Soft sit and stand", symbol: "circle.lefthalf.filled", tint: UsTint.honey.color, isOn: $softSwap)
             ToggleRow("Lively cat", symbol: "eye", tint: UsTint.sage.color, isOn: $livelyCat)
-            ToggleRow("One-body Mochi (next launch)", symbol: "figure.walk.motion", tint: UsTint.honey.color,
+            ToggleRow("New Mochi, one body (next launch)", symbol: "figure.walk.motion", tint: UsTint.honey.color,
                       isOn: $oneBody)
-            if oneBody {
-                ToggleRow("Pose splats when still (next launch)", symbol: "pause.circle", tint: UsTint.honey.color,
-                          isOn: $holdBodies)
-            }
         }
 
         if let perfLab {

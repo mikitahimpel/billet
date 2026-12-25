@@ -100,6 +100,20 @@ nonisolated struct SkeletonPose {
         for i in bones.indices { out.bones[i] = bones[i].mix(other.bones[i], u) }
         return out
     }
+
+    /// Whether `other` is this pose to within what shows: every bone turned alike to `matchAngle` radians and
+    /// shifted alike to `matchShift` model units.
+    func matches(_ other: SkeletonPose) -> Bool {
+        func close(_ a: (simd_quatf, SIMD3<Float>), _ b: (simd_quatf, SIMD3<Float>)) -> Bool {
+            let turnedAlike = abs(simd_dot(a.0.vector, b.0.vector)) > cos(Self.matchAngle / 2)
+            return turnedAlike && simd_distance(a.1, b.1) < Self.matchShift
+        }
+        let bonesClose = zip(bones, other.bones).allSatisfy { a, b in close((a.q, a.t), (b.q, b.t)) }
+        return bonesClose && close((root.q, root.t), (other.root.q, other.root.t))
+    }
+
+    static let matchAngle: Float = 0.01
+    static let matchShift: Float = 0.001
 }
 
 /// A clip bound to one rig: its frames as `SkeletonPose`s in the rig's bone order.
@@ -200,11 +214,16 @@ nonisolated struct ClipLibrary {
         return clips.first(where: { $0.from == name })?.frames.first
     }
 
-    /// The fewest clips from `start` to `end`, a clip played backward where none goes forward; nil without a way.
+    /// The fewest clips from `start` to `end` played as they were made; only where none lead there, the fewest with
+    /// some played backward, since a move played backward shows its weight shifting the wrong way. Nil without a way.
     func route(from start: String, to end: String) -> [ClipSegment]? {
         guard start != end else { return [] }
         let forward = clips.map { ClipSegment(clip: $0, reversed: false) }
-        let ways = forward + clips.map { ClipSegment(clip: $0, reversed: true) }
+        return route(from: start, to: end, by: forward)
+            ?? route(from: start, to: end, by: forward + clips.map { ClipSegment(clip: $0, reversed: true) })
+    }
+
+    private func route(from start: String, to end: String, by ways: [ClipSegment]) -> [ClipSegment]? {
         var reached: [String: [ClipSegment]] = [start: []]
         var frontier = [start]
         while !frontier.isEmpty {
@@ -287,10 +306,15 @@ nonisolated struct ClipPlayer {
             time += dt
             target = segment.sample(time)
             if time >= segment.clip.duration {
-                // The next segment starts where this one ended, so it needs no blend of its own.
+                // A next segment starting where this one ended needs no blend; one made apart from it blends in, as a
+                // clip started from a held pose does.
                 time -= segment.clip.duration
                 queue.removeFirst()
-                if let next = queue.first { target = next.sample(time) }
+                if let next = queue.first {
+                    let ended = segment.sample(segment.clip.duration)
+                    if !ended.matches(next.sample(0)) { startBlend() }
+                    target = next.sample(time)
+                }
             }
         }
         blended = min(blended + dt, blendLength)

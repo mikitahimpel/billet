@@ -43,7 +43,8 @@ final class Stage {
     one = try oneFolder.map { try CatOneBody(CatOneBody.Files(named: "MochiOne", drawn: true, in: $0, clipsIn: $0)) }
     // CAT_HOLDS=1 has the seated and lying splats draw her while her one body holds their poses, as the Labs switch.
     let holds = one != nil && ProcessInfo.processInfo.environment["CAT_HOLDS"] == "1"
-    self.lying = one == nil || holds ? lying : [:]
+    // The walker keeps of these what her one body has no clips for, as in the app.
+    self.lying = lying
     group.position = at
     floor = at.y
     walker = CatWalker(
