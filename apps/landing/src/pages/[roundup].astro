@@ -3,6 +3,7 @@ import type { GetStaticPaths } from "astro";
 import CompareTable from "../components/compare-table.astro";
 import DocArticle from "../components/doc-article.astro";
 import { alternatives, apps, capabilities, checked, nearby, ourio } from "../compare";
+import { appStoreUrl } from "../config";
 import Page from "../layouts/page.astro";
 import { roundups, type Roundup } from "../roundups";
 
@@ -55,7 +56,7 @@ const schema = [
 ---
 
 <Page title={page.title} description={page.description} schema={schema} bodyClass="site-doc">
-  <DocArticle eyebrow="Compare" title={page.h1} lead={page.lead} updated={page.updated} topics={topics}>
+  <DocArticle eyebrow="Compare" title={page.h1} lead={page.lead} updated={page.updated} topics={topics} cta>
     <p>{page.method}</p>
 
     <h2 id="picks">The list at a glance</h2>
@@ -168,7 +169,7 @@ const schema = [
           </dl>
           {entry.app === ourio ? (
             <p>
-              See{" "}
+              <a href={appStoreUrl} data-umami-event="app_store_click" data-umami-event-where="list_entry">Get Ourio on the App Store</a>, or see{" "}
               {page.feature && (
                 <>
                   <a href={`/features/${page.feature.slug}/`}>{page.feature.label}</a>,{" "}

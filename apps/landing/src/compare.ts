@@ -686,7 +686,7 @@ export const alternatives: Alternative[] = [
     others: ["Agapé", "Lovewick", "Flamme", "Gottman Card Decks"],
     title: "Free Paired alternatives: 5 apps like Paired compared",
     description:
-      "Free alternatives to Paired: Ourio and Gottman Card Decks are free with nothing to buy; Agapé, Lovewick and Flamme have free tiers. Prices and features side by side.",
+      "Free alternatives to Paired: Ourio and Gottman Card Decks have nothing to buy; Agapé, Lovewick and Flamme have free tiers. Prices side by side.",
     summary:
       "Free Paired alternatives compared: Ourio, Gottman Card Decks, Agapé, Lovewick and Flamme.",
     h1: "Free Paired alternatives, side by side.",
@@ -735,7 +735,7 @@ export const alternatives: Alternative[] = [
     others: ["noteit", "LiveIn", "Widgetable", "Couple Joy", "Cozy Couples"],
     title: "Locket Widget alternatives for couples: 6 apps compared",
     description:
-      "Locket Widget alternatives for couples: LiveIn for photos, noteit, Widgetable and Ourio for drawings and notes on your partner's screen, Couple Joy and Cozy Couples for mood.",
+      "Locket Widget alternatives for couples: LiveIn for photos; noteit, Widgetable and Ourio for drawings and notes; Couple Joy and Cozy Couples for mood.",
     summary:
       "Locket Widget alternatives for couples compared: Ourio, noteit, LiveIn, Widgetable, Couple Joy and Cozy Couples.",
     h1: "Locket Widget alternatives for couples.",
@@ -1044,7 +1044,7 @@ export const alternatives: Alternative[] = [
     others: ["Locket Widget", "Widgetable"],
     title: "noteit alternative for couples: drawing widgets with no subscription · Ourio",
     description:
-      "A noteit alternative for couples on iPhone: draw on your partner's Lock Screen, send notes to their widget and share a cat. Free, no Diamond subscription, no paid streak repairs.",
+      "A free noteit alternative for couples on iPhone: draw on your partner's Lock Screen, send notes to their widget and share a cat. No subscription.",
     summary: "Ourio vs noteit: drawings and notes on your partner's widgets, with nothing to buy.",
     h1: "A noteit alternative made for couples.",
     lead: "noteit puts notes, photos and drawings from your partner or best friend on your Home Screen; it's free, with a Diamond subscription from $1.99 to $7.99 and streak repairs from $2.99 to $6.99 on the US App Store. Ourio is a free alternative for couples on iPhone: you draw on a canvas that shows your partner's Lock Screen, and the drawing lands in their Drawing widget on the Lock Screen or Home Screen. There's no subscription, and a broken love streak can be restored once a month for free.",
@@ -1086,7 +1086,7 @@ export const alternatives: Alternative[] = [
     others: ["SumOne", "Pengu"],
     title: "Cozy Couples alternative: a free couples app with a shared pet · Ourio",
     description:
-      "A Cozy Couples alternative with nothing behind a paywall: a shared cat in a room you decorate, mood and notes on widgets, daily games and date ideas. Free on iPhone, no Plus subscription.",
+      "A free Cozy Couples alternative for iPhone: a shared cat in a room you decorate, mood and notes on widgets, daily games and date ideas. No paywall.",
     summary:
       "Ourio vs Cozy Couples: a shared pet, mood and daily games for two, with no Plus tier.",
     h1: "A Cozy Couples alternative with nothing to buy.",
@@ -1170,7 +1170,7 @@ export const alternatives: Alternative[] = [
     others: ["Paired", "Agapé", "Candle"],
     title: "Lovewick alternatives: Ourio, Paired, Agapé and Candle compared",
     description:
-      "Lovewick alternatives for couples: Ourio (free, no subscription), Paired, Agapé and Candle. Lovewick Plus is $29.99 a year; see what each app has for questions, date ideas and widgets.",
+      "Lovewick alternatives for couples: Ourio (free), Paired, Agapé and Candle. Lovewick Plus is $29.99 a year; compare questions, date ideas and widgets.",
     summary: "Lovewick alternatives compared: Ourio, Paired, Agapé and Candle.",
     h1: "Lovewick alternatives, side by side.",
     lead: "Lovewick is a relationship tracker with 1,000+ free couples questions, 750+ date ideas, wishlists and a memory timeline; Lovewick Plus, for premium question sets and no daily question limit, is $29.99 a year, $14.99 a quarter or $9.99 a month on the US App Store. Ourio is a free alternative for iPhone with no subscription: 150 date ideas you both swipe and match on, a daily guessing game, shared wishlists and countdowns, plus a cat you raise together and drawings on your partner's Lock Screen.",
@@ -1211,7 +1211,7 @@ export const alternatives: Alternative[] = [
     app: "Cupla",
     title: "Is Cupla free? Cupla pricing and a free Cupla alternative · Ourio",
     description:
-      "Cupla is free with limits; Cupla Premium is $4.99 to $7.99 a month or $34.99 to $59.99 a year. Ourio is a free couples planner with a shared calendar, lists and wishlists.",
+      "Cupla Premium costs $34.99 to $59.99 a year. Ourio is a free couples planner for iPhone with a shared calendar, lists and wishlists.",
     summary:
       "Ourio vs Cupla: a shared calendar, lists and wishlists for two, free with no premium tier.",
     h1: "Cupla pricing, and a free Cupla alternative.",

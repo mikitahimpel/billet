@@ -263,6 +263,13 @@ export const featureList: Feature[] = [
         ],
       },
       {
+        id: "stickers",
+        heading: "Your drawings as stickers in Messages",
+        body: [
+          "Your drawings work outside Ourio too. Open Ourio in the Messages apps menu and up to 60 of the newest drawings from both of you are there as stickers, on a clear background with a white rim. Tap one to send it or drag it onto a bubble, in any chat, not only with your partner.",
+        ],
+      },
+      {
         id: "other-apps",
         heading: "Other apps that draw on a partner's or friend's Lock Screen",
         body: [
@@ -332,6 +339,16 @@ export const featureList: Feature[] = [
         question: "How do I put the drawing widget on my Lock Screen?",
         answer:
           "Touch and hold the Lock Screen, tap Customize, tap the widget area under the clock, choose Ourio and then Drawing. It can also go on the Home Screen in small, medium or large.",
+      },
+      {
+        question: "Can we draw on each other's Home Screen too?",
+        answer:
+          "Yes. The Drawing widget also goes on the Home Screen, in small, medium or large. Each of you adds it once and sees the other's latest drawing there.",
+      },
+      {
+        question: "Can I send my drawings as stickers in iMessage?",
+        answer:
+          "Yes. Ourio in Messages offers up to 60 of the newest drawings from both of you as stickers, for any chat.",
       },
       {
         question: "Can I draw back from the widget?",

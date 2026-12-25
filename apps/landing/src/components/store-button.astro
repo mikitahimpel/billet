@@ -1,14 +1,21 @@
 ---
 import { appStoreLive, appStoreUrl } from "../config";
+
+interface Props {
+  // Where on the page the button is, for the click event.
+  where?: string;
+}
+
+const { where = "store_button" } = Astro.props;
 ---
 
 {
   appStoreLive ? (
-    <a class="store" href={appStoreUrl} data-umami-event="app_store_click" data-umami-event-where="store_button">
+    <a class="store" href={appStoreUrl} data-umami-event="app_store_click" data-umami-event-where={where}>
       <svg viewBox="0 0 17 20" aria-hidden="true">
         <use href="#apple" />
       </svg>
-      Download on the App Store
+      <slot>Download on the App Store</slot>
     </a>
   ) : (
     <span class="store" role="link" aria-disabled="true">
