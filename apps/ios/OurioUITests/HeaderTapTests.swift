@@ -25,7 +25,7 @@ final class HeaderTapTests: XCTestCase {
         let sheets: [(button: String, shows: XCUIElement, name: String)] = [
             ("Couple", app.navigationBars["Profile"], "the profile"),
             ("coins", text("label CONTAINS 'coins for the two of you'"), "the Coins sheet"),
-            ("mood", text("label BEGINSWITH 'How are you,'"), "the mood picker"),
+            ("mood", app.buttons["shareMood"], "the mood picker"),
             ("Inbox", text("label == 'Inbox' AND NOT (elementType == 9) OR label CONTAINS 'Once you'"), "the Inbox"),
         ]
         var report: [String] = []
@@ -40,6 +40,9 @@ final class HeaderTapTests: XCTestCase {
             report.append("\(sheet.button): \(sheet.shows.exists ? "opened after \(taps) tap(s)" : "never opened")")
             app.swipeDown(velocity: .fast)
             Thread.sleep(forTimeInterval: 1.5)
+            // A swipe can land while the room is still building and leave the sheet up, covering the header.
+            let close = app.buttons["Close"]
+            if sheet.shows.exists, close.exists { close.tap() }
             if sheet.shows.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)).tap() }
             XCTAssertTrue(button.waitForExistence(timeout: 5))
         }
