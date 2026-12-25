@@ -37,7 +37,8 @@ final class SplatRenderer {
     var toCamera: simd_float4x4
     var viewport: SIMD2<Float>
     var pixelsPerUnit: Float
-    var pad: Float = 0
+    /// Floats a splat takes in the moving buffer: 8, or 12 with its log scale there.
+    var stride: Float = 8
   }
 
   enum Failure: Error { case noGPU }
@@ -93,13 +94,14 @@ final class SplatRenderer {
       item.body.settle()
       let toCamera = camera.toCamera * item.toWorld
       let count = item.body.count
-      let moving = item.body.moving.contents().bindMemory(to: Float.self, capacity: count * 8)
+      let stride = item.body.stride
+      let moving = item.body.moving.contents().bindMemory(to: Float.self, capacity: count * stride)
       let row = SIMD4(toCamera.columns.0.z, toCamera.columns.1.z, toCamera.columns.2.z, toCamera.columns.3.z)
       // A counting sort on depth, far to near.
       var low = Float.infinity, high = -Float.infinity
       depths.withUnsafeMutableBufferPointer { depths in
         for i in 0..<count {
-          let depth = row.x * moving[8 * i] + row.y * moving[8 * i + 1] + row.z * moving[8 * i + 2] + row.w
+          let depth = row.x * moving[stride * i] + row.y * moving[stride * i + 1] + row.z * moving[stride * i + 2] + row.w
           depths[i] = depth
           low = min(low, depth)
           high = max(high, depth)
@@ -123,7 +125,8 @@ final class SplatRenderer {
       }
 
       var view = View(
-        toCamera: toCamera, viewport: [Float(width), Float(height)], pixelsPerUnit: camera.pixelsPerUnit)
+        toCamera: toCamera, viewport: [Float(width), Float(height)], pixelsPerUnit: camera.pixelsPerUnit,
+        stride: Float(stride))
       guard let commands = queue.makeCommandBuffer(),
         let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
       else { return nil }

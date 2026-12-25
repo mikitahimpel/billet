@@ -18,8 +18,9 @@ extension RoomController {
             let rigs: [(CatRig, String)] =
                 [(walker.standing, "MochiStanding"), (walker.seated, "Mochi")]
                 + walker.bodies.map { ($0.value, $0.key == .sleep ? "MochiSleep" : "MochiLoaf") }
-            let drawn = rigs.filter { $0.0.entity?.isActive == true }
-            let counts = drawn.map { Self.splatCount(in: $0.1) }
+            let drawn = rigs.filter { $0.0.entity?.isActive == true }.map(\.1)
+                + (walker.one?.entity?.isActive == true ? ["MochiOne"] : [])
+            let counts = drawn.map { Self.splatCount(in: $0) }
             stats.setSplats(
                 entities: drawn.count, full: counts.contains(nil) ? nil : counts.compactMap { $0 }.reduce(0, +),
                 keep: SplatDetail.chosen().keep)

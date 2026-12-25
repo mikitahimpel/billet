@@ -25,6 +25,23 @@ extension AppSettings {
     /// and at where she is about to go, an ear goes to a sound before her head, and she looks about on arriving.
     static let livelyCatKey = "labs.livelyCat"
     static var livelyCat: Bool { UserDefaults.standard.bool(forKey: livelyCatKey) }
+
+    /// Labs: she lives in one rigged body (MochiOne) that changes pose by skeletal clips, in place of a splat per pose.
+    /// Off unless Labs turns it on, and never in a build without Labs. Read when she loads, so a change holds from the
+    /// next launch.
+    static let oneBodyKey = "labs.oneBody"
+    static var oneBody: Bool {
+        #if DEBUG || LABS_YES
+        UserDefaults.standard.bool(forKey: oneBodyKey)
+        #else
+        false
+        #endif
+    }
+
+    /// Labs: while her one body holds sitting, her loaf or her sleep, the splat made for that pose draws her, faded in
+    /// over it and out again before she moves. Read when she loads, like `oneBody`.
+    static let holdBodiesKey = "labs.holdBodies"
+    static var holdBodies: Bool { UserDefaults.standard.bool(forKey: holdBodiesKey) }
 }
 
 /// Labs' window on Mochi's brain: the owner's state and the brain's own stack, her four needs, where she is and in
@@ -98,6 +115,14 @@ struct BrainCard: View {
             PillButton("Pet") { director.pet() }
             PillButton("Feed") { director.feed() }
             PillButton("Hello") { director.greet() }
+            Menu {
+                ForEach(NookiRestPose.allCases, id: \.self) { pose in
+                    Button(pose.rawValue.capitalized) { director.hold(rest: pose) }
+                }
+                Button("Let go") { director.hold(rest: nil) }
+            } label: {
+                menuLabel(director.heldRest.map { "Hold \($0.rawValue)" } ?? "Hold pose")
+            }
         }
     }
 

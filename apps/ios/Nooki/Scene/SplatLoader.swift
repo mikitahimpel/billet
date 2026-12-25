@@ -32,6 +32,20 @@ nonisolated enum SplatLoader {
         let moving: [Float]
         /// Log scale, logit opacity, SH color, a pad.
         let still: [Float]
+
+        /// The moving part with each splat's log scale in it, 12 floats a splat: center, a pad, log scale, a pad,
+        /// rotation (w first). For splats whose shape changes as they move: on a mesh's triangles they stretch.
+        var movingWithScale: [Float] {
+            var out = [Float](repeating: 0, count: 12 * count)
+            for i in 0..<count {
+                for k in 0..<3 {
+                    out[12 * i + k] = moving[8 * i + k]
+                    out[12 * i + 4 + k] = still[8 * i + k]
+                }
+                for k in 0..<4 { out[12 * i + 8 + k] = moving[8 * i + 4 + k] }
+            }
+            return out
+        }
     }
 
     private static let fields = "x y z scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3 opacity f_dc_0 f_dc_1 f_dc_2"
@@ -85,7 +99,9 @@ nonisolated enum SplatLoader {
         return File(name: name, count: count, moving: moving, still: still)
     }
 
-    @MainActor static func make(_ file: File) throws -> Splat {
+    /// The splat drawn from `file`; `scaleMoves` puts the log scale in the moving part, laid out as
+    /// `File.movingWithScale`, for a skinner that rewrites it each frame.
+    @MainActor static func make(_ file: File, scaleMoves: Bool = false) throws -> Splat {
         #if targetEnvironment(simulator)
         throw Failure.unsupportedFormat(file.name)
         #else
@@ -98,16 +114,19 @@ nonisolated enum SplatLoader {
             buffer.withUnsafeMutableBytes { out in values.withUnsafeBytes { out.copyMemory(from: $0) } }
             return buffer
         }
-        let moving = try buffer(file.moving), still = try buffer(file.still)
-        func field(_ buffer: LowLevelBuffer, _ format: MTLAttributeFormat, at index: Int) -> GaussianSplatResource.BufferDescriptor {
-            .init(buffer: buffer, format: format, stride: 8 * floatSize, offset: index * floatSize)
+        let rest = scaleMoves ? file.movingWithScale : file.moving
+        let moving = try buffer(rest), still = try buffer(file.still)
+        let movingStride = scaleMoves ? 12 : 8
+        func field(_ buffer: LowLevelBuffer, _ format: MTLAttributeFormat, at index: Int, stride: Int = 8)
+            -> GaussianSplatResource.BufferDescriptor {
+            .init(buffer: buffer, format: format, stride: stride * floatSize, offset: index * floatSize)
         }
 
         let splats = try GaussianSplatResource.BufferResource(
             count: count,
-            position: field(moving, .float3, at: 0),
-            scale: field(still, .float3, at: 0),
-            rotation: field(moving, .float4, at: 4),
+            position: field(moving, .float3, at: 0, stride: movingStride),
+            scale: scaleMoves ? field(moving, .float3, at: 4, stride: 12) : field(still, .float3, at: 0),
+            rotation: field(moving, .float4, at: scaleMoves ? 8 : 4, stride: movingStride),
             opacity: field(still, .float, at: 3),
             sphericalHarmonics: (field(still, .float3, at: 4), .zero)
         )
@@ -120,7 +139,7 @@ nonisolated enum SplatLoader {
 
         let entity = Entity()
         entity.components.set(GaussianSplatComponent(resource))
-        return Splat(entity: entity, count: count, replace: { moving.replace(using: $0) }, rest: file.moving)
+        return Splat(entity: entity, count: count, replace: { moving.replace(using: $0) }, rest: rest)
         #endif
     }
 }

@@ -1,4 +1,5 @@
 import DecorInterface
+import Design
 import MomentsInterface
 import WidgetInterface
 import WidgetUI
@@ -155,6 +156,21 @@ class CatRoom {
     }
 
     func tapped(_ entity: Entity) {}
+
+    /// Room units from her within which a tap on the floor beside her startles her, and within which it is on her.
+    private static let startleReach: ClosedRange<Float> = 0.06...0.25
+
+    /// A tap at a screen point: on the floor beside her, not on her, it may startle her.
+    func tapped(at point: CGPoint) {
+        guard let walker, let director, let unprojector else { return }
+        var floor = matrix_identity_float4x4
+        floor.columns.3 = SIMD4(0, walker.ground, 0, 1)
+        guard let hit = unprojector(point, pivot.transformMatrix(relativeTo: nil) * floor) else { return }
+        let at = pivot.convert(position: hit, from: nil)
+        let distance = simd_distance(SIMD2(at.x, at.z), SIMD2(walker.at.x, walker.at.z))
+        guard Self.startleReach.contains(distance) else { return }
+        director.startled()
+    }
     func doubleTapped(_ entity: Entity) {}
 
     static func tappable(_ entity: Entity, size: SIMD3<Float>, at center: SIMD3<Float>) {
@@ -298,7 +314,8 @@ class CatRoom {
             catGroup.components.set(InputTargetComponent())
 
             let walker = CatWalker(group: catGroup, standing: mochi.standing, seated: mochi.seated, bodies: Self.bodies,
-                                   scale: scale, rests: rests, route: route, wandering: wandering)
+                                   one: mochi.one, holdBodies: mochi.holds, scale: scale, rests: rests, route: route,
+                                   wandering: wandering)
             walker.keepOut = catKeepOut
             walker.dissolve = softSwap ? 0.2 : 0
             walker.needsBody = { Self.needBody($0) }
@@ -314,6 +331,9 @@ class CatRoom {
             director = CatDirector(walker: walker, spots: catSpots, source: Self.catLife, analytics: Self.catAnalytics,
                                    cameraDirection: { [unowned self] in cameraDirection })
             director?.appOpened()
+            #if DEBUG || LABS_YES
+            if let script = UserDefaults.standard.string(forKey: "catPoseScript") { director?.play(poseScript: script) }
+            #endif
             catHeadTop = 0.3 * scale
             if subscription != nil { adoptCat() }
             OurioPerf.catPlaced()
@@ -361,6 +381,48 @@ class CatRoom {
     private struct Mochi {
         let standing: CatRig
         let seated: CatRig
+        /// The body she rests and walks in, in place of the seated and lying splats; nil when Labs turns it off or
+        /// it failed to load.
+        let one: CatOneBody?
+        /// Whether the seated and lying splats draw her while her one body holds their poses (Labs).
+        let holds: Bool
+    }
+
+    /// The one-body cat: MochiOne.ply, .rig.json and .skin, its `MochiOne.<from>_to_<to>.clip.json` clips, and
+    /// MochiOne.usdz where splats aren't drawn.
+    private static let oneBodyName = "MochiOne"
+
+    /// Her one body unless Labs turns it off or the app lacks it; nil keeps her body per pose.
+    private static func loadOneBody(drawn: Bool) async -> CatOneBody? {
+        guard AppSettings.oneBody else { return nil }
+        let name = oneBodyName
+        do {
+            let file = try await Task.detached {
+                // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
+                // A coat made for other splats than the shipped ones (a body copied in without its coats) leaves her
+                // grey rather than without her one body.
+                let coat: Bundle
+                do {
+                    coat = try drawn ? CatCoat.current().bundle(poses: [name]) : .main
+                } catch CatCoat.Failure.mismatch(let file) {
+                    print("\(file) doesn't fit \(name); the grey coat is used")
+                    coat = .main
+                }
+                let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
+                return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips,
+                                        holds: file.holds)
+            }.value
+            let one = try CatOneBody(file)
+            if !drawn {
+                let model = try await Entity(named: name, in: .main)
+                await CatCoat.current().dress(model, model: name)
+                try one.wear(model)
+            }
+            return one
+        } catch {
+            print("\(name) failed to load, so the cat keeps a body per pose: \(error)")
+            return nil
+        }
     }
 
     /// Her lying bodies where splats are drawn (the meshes have none), shared by every room's walker like her other
@@ -408,7 +470,7 @@ class CatRoom {
     func setCatShadow(_ isOn: Bool) {
         Self.catShadows = isOn
         guard let walker else { return }
-        for entity in ([walker.standing, walker.seated] + walker.bodies.values).compactMap(\.entity) {
+        for entity in walker.entities {
             Self.castShadow(entity, isOn)
         }
     }
@@ -419,16 +481,28 @@ class CatRoom {
         if let mochi { return try await mochi.value }
         let task = Task {
             let drawn = SplatLoader.isSupported
+            let one = await loadOneBody(drawn: drawn)
+            // Pose splats hold her only where her one body says where each lies over it (`MochiOne.holds.json`).
+            let holds = drawn && one?.holds.isEmpty == false && AppSettings.holdBodies
+            // With her one body the seated splat only lends its skeleton's measures, unless it holds her sitting. Nor
+            // is the standing one drawn once her one body has a clip for everything she does standing.
+            let seatedDrawn = drawn && (one == nil || holds)
+            let standingDrawn = drawn && one?.standsAlone != true
             let files = try await Task.detached {
                 // Grey reads the original files from the app; another coat reads its recoloured copy (CatCoat.bundle).
                 let coat = try drawn ? CatCoat.current().bundle(poses: ["MochiStanding", "Mochi"]) : .main
                 let detail = SplatDetail.chosen()
-                return (try CatRig.Files(named: "MochiStanding", drawn: drawn, in: coat).reduced(to: detail),
-                        try CatRig.Files(named: "Mochi", drawn: drawn, in: coat).reduced(to: detail))
+                return (try CatRig.Files(named: "MochiStanding", drawn: standingDrawn, in: coat).reduced(to: detail),
+                        try CatRig.Files(named: "Mochi", drawn: seatedDrawn, in: coat).reduced(to: detail))
             }.value
             let standing = try CatRig(files.0), seated = try CatRig(files.1)
             if !drawn {
-                for (rig, file) in [(seated, "Cat"), (standing, "CatStanding")] {
+                let meshes: [(CatRig, String)] = if let one {
+                    one.standsAlone ? [] : [(standing, "CatStanding")]
+                } else {
+                    [(seated, "Cat"), (standing, "CatStanding")]
+                }
+                for (rig, file) in meshes {
                     do {
                         let model = try await Entity(named: file, in: .main)
                         await CatCoat.current().dress(model, model: file)
@@ -438,10 +512,14 @@ class CatRoom {
                     }
                 }
             }
-            for entity in [standing.entity, seated.entity].compactMap({ $0 }) { castShadow(entity) }
+            for entity in [standing.entity, seated.entity, one?.entity].compactMap({ $0 }) { castShadow(entity) }
             // Her loaf and sleep come with her, so she never lies down before her lying body is there.
+            // With her one body, only those it holds (Labs) or has no clips to; it draws the rest.
+            let lyingDrawn = bodyFiles.filter { pose, _ in
+                one.map { holds || !$0.canGo(to: pose.rawValue, from: CatOneBody.home) } ?? true
+            }
             if drawn {
-                for (pose, name) in bodyFiles where bodies[pose] == nil {
+                for (pose, name) in lyingDrawn where bodies[pose] == nil {
                     do {
                         let file = try await Task.detached {
                             try CatRig.Files(named: name, drawn: true, in: CatCoat.current().bundle(poses: [name]))
@@ -458,7 +536,7 @@ class CatRoom {
                     }
                 }
             }
-            return Mochi(standing: standing, seated: seated)
+            return Mochi(standing: standing, seated: seated, one: one, holds: holds)
         }
         mochi = task
         return try await task.value
@@ -467,10 +545,7 @@ class CatRoom {
     /// Whether any of her splats is drawn by this room.
     private var catIsDrawn: Bool {
         guard let walker, root.scene != nil else { return true }
-        return ([walker.standing, walker.seated] + walker.bodies.values).contains {
-            guard let entity = $0.entity else { return false }
-            return entity.isActive && entity.parent === catModel
-        }
+        return walker.entities.contains { $0.isActive && $0.parent === catModel }
     }
 
     /// Rigs are lent between rooms, so a room that was left without handing her back, a pose that left every splat
@@ -493,8 +568,8 @@ class CatRoom {
     /// Lit by this room's ambient light and posed as this room's walker last left her.
     func adoptCat() {
         guard let walker else { return }
-        for rig in [walker.standing, walker.seated] + walker.bodies.values {
-            guard let entity = rig.entity, entity.parent !== catModel else { continue }
+        for entity in walker.entities {
+            guard entity.parent !== catModel else { continue }
             catModel.addChild(entity)
             if let iblReceiver {
                 entity.components.set(iblReceiver)
