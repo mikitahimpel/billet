@@ -1,5 +1,6 @@
 ---
 import EndCard from "./end-card.astro";
+import StoreButton from "./store-button.astro";
 
 interface Props {
   eyebrow: string;
@@ -8,9 +9,11 @@ interface Props {
   updated: { iso: string; label: string };
   // The page's own h2s, in order.
   topics: { id: string; label: string }[];
+  // The App Store button under the lead: on lists and ideas, off on help and legal pages.
+  cta?: boolean;
 }
 
-const { eyebrow, title, lead, updated, topics } = Astro.props;
+const { eyebrow, title, lead, updated, topics, cta = false } = Astro.props;
 ---
 
 <article class="wrap doc">
@@ -18,6 +21,7 @@ const { eyebrow, title, lead, updated, topics } = Astro.props;
     <p class="eyebrow">{eyebrow}</p>
     <h1>{title}</h1>
     <p class="lead">{lead}</p>
+    {cta && <div class="pg-cta"><StoreButton where="doc_head">Get Ourio on the App Store</StoreButton></div>}
     <p class="doc-updated">Last updated: <time datetime={updated.iso}>{updated.label}</time></p>
   </header>
   <div class="doc-grid">

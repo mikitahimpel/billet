@@ -163,6 +163,7 @@ h1 {
 }
 .store {
   color: var(--ink);
+  text-decoration: none;
   background: #f7e7d412;
   border-radius: 999px;
   align-items: center;
