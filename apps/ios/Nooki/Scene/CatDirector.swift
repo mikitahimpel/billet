@@ -97,8 +97,21 @@ final class CatDirector {
     @ObservationIgnored private var look = NookiLook.around
     @ObservationIgnored private var liveUntil = 0.0
     @ObservationIgnored private var holdUntil = 0.0
+    /// Labs: the rest pose she keeps whatever the brain asks, staying where she is; nil lets the brain choose.
+    private(set) var heldRest: NookiRestPose?
     /// Until then her head turns toward the room's back, where the partner would come in.
     @ObservationIgnored private var glanceUntil = 0.0
+    @ObservationIgnored private var cues = CatCues()
+    /// When strokes on this phone came, the last few seconds of them, to tell a long stroke.
+    @ObservationIgnored private var strokes: [Double] = []
+    @ObservationIgnored private var partnerLastArrived = -Double.infinity
+    @ObservationIgnored private var restAfterKnead: (pose: NookiRestPose, at: Double)?
+    @ObservationIgnored private var lastKnead = -Double.infinity
+    @ObservationIgnored private var ateThisMeal = false
+    @ObservationIgnored private var fedAt = -Double.infinity
+    @ObservationIgnored private var lastSniffTrip = -Double.infinity
+    /// Whether she loafs rather than sits at the spot she stopped at last.
+    @ObservationIgnored private var loafChoice: (spot: NookiSpot, loafs: Bool)?
     /// While the partner's mouse is hunted, where her head points to give it away.
     @ObservationIgnored private var tellTale: (spot: NookiSpot, until: Double)?
     @ObservationIgnored private var nextThink = 0.0
@@ -156,6 +169,10 @@ final class CatDirector {
 
     /// A stroke on this phone: she leans in now and the brain hears of it.
     func petted() {
+        let now = Date.now.timeIntervalSince1970
+        strokes = strokes.filter { now - $0 < Self.longStroke.seconds } + [now]
+        if strokes.count >= Self.longStroke.count { askLongStroke(at: now) }
+        if walker.canPlay(.headbutt) { cues.ask(.headbutt, at: now) }
         live(.petted(.head), for: 2.5)
         source.record(.pet)
         analytics.coupleEvent("pet")
@@ -167,16 +184,20 @@ final class CatDirector {
         defaults.set(now, forKey: Self.lastSeenKey)
         guard let last, now.timeIntervalSince(last) >= Self.greetAfter else { return }
         live(.greeting, for: 4)
+        cues.ask(.wave, at: now.timeIntervalSince1970, after: 2)
         lastEvent = "greeting after \(Int(now.timeIntervalSince(last) / 3600)) h"
         analytics.coupleEvent("greeting")
     }
 
     /// The partner opened the app on their phone: her ears go up and she looks toward the door for a moment.
     func partnerArrived() {
+        let now = Date.now.timeIntervalSince1970
+        if now - partnerLastArrived >= Self.partnerBackAfter { cues.ask(.wave, at: now, after: 1.5) }
+        partnerLastArrived = now
         if walker.lively {
             walker.behavior.notice(.partner, .heard, bearing: Bool.random() ? -2 : 2, salience: 1, hold: 2.5)
         } else {
-            walker.behavior.perform(.listen)
+            walker.perform(.listen)
         }
         glanceUntil = Date.now.timeIntervalSince1970 + 3
         lastEvent = "partner here"
@@ -198,18 +219,18 @@ final class CatDirector {
         let now = Date.now.timeIntervalSince1970
         switch hint {
         case .away:
-            walker.behavior.perform(.yawn)
+            walker.perform(.yawn)
             glanceUntil = now + 3
             lastEvent = "mouse: cold"
         case .curious:
-            walker.behavior.perform(.flick)
+            walker.perform(.flick)
             lastEvent = "mouse: cool"
         case .turns(let spot):
-            walker.behavior.perform(.listen)
+            walker.perform(.listen)
             tell(spot, until: now + 5)
             lastEvent = "mouse: warm"
         case .sniffs(let spot):
-            walker.behavior.perform(.twitch)
+            walker.perform(.twitch)
             tell(spot, until: now + 5)
             visit(spot, for: 20)
             lastEvent = "mouse: hot"
@@ -232,10 +253,10 @@ final class CatDirector {
         case .trick(.jump): walker.hop()
         case .trick(.highFive): walker.pats()
         case .trick(.bow): walker.crouch()
-        case .flub(.yawn): walker.behavior.perform(.yawn)
-        case .flub(.groom): walker.behavior.perform(.groom)
-        case .flub(.tilt): walker.behavior.perform(.tilt)
-        case .flub(.shake): walker.behavior.perform(.shake)
+        case .flub(.yawn): walker.perform(.yawn)
+        case .flub(.groom): walker.perform(.groom)
+        case .flub(.tilt): walker.perform(.tilt)
+        case .flub(.shake): walker.perform(.shake)
         }
         lastEvent = "school: \(move)"
     }
@@ -280,6 +301,60 @@ final class CatDirector {
         runner.force(group)
         lastEvent = "forced \(group.rawValue)"
         nextThink = 0
+    }
+
+    /// Keeps her resting in `pose` where she is, or hands her rest back to the brain with nil.
+    func hold(rest pose: NookiRestPose?) {
+        heldRest = pose
+        lastEvent = pose.map { "held \($0.rawValue)" } ?? "rest let go"
+        if let pose { walker.settle(pose) }
+    }
+
+    /// One step of a pose script: rest in a pose, or walk off to a spot or home, sitting there.
+    private enum ScriptStep {
+        case rest(NookiRestPose)
+        case away
+        case home
+    }
+
+    /// Holds each step of `script` for its seconds once she has stopped moving, then lets go: "sit:4 loaf:6 away:8",
+    /// where `away` walks her to the room's first spot (or on a short trip without one) and `home` back. For recording
+    /// her changes of pose without the brain card over the room (`-catPoseScript`).
+    func play(poseScript script: String) {
+        let steps = script.split(separator: " ").compactMap { step -> (ScriptStep, Double)? in
+            let parts = step.split(separator: ":")
+            guard parts.count == 2, let seconds = Double(parts[1]) else { return nil }
+            switch String(parts[0]) {
+            case "away": return (.away, seconds)
+            case "home": return (.home, seconds)
+            case let name: return NookiRestPose(rawValue: name).map { (.rest($0), seconds) }
+            }
+        }
+        // Held from the start, so the brain sends her nowhere while the script waits for her to stop.
+        hold(rest: .sit)
+        Task { [weak self] in
+            for (step, seconds) in steps {
+                // A walk takes as long as it takes; each step starts once she has arrived and stopped.
+                while self?.walker.moving == true { try? await Task.sleep(for: .seconds(0.25)) }
+                self?.play(step)
+                try? await Task.sleep(for: .seconds(seconds))
+            }
+            self?.hold(rest: nil)
+        }
+    }
+
+    private func play(_ step: ScriptStep) {
+        switch step {
+        case .rest(let pose):
+            hold(rest: pose)
+        case .away:
+            hold(rest: .sit)
+            let first = spots.keys.sorted { $0.rawValue < $1.rawValue }.first
+            if let first, let spot = spots[first] { walker.go(to: spot) } else { walker.trip() }
+        case .home:
+            hold(rest: .sit)
+            walker.go(to: nil)
+        }
     }
 
     /// Sends the couple's `kind` of event as if one of them had.
@@ -331,13 +406,126 @@ final class CatDirector {
     }
 
     func feed() {
+        fedAt = Date.now.timeIntervalSince1970
+        cues.ask(.happy, at: fedAt, after: 0.5)
         source.record(.feed)
         analytics.coupleEvent("feed")
     }
 
     func greet() {
         live(.greeting, for: 4)
+        cues.ask(.wave, at: Date.now.timeIntervalSince1970, after: 2)
         lastEvent = "greeting"
+    }
+
+    /// A sudden tap beside her: standing, she startles; sitting, her ears go to it. At most once in a few minutes.
+    func startled() {
+        let now = Date.now.timeIntervalSince1970
+        guard cues.allows(.startle, at: now), heldRest == nil else { return }
+        if walker.canPlay(.startle) {
+            cues.ask(.startle, at: now)
+        } else {
+            cues.mark(.startle, at: now)
+            walker.perform(.listen)
+        }
+    }
+
+    /// Before she lies down in her bed she kneads it now and then, the rest waiting until she is done.
+    private func kneads(before pose: NookiRestPose, at now: Double) -> Bool {
+        let real = Date.now.timeIntervalSince1970
+        guard restAfterKnead == nil, pose != .sit, here == .home, walker.rest == .sit, walker.canPlay(.knead),
+              real - lastKnead >= Self.kneadGap, Double.random(in: 0..<1) < Self.kneadChance,
+              let length = walker.length(of: .knead)
+        else { return false }
+        lastKnead = real
+        walker.play(.knead)
+        restAfterKnead = (pose, real + Double(length))
+        return true
+    }
+
+    /// Asked to sit somewhere that is not her bed, she sometimes loafs instead, deciding once each place she stops.
+    private func loafs(for pose: NookiRestPose) -> NookiRestPose {
+        guard pose == .sit, here != .home, walker.canLoaf else { return pose }
+        let spot = here
+        if loafChoice?.spot != spot {
+            loafChoice = (spot, Double.random(in: 0..<1) < Self.loafChance)
+        }
+        return loafChoice?.loafs == true ? .loaf : pose
+    }
+
+    /// The share of stops away from her bed where she loafs rather than sits.
+    private static let loafChance = 0.3
+
+    /// The rest the brain asked for once her kneading is over.
+    private func restAfterKneading(at real: Double) {
+        guard let pending = restAfterKnead, real >= pending.at else { return }
+        restAfterKnead = nil
+        walker.settle(heldRest ?? pending.pose)
+    }
+
+    /// Eats at the bowl by her one body's clip, once a meal.
+    private func eatAtBowl() {
+        guard mind == .eating else {
+            ateThisMeal = false
+            return
+        }
+        guard !ateThisMeal, here == .bowl, !walker.moving else { return }
+        let fresh = Date.now.timeIntervalSince1970 - fedAt < Self.freshFood
+        ateThisMeal = walker.eat(rounds: Self.eatRounds, sniffing: fresh)
+    }
+
+    /// A piece just stood in the room: she goes to it and sniffs it, at most every couple of minutes, and the brain
+    /// leaves her there a little.
+    func sniffNew(_ way: CatWalker.Destination) {
+        let now = Date.now.timeIntervalSince1970
+        guard heldRest == nil, now - lastSniffTrip >= Self.sniffGap else { return }
+        lastSniffTrip = now
+        holdUntil = now + Self.sniffStay
+        walker.go(to: way)
+        lastEvent = "sniff a new piece"
+    }
+
+    /// Seconds after food is put down that it is new to her, worth a sniff before she eats.
+    private static let freshFood: Double = 600
+    private static let sniffGap: Double = 120
+    private static let sniffStay: Double = 20
+    private static let kneadGap: Double = 300
+    private static let kneadChance = 0.5
+    /// Loops of her eating clip a meal takes.
+    private static let eatRounds = 3
+
+    /// After a long stroke she wriggles happily, and now and then rolls onto her back for more instead, or hugs the
+    /// hand there and kicks.
+    private func askLongStroke(at now: Double) {
+        let rolls = Double.random(in: 0..<1) < Self.rollOverChance
+        let roll = Bool.random() ? CatCues.Cue.grab : .rollOver
+        cues.ask(rolls && cues.allows(roll, at: now) ? roll : .happy, at: now, after: 0.8)
+    }
+
+    /// The share of long strokes she rolls over or hugs the hand for, when that one is not too recent.
+    private static let rollOverChance = 0.3
+    /// Strokes within so many seconds that make a long stroke.
+    private static let longStroke = (count: 4, seconds: 8.0)
+    /// Seconds the partner is away before coming back gets a wave.
+    private static let partnerBackAfter: Double = 1800
+    /// Radians off facing the camera within which she waves hello.
+    private static let waveFacing: Float = 1.0
+
+    /// Plays a room cue that is due and she can do now; a wave only while she faces whoever watches.
+    private func playCue(at now: Double) {
+        let cue = cues.next(at: now) { cue in
+            guard walker.canPlay(cue.action) else { return false }
+            return cue != .wave || facesCamera()
+        }
+        guard let cue else { return }
+        walker.play(cue.action)
+        lastEvent = "cue \(cue)"
+    }
+
+    private func facesCamera() -> Bool {
+        let d = cameraDirection()
+        let toward = atan2(-d.x, -d.z)
+        return abs(atan2(sin(toward - walker.heading), cos(toward - walker.heading))) < Self.waveFacing
     }
 
     private func restart(events: [LifeEvent], context: LifeContext? = nil, lastEvent: String) {
@@ -364,6 +552,8 @@ final class CatDirector {
             nextSeen = real + 60
         }
         if runner.live != nil, real >= liveUntil { runner.live = nil }
+        playCue(at: real)
+        restAfterKneading(at: real)
         guard real >= nextThink else { return }
         nextThink = real + Self.thinkEvery
         liven(at: real)
@@ -440,6 +630,8 @@ final class CatDirector {
             analytics.catChanged(from: self.mind, to: mind, cause: cause)
             self.mind = mind
         }
+        eatAtBowl()
+        if walker.moving { loafChoice = nil }
         let body = NookiCatBody(moving: walker.moving, at: here, rest: walker.rest)
         for intent in script.next(frame, mind: mind, body: body, now: now) { apply(intent, now: now) }
         publish(frame, now: now)
@@ -453,28 +645,30 @@ final class CatDirector {
     private func apply(_ intent: NookiCatIntent, now: Double) {
         switch intent {
         case .go(let spot, let stretch):
-            guard now >= holdUntil else { return }
+            guard now >= holdUntil, heldRest == nil else { return }
             walker.go(to: spot == .home ? nil : spots[spot], stretch: stretch)
         case .rest(let pose):
+            let pose = heldRest ?? loafs(for: pose)
+            if kneads(before: pose, at: now) { return }
             walker.settle(pose)
         case .act(let act):
             switch act {
-            case .yawn: walker.behavior.perform(.yawn)
-            case .slowBlink: walker.behavior.perform(.slowBlink)
-            case .listen: walker.behavior.perform(.listen)
-            case .twitch: walker.behavior.perform(.twitch)
-            case .flick: walker.behavior.perform(.flick)
-            case .curl: walker.behavior.perform(.curl)
-            case .groom: walker.behavior.perform(.groom)
-            case .pats: walker.pats()
-            case .shake: walker.behavior.perform(.shake)
-            case .tilt: walker.behavior.perform(.tilt)
-            case .chatter: walker.behavior.perform(.chatter)
-            case .track: walker.behavior.perform(.track)
-            case .lookUp: walker.behavior.perform(.lookUp)
-            case .crouch: walker.crouch()
-            case .pounce: walker.hop()
-            case .spin: walker.spin()
+            case .yawn: walker.perform(.yawn)
+            case .slowBlink: walker.perform(.slowBlink)
+            case .listen: walker.perform(.listen)
+            case .twitch: walker.perform(.twitch)
+            case .flick: walker.perform(.flick)
+            case .curl: walker.perform(.curl)
+            case .groom: walker.perform(.groom)
+            case .pats: if heldRest == nil { walker.pats() }
+            case .shake: walker.perform(.shake)
+            case .tilt: walker.perform(.tilt)
+            case .chatter: walker.perform(.chatter)
+            case .track: walker.perform(.track)
+            case .lookUp: walker.perform(.lookUp)
+            case .crouch: if heldRest == nil { walker.crouch() }
+            case .pounce: if heldRest == nil { walker.hop() }
+            case .spin: if heldRest == nil { walker.spin() }
             }
         case .look(let look):
             self.look = look

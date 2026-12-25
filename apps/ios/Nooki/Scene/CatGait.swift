@@ -67,6 +67,9 @@ final class Gait {
 
     /// 0 standing, 1 walking; eased so the body's rocking starts and stops softly.
     var amount: Float { rocking.value }
+
+    /// Every paw back on its rest spot and the body no longer rocking: she stands as the rig rests.
+    var isSquare: Bool { rocking.value < 0.01 && legs.allSatisfy { $0.done && !$0.swinging } }
     private var rocking = Glide(value: 0)
     private var phase: Float = 0
     private var period: Float

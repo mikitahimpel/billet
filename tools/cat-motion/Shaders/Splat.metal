@@ -8,7 +8,7 @@ struct View {
     float4x4 toCamera;     // model space to camera space; the camera looks down -Z
     float2 viewport;       // pixels
     float pixelsPerUnit;
-    float pad;
+    float stride;          // floats a splat takes in `moving`: 8, or 12 with its log scale there
 };
 
 struct Fragment {
@@ -24,11 +24,12 @@ vertex Fragment splatVertex(uint vertexID [[vertex_id]],
                             const device uint *order [[buffer(2)]],
                             constant View &view [[buffer(3)]]) {
     uint id = order[instance];
-    const device float *m = moving + 8 * id;
+    bool scaleMoves = view.stride > 10;
+    const device float *m = moving + (scaleMoves ? 12 : 8) * id;
     const device float *s = still + 8 * id;
     float3 center = float3(m[0], m[1], m[2]);
-    float4 q = normalize(float4(m[5], m[6], m[7], m[4]));   // x, y, z, w
-    float3 scale = exp(float3(s[0], s[1], s[2]));
+    float4 q = scaleMoves ? normalize(float4(m[9], m[10], m[11], m[8])) : normalize(float4(m[5], m[6], m[7], m[4]));
+    float3 scale = exp(scaleMoves ? float3(m[4], m[5], m[6]) : float3(s[0], s[1], s[2]));
     float opacity = 1 / (1 + exp(-s[3]));
     float3 color = saturate(0.5 + 0.28209479 * float3(s[4], s[5], s[6]));
 

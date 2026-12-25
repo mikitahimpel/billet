@@ -218,6 +218,11 @@ final class CatBehavior {
         case doze(Float)
     }
 
+    /// A slow blink starting `seconds` from now; its lids are shut from half a second in until 1.1 s.
+    func blinkSlowly(in seconds: Float) {
+        slowBlink = time + seconds
+    }
+
     func perform(_ act: Act) {
         let t = time
         switch act {

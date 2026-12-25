@@ -19,7 +19,8 @@ tools/cat-motion/run.sh poses "<15 numbers>" ... # candidates' standing body bes
 
 `CAT_LIVELY=<seed>` gives her the attention of the Labs switch Lively cat (docs/cat-alive.md), the same
 for the same seed; `CAT_NUMBERS=1` draws nothing and leaves only the samples and the report, in
-seconds.
+seconds. With `CAT_ONE`, `CAT_HOLDS=1` has the seated and lying splats draw her while her one body
+holds their poses, as the Labs switch Pose splats when still.
 
 `fit` searches the standing rig's postures for the one whose outline lies closest on the seated
 splat's from six sides (`Fit.swift`); `CatWalker.Posture.sit` and `swapLean` come from it, with the

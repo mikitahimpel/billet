@@ -24,10 +24,12 @@ if label == "seats" {
 }
 
 let panel = CGSize(width: 480, height: 540)
-let renderer = try SplatRenderer(width: Int(panel.width), height: Int(panel.height), splats: 140_000)
+let renderer = try SplatRenderer(width: Int(panel.width), height: Int(panel.height), splats: 200_000)
 let dt: Float = 1 / 60
 let roomDirection = SIMD3<Float>(1, 0.82, 1)
-let sideZoom: Float = 1150
+/// CAT_ZOOM=<factor> brings both cameras closer by that much, for showing her rather than measuring the room.
+let closer = ProcessInfo.processInfo.environment["CAT_ZOOM"].flatMap(Float.init) ?? 1
+let sideZoom: Float = 1150 * closer
 
 if label == "report" {
   // Works the numbers out again from the samples a run left.
@@ -63,6 +65,16 @@ if label == "fit" {
   let (best, least) = fit.search(from: start, holding: held)
   fit.picture(best, to: out.appending(path: "best.png"))
   print("best \(least):", zip(SwapFit.Candidate.names, best.values).map { "\($0)=\($1)" }.joined(separator: " "))
+  exit(0)
+}
+
+if label == "bind-check" {
+  try BindCheck.main(resources: resources, out: out)
+  exit(0)
+}
+
+if label == "clips" {
+  try ExportClips.main(Array(arguments.dropFirst()), resources: resources)
   exit(0)
 }
 
@@ -135,7 +147,7 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
   SplatLoader.drawn = [:]
   let stage = try Stage(
     resources: resources, at: scenario.home, yaw: scenario.yaw, lyingBodies: scenario.lyingBodies)
-  let room = Camera(target: scenario.focus, from: roomDirection, pixelsPerUnit: scenario.zoom)
+  let room = Camera(target: scenario.focus, from: roomDirection, pixelsPerUnit: scenario.zoom * closer)
   stage.walker.interests = scenario.interests
   // CAT_NUMBERS=1 draws nothing: samples and the report only, in seconds instead of minutes.
   let numbersOnly = ProcessInfo.processInfo.environment["CAT_NUMBERS"] != nil
@@ -143,6 +155,8 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     url: out.appending(path: "\(scenario.name).mp4"), size: CGSize(width: panel.width * 2, height: panel.height))
   let footprints = scenario.layout?.footprints ?? []
   stage.walker.avoid = scenario.layout?.occupancy()
+  // CAT_FURNITURE=1 has her rub along every piece she stops beside and reach up at every tall one, to see them.
+  if ProcessInfo.processInfo.environment["CAT_FURNITURE"] != nil { stage.walker.furnitureChance = 1 }
   var samples: [Sample] = []
   var time: Float = 0
   var action = "sit"
@@ -189,11 +203,15 @@ for scenario in Scenario.all where wanted.isEmpty || wanted.contains(scenario.na
     }
     let side = Camera(target: [at.x, at.y + 0.1, at.z], from: [0, 0, 1], pixelsPerUnit: sideZoom)
     let bodies = stage.shown
-    // Dissolving, each body is a layer of its own, the opaque one under the other.
-    let layers = zip(bodies, stage.opacities).sorted { $0.1 > $1.1 }
+    // Dissolving, each body is a layer of its own: her one body under the splat made for a pose, as the walker fades
+    // a pose splat in over it and fades it out beneath, otherwise the opaque one under the other.
+    let layers = zip(bodies, stage.opacities).sorted { a, b in
+      let (aOne, bOne) = (a.0.body.name == "MochiOne", b.0.body.name == "MochiOne")
+      return aOne != bOne ? aOne : a.1 > b.1
+    }
     let mixed = layers.contains { $0.1 < 1 }
     func picture(_ camera: Camera) -> [(CGImage, Float)] {
-      if !mixed { return renderer.draw(bodies, camera: camera).map { [($0, Float(1))] } ?? [] }
+      if !mixed { return renderer.draw(layers.map(\.0), camera: camera).map { [($0, Float(1))] } ?? [] }
       return layers.compactMap { layer in renderer.draw([layer.0], camera: camera).map { ($0, layer.1) } }
     }
     let sideImages = picture(side)

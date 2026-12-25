@@ -31,15 +31,18 @@ final class DrawnBody {
   let entity: Entity
   let moving: any MTLBuffer
   let still: any MTLBuffer
+  /// Floats a splat takes in `moving`: 8, or 12 with its log scale in it (SplatLoader.File.movingWithScale).
+  let stride: Int
   /// The skinning pass that last wrote `moving`; read the buffer only once it has completed.
   var pending: (any MTLCommandBuffer)?
 
-  init(name: String, count: Int, entity: Entity, moving: any MTLBuffer, still: any MTLBuffer) {
+  init(name: String, count: Int, entity: Entity, moving: any MTLBuffer, still: any MTLBuffer, stride: Int) {
     self.name = name
     self.count = count
     self.entity = entity
     self.moving = moving
     self.still = still
+    self.stride = stride
   }
 
   func settle() {
@@ -59,6 +62,18 @@ nonisolated enum SplatLoader {
     let count: Int
     let moving: [Float]
     let still: [Float]
+
+    var movingWithScale: [Float] {
+      var out = [Float](repeating: 0, count: 12 * count)
+      for i in 0..<count {
+        for k in 0..<3 {
+          out[12 * i + k] = moving[8 * i + k]
+          out[12 * i + 4 + k] = still[8 * i + k]
+        }
+        for k in 0..<4 { out[12 * i + 8 + k] = moving[8 * i + 4 + k] }
+      }
+      return out
+    }
   }
 
   @MainActor static var drawn: [String: DrawnBody] = [:]
@@ -99,20 +114,21 @@ nonisolated enum SplatLoader {
     return File(name: name, count: count, moving: moving, still: still)
   }
 
-  @MainActor static func make(_ file: File) throws -> Splat {
+  @MainActor static func make(_ file: File, scaleMoves: Bool = false) throws -> Splat {
+    let rest = scaleMoves ? file.movingWithScale : file.moving
     guard let device = MTLCreateSystemDefaultDevice(),
-      let moving = device.makeBuffer(bytes: file.moving, length: file.moving.count * 4),
+      let moving = device.makeBuffer(bytes: rest, length: rest.count * 4),
       let still = device.makeBuffer(bytes: file.still, length: file.still.count * 4)
     else { throw Failure.unsupportedFormat(file.name) }
     let body = DrawnBody(
-      name: file.name, count: file.count, entity: Entity(), moving: moving, still: still)
+      name: file.name, count: file.count, entity: Entity(), moving: moving, still: still, stride: scaleMoves ? 12 : 8)
     drawn[file.name] = body
     return Splat(
       entity: body.entity, count: file.count,
       replace: { commands in
         body.pending = commands
         return moving
-      }, rest: file.moving)
+      }, rest: rest)
   }
 }
 

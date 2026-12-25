@@ -53,6 +53,17 @@ struct CatCoatTests {
         #expect(try CatCoat.grey.bundle() == .main)
     }
 
+    @Test(arguments: CatCoat.allCases.filter { $0 != .grey })
+    func theOneBodyWearsEveryCoatOnItsOwnSplatsAndMesh(coat: CatCoat) throws {
+        let original = try Data(contentsOf: try #require(Bundle.main.url(forResource: "MochiOne", withExtension: "ply")))
+        let dressed = try coat.dressedPLY("MochiOne")
+        #expect(dressed.count == original.count)
+        #expect(dressed != original)
+        let bundle = try coat.bundle(poses: ["MochiOne"], caches: URL.temporaryDirectory.appending(path: UUID().uuidString))
+        #expect(bundle.url(forResource: "MochiOne.rig", withExtension: "json") != nil)
+        #expect(Bundle.main.url(forResource: "MochiOneColor-\(coat.rawValue)", withExtension: "jpg") != nil)
+    }
+
     @Test func everyCoatHasItsCardAndMeshTextures() {
         for coat in CatCoat.allCases {
             #expect(Bundle.main.url(forResource: coat.portrait, withExtension: "png") != nil)

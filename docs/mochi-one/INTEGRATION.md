@@ -1,0 +1,97 @@
+# MochiOne: the new Mochi, one rigged body, behind Labs
+
+MochiOne is Mochi as one rigged splat body that changes pose by skeletal clips, in place of the released four
+models (`Mochi`, `MochiLoaf`, `MochiSleep`, `MochiStanding`). It is **off by default** and only Labs turns it on:
+Settings → Labs → "New Mochi, one body (next launch)" (`labs.oneBody`). A build without Labs never reads the key,
+so the App Store build shows the released cat unchanged.
+
+The body comes from the mochi-base pipeline: the released cat's shape and fur, rigged to a 33-bone skeleton
+(`out/old/rig/skeleton.json`), fur trained on the body mesh's triangles, the collar and bell as rigid unbound sets.
+
+## What she does in Labs mode
+
+| Her state | Drawn by | How |
+| --- | --- | --- |
+| Sitting | MochiOne | The sit pose the clips hold, with breath, head look, ears and tail laid over it. |
+| Standing up, sitting down | MochiOne | `sit_to_stand`, `stand_to_sit`. |
+| Walking | MochiOne | The `walk` loop (60 fps, 0.3417 m/s), paced by the distance she covers. |
+| Turning on the spot | MochiOne | No turn clips: the walk loop steps her round as she turns, as for a small turn. |
+| Lying down (loaf) | MochiOne | `sit_to_sphinx` down; `sphinx_to_stand` up; back to sitting by `sphinx_to_stand` then `stand_to_sit`. |
+| Sleeping | `MochiSleep` | No curl clip: she cuts to the released sleep splat in one frame with the settle squash, as the released cat cuts between its pose splats, and cuts back to MochiOne when she gets up. In the Simulator, which draws no splats and so has no sleep splat, she rests in her loaf on MochiOne. |
+| Jumps, stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. |
+| Habits (groom, yawn, look, ...) and the other moves | MochiOne | No clips: her behaviour moves head, ears and tail over the pose she is in, as the released seated cat does. |
+
+No animation is made up for the missing moves. Routes between poses use clips played forward; a clip played
+backward is used only where no forward route exists (none with the shipped clips).
+
+Clips meeting in a pose don't quite agree on it (the sit that `stand_to_sit` ends in lies up to 24 mm from the one
+`sit_to_stand` starts from, the two sphinxes up to 11 mm apart): a clip started from a held pose blends in over
+0.15 s, and a segment in a route that doesn't start where the one before ended blends in the same way.
+
+Her eyes don't blink: the rig has no lid bones.
+
+## Correctives
+
+`MochiOne.correctives` (`MOCORR1`, written by mochi-base `fur/export_newbase.py`) holds pose-space offsets for the
+hip fold: a sit and a sphinx shape per side, driven by the thigh's and shin's rotations. They run on the GPU:
+
+- `SplatCorrectives` (in `SplatBinding.swift`) reads the file with the binding and lays the offsets out per vertex.
+- Each frame `CatOneBody` weighs the shapes from the posed thigh and shin rotations: per side a Gaussian radial
+  basis (sigma 18°) over the distance to each key pose, normalised with the rest pose as a key carrying none.
+- `skinMeshVertices` adds the weighted offsets to each rest vertex before dual-quaternion skinning; the splats bound
+  to triangles follow the corrected surface. Unbound splats (collar, bell) take no correction.
+
+Checked offline: posing `MochiOne.mesh` from the app's clip files with these weights reproduces the pipeline's own
+per-frame vertices (`verts` in the clip npz, correctives applied) to 0.03–0.08 mm median, under 0.9 mm at most (the
+skin weights are quantised to 1/255), and the weights match the npz's `corrective_weights` exactly.
+
+The Simulator draws the USDZ mesh skinned by RealityKit, without correctives.
+
+## Files (`apps/ios`)
+
+| File | What it does |
+| --- | --- |
+| `Nooki/Scene/CatClip.swift` | Clip format, sampling, routes between poses (`ClipLibrary`) and the player (`ClipPlayer`). |
+| `Nooki/Scene/CatOneBody.swift` | The body: splat with GPU skinning on device, the skinned USDZ in the Simulator. |
+| `Nooki/Scene/SplatBinding.swift`, `SkinSplats.metal` | Splats on the mesh's triangles; the correctives. |
+| `Nooki/Scene/CatWalker.swift` | Her moves on MochiOne, and the old splats where it has no clip. |
+| `Nooki/Scene/CatRoom.swift` | Loads MochiOne when Labs turns it on, and the lying splats it has no clips for. |
+| `Nooki/Room/BrainCard.swift`, `Nooki/UI/Settings/LabsSections.swift` | The Labs switch and its default. |
+| `Tools/import_mochi_one.py` | Brings the export and clips into `Nooki/Resources`. |
+| `OurioTests/CatClipTests.swift` | Clips, routes, the shipped body's clips and correctives. |
+| `tools/cat-motion` | `CAT_ONE=<Resources>` renders MochiOne with real splats on the Mac. |
+
+The collar ring and bell are unbound splats (`0xFFFFFFFF` in `.bind`) on shared `.skin` rows: the bell on one row,
+so dual-quaternion skinning moves it as one rigid piece, the ring on smooth neck rows. `skinBoundSplats` skins them
+by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expects.
+
+## Regenerating the assets
+
+```sh
+uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
+  --export ~/Developer/mochi-base/fur/out/oldshape/r5/app \
+  --clips ~/Developer/mochi-base/out/old/clips/final
+(cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
+```
+
+The app reads the export's six files (`MochiOne.{ply,skin,mesh,bind,rig.json,correctives}`) as they are, so a
+newer export of the same rig can be copied into `Nooki/Resources` by hand. Until the script runs again, coats
+other than grey fall back to grey (their colour files are per splat) and the Simulator's mesh keeps the old colours.
+
+Clips are npz files of `theta` per frame (per bone a rotation vector in its own rest frame, then the root's shift);
+the script writes CatClip JSON from them. The pipeline's sphinx is the app's loaf.
+
+To check:
+
+```sh
+CAT_ONE=$PWD/apps/ios/Nooki/Resources tools/cat-motion/run.sh mochi-one day nap-walk lie sit-walk-sit
+xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTests/SplatBindingTests
+```
+
+## What is left
+
+- Clips for sleep (a curl), turns, jumps and the habits and tricks; each one, once exported, replaces the old body
+  or the behaviour-only version for that move.
+- Lid bones, so she blinks.
+- A phone run: splats draw only on iOS 27 devices with Apple7 GPUs. Frame time and memory (about 189k splats).
+- The stills (hero, portraits, coat pickers, widgets) still come from the old models.
