@@ -83,18 +83,26 @@ static float3 turn(float4 q, float3 p) {
     return p + 2 * cross(q.xyz, cross(q.xyz, p) + q.w * p);
 }
 
-/// Every mesh vertex, 4 floats each, posed by its four bones as the splats are without a binding.
+/// Every mesh vertex, 4 floats each, posed by its four bones as the splats are without a binding. Before skinning, each
+/// rest vertex moves by its `shapes` pose-space offsets (`SplatCorrectives`, `shapes` per vertex) times their weights.
 kernel void skinMeshVertices(device const float4 *rest [[buffer(0)]],
                              device const uchar4 *skin [[buffer(1)]],
                              constant DualQuat *bones [[buffer(2)]],
                              device float4 *posed [[buffer(3)]],
                              constant uint &count [[buffer(4)]],
+                             device const float4 *offsets [[buffer(5)]],
+                             constant float *weights [[buffer(6)]],
+                             constant uint &shapes [[buffer(7)]],
                              uint i [[thread_position_in_grid]]) {
     if (i >= count) return;
+    float3 p = rest[i].xyz;
+    for (uint k = 0; k < shapes; k++) {
+        if (weights[k] != 0) p += weights[k] * offsets[shapes * i + k].xyz;
+    }
     float4 real;
     float3 t;
     blendBones(skin[2 * i], float4(skin[2 * i + 1]) / 255, bones, real, t);
-    posed[i] = float4(turn(real, rest[i].xyz) + t, 0);
+    posed[i] = float4(turn(real, p) + t, 0);
 }
 
 /// One Jacobi rotation of the symmetric `a` zeroing its (p, q) entry, `v` gathering the rotations. The indices are

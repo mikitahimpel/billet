@@ -29,6 +29,8 @@ nonisolated struct SplatBinding {
     let rest: [Float]
     /// Per splat, in the splat file's order: raw little-endian words, floats as their bits.
     private(set) var records: [UInt32]
+    /// Pose-space offsets of the mesh's rest vertices (`<name>.correctives`), nil without the file.
+    let correctives: SplatCorrectives?
 
     private static let used = Mutex(true)
 
@@ -44,10 +46,13 @@ nonisolated struct SplatBinding {
         guard let mesh = bundle.url(forResource: name, withExtension: "mesh"),
               let bind = bundle.url(forResource: name, withExtension: "bind")
         else { throw Failure.missing(name) }
-        try self.init(mesh: Data(contentsOf: mesh), bind: Data(contentsOf: bind), splats: count)
+        let correctives = try bundle.url(forResource: name, withExtension: "correctives")
+            .map { try Data(contentsOf: $0) }
+        try self.init(mesh: Data(contentsOf: mesh), bind: Data(contentsOf: bind), correctives: correctives,
+                      splats: count)
     }
 
-    init(mesh: Data, bind: Data, splats count: Int) throws {
+    init(mesh: Data, bind: Data, correctives: Data? = nil, splats count: Int) throws {
         let mesh = Reader(mesh)
         guard mesh.magic == "MOMESH1" else { throw Failure.malformed("mesh magic") }
         let v = Int(mesh.word(8)), f = Int(mesh.word(12))
@@ -81,6 +86,7 @@ nonisolated struct SplatBinding {
         self.triangles = triangles
         rest = Self.restFrames(vertices, triangles)
         self.records = records
+        self.correctives = try correctives.map { try SplatCorrectives($0, vertices: v) }
     }
 
     /// Each rest triangle's E⁻¹, frame and size, as night/fur/bindfile.py makes them.
@@ -131,7 +137,7 @@ nonisolated struct SplatBinding {
         return copy
     }
 
-    private struct Reader {
+    fileprivate struct Reader {
         let data: Data
         var count: Int { data.count }
         init(_ data: Data) { self.data = Data(data) }
@@ -144,5 +150,89 @@ nonisolated struct SplatBinding {
             return data.withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt32.self)) }
         }
         func float(_ at: Int) -> Float { Float(bitPattern: word(at)) }
+    }
+}
+
+/// Pose-space corrective shapes for the mesh (`<name>.correctives`, mochi-base fur/export_newbase.py), little-endian:
+///
+///     char[8] "MOCORR1\0", uint32 K, float32 sigma (degrees)
+///     K × { char[16] bone, char[16] second bone, float32 q1[4], q2[4] (x, y, z, w), uint32 N,
+///           N × (uint32 vertex, float32 dx, dy, dz) }
+///
+/// Shapes driven by the same two bones are one side. Per side each shape's weight is a Gaussian of how far the two
+/// bones' rotations (relative to their parents, in world axes at rest, as `BonePose.q`) are from its key pose,
+/// d = hypot(angle(q, q1), angle(q', q2)) and phi = exp(-(d / sigma)²), over the sum of the side's phis and the rest
+/// pose's, a key carrying no offset: standing and walking get none. The weighted offsets (rest space, metres) are added
+/// to the rest vertices before they are skinned.
+nonisolated struct SplatCorrectives {
+    nonisolated struct Shape {
+        let bones: (String, String)
+        let keys: (simd_quatf, simd_quatf)
+    }
+
+    let sigmaDegrees: Float
+    let shapes: [Shape]
+    /// Per vertex, each shape's offset: 4 floats (the 4th 0) times the shape count, vertex by vertex.
+    let offsets: [Float]
+
+    init(_ data: Data, vertices count: Int) throws {
+        let reader = SplatBinding.Reader(data)
+        guard reader.magic == "MOCORR1" else { throw SplatBinding.Failure.malformed("correctives magic") }
+        let k = Int(reader.word(8))
+        sigmaDegrees = reader.float(12)
+        guard sigmaDegrees > 0 else { throw SplatBinding.Failure.malformed("correctives sigma") }
+        var shapes: [Shape] = []
+        var offsets = [Float](repeating: 0, count: 4 * k * count)
+        var at = 16
+        func name(_ start: Int) -> String {
+            guard start + 16 <= data.count else { return "" }
+            let bytes = data[data.startIndex + start..<data.startIndex + start + 16].prefix { $0 != 0 }
+            return String(decoding: bytes, as: UTF8.self)
+        }
+        func quat(_ start: Int) -> simd_quatf {
+            simd_quatf(vector: SIMD4((0..<4).map { reader.float(start + 4 * $0) }))
+        }
+        for shape in 0..<k {
+            guard at + 68 <= data.count else { throw SplatBinding.Failure.malformed("correctives size") }
+            shapes.append(Shape(bones: (name(at), name(at + 16)), keys: (quat(at + 32), quat(at + 48))))
+            let n = Int(reader.word(at + 64))
+            at += 68
+            guard at + 16 * n <= data.count else { throw SplatBinding.Failure.malformed("correctives size") }
+            for row in 0..<n {
+                let vertex = Int(reader.word(at + 16 * row))
+                guard vertex < count else { throw SplatBinding.Failure.malformed("corrective vertex") }
+                for axis in 0..<3 {
+                    offsets[4 * (k * vertex + shape) + axis] = reader.float(at + 16 * row + 4 + 4 * axis)
+                }
+            }
+            at += 16 * n
+        }
+        guard at == data.count else { throw SplatBinding.Failure.malformed("correctives size") }
+        self.shapes = shapes
+        self.offsets = offsets
+    }
+
+    /// Each shape's weight with the bones turned by `rotation` (by bone name; a bone it lacks rests).
+    func weights(_ rotation: (String) -> simd_quatf?) -> [Float] {
+        let rest = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+        func degrees(_ a: simd_quatf, _ b: simd_quatf) -> Float {
+            2 * acos(min(1, abs(simd_dot(a.vector, b.vector)))) * 180 / .pi
+        }
+        func phi(_ q: (simd_quatf, simd_quatf), _ key: (simd_quatf, simd_quatf)) -> Float {
+            let d = hypot(degrees(q.0, key.0), degrees(q.1, key.1)) / sigmaDegrees
+            return exp(-d * d)
+        }
+        var weights = [Float](repeating: 0, count: shapes.count)
+        var sides: [String: [Int]] = [:]
+        for (k, shape) in shapes.enumerated() { sides["\(shape.bones.0)/\(shape.bones.1)", default: []].append(k) }
+        for members in sides.values {
+            let bones = shapes[members[0]].bones
+            let q = (rotation(bones.0) ?? rest, rotation(bones.1) ?? rest)
+            let phis = members.map { phi(q, shapes[$0].keys) }
+            // Far from every key, rest included, every phi underflows; the shapes then weigh nothing.
+            let total = max(phis.reduce(phi(q, (rest, rest)), +), 1e-9)
+            for (k, value) in zip(members, phis) { weights[k] = value / total }
+        }
+        return weights
     }
 }

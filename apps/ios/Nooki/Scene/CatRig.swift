@@ -356,8 +356,9 @@ final class SplatSkinner {
     private let bound: Bound?
     private let target: (any MTLCommandBuffer) -> any MTLBuffer
     private var count: UInt32
-    /// The bones the splats were last skinned to.
+    /// The bones and corrective weights the splats were last skinned to.
     private var skinned: [DualQuat] = []
+    private var skinnedWeights: [Float] = []
     /// How far a bone's quaternions may drift from `skinned` before a pass is worth rewriting every splat; well under a
     /// pixel on the cat's 30 cm.
     private static let drift: Float = 2e-4
@@ -411,6 +412,9 @@ final class SplatSkinner {
         let records: any MTLBuffer
         let posed: any MTLBuffer
         let deformed: any MTLBuffer
+        /// The correctives' offsets, per vertex one for each shape; a 16-byte stand-in without any.
+        let offsets: any MTLBuffer
+        var shapeCount: UInt32
         var vertexCount: UInt32
         var triangleCount: UInt32
 
@@ -425,7 +429,9 @@ final class SplatSkinner {
                   let restTriangles = buffer(binding.rest),
                   let records = buffer(binding.records),
                   let posed = device.makeBuffer(length: 16 * max(binding.vertexCount, 1), options: .storageModePrivate),
-                  let deformed = device.makeBuffer(length: 64 * max(binding.triangleCount, 1), options: .storageModePrivate)
+                  let deformed = device.makeBuffer(length: 64 * max(binding.triangleCount, 1),
+                                                   options: .storageModePrivate),
+                  let offsets = buffer(binding.correctives?.offsets ?? [])
             else { return nil }
             self.pipelines = pipelines
             self.vertices = vertices
@@ -435,6 +441,8 @@ final class SplatSkinner {
             self.records = records
             self.posed = posed
             self.deformed = deformed
+            self.offsets = offsets
+            shapeCount = UInt32(binding.correctives?.shapes.count ?? 0)
             vertexCount = UInt32(binding.vertexCount)
             triangleCount = UInt32(binding.triangleCount)
         }
@@ -456,14 +464,17 @@ final class SplatSkinner {
         count = UInt32(splat.count)
     }
 
-    /// `bones` in skin order, at most a few hundred. `paced` holds passes to the rate `limit` set.
-    func run(_ bones: [DualQuat], paced: Bool = true) {
+    /// `bones` in skin order, at most a few hundred; `correctives`, the binding's corrective weights in its shapes'
+    /// order (none rest). `paced` holds passes to the rate `limit` set.
+    func run(_ bones: [DualQuat], correctives: [Float] = [], paced: Bool = true) {
         let now = ProcessInfo.processInfo.systemUptime
         if paced, now - lastPass < Self.intervalShare * Self.interval.withLock({ $0 }) {
             Self.stats.withLock { $0.skipped += 1 }
             return
         }
-        if bones.count == skinned.count, zip(bones, skinned).allSatisfy({ a, b in
+        let weightsStill = correctives.count == skinnedWeights.count
+            && zip(correctives, skinnedWeights).allSatisfy { abs($0 - $1) < Self.drift }
+        if weightsStill, bones.count == skinned.count, zip(bones, skinned).allSatisfy({ a, b in
             max(simd_abs(a.real - b.real).max(), simd_abs(a.dual - b.dual).max()) < Self.drift
         }) {
             Self.stats.withLock { $0.skipped += 1 }
@@ -471,7 +482,7 @@ final class SplatSkinner {
         }
         guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else { return }
         if let bound {
-            encodeBound(bound, bones, into: encoder, target: target(commands))
+            encodeBound(bound, bones, correctives: correctives, into: encoder, target: target(commands))
         } else {
             encoder.setComputePipelineState(pipeline)
             encoder.setBuffer(rest, offset: 0, index: 0)
@@ -488,6 +499,7 @@ final class SplatSkinner {
         }
         commands.commit()
         skinned = bones
+        skinnedWeights = correctives
         lastPass = now
     }
 
@@ -497,15 +509,21 @@ final class SplatSkinner {
     }
 
     /// The three bound passes in one encoder; Metal orders them, each reading what the one before wrote.
-    private func encodeBound(_ bound: Bound, _ bones: [DualQuat], into encoder: any MTLComputeCommandEncoder,
-                             target: any MTLBuffer) {
+    private func encodeBound(_ bound: Bound, _ bones: [DualQuat], correctives: [Float],
+                             into encoder: any MTLComputeCommandEncoder, target: any MTLBuffer) {
         var vertexCount = bound.vertexCount, triangleCount = bound.triangleCount
+        // Weights the caller didn't give rest at 0; Metal takes no empty bytes, so there is always one.
+        var weights = (0..<max(Int(bound.shapeCount), 1)).map { $0 < correctives.count ? correctives[$0] : 0 }
+        var shapeCount = bound.shapeCount
         encoder.setComputePipelineState(bound.pipelines[0])
         encoder.setBuffer(bound.vertices, offset: 0, index: 0)
         encoder.setBuffer(bound.vertexSkin, offset: 0, index: 1)
         bones.withUnsafeBytes { encoder.setBytes($0.baseAddress!, length: $0.count, index: 2) }
         encoder.setBuffer(bound.posed, offset: 0, index: 3)
         encoder.setBytes(&vertexCount, length: MemoryLayout<UInt32>.size, index: 4)
+        encoder.setBuffer(bound.offsets, offset: 0, index: 5)
+        encoder.setBytes(&weights, length: MemoryLayout<Float>.size * weights.count, index: 6)
+        encoder.setBytes(&shapeCount, length: MemoryLayout<UInt32>.size, index: 7)
         dispatch(vertexCount, bound.pipelines[0], encoder)
 
         encoder.setComputePipelineState(bound.pipelines[1])

@@ -78,6 +78,8 @@ final class CatOneBody {
     private(set) var shown: String
 
     private let skinner: SplatSkinner?
+    /// The hip fold's pose-space shapes, weighed each frame by how her thighs and shins are turned.
+    private let correctives: SplatCorrectives?
     private var mesh: CatMeshRig?
     private let boneNames: [String]
     private let heads: [SIMD3<Float>]
@@ -131,6 +133,7 @@ final class CatOneBody {
             entity = nil
             skinner = nil
         }
+        correctives = files.body.binding?.correctives
         mount = rig.mount ?? .zero
         let names = rig.bones.map(\.name)
         boneNames = names
@@ -469,7 +472,8 @@ final class CatOneBody {
             }
             world[bone] = posed
         }
-        skinner?.run(world.map(DualQuat.init), paced: paced)
+        let weights = correctives?.weights { name in boneNames.firstIndex(of: name).map { pose.bones[$0].q } } ?? []
+        skinner?.run(world.map(DualQuat.init), correctives: weights, paced: paced)
         mesh?.update(world)
     }
 
