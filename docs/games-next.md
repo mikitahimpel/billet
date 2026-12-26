@@ -31,7 +31,7 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Pick tonight, date swipe | two | shipped, `pick-tonight` on | — | — |
 | **Sudoku for two, A way up** | two, live or alone | built, server and app; `pair-puzzles` off | start the experiment; Labs build shows them already (Labs › Games › Puzzles, on by default) | **never seen in a Simulator** (the Mac was overloaded, PR #1034); no events, no push; `/v1/pair-games` reaches prod only with its next deploy |
 | Hide & seek (Mischief) | two, by turns | built; `mischief` off | start the flag; Labs › Modes › On | the mouse is not drawn; Living room only; the find is the cat's pounce, close to the "cat is scenery" line |
-| The mystery (the secret life) | two, split clues | built, one episode of five beats; `story` off | start the experiment (new pairs only); Labs › Modes › On, "Next clue at once" | one episode, then nothing: content for ever |
+| The mystery (the secret life) | two, split clues | built, five episodes and a finale ([secret-life.md](secret-life.md)); `story` off | start the experiment (new pairs only); Labs › Modes › On, "Next clue at once" | ends after five cases by design; the next case opens the day after both named a suspect |
 | Tricks (Cat school) | solo | built; `cat-school` off | start the flag; Labs › Modes | not a game for two: the cat is the mechanic. Leave off |
 | Night raid | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; cat against keeper |
 | Fold and draw | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; bottom lines miss the fold by a few points; Twogether ships "Fold" |

@@ -1,0 +1,12 @@
+{
+  "title": "The secret life of {cat}",
+  "episodes": ["fish-plush", "red-ribbon", "night-lamp", "parcel", "big-night"],
+  "finale": {
+    "title": "The end of the casebook",
+    "lines": [
+      "Five cases, one secret: everything {cat} traded for, waited for and carried home was for the two of you.",
+      "The crow still visits the sill. The mouse still ties the best knots in the building. The moth still works late, and the pigeon is never late.",
+      "Every case stays here, to read again whenever you like."
+    ]
+  }
+}
