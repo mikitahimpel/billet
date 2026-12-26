@@ -19,8 +19,11 @@ struct RoomHost: View, Equatable {
         let _ = controller.probe.hostBody()
         ZStack {
             RoomStage(input: input, controller: controller)
-            // Over the room, under everything the shell draws over the room.
-            RoomCover(controller: controller)
+            // Over the room, under everything the shell draws over the room. Not on another tab: its page is drawn
+            // on the backdrop alone, and the room's picture would show through it.
+            if input.visibility != .hidden {
+                RoomCover(controller: controller)
+            }
         }
         .onChange(of: PartnerSight(input), initial: true) { _, sight in
             controller.partnerSeen(here: sight.here, visible: sight.visible)
