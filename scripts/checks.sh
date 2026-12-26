@@ -276,8 +276,11 @@ ios_local() {
     return
   fi
   # Under ~/Library/Caches: Swift compile keys from a DerivedData under /tmp never match CI's.
-  mkdir -p "$HOME/Library/Caches/billet-verify"
-  IOS_OUT=$(mktemp -d "$HOME/Library/Caches/billet-verify/run.XXXXXX")
+  # One folder per worktree, emptied at the start: a run that was killed never reached the trap
+  # below, and its DerivedData and result bundles would otherwise stay for good.
+  IOS_OUT=$HOME/Library/Caches/billet-verify/$(basename "$PWD")
+  rm -rf "$IOS_OUT"
+  mkdir -p "$IOS_OUT"
   # The logs stay; the rest is hundreds of megabytes a run.
   trap 'rm -rf "$IOS_OUT/app-tests" "$IOS_OUT"/*.xcresult' EXIT
   local tests=()

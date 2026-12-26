@@ -43,8 +43,13 @@ this Mac (`~/.warmbuild/bin/warmbuild status`), builds read what CI compiled on 
 `XCODE_XCCONFIG_FILE=~/.warmbuild/warmbuild.xcconfig` to `xcodebuild` (`nix run .#test-ios` does it). Warmbuild
 comes only from the flake: `nix develop` has it, and `nix run .#warmbuild-setup` signs a Mac in and starts it, once
 (it asks you to enter a GitHub device code). flake.nix and `warmbuild/action` in ios.yml pin the same release; bump
-both together, then run `nix run .#warmbuild-setup` again on each Mac. Keep
-`-derivedDataPath` under `~/Library/Caches/<name>`, never under `/tmp`: Swift keys from there never match CI's.
+both together, then run `nix run .#warmbuild-setup` again on each Mac. With Warmbuild the local cache lives inside
+each DerivedData, not in `billet-compilation-cache`. Keys match CI's only on the Xcode in `.xcode-version`; when the
+Mac's Xcode moves on, move `.xcode-version` with it (`warmbuild doctor` says when they differ).
+
+Use one `-derivedDataPath` per worktree, `~/Library/Caches/billet-dd/<worktree>`, never a new folder per task and
+never under `/tmp`: Swift keys from there never match CI's. Delete it when you remove the worktree.
+`scripts/checks.sh` keeps its own in `~/Library/Caches/billet-verify/<worktree>`, emptied each run.
 
 `<iPhone>`: any from `xcrun simctl list devices available`. Swift scripts are named `ios:*`, never
 `test` or `build`, so the TypeScript commands skip them on Linux.
