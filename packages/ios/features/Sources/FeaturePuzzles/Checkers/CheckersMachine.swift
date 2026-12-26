@@ -61,7 +61,9 @@ public enum CheckersMachine: Machine {
       self.game = CheckersGame(
         round: sync.round, moves: sync.log.moves, checksMover: !seat.together)
       self.partner = partner
-      selected = game.board.chain
+      selected = nil
+      // Mid-capture on this phone's turn, the chained piece stays in hand.
+      if isMyTurn { selected = game.board.chain }
     }
 
     public var board: CheckersBoard { game.board }
