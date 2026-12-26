@@ -547,7 +547,11 @@ describe("the cat's nudge", () => {
 });
 
 describe("a pair game's turn alert", () => {
-  const turn = { game: "checkers", round: PairGameRoundId.make("c-00000000000000aa"), n: 7 } as const;
+  const turn = {
+    game: "checkers",
+    round: PairGameRoundId.make("c-00000000000000aa"),
+    n: 7,
+  } as const;
   const delivery = { noteId: gameTurnDeliveryId(turn), lane: "AlertPush" };
 
   it("tells the member who has the move, once per round on screen", async () => {
@@ -578,9 +582,9 @@ describe("a pair game's turn alert", () => {
     expect(await sendPushLane(delivery, stale.dependencies)).toBe("Abandon");
     expect(stale.sent).toEqual([]);
     const widget = deps();
-    expect(
-      await sendPushLane({ ...delivery, lane: "WidgetPush" }, widget.dependencies),
-    ).toBe("Delivered");
+    expect(await sendPushLane({ ...delivery, lane: "WidgetPush" }, widget.dependencies)).toBe(
+      "Delivered",
+    );
     expect(widget.sent).toEqual([]);
   });
 
@@ -593,7 +597,11 @@ describe("a pair game's turn alert", () => {
       },
       note: async () => undefined,
     });
-    for (const noteId of ["game-turn:chess:c-1:3", "game-turn:checkers::3", "game-turn:checkers:c-1:x"]) {
+    for (const noteId of [
+      "game-turn:chess:c-1:3",
+      "game-turn:checkers::3",
+      "game-turn:checkers:c-1:x",
+    ]) {
       expect(await sendPushLane({ noteId, lane: "AlertPush" }, dependencies)).toBe("Abandon");
     }
     expect(asked).toEqual([]);

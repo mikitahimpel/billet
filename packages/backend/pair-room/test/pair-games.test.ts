@@ -254,14 +254,10 @@ describe("PairGamesRoom", () => {
     expect(ends.moved?.move).not.toHaveProperty("handsOver");
     const retry = await at(4, games.run(alice, step("c-3", [33, 26], true)));
     expect(retry).toEqual({ result: ends.result, turn: ends.turn });
-    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 }))).toBe(
-      bob,
-    );
+    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 }))).toBe(bob);
     // Alice's own later step leaves the turn Bob's; Bob's answer ends it.
     await at(5, games.run(alice, step("c-4", [26, 19])));
-    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 }))).toBe(
-      bob,
-    );
+    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 }))).toBe(bob);
     await at(6, games.run(bob, step("c-5", [17, 24], true)));
     expect(
       Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 })),
