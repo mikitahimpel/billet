@@ -53,8 +53,8 @@ public protocol RoomControlling: AnyObject {
   func endGame()
   /// Plays every animation in turn, naming each.
   func playAll()
-  /// The cat's answer to a look for the hidden mouse.
-  func mischief(_ hint: MischiefHint)
+  /// The cat watching a look for the hidden mouse.
+  func mischief(_ cue: MischiefCue)
   /// The cat does a trick it was asked for, or the thing it does instead.
   func school(_ move: SchoolMove)
 }

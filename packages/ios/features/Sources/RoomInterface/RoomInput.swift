@@ -1,4 +1,5 @@
 import DecorInterface
+import MischiefInterface
 import Pet
 
 /// Which of Mochi's rooms the host shows.
@@ -118,13 +119,15 @@ public struct RoomInput: Equatable, Sendable {
   public var lightsFade: Bool
   /// The Living room's piece the pair's games live at.
   public var play: RoomPlay
+  /// The toy mouse of hide and seek, where this phone may see it.
+  public var mouse: MischiefMouse?
 
   public init(
     scene: RoomScene, coat: CatCoat, visibility: RoomVisibility, catName: String = "Mochi",
     catPronouns: CatPronouns = .unchosen, partnerHere: Bool = false, motes: Bool = false,
     sway: Bool = true,
     decor: RoomDecor = RoomDecor(), rendering: RoomRendering = RoomRendering(), lights: Bool? = nil,
-    lightsFade: Bool = true, play: RoomPlay = .none
+    lightsFade: Bool = true, play: RoomPlay = .none, mouse: MischiefMouse? = nil
   ) {
     self.scene = scene
     self.coat = coat
@@ -139,5 +142,6 @@ public struct RoomInput: Equatable, Sendable {
     self.lights = lights
     self.lightsFade = lightsFade
     self.play = play
+    self.mouse = mouse
   }
 }

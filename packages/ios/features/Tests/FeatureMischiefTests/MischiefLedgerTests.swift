@@ -103,6 +103,12 @@ struct MischiefLedgerTests {
     #expect(!changed6)
   }
 
+  @Test func aBedroomSpotIsKept() {
+    var ledger = MischiefLedger()
+    ledger.apply(Self.hid("h1", spot: "slippers"), now: Self.t0)
+    #expect(ledger.open(hiddenBy: "leo", now: Self.t0)?.spot.room == .bedroom)
+  }
+
   @Test func otherJournalEventsAreIgnored() {
     var ledger = MischiefLedger()
     let entry = CatEntry(
