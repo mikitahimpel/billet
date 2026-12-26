@@ -44,7 +44,8 @@ private let lightKing = CheckersPiece(side: .light, king: true)
 
   @Test func aStepHandsTheTurnOver() {
     var opening = CheckersBoard.opening
-    #expect(opening.play(CheckersStep(from: 42, to: 35)))
+    let played1 = opening.play(CheckersStep(from: 42, to: 35))
+    #expect(played1)
     #expect(opening.turn == .light)
     #expect(opening.lastTurn == [CheckersStep(from: 42, to: 35)])
   }
@@ -52,9 +53,12 @@ private let lightKing = CheckersPiece(side: .light, king: true)
   @Test func anIllegalStepChangesNothing() {
     var opening = CheckersBoard.opening
     let before = opening
-    #expect(!opening.play(CheckersStep(from: 42, to: 34)))
-    #expect(!opening.play(CheckersStep(from: 17, to: 24)))
-    #expect(!opening.play(CheckersStep(from: 42, to: 28)))
+    let refused2 = opening.play(CheckersStep(from: 42, to: 34))
+    #expect(!refused2)
+    let refused3 = opening.play(CheckersStep(from: 17, to: 24))
+    #expect(!refused3)
+    let refused4 = opening.play(CheckersStep(from: 42, to: 28))
+    #expect(!refused4)
     #expect(opening == before)
   }
 
@@ -69,7 +73,8 @@ private let lightKing = CheckersPiece(side: .light, king: true)
 
   @Test func aJumpTakesThePieceJumpedOver() {
     var position = board([square(5, 4): darkMan, square(4, 3): lightMan, square(0, 1): lightMan])
-    #expect(position.play(CheckersStep(from: square(5, 4), to: square(3, 2))))
+    let played5 = position.play(CheckersStep(from: square(5, 4), to: square(3, 2)))
+    #expect(played5)
     #expect(position.squares[square(4, 3)] == nil)
     #expect(position.squares[square(3, 2)] == darkMan)
     #expect(position.pieces(of: .light) == 1)
@@ -99,12 +104,15 @@ private let lightKing = CheckersPiece(side: .light, king: true)
       square(5, 4): darkMan, square(4, 3): lightMan, square(2, 3): lightMan,
       square(0, 7): lightMan, square(7, 0): darkMan,
     ])
-    #expect(position.play(CheckersStep(from: square(5, 4), to: square(3, 2))))
+    let played6 = position.play(CheckersStep(from: square(5, 4), to: square(3, 2)))
+    #expect(played6)
     #expect(position.turn == .dark)
     #expect(position.chain == square(3, 2))
     #expect(position.steps() == [CheckersStep(from: square(3, 2), to: square(1, 4))])
-    #expect(!position.play(CheckersStep(from: square(7, 0), to: square(6, 1))))
-    #expect(position.play(CheckersStep(from: square(3, 2), to: square(1, 4))))
+    let refused7 = position.play(CheckersStep(from: square(7, 0), to: square(6, 1)))
+    #expect(!refused7)
+    let played8 = position.play(CheckersStep(from: square(3, 2), to: square(1, 4)))
+    #expect(played8)
     #expect(position.turn == .light)
     #expect(position.chain == nil)
     #expect(position.lastTurn.count == 2)
@@ -128,7 +136,8 @@ private let lightKing = CheckersPiece(side: .light, king: true)
       square(2, 5): darkMan, square(1, 4): lightMan, square(1, 2): lightMan,
       square(7, 6): lightMan,
     ])
-    #expect(position.play(CheckersStep(from: square(2, 5), to: square(0, 3))))
+    let played9 = position.play(CheckersStep(from: square(2, 5), to: square(0, 3)))
+    #expect(played9)
     #expect(position.squares[square(0, 3)] == darkKing)
     // As a king it could jump the man on (1, 2) now, but the crowning ended the turn.
     #expect(position.chain == nil)
@@ -147,7 +156,8 @@ private let lightKing = CheckersPiece(side: .light, king: true)
     var position = board([
       square(1, 0): lightMan, square(2, 1): darkMan, square(3, 2): darkMan, square(7, 6): darkMan,
     ])
-    #expect(position.play(CheckersStep(from: square(7, 6), to: square(6, 5))))
+    let played10 = position.play(CheckersStep(from: square(7, 6), to: square(6, 5)))
+    #expect(played10)
     #expect(position.outcome == .won(.dark))
   }
 
@@ -157,10 +167,12 @@ private let lightKing = CheckersPiece(side: .light, king: true)
     let lightSteps = [CheckersStep(from: 62, to: 53), CheckersStep(from: 53, to: 62)]
     for turn in 0..<(CheckersBoard.quietTurnsToDraw - 1) {
       let steps = turn.isMultiple(of: 2) ? darkSteps : lightSteps
-      #expect(position.play(steps[(turn / 2) % 2]))
+      let played11 = position.play(steps[(turn / 2) % 2])
+      #expect(played11)
     }
     #expect(position.outcome == nil)
-    #expect(position.play(lightSteps[1]))
+    let played12 = position.play(lightSteps[1])
+    #expect(played12)
     #expect(position.outcome == .drawn)
     #expect(position.steps().isEmpty)
   }
@@ -225,13 +237,17 @@ private let lightKing = CheckersPiece(side: .light, king: true)
 
   @Test func onlyAStepThatEndsTheTurnHandsItOver() {
     var game = CheckersGame(round: Self.round, checksMover: true)
-    #expect(!game.apply(Self.start()))
-    #expect(game.apply(Self.step(2, by: "me", 42, 35)))
+    let refused13 = game.apply(Self.start())
+    #expect(!refused13)
+    let played14 = game.apply(Self.step(2, by: "me", 42, 35))
+    #expect(played14)
     var given = CheckersGame(round: Self.round, checksMover: true)
-    #expect(given.apply(Self.start(first: .partner)))
+    let played15 = given.apply(Self.start(first: .partner))
+    #expect(played15)
     var together = CheckersGame(round: Self.round, checksMover: false)
     together.apply(Self.start())
-    #expect(!together.apply(Self.step(2, by: "me", 42, 35)))
+    let refused16 = together.apply(Self.step(2, by: "me", 42, 35))
+    #expect(!refused16)
   }
 
   @Test func handsOverReplaysUpToTheMove() {
@@ -247,7 +263,7 @@ private let lightKing = CheckersPiece(side: .light, king: true)
 }
 
 @Suite struct CheckersMachineTests {
-  private typealias M = CheckersMachine
+  typealias M = CheckersMachine
 
   private static let apart = M.Seat(me: "me", salt: "0000abcd", together: false)
   private static let together = M.Seat(me: "me", salt: "0000abcd", together: true)
@@ -381,7 +397,7 @@ private let lightKing = CheckersPiece(side: .light, king: true)
     #expect(play?.isMyTurn == false)
     #expect(outputs.contains(.felt(.moved)))
     // The start is still on its way, so the step waits behind it.
-    #expect(Self.sent(outputs).map(\.0.kind) == [.start])
+    #expect(Self.sent(outputs).isEmpty)
   }
 
   @Test func theWaitingStepGoesWhenTheStartIsKeptAndSaysItHandsOver() {
@@ -389,7 +405,7 @@ private let lightKing = CheckersPiece(side: .light, king: true)
     let moves = Self.play(playing)?.sync.log.moves ?? []
     let (_, after) = M.transition(playing, .kept(Self.kept(Array(moves.prefix(1)))))
     let sent = Self.sent(after)
-    #expect(Self.sent(outputs).count == 1)
+    #expect(Self.sent(outputs).isEmpty)
     #expect(sent.map(\.0.args) == [[42, 35]])
     #expect(sent.first?.1 == true)
   }
