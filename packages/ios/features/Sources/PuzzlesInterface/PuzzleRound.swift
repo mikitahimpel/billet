@@ -1,10 +1,11 @@
 import Foundation
 
-/// The puzzles two play on one board, each from its own phone or together on one.
+/// The games two play on one board, each from its own phone or together on one.
 public enum PuzzleGame: String, CaseIterable, Codable, Sendable {
   case sudoku
   case shelf
   case keys
+  case checkers
 }
 
 /// One small change to a round. The room numbers the moves it keeps (`n`, from 1); a move made on

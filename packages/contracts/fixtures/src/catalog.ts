@@ -229,6 +229,7 @@ const storyId = Schema.decodeUnknownSync(StoryId);
 const gameMoveId = Schema.decodeUnknownSync(PairGameMoveId);
 const sudokuRound = Schema.decodeUnknownSync(PairGameRoundId)("s-e-3f2a9c01d4b7e6a0");
 const shelfRound = Schema.decodeUnknownSync(PairGameRoundId)("w-2-9c01d4b7e6a03f2a");
+const checkersRound = Schema.decodeUnknownSync(PairGameRoundId)("c-00000000000000ab");
 const sudokuStart: PairGameMove = {
   id: gameMoveId("a1b2c3d4-0001"),
   n: 1,
@@ -1129,6 +1130,14 @@ export const catalog: ReadonlyArray<Fixture> = [
       id: shelfPlace.id,
       kind: "place",
       args: [3, 0, -1, 2],
+    },
+    handsOver: {
+      game: "checkers",
+      round: checkersRound,
+      id: gameMoveId("c4d5e6f7-0007"),
+      kind: "place",
+      args: [42, 35],
+      handsOver: true,
     },
   }),
   fixture("GuessQuestion", GuessQuestion, { default: guessQuestion }),

@@ -23,5 +23,10 @@ export const PairGameMoveRequest = Schema.Struct({
   id: PairGameMoveId,
   kind: PairGameMoveKind,
   args: PairGameArgs,
+  /**
+   * The move ends the mover's turn in a game played by turns, so the room tells the partner it is
+   * their move. The phone knows the rules; the room only passes the word on. Not stored.
+   */
+  handsOver: Schema.optionalKey(Schema.Boolean),
 });
 export type PairGameMoveRequest = typeof PairGameMoveRequest.Type;

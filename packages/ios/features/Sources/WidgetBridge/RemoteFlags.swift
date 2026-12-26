@@ -74,6 +74,9 @@ public enum Experiments {
   /// Whether the pair gets Two keys (`docs/games-next.md`). Off, nothing of it shows.
   public static let twoKeys = Experiment(key: "two-keys", variants: ["off", "on"])
 
+  /// Whether the pair gets Checkers (`docs/checkers.md`). Off, nothing of it shows.
+  public static let checkers = Experiment(key: "checkers", variants: ["off", "on"])
+
   /// Whether the pair can hide the toy mouse for each other (`docs/mischief.md`). Off, nothing of it shows.
   public static let mischief = Experiment(key: "mischief", variants: ["off", "on"])
 
@@ -82,7 +85,7 @@ public enum Experiments {
 
   public static let all: [Experiment] = [
     roomLighting, windowView, homeLayout, rooms, roomShell, hints, story, puzzles, mischief,
-    catSchool, twoKeys,
+    catSchool, twoKeys, checkers,
   ]
 }
 

@@ -88,6 +88,13 @@ struct UsGamesSection: View {
                     }
                     .accessibilityIdentifier("usKeys")
                 }
+                if CheckersGate.isOn(remote: state.rooms.remote) {
+                    PosterCard("Checkers", status: puzzleStatus("By turns, from wherever you are"),
+                               action: { state.usRoute = .checkers }) {
+                        GamePoster(game: .checkers, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    .accessibilityIdentifier("usCheckers")
+                }
             }
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Space.m) { posters }
@@ -165,6 +172,9 @@ struct UsGameScreen: View {
         case .keys:
             KeysScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
                        together: session?.isPaired != true, relay: session?.puzzles)
+        case .checkers:
+            CheckersScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
+                           together: session?.isPaired != true, relay: session?.puzzles)
         }
     }
 }
