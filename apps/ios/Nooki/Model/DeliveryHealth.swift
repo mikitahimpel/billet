@@ -23,6 +23,10 @@ struct DeliveryHealth: Equatable {
     /// The line shown where a missed alert costs most, the Inbox and a new pair; nil while alerts are on. A missing
     /// token is left to Settings: the phone registers again by itself, and there is nothing to tap.
     func notice(partner: String) -> String? {
+        Self.notice(partner: partner, notificationsAllowed: notificationsAllowed)
+    }
+
+    static func notice(partner: String, notificationsAllowed: Bool) -> String? {
         notificationsAllowed ? nil : "You won't hear when \(partner) sends something."
     }
 

@@ -110,7 +110,7 @@ final class ServerSession {
         isPaired = saved?.record.isPaired ?? false
         #if DEBUG
         // For screenshots: `-inboxFixture YES` fills the Inbox from the local fixture instead of the server.
-        inbox = UserDefaults.standard.bool(forKey: "inboxFixture") ? InboxFixture.model() : InboxModel(api: backend.api)
+        inbox = InboxFixture.fromLaunch() ?? InboxModel(api: backend.api)
         #else
         inbox = InboxModel(api: backend.api)
         #endif
