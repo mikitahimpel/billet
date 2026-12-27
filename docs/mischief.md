@@ -40,6 +40,8 @@ a ranking or a price.
   spot in the room, and the strip says so.
 - **The cat is scenery.** She turns her head to each spot looked at, wherever the mouse is, and
   never gives it away, walks to it or pounces.
+- **Nothing over a hunt.** While the strip is up, Home's offer cards (notifications, widgets,
+  Plus) wait unseen and come back once it is gone.
 - **13 to 17.** The only text a person writes is the 40-character clue, between the two paired
   people, covered by report and block as notes are. It is trimmed and stripped of control
   characters on the phone and refused on the server. No timers, no loss copy, no ranking.

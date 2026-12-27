@@ -561,8 +561,9 @@ struct HomeView: View {
     }
 
     private var petControls: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            if state.mischiefOn, state.mischief.isHunting {
+        let hunting = state.mischiefOn && state.mischief.isHunting
+        return VStack(alignment: .leading, spacing: Space.m) {
+            if hunting {
                 HuntStrip(state: state, room: state.room.mischief) { select(RoomKind($0)) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -570,27 +571,8 @@ struct HomeView: View {
                 HomecomingLabel(line: homecoming)
                     .transition(.opacity)
             }
-            if let offer = pushPrimer.state.offer {
-                PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
-                    pushPrimer.send(.turnOnTapped)
-                } notNow: {
-                    withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
-                }
-                .transition(.opacity)
-            }
-            if let offer = widgetOffers?.state.card {
-                widgetOfferCard(offer)
-                    .transition(.opacity)
-            }
-            if let plusInviteShown {
-                PlusWelcomeCard(invite: plusInviteShown) {
-                    self.plusInviteShown = nil
-                    showsPlus = true
-                } dismiss: {
-                    withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
-                }
-                .transition(.opacity)
-            }
+            // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
+            if !hunting { offerCards }
             if waitsForPartner {
                 PartnerWaitControls(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
                     .transition(.opacity)
@@ -623,6 +605,30 @@ struct HomeView: View {
             guard homecoming != nil else { return }
             guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
             withAnimation(.easeOut(duration: 0.6)) { homecoming = nil }
+        }
+    }
+
+    @ViewBuilder private var offerCards: some View {
+        if let offer = pushPrimer.state.offer {
+            PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
+                pushPrimer.send(.turnOnTapped)
+            } notNow: {
+                withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
+            }
+            .transition(.opacity)
+        }
+        if let offer = widgetOffers?.state.card {
+            widgetOfferCard(offer)
+                .transition(.opacity)
+        }
+        if let plusInviteShown {
+            PlusWelcomeCard(invite: plusInviteShown) {
+                self.plusInviteShown = nil
+                showsPlus = true
+            } dismiss: {
+                withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
+            }
+            .transition(.opacity)
         }
     }
 
