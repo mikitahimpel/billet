@@ -14,6 +14,10 @@ struct KitchenSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var chosen: KitchenVisit?
+    // The dishes' pictures, square, growing with the text: a waiting dish, a recipe card's, a sent one's.
+    @ScaledMetric(relativeTo: .headline) private var dishSide: CGFloat = 72
+    @ScaledMetric(relativeTo: .headline) private var recipeSide: CGFloat = 96
+    @ScaledMetric(relativeTo: .callout) private var sentSide: CGFloat = 44
 
     /// Nil without a partner: a dish can then only be kept.
     private var partner: String? {
@@ -45,7 +49,7 @@ struct KitchenSheet: View {
             ForEach(state.kitchen.waiting, id: \.n) { served in
                 Button { choose(.taste(served.dish, n: served.n, from: partner ?? "Your partner")) } label: {
                     HStack(spacing: Space.m) {
-                        picture(served.dish.recipe).frame(width: 72, height: 72)
+                        picture(served.dish.recipe).frame(width: dishSide, height: dishSide)
                         VStack(alignment: .leading, spacing: Space.xs) {
                             Text("\(partner ?? "Your partner") made you \(served.dish.recipe.title.lowercased())")
                                 .font(.ourioHeadline)
@@ -61,7 +65,7 @@ struct KitchenSheet: View {
                     .padding(CardMetrics.padding)
                     .cardSurface()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowButtonStyle())
                 .accessibilityHint("Lifts the cloche")
                 .accessibilityIdentifier("kitchenTaste-\(served.n)")
             }
@@ -83,7 +87,7 @@ struct KitchenSheet: View {
         let open = recipe.canCook(with: owned)
         return VStack(alignment: .leading, spacing: Space.s) {
             picture(recipe)
-                .frame(height: 96)
+                .frame(height: recipeSide)
                 .frame(maxWidth: .infinity)
                 .opacity(open ? 1 : 0.55)
             Text(recipe.title)
@@ -97,13 +101,8 @@ struct KitchenSheet: View {
                 PrimaryButton("Cook") { choose(.cook(recipe)) }
                     .accessibilityIdentifier("kitchenCook-\(recipe.rawValue)")
             } else {
-                Button { openShop() } label: {
-                    Label(needs(recipe), systemImage: "lock.fill")
-                        .font(.ourioCaption)
-                        .frame(maxWidth: .infinity, minHeight: Size.control)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityHint("Opens the Shop's kitchen")
+                SecondaryButton(needs(recipe), symbol: "lock.fill") { openShop() }
+                    .accessibilityHint("Opens the Shop's kitchen")
                 .accessibilityIdentifier("kitchenLocked-\(recipe.rawValue)")
             }
         }
@@ -125,7 +124,7 @@ struct KitchenSheet: View {
             SectionHeader("You sent")
             ForEach(state.kitchen.mine, id: \.id) { served in
                 HStack(spacing: Space.m) {
-                    picture(served.dish.recipe).frame(width: 44, height: 44)
+                    picture(served.dish.recipe).frame(width: sentSide, height: sentSide)
                     Text(served.dish.recipe.title)
                         .font(.ourioCallout)
                         .foregroundStyle(Ink.text)

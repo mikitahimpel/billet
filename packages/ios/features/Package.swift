@@ -208,7 +208,8 @@ let mood: Target = .target(
 let shop: Target = .target(
   name: "FeatureShop",
   dependencies: dependencies([
-    "ShopInterface", "BilletKit", "DecorInterface", "Design", "KitchenInterface", "MomentsInterface",
+    "ShopInterface", "BilletKit", "DecorInterface", "Design", "KitchenInterface",
+    "MomentsInterface",
     "Payments",
     "Persistence", "Pet", "PetScene", "ProfileInterface", "Transport", "UsInterface",
     "WidgetBridge",

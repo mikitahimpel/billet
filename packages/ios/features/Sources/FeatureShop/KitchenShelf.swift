@@ -9,6 +9,8 @@
   /// and the price pill, or "In your kitchen" once bought. One partner's buy is both partners'.
   struct KitchenShelf: View {
     let state: any ShopHost
+    /// The appliance's picture, square; it grows with the text.
+    @ScaledMetric(relativeTo: .headline) private var pictureSide: CGFloat = 88
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
@@ -25,7 +27,7 @@
       let owned = state.shop.owned.contains(ShopOrder.applianceID(appliance.rawValue))
       return HStack(spacing: Space.m) {
         picture(appliance)
-          .frame(width: 88, height: 88)
+          .frame(width: pictureSide, height: pictureSide)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Space.xs) {
           Text(appliance.title)
@@ -40,9 +42,11 @@
               Chip("In your kitchen", symbol: "checkmark")
             } else {
               Design.PriceButton(
-                appliance.price, label: "Buy the \(appliance.title.lowercased()), \(appliance.price) coins"
+                appliance.price,
+                label: "Buy the \(appliance.title.lowercased()), \(appliance.price) coins"
               ) {
-                state.shop.buyAppliance(appliance.rawValue, title: appliance.title, price: appliance.price)
+                state.shop.buyAppliance(
+                  appliance.rawValue, title: appliance.title, price: appliance.price)
               }
             }
           }
@@ -60,7 +64,9 @@
 
     private func picture(_ appliance: Appliance) -> some View {
       Group {
-        if let image = Thumbnails.image("Kitchen_\(appliance.rawValue)", maxPixels: Thumbnails.gridTilePixels) {
+        if let image = Thumbnails.image(
+          "Kitchen_\(appliance.rawValue)", maxPixels: Thumbnails.gridTilePixels)
+        {
           Image(uiImage: image).resizable().scaledToFit()
         } else {
           Color.clear
