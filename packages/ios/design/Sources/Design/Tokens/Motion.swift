@@ -12,6 +12,14 @@ public enum Motion {
     .spring(duration: duration, bounce: 0)
   }
 
+  /// Seconds something a finger drags trails behind it: enough to smooth the touch's steps, too
+  /// little to see it lag.
+  public static let follow: Double = 0.12
+
+  /// Something under a finger, such as the tab bar's lens. Each move takes over from the last
+  /// mid-flight, so it glides with the finger instead of stepping after it.
+  public static var track: Animation { .interactiveSpring(duration: follow, extraBounce: 0) }
+
   /// A page swapped in place, what leaves, and everything under Reduce Motion.
   public static func fade(_ duration: Double = quick) -> Animation {
     .easeInOut(duration: duration)

@@ -2,7 +2,7 @@ import BilletKit
 import CoreGraphics
 
 /// A tab as the tab bar shows it, in `allCases` order, left to right, each in an equal slot.
-extension HomeTab {
+nonisolated extension HomeTab {
     var title: String {
         switch self {
         case .world: "World"
@@ -33,6 +33,9 @@ extension HomeTab {
 
     var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 
+    /// The middle of the tab's slot along the bar's row, as a fraction of the row: where the pill rests on it.
+    var barCenter: Double { (Double(order) + 0.5) / Double(Self.allCases.count) }
+
     /// The tab whose slot holds `x` on a row of slots `width` wide, `x` from the row's leading edge; past the ends
     /// it is the first or last. Nil before the row has a width.
     static func at(_ x: CGFloat, across width: CGFloat) -> HomeTab? {
@@ -42,26 +45,61 @@ extension HomeTab {
     }
 }
 
-/// The finger on the tab bar. The tab under it is shown the moment it lands or slides there, and lifting it changes
-/// nothing more, so a tap's page comes with the pill and not a tap's length after it. Only the bar reads the store,
-/// so a touch on it never runs Home's body.
+/// The lens over the tab bar while a finger holds it: its centre along the row of tabs, as a fraction of the row's
+/// width, so a slot is `1 / count` wide whatever the bar's size.
+nonisolated struct TabLens: Equatable, Sendable {
+    let center: Double
+
+    /// The middle of the first slot; the last one's is as far from the other end.
+    static let end = 0.5 / Double(HomeTab.allCases.count)
+    /// The farthest the lens goes past the middle of an end slot: a twenty-fourth of a slot. The lens is a quarter
+    /// wider than a slot, so it overhangs the bar's end a little, as the system's does, and stays a few points clear of
+    /// the "+" beside the bar.
+    static let reach = end / 12
+    /// How stiffly the lens resists a finger past the ends; UIKit's scroll views pull with the same 0.55.
+    static let stiffness = 0.55
+
+    /// Under the finger between the middles of the end slots; past them it follows on a rubber band.
+    init(finger: Double) {
+        let first = Self.end
+        let last = 1 - Self.end
+        if finger < first {
+            center = first - Self.band(first - finger)
+        } else if finger > last {
+            center = last + Self.band(finger - last)
+        } else {
+            center = finger
+        }
+    }
+
+    /// The tab whose slot holds the lens's centre: the one it settles on when the finger lifts.
+    var tab: HomeTab { HomeTab.at(center, across: 1) ?? .world }
+
+    /// How far the lens goes for a finger `overshoot` past the end; it nears `reach` and never passes it.
+    private static func band(_ overshoot: Double) -> Double {
+        reach * (1 - 1 / (overshoot * stiffness / reach + 1))
+    }
+}
+
+/// The finger on the tab bar. While it holds the bar the selection is a lens under it; when it lifts, the lens settles
+/// on the nearest tab. Only the bar reads the store, so a touch on it never runs Home's body.
 nonisolated enum TabBarMachine: Machine {
     enum State: Equatable, Sendable {
         case idle
-        /// The tab under the finger.
-        case touched(HomeTab)
+        case held(TabLens)
 
-        var hovered: HomeTab? {
+        var lens: TabLens? {
             switch self {
             case .idle: nil
-            case .touched(let tab): tab
+            case .held(let lens): lens
             }
         }
     }
 
+    /// `finger` is the touch along the row of tabs as a fraction of its width, below 0 or above 1 past the ends.
     enum Event: Equatable, Sendable {
-        /// The finger is on this tab's slot: it landed there, or slid onto it.
-        case landed(HomeTab)
+        case pressed(finger: Double)
+        case moved(finger: Double)
         case lifted
     }
 
@@ -69,12 +107,15 @@ nonisolated enum TabBarMachine: Machine {
 
     static func transition(_ state: State, _ event: Event) -> (State, [Output]) {
         switch (state, event) {
-        case (.idle, .landed(let tab)), (.touched, .landed(let tab)):
-            return (.touched(tab), [])
-        case (.touched, .lifted):
+        case (.idle, .pressed(let finger)), (.held, .moved(let finger)):
+            return (.held(TabLens(finger: finger)), [])
+        // A second finger takes the lens where it lands.
+        case (.held, .pressed(let finger)):
+            return (.held(TabLens(finger: finger)), [])
+        case (.held, .lifted):
             return (.idle, [])
-        // A gesture that was cancelled ends twice: by its state resetting and by its own end.
-        case (.idle, .lifted):
+        // A move after the lift, and the second end of a cancelled gesture (its state resetting, then its own end).
+        case (.idle, .moved), (.idle, .lifted):
             return (state, [])
         }
     }
