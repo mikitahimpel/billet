@@ -158,7 +158,7 @@ struct UsGameScreen: View {
         case .drawGuess: DrawGuessScreen(state: state, model: session?.drawGuess ?? unpairedRiddles)
         case .sudoku:
             SudokuScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
-                         relay: session?.puzzles)
+                         alone: session?.isPaired != true, relay: session?.puzzles)
         case .shelf:
             ShelfScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
                         together: session?.isPaired != true, relay: session?.puzzles)

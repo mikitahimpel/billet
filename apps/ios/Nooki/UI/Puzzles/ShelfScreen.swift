@@ -201,6 +201,10 @@ struct ShelfScreen: View {
         play.hand.map { piece.owner == $0 } ?? (piece.owner == .first)
     }
 
+    private func ownerTint(_ piece: ShelfPiece, _ play: ShelfMachine.Play) -> Color {
+        isMine(piece, play) ? ShelfBoardCanvas.mine : ShelfBoardCanvas.theirs
+    }
+
     private func hint(_ play: ShelfMachine.Play) -> Int? {
         if case .pointing(let piece) = play.cat { piece } else { nil }
     }
@@ -216,8 +220,8 @@ struct ShelfScreen: View {
                     Text("Turn")
                 } icon: {
                     if let piece = play.heldPiece, let held = play.held {
-                        ShelfShapeGlyph(shape: piece.shape.turned(held.turns), tint: isMine(piece, play)
-                            ? ShelfBoardCanvas.mine : ShelfBoardCanvas.theirs, side: turnGlyph)
+                        ShelfShapeGlyph(shape: piece.shape.turned(held.turns), tint: ownerTint(piece, play),
+                                        side: turnGlyph)
                     } else {
                         Image(systemName: "rotate.right")
                     }
@@ -246,7 +250,8 @@ struct ShelfScreen: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: Space.s)], spacing: Space.s) {
                 ForEach(play.tray) { piece in
                     FilterChip(piece.thing.title, symbol: piece.thing.symbol,
-                               isSelected: play.held?.id == piece.id, fullWidth: true) {
+                               isSelected: play.held?.id == piece.id, fullWidth: true,
+                               tint: together ? ownerTint(piece, play) : nil) {
                         store.send(.picked(piece.id))
                     }
                     .accessibilityIdentifier("shelfPiece\(piece.id)")
