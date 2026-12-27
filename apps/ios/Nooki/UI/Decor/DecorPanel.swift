@@ -19,7 +19,11 @@ struct DecorPanel: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 0) {
+                // The header and the actions keep their own height, so the closet is the stack's only flexible
+                // part: a short closet otherwise leaves height the stack offers them in one pass and not the
+                // next, and the card is sized taller than what it draws.
                 header
+                    .fixedSize(horizontal: false, vertical: true)
                 if let selected {
                     controls(for: selected)
                         .padding(.top, Space.m)
@@ -27,6 +31,7 @@ struct DecorPanel: View {
                     closet
                         .padding(.top, Space.m)
                     actionRow
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, Space.l)
                 }
             }
@@ -181,21 +186,7 @@ struct DecorPanel: View {
             ForEach(items) { item in
                 let name = Catalog.name(item.id, cat: state.petName) ?? item.base?.title ?? item.id
                 Button { state.decor.send(.closetTapped(item.id)) } label: {
-                    VStack(spacing: Space.s) {
-                        art(item.id)
-                            .frame(maxWidth: .infinity)
-                            .aspectRatio(Self.closetArtAspect, contentMode: .fit)
-                        Text(name)
-                            .font(.ourioCallout)
-                            .foregroundStyle(Ink.text)
-                            .lineLimit(2, reservesSpace: true)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .padding(Space.m)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .wellSurface(.inner)
-                    .contentShape(.containerRelative)
+                    closetTile(item.id, name: name)
                 }
                 .buttonStyle(PressScaleStyle())
                 .accessibilityLabel("Place \(name)")
@@ -205,14 +196,53 @@ struct DecorPanel: View {
         }
     }
 
-    /// Two equal tiles across the tray; `ItemGrid` stacks them one to a row at the accessibility sizes.
-    static func closetColumns(at size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 1 : 2 }
+    /// The piece in a square well with its name close under it, the size of what it holds. At the accessibility
+    /// sizes the name sits beside a row-high well: a square as wide as the panel would push the room off the screen.
+    @ViewBuilder private func closetTile(_ id: String, name: String) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: Space.m) {
+                closetArt(id)
+                    .frame(width: Size.row, height: Size.row)
+                closetName(name, alignment: .leading)
+            }
+            .contentShape(.rect)
+        } else {
+            VStack(spacing: Space.xs) {
+                closetArt(id)
+                closetName(name, alignment: .center)
+            }
+            .contentShape(.rect)
+        }
+    }
 
-    /// Wider than tall, so two rows of the closet stay under the room's floor.
-    static let closetArtAspect: CGFloat = 1.6
+    private func closetArt(_ id: String) -> some View {
+        art(id)
+            .padding(Space.s)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .aspectRatio(1, contentMode: .fit)
+            .wellSurface(.inner)
+    }
 
-    /// The closet's tallest: about a row and a half of tiles, so a third row shows it scrolls.
-    static let closetCap: CGFloat = Size.button * 5
+    /// Two lines kept for every name, so the tiles of a row are one height.
+    private func closetName(_ name: String, alignment: HorizontalAlignment) -> some View {
+        Text(name)
+            .font(.ourioCaption)
+            .foregroundStyle(Ink.text)
+            .lineLimit(2, reservesSpace: true)
+            .multilineTextAlignment(alignment == .leading ? .leading : .center)
+            .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
+    }
+
+    /// Four small tiles across the tray, three at the two largest standard sizes where a name needs the width;
+    /// `ItemGrid` stacks them one to a row at the accessibility sizes.
+    static func closetColumns(at size: DynamicTypeSize) -> Int {
+        if size.isAccessibilitySize { return 1 }
+        return size >= .xxLarge ? 3 : 4
+    }
+
+    /// The closet's tallest: a row of tiles and part of the next, so a second row shows it scrolls while the room
+    /// stays in view.
+    static let closetCap: CGFloat = Size.button * 3.5
 
     /// The least the closet keeps when the screen is short: a tile's worth to see and scroll.
     static let closetFloor: CGFloat = Size.button * 2
@@ -245,10 +275,10 @@ struct DecorPanel: View {
         undoButton(fullWidth: true)
     }
 
-    /// Decoded while the panel is built, so the art is drawn in the panel's first frame; a piece without a picture
-    /// gets its symbol in the same box.
+    /// Decoded while the panel is built, so the art is drawn in the panel's first frame; cropped to the piece, so a
+    /// flat rug fills its well as a tall lamp does. A piece without a picture gets its symbol in the same box.
     @ViewBuilder private func art(_ id: String) -> some View {
-        if let image = Thumbnails.image("Item_\(id)", maxPixels: 256) {
+        if let image = Thumbnails.trimmed("Item_\(id)") {
             Image(uiImage: image).resizable().scaledToFit()
         } else {
             Image(systemName: Self.symbol(id))

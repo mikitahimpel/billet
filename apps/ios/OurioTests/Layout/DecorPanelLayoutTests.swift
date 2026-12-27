@@ -103,7 +103,14 @@ import Testing
                 #expect(tile.minX >= inside.lowerBound - 1 && tile.maxX <= inside.upperBound + 1, "tile \(tile) inside \(inside)")
             }
             let rowWidth = tiles.filter { abs($0.minY - first.minY) < 1 }.map(\.maxX).max().map { $0 - first.minX } ?? 0
-            if test.pieces >= 2 { #expect(abs(rowWidth - (inside.upperBound - inside.lowerBound)) < 1, "a row \(rowWidth) fills the card") }
+            // A tile is its column's width, so only a full row reaches across the card.
+            if test.pieces >= DecorPanel.closetColumns(at: test.screen.phone.dynamicType) {
+                #expect(abs(rowWidth - (inside.upperBound - inside.lowerBound)) < 1, "a full row \(rowWidth) fills the card")
+            }
+            if !largest {
+                let tallest = Size.button * 3
+                #expect(first.height <= tallest, "a tile \(first) is as tall as its art and name, no taller than \(tallest)")
+            }
         }
         let slack: CGFloat = 1
         let topGap = closetTop - headerBottom
