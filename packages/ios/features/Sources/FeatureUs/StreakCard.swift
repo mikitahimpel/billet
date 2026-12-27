@@ -32,8 +32,9 @@ struct StreakCard: View {
   }
 }
 
-/// The hero for one moment of the streak. The ring keeps its place at the trailing edge in every state, so pairing
-/// swaps the wait for the number beside it and moves nothing else. `invite` is the way to pair, shown while unpaired.
+/// The hero for one moment of the streak. Paired, the days together and the ring are two equal columns on one
+/// centre line, their labels on one baseline; unpaired, the ring stands at the trailing edge beside the wait.
+/// `invite` is the way to pair, shown while unpaired.
 public struct StreakHero<Invite: View>: View {
   let copy: StreakCopy
   let restorable: Int
@@ -57,9 +58,9 @@ public struct StreakHero<Invite: View>: View {
       VStack(alignment: .leading, spacing: Space.m) {
         VStack(alignment: .leading, spacing: Space.m) {
           if let days = copy.daysTogether {
-            // Side by side while "days together" keeps its line; the ring goes under it at the largest sizes.
+            // Two columns while both labels keep their line; the ring goes under the number at the largest sizes.
             ViewThatFits(in: .horizontal) {
-              beside { together(days) }
+              pair(days)
               stacked { together(days) }
             }
           } else if typeSize.isAccessibilitySize {
@@ -72,6 +73,8 @@ public struct StreakHero<Invite: View>: View {
             // Its lead words in full ink, the rest quieter.
             (Text(line.lead).font(.ourioCallout.weight(.semibold)).foregroundStyle(Ink.text)
               + Text(line.rest).font(.ourioCallout).foregroundStyle(Ink.textSecondary))
+              .multilineTextAlignment(centresLine ? .center : .leading)
+              .frame(maxWidth: .infinity, alignment: centresLine ? .center : .leading)
               .fixedSize(horizontal: false, vertical: true)
           }
         }
@@ -100,6 +103,28 @@ public struct StreakHero<Invite: View>: View {
     }
   }
 
+  /// The days together and the streak as two equal columns: the number and the ring share a centre line, and
+  /// their labels a baseline.
+  private func pair(_ days: Int) -> some View {
+    Grid(horizontalSpacing: Space.m, verticalSpacing: Space.xs) {
+      GridRow(alignment: .center) {
+        daysNumber(days)
+          .frame(maxWidth: .infinity)
+        dial
+          .frame(maxWidth: .infinity)
+      }
+      GridRow(alignment: .firstTextBaseline) {
+        daysLabel(days)
+        streakLabel
+      }
+    }
+  }
+
+  /// Centred under the two centred columns; beside the wait, and stacked, it reads from the leading edge.
+  private var centresLine: Bool {
+    copy.daysTogether != nil && !typeSize.isAccessibilitySize
+  }
+
   private func stacked(@ViewBuilder _ lead: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: Space.m) {
       lead()
@@ -109,14 +134,28 @@ public struct StreakHero<Invite: View>: View {
 
   private func together(_ days: Int) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(days, format: .number)
-        .font(.ourioHeroDigits)
-        .foregroundStyle(Ink.text)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-      Text(days == 1 ? "day together" : "days together")
-        .font(.ourioHeadline)
-        .foregroundStyle(Ink.textSecondary)
+      daysNumber(days)
+      daysLabel(days)
     }
+  }
+
+  private func daysNumber(_ days: Int) -> some View {
+    Text(days, format: .number)
+      .font(.ourioHeroDigits)
+      .foregroundStyle(Ink.text)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+      // A count of a thousand and more shrinks to its half of the card rather than break a digit off.
+      .lineLimit(1)
+      .minimumScaleFactor(Self.daysMinimumScale)
+  }
+
+  private static var daysMinimumScale: CGFloat { 0.6 }
+
+  private func daysLabel(_ days: Int) -> some View {
+    Text(days == 1 ? "day together" : "days together")
+      .font(.ourioHeadline)
+      .foregroundStyle(Ink.textSecondary)
+      .lineLimit(1)
   }
 
   private var waiting: some View {
@@ -134,24 +173,38 @@ public struct StreakHero<Invite: View>: View {
 
   private var ring: some View {
     VStack(spacing: Space.xs) {
-      ProgressRing(
-        value: copy.next.map { Double(copy.days) / Double($0) } ?? 1,
-        tint: Color(light: .honeyDeep, dark: .honeyBright)
-      ) {
-        VStack(spacing: 0) {
-          Flame(days: copy.days, state: flame)
-          Text(copy.days, format: .number)
-            .font(.ourioTitleDigits)
-            .foregroundStyle(Ink.text)
-            .contentTransition(.numericText())
-        }
-      }
-      Text("day streak")
-        .font(.ourioCaption)
-        .foregroundStyle(Ink.textSecondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
+      dial
+      streakLabel
     }
+  }
+
+  private var dial: some View {
+    ProgressRing(
+      value: copy.next.map { Double(copy.days) / Double($0) } ?? 1,
+      tint: Color(light: .honeyDeep, dark: .honeyBright)
+    ) {
+      VStack(spacing: 0) {
+        Flame(days: copy.days, state: flame)
+        Text(copy.days, format: .number)
+          .font(.ourioTitleDigits)
+          .foregroundStyle(Ink.text)
+          .contentTransition(.numericText())
+      }
+    }
+  }
+
+  /// Beside the days together it takes their label's style, so the two read as one row of figures.
+  private var streakLabel: some View {
+    Group {
+      if copy.daysTogether == nil {
+        Text("day streak").font(.ourioCaption)
+      } else {
+        Text("day streak").font(.ourioHeadline)
+      }
+    }
+    .foregroundStyle(Ink.textSecondary)
+    .lineLimit(1)
+    .minimumScaleFactor(0.8)
   }
 
   private var flame: Flame.State {
