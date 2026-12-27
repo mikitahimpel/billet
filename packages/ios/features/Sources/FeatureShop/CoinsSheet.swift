@@ -109,6 +109,8 @@
           }
         }
         .accessibilityIdentifier("coinHistory")
+      } else if state.shop.historyLoading {
+        Placeholder(.rows(3, header: "Recently"))
       }
     }
   }

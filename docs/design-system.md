@@ -79,7 +79,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
     `sentenceStartPossessive`. "Partner" alone is the avatar's label, not a word for a sentence.
 20. **No late layout shifts.** What a screen loads after it opens never moves what is already drawn. Every card
     is there from the first frame at its final height: while its data is out it draws in `.loadingPlaceholder()`
-    (the package's one redaction, no spinner that changes size). Text whose length changes with the data sits in a
+    (the package's one redaction, no spinner that changes size), or, when it has no words of its own yet, as a
+    `Placeholder` of the shape it becomes (`.rows(n, header:)`, `.lines(n)`, `.block(aspect:)`). A reload keeps
+    the content it has. Text whose length changes with the data sits in a
     slot of fixed lines (`.lineLimit(n, reservesSpace: true)`, as `ModuleCard` does for its status), and images
     have a fixed frame. A card gated by the server or a flag decides before the first frame from what this phone
     last knew (`CardMemory` for a module card, the cached `RemoteFlags`), never after a round trip. A change that
@@ -133,6 +135,7 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | Any other surface that floats | `glass(_:role:)` inside the bar's `GlassGroup`; the main action `accentGlass()` |
 | A badge on glass | `glassBadge(_:)` |
 | Nothing here yet | `EmptyState`, sized to its content |
+| Content still loading | `.loadingPlaceholder()` on the view with stand-in or last-known words; with none, `Placeholder(.rows(n, header:))`, `.lines(n)` or `.block(aspect:)` at the size of what arrives. Never `LoadingState` or a `ProgressView` where content will be |
 | A load that failed, in place of the content | `ErrorState(title, text:) { retry }`, with the one `RetryButton` |
 | Chips or a search field over a sheet's list | `.scrollHeader { ... }` on the list's `ScrollView` (`BilletSheet(scrolls: false)`) |
 | The title of a block | `SectionHeader` |

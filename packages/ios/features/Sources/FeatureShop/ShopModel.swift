@@ -112,6 +112,10 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
   }
   /// Newest first.
   var history: [CoinEntry] { open?.history ?? [] }
+  var historyLoading: Bool {
+    guard case .loading = open?.historyLoad else { return false }
+    return true
+  }
   /// The Coins sheet, open when set: from the header's coins, or for a buy the balance doesn't cover.
   public var coinsAsk: CoinsAsk? {
     get {

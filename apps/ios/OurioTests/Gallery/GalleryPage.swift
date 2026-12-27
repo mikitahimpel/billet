@@ -26,6 +26,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
     case callout
     case screen
     case streak
+    case loading
 
     @MainActor @ViewBuilder var view: some View {
         VStack(alignment: .leading, spacing: Space.l) {
@@ -46,6 +47,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
             case .callout: Self.calloutPage
             case .screen: Self.screenPage
             case .streak: Self.streakPage
+            case .loading: Self.loadingPage
             }
         }
         .padding(.horizontal, Space.gutter)
@@ -215,6 +217,18 @@ enum GalleryPage: String, CaseIterable, Sendable {
                 RoundButton(symbol: "checkmark", label: "Added") {}.disabled(true)
             }
         }
+    }
+
+    /// Content that hasn't arrived, at the size of what it becomes: a row with last launch's words, then each
+    /// `Placeholder` shape.
+    @MainActor @ViewBuilder private static var loadingPage: some View {
+        GroupedSection(header: "Partner") {
+            Row("Alex", detail: "Paired since March", symbol: "heart.fill")
+        }
+        .loadingPlaceholder()
+        Placeholder(.lines(3))
+        Placeholder(.rows(2, header: "Recently"))
+        Placeholder(.block(aspect: 3))
     }
 
     @MainActor @ViewBuilder private static var gaugesPage: some View {

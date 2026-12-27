@@ -30,7 +30,7 @@
             }
           }
         } else {
-          LoadingState()
+          Placeholder(.rows(4, header: TiersCopy.startFromTheme))
         }
       }
     }
@@ -109,7 +109,7 @@
           shelf(category.title, cards: category.cards)
         }
       } else {
-        LoadingState()
+        Placeholder(.lines(6))
       }
     }
 
