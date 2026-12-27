@@ -62,3 +62,5 @@ On a phone without a partner both sides are played from it, passed between two p
 - No "your move" status on the Us shelf poster; the poster says only that it plays by turns.
 - No VoiceOver walk yet; every dark square is an element with its piece and a tap action.
 - Russian rules (above).
+- A sheet left open while the pair forms keeps its one-phone game, under the pair's labels, until it is
+  closed and opened again; then it shows the pair's round.
