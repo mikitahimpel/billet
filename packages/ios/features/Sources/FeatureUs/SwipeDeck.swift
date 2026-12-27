@@ -10,6 +10,8 @@
   /// Owns the drag so gesture frames redraw only the cards, not the screen that builds the deck.
   struct SwipeDeck: View {
     let deck: [DateIdea]
+    /// The top card's height: the sheet's free height, never less than `DateIdeaCard.height`.
+    var cardHeight: CGFloat = DateIdeaCard.height
     var onSwipe: (DateIdea, Bool) -> Void
 
     @State private var drag: CGSize = .zero
@@ -22,7 +24,7 @@
     private var progress: CGFloat { min(1, abs(drag.width) / Self.flingDistance) }
 
     var body: some View {
-      VStack(spacing: Space.l) {
+      VStack(spacing: Space.xl) {
         deckStack
         HStack(spacing: 28) {
           passButton
@@ -39,7 +41,7 @@
         }
       }
       .frame(maxWidth: .infinity)
-      .frame(height: DateIdeaCard.height + 22)
+      .frame(height: cardHeight + 22)
     }
 
     /// One view path for every position, so a card keeps its identity (and its drawn picture) while it moves from
@@ -48,7 +50,7 @@
       let top = index == 0
       // Each card behind moves one step forward as the top one is dragged away.
       let depth = top ? 0 : CGFloat(index) - progress
-      return DateIdeaCard(idea: idea)
+      return DateIdeaCard(idea: idea, height: cardHeight)
         .overlay(alignment: .topLeading) {
           stamp(
             "LOVE", tint: Color.blushPink, strength: top ? drag.width / Self.flingDistance : 0
@@ -143,6 +145,7 @@
     static let height: CGFloat = 420
 
     let idea: DateIdea
+    var height: CGFloat = Self.height
 
     var body: some View {
       let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
@@ -168,7 +171,7 @@
           .padding(Space.gutter)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height)
+        .frame(height: height)
         .clipShape(shape)
         .cardSurface()
         .accessibilityElement(children: .combine)

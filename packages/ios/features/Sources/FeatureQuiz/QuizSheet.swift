@@ -71,15 +71,16 @@
 
     @ViewBuilder private func page(_ pinned: QuizLoaded?) -> some View {
       if let pinned, pinned.phase == .notStarted || pinned.phase == .partnerDone {
-        // The bar's close is the one way out; "Start" is the one thing to do.
-        BilletSheet(QuizCopy.title, alignment: .center) {
+        // The bar's close is the one way out; "Start" is the one thing to do. Fitted, like the saved
+        // page: a few lines and one action never float in a full-height sheet.
+        BilletSheet(QuizCopy.title, size: .fit, alignment: .center) {
           intro
         } primary: {
           PrimaryButton("Start") { model.send(.startTapped) }
             .disabled(isRefreshing)
         }
       } else if let pinned, pinned.phase == .waiting {
-        BilletSheet(QuizCopy.title, alignment: .center) {
+        BilletSheet(QuizCopy.title, size: .fit, alignment: .center) {
           saved(pinned.pack)
         } primary: {
           PrimaryButton("Done") { dismiss() }

@@ -13,6 +13,7 @@ struct StyleGallery: View {
     @State private var dark = true
     @State private var chip = 0
     @State private var isOn = true
+    @State private var draft = ""
 
     var body: some View {
         Page {
@@ -36,6 +37,7 @@ struct StyleGallery: View {
                 SecondaryButton("Secondary") {}
                 SecondaryButton("Quiet secondary", style: .quiet) {}
                 RetryButton {}
+                AddField("Add something to buy", text: $draft) {}
             }
             GroupedSection(header: "Rows") {
                 Row("Opens a screen", symbol: "person.2.fill", tint: UsTint.sky.color) { RowChevron() }

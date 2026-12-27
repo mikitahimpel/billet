@@ -37,6 +37,10 @@
     @State private var rolling = false
     @State private var didRoll = false
     @State private var hatAngle: Double = 0
+    /// The scroll view's height inside its bars and the content's padding: what the swipe page fills.
+    @State private var freeHeight: CGFloat = 0
+    /// The swipe page's height without its card: the line over the deck, the stack's edge, the buttons.
+    @State private var swipeChrome: CGFloat = 0
 
     private var us: UsStore { state.us }
 
@@ -51,8 +55,9 @@
             }
           }
           .padding(.horizontal, Space.gutter)
-          .padding(.top, Space.s)
-          .padding(.bottom, Space.xl + Space.s)
+          .padding(.top, Self.contentTop)
+          .padding(.bottom, Self.contentBottom)
+          .background(alignment: .top) { viewportProbe }
         }
         .scrollIndicators(.hidden)
         .scrollHeader {
@@ -114,9 +119,40 @@
         if deck.isEmpty {
           deckEnd
         } else {
-          SwipeDeck(deck: deck, onSwipe: commitSwipe)
+          SwipeDeck(deck: deck, cardHeight: swipeCardHeight, onSwipe: commitSwipe)
         }
       }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: { height in
+        guard !deck.isEmpty else { return }
+        swipeChrome = max(0, height - swipeCardHeight)
+      }
+    }
+
+    /// As tall as the scroll view's visible part, from the first frame: `onScrollGeometryChange` reports
+    /// only once the geometry changes, which a sheet shown fresh may never do.
+    private var viewportProbe: some View {
+      Color.clear
+        .containerRelativeFrame(.vertical)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: { height in
+          freeHeight = max(0, height - Self.contentTop - Self.contentBottom)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static let contentTop = Space.s
+    /// Room under the buttons, so they rest clear of the home indicator.
+    private static let contentBottom = Space.xl + Space.s
+
+    /// The card takes the height the sheet has left, so the deck and its buttons fill the page instead of
+    /// leaving its lower part empty; on a short screen or at a large text size it keeps its own height and
+    /// the page scrolls.
+    private var swipeCardHeight: CGFloat {
+      guard freeHeight > 0, swipeChrome > 0 else { return DateIdeaCard.height }
+      return max(DateIdeaCard.height, freeHeight - swipeChrome)
     }
 
     /// What to do once this partner has liked every card that fits; skipped ones come back in the deck.

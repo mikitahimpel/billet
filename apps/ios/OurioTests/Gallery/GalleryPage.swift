@@ -354,6 +354,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
             LimitCounter(count: 40, limit: 40)
         }
         FormField("Invite code", placeholder: "Code", text: .constant("K7QM"), error: "That code isn't working.")
+        AddField("Add something to buy", text: .constant("Oat milk"), label: "Add Oat milk") {}
         ScalePicker("A quiet night in", points: 5, low: "Not much", high: "Very much", value: 2) { _ in }
     }
 

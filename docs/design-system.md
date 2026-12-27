@@ -122,6 +122,7 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | A round control on content (add to a list, the next picture) | `RoundButton(symbol:label:style:)`, `.honey` for the screen's one accent; over the room or a canvas it is `GlassIconButton` |
 | The top of a card | `CardHeader(title, detail:, symbol:, tint:)`, or with `leading:` / `detail:` / `trailing:` views; art goes in `CardArt` |
 | A text field | `Field(placeholder, text:, axis:, lines:, font:, failed:)` |
+| A field that adds what is typed to a list | `AddField(placeholder, text:, label:) { add }`: the honey add button inside the capsule's trailing end, disabled while blank; Return adds too |
 | A labelled field with its error or footnote | `FormField(label, placeholder:, text:, footer:, error:)` |
 | A control that is not a `TextField` but sits with fields (a search bar with an icon, a picker or toggle row in an editor) | `.fieldSurface()` |
 | The main action | `PrimaryButton` (or `PrimaryButtonStyle` on a custom label) |
