@@ -10,7 +10,9 @@ between the two, no daily coin, safe for 13 to 17.
 **The short version.**
 
 - Twelve games are on `main`. Five ship today; **Puzzles for two** (Sudoku for two, A way up) is the
-  fastest to switch on: built end to end with a server and a flag, never seen by eye.
+  fastest to switch on: built end to end with a server and a flag, walked live and alone on two
+  Simulators (#1192). Switch it on for app 1.2 and later only (`minAppVersion`): 1.1.1 has the
+  broken hint in A way up.
 - Owner's rules for new games: time with the partner, the cat is scenery, nothing pops over a game,
   no copied games. Of the seven below, build first **Two keys**, **Meet in the middle** and
   **Dots and boxes**. All three are free, by turns, work across two cities, and have their rules in
@@ -29,7 +31,7 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Who knows who | two, by turns | shipped | — | closes at midnight, the one clock on a partner |
 | Draw & guess | two, by turns | shipped | — | English words only |
 | Pick tonight, date swipe | two | shipped, `pick-tonight` on | — | — |
-| **Sudoku for two, A way up** | two, live or alone | built, server and app; `pair-puzzles` off | start the experiment; Labs build shows them already (Labs › Games › Puzzles, on by default) | **never seen in a Simulator** (the Mac was overloaded, PR #1034); no events, no push; `/v1/pair-games` reaches prod only with its next deploy |
+| **Sudoku for two, A way up** | two, live or alone | built, server and app; `pair-puzzles` off | start the experiment; Labs build shows them already (Labs › Games › Puzzles, on by default) | walked on two paired Simulators against dev (#1192): moves, cursors, presence, solve and pack work live; the hint in A way up and the alone wording are fixed in 1.2, so target `minAppVersion` 1.2; large text not walked; no events, no push; `/v1/pair-games` reaches prod only with its next deploy |
 | Hide & seek (Mischief) | two, by turns | built; `mischief` off | set `minAppVersion` 1.2, then start the flag; Labs › Modes › On | the mouse is drawn, both rooms have spots, the find is the seeker's tap with the hider's clue and warm or cold; the cat only watches (#1193) |
 | The mystery (the secret life) | two, split clues | built, one episode of five beats; `story` off | start the experiment (new pairs only); Labs › Modes › On, "Next clue at once" | one episode, then nothing: content for ever |
 | Tricks (Cat school) | solo | built; `cat-school` off | start the flag; Labs › Modes | not a game for two: the cat is the mechanic. Leave off |
@@ -39,8 +41,8 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Games in the room | the place, not a game | Labs switch `labs.gamesInRoom`, off | Labs › Games; no remote flag, so it cannot reach Release | glow and sheet seen only in Debug |
 | Games cabinet (#1043) | the place | open draft, "do not merge" | owner's word | cubby glows not driven by game state; not seen (no motion check, Mac disk) |
 
-**Fastest to ship to real pairs:** Puzzles for two (one Simulator walk on SE and Pro Max, two events,
-then the experiment). **Next:** Hide & seek (finished in #1193; waits for 1.2 on both phones). Fold and Pack need a server
+**Fastest to ship to real pairs:** Puzzles for two (walked, #1192; two events, a large-text look,
+then the experiment for 1.2 and later). **Next:** Hide & seek (finished in #1193; waits for 1.2 on both phones). Fold and Pack need a server
 round like Draw & guess before they are more than a sofa toy.
 
 ## 2. What comparable apps ship
@@ -166,8 +168,8 @@ Each PR alone, behind its flag, off on stage and prod.
 4. **Dots and boxes.** Model and screen on the move log, `dots` kind, flag, the push.
 5. **Meet in the middle, server.** `/v1/meet` in the pair room, contract, tests; ignored by 1.0.
 6. **Meet in the middle, app.** Model, screen, push copy, flag.
-7. **Puzzles for two to real pairs.** Simulator walk on SE and Pro Max at large text, `SudokuSolved`
-   and `ShelfPacked` events, then the owner starts `pair-puzzles`.
+7. **Puzzles for two to real pairs.** A look at the largest text size, `SudokuSolved` and
+   `ShelfPacked` events, then the owner starts `pair-puzzles` with `minAppVersion` 1.2.
 
 Apps 1.0 never call these routes or kinds; no shape it decodes changes.
 

@@ -187,6 +187,40 @@ import Testing
     #expect(Self.level.piece(id)?.owner == .first)
   }
 
+  @Test func askingTheCatHandsTheThingTurnedAsTheOutline() {
+    let (state, outputs) = Self.run(Self.playing(), [.askedCat])
+    let play = Self.play(state)
+    guard case .pointing(let id) = play?.cat else {
+      Issue.record("not pointing")
+      return
+    }
+    #expect(play?.held == M.Held(id: id, turns: Self.level.solution[id]!.turns))
+    #expect(outputs == [.cursor(round: Self.level.roundID, .at(id))])
+  }
+
+  /// Every square of the outline, tapped, lays the thing on the outline.
+  @Test func aTapOnTheOutlineLaysTheThingThere() throws {
+    let (asked, _) = Self.run(Self.playing(), [.picked(Self.mine.id), .askedCat])
+    let spot = try #require(Self.level.solution[Self.mine.id])
+    let board = try #require(Self.play(asked)?.board)
+    for cell in board.cells(of: Self.mine, spot) {
+      let (state, _) = M.transition(asked, .tapped(cell))
+      #expect(Self.play(state)?.board.placed[Self.mine.id] == spot)
+    }
+  }
+
+  @Test func aThingTurnedAwayFromTheOutlineIsLaidUnderTheFinger() throws {
+    let (asked, _) = Self.run(Self.playing(), [.picked(Self.mine.id), .askedCat])
+    let spot = try #require(Self.level.solution[Self.mine.id])
+    let cell = try #require(Self.play(asked)?.board.cells(of: Self.mine, spot).last)
+    let turned = M.transition(asked, .turned).0
+    let held = try #require(Self.play(turned)?.held)
+    let expected = try #require(Self.play(turned)?.board)
+      .placement(of: Self.mine, turns: held.turns, tapped: cell)
+    let (state, _) = M.transition(turned, .tapped(cell))
+    #expect(Self.play(state)?.board.placed[Self.mine.id] == (expected.1 == nil ? expected.0 : nil))
+  }
+
   // MARK: The partner
 
   @Test func thePartnersThingArrivesAndATakenHeldThingIsLetGo() {
