@@ -71,7 +71,7 @@ final class CatCare {
     func played(_ game: MiniGame) {
         switch game {
         case .feed: events(.catFed, detail: "food")
-        case .water, .laser, .brush: events(.catPlayed, detail: game.rawValue)
+        case .water, .laser, .brush, .cook, .taste: events(.catPlayed, detail: game.rawValue)
         }
     }
 

@@ -1,6 +1,7 @@
 import Combine
 import FeatureGames
 import GamesInterface
+import KitchenInterface
 import Pet
 import RealityKit
 import SwiftUI
@@ -42,10 +43,17 @@ final class GameSession {
     @ObservationIgnored private var sparkles: GameSparkles?
     @ObservationIgnored private let spots: GameSpots
 
-    init(game: MiniGame, room: CatRoom, catLife: CatLife, haptics: Haptics) {
+    @ObservationIgnored private let kitchen: KitchenOrder?
+    @ObservationIgnored private let tell: (KitchenEvent) -> Void
+
+    /// `kitchen` is what a cook or a taste is for; `tell` hands its dish to the shell.
+    init(game: MiniGame, room: CatRoom, catLife: CatLife, haptics: Haptics, kitchen: KitchenOrder? = nil,
+         tell: @escaping (KitchenEvent) -> Void = { _ in }) {
         self.game = game
         self.room = room
         self.catLife = catLife
+        self.kitchen = kitchen
+        self.tell = tell
         deck = GameDeck(haptics: haptics)
         spots = GameSpots(room: room)
     }
@@ -93,18 +101,36 @@ final class GameSession {
         goalSeen = nil
         coach = .idle
         pointer = nil
-        let stage = Self.stage(for: game, room: room, deck: deck)
+        let stage = stage(for: game)
         self.stage = stage
         camera?.focus = stage.focus
     }
 
-    private static func stage(for game: MiniGame, room: CatRoom, deck: GameDeck) -> GameStage {
+    private func stage(for game: MiniGame) -> GameStage {
         switch game {
-        case .feed: FeedStage(room: room, deck: deck)
-        case .water: WaterStage(room: room, deck: deck)
-        case .laser: LaserStage(room: room, deck: deck)
-        case .brush: BrushStage(room: room, deck: deck)
+        case .feed: return FeedStage(room: room, deck: deck)
+        case .water: return WaterStage(room: room, deck: deck)
+        case .laser: return LaserStage(room: room, deck: deck)
+        case .brush: return BrushStage(room: room, deck: deck)
+        case .cook, .taste: return kitchenStage()
         }
+    }
+
+    /// A kitchen visit without its order (a stray `play(.cook)`) cooks the first free recipe alone.
+    private func kitchenStage() -> GameStage {
+        let order = kitchen ?? KitchenOrder(visit: .cook(.salad), owned: [], partner: nil)
+        switch order.visit {
+        case .cook(let recipe):
+            return CookStage(room: room, deck: deck, recipe: recipe, partner: order.partner, tell: tell)
+        case .taste(let dish, let n, let from):
+            return TasteStage(room: room, deck: deck, dish: dish, n: n, from: from, tell: tell)
+        }
+    }
+
+    /// Keeps the camera on what the stage shows now: a cooking step moves it from one station to the next.
+    private func refocus() {
+        guard let stage, let camera, stage.focus != camera.focus else { return }
+        camera.focus = stage.focus
     }
 
     func resize(_ viewport: CGSize) {
@@ -136,6 +162,7 @@ final class GameSession {
         sinceTwitch += dt
         deck.tick(dt)
         stage.update(min(dt, 0.1))
+        refocus()
         camera?.push = stage.push
         for big in deck.takeCheers() { cheer(big: big) }
         look(dt)

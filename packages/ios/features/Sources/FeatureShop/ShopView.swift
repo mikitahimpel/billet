@@ -31,6 +31,8 @@
               InkShelf(state: state, highlighted: highlightedInk)
             case .notes:
               PostageShelf(state: state)
+            case .kitchen:
+              if state.kitchenOn { KitchenShelf(state: state) }
             case .furniture, .decor, .mochi, .room:
               grid(Catalog.items(in: state.shopCategory, cat: state.petName))
                 .padding(.horizontal, Space.l)
@@ -230,12 +232,12 @@
 
     public var body: some View {
       GlassSegmented(
-        ShopCategory.allCases.map { ($0, $0.title(cat: state.petName)) },
+        ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.title(cat: state.petName)) },
         selection: Binding(get: { state.shopCategory }, set: { state.shopCategory = $0 }),
         identifier: "shopShelf",
         identifiers: Dictionary(
-          uniqueKeysWithValues: ShopCategory.allCases.map { ($0, $0.rawValue) }),
-        symbols: Dictionary(uniqueKeysWithValues: ShopCategory.allCases.map { ($0, $0.symbol) })
+          uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.rawValue) }),
+        symbols: Dictionary(uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.symbol) })
       )
       .frame(maxWidth: .infinity)
       .accessibilityLabel("Shop shelves")

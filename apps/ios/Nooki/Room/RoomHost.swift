@@ -274,7 +274,10 @@ struct RoomGameLayer: View {
         if let game = controller.game, let room = controller.gameRoom {
             if controller.playsInCorner {
                 if let corner = controller.corner {
-                    GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife, haptics: haptics)) {
+                    let emit = controller.emit
+                    GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife, haptics: haptics,
+                                                  kitchen: controller.kitchenOrder,
+                                                  tell: { emit.yield(.kitchen($0)) })) {
                         controller.endGame()
                     }
                     .id(game)

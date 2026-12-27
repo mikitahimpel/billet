@@ -3,6 +3,8 @@ import Wire
 
 public enum ShopCategory: String, CaseIterable, Identifiable, Sendable {
   case today, furniture, decor, mochi, room, inks, notes
+  /// The kitchen's appliances; shown only while the `kitchen` flag is on.
+  case kitchen
 
   public var id: Self { self }
 
@@ -15,6 +17,7 @@ public enum ShopCategory: String, CaseIterable, Identifiable, Sendable {
     case .room: "Room"
     case .inks: "Inks"
     case .notes: "Notes"
+    case .kitchen: "Kitchen"
     }
   }
 
@@ -27,7 +30,13 @@ public enum ShopCategory: String, CaseIterable, Identifiable, Sendable {
     case .room: "house.fill"
     case .inks: "paintpalette.fill"
     case .notes: "envelope.fill"
+    case .kitchen: "frying.pan.fill"
     }
+  }
+
+  /// The chips the Shop shows: Kitchen only while the kitchen is on for the pair.
+  static func shown(kitchen: Bool) -> [ShopCategory] {
+    allCases.filter { $0 != .kitchen || kitchen }
   }
 }
 
