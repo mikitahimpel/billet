@@ -61,6 +61,25 @@ public struct PostageId: Codable, Hashable, Sendable {
   }
 }
 
+/// A kitchen appliance as the shop sells it: `stove`, `blender`, `mixer` or `oven`. A string, so an id a newer
+/// server sells never fails a whole response.
+public struct ApplianceId: Codable, Hashable, Sendable {
+  public let rawValue: String
+
+  public init(_ rawValue: String) {
+    self.rawValue = rawValue
+  }
+
+  public init(from decoder: any Decoder) throws {
+    rawValue = try decoder.singleValueContainer().decode(String.self)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.singleValueContainer()
+    try container.encode(rawValue)
+  }
+}
+
 /// The server prices it; the app's price is only shown.
 public enum ShopOffer: Codable, Hashable, Sendable {
   case ink(InkId)
@@ -68,6 +87,7 @@ public enum ShopOffer: Codable, Hashable, Sendable {
   case set(PieceSetId)
   case treat
   case postage(PostageId)
+  case appliance(ApplianceId)
 
   private enum CodingKeys: String, CodingKey {
     case tag = "_tag"
@@ -75,6 +95,7 @@ public enum ShopOffer: Codable, Hashable, Sendable {
     case item
     case set
     case postage
+    case appliance
   }
 
   public init(from decoder: any Decoder) throws {
@@ -91,6 +112,8 @@ public enum ShopOffer: Codable, Hashable, Sendable {
       self = .treat
     case "Postage":
       self = .postage(try container.decode(PostageId.self, forKey: .postage))
+    case "Appliance":
+      self = .appliance(try container.decode(ApplianceId.self, forKey: .appliance))
     default:
       throw DecodingError.dataCorruptedError(
         forKey: .tag, in: container, debugDescription: "unknown _tag \(tag)")
@@ -114,6 +137,9 @@ public enum ShopOffer: Codable, Hashable, Sendable {
     case .postage(let postage):
       try container.encode("Postage", forKey: .tag)
       try container.encode(postage, forKey: .postage)
+    case .appliance(let appliance):
+      try container.encode("Appliance", forKey: .tag)
+      try container.encode(appliance, forKey: .appliance)
     }
   }
 }
@@ -200,6 +226,8 @@ public struct ShopResponse: Codable, Hashable, Sendable {
   public let items: [RoomItemId]
   /// The stamps and seals the pair unlocked, in purchase order; absent from a server before they were sold.
   public let postage: [PostageId]?
+  /// The kitchen appliances the pair unlocked, in purchase order; absent from a server before they were sold.
+  public let appliances: [ApplianceId]?
   public let wishlist: [RoomItemId]
   public let giftDay: String?
   public let bonuses: [String]
@@ -213,6 +241,7 @@ public struct ShopResponse: Codable, Hashable, Sendable {
     inks: [InkId],
     items: [RoomItemId],
     postage: [PostageId]? = nil,
+    appliances: [ApplianceId]? = nil,
     wishlist: [RoomItemId],
     giftDay: String? = nil,
     bonuses: [String] = [],
@@ -223,6 +252,7 @@ public struct ShopResponse: Codable, Hashable, Sendable {
     self.inks = inks
     self.items = items
     self.postage = postage
+    self.appliances = appliances
     self.wishlist = wishlist
     self.giftDay = giftDay
     self.bonuses = bonuses
@@ -231,7 +261,7 @@ public struct ShopResponse: Codable, Hashable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case balance, inks, items, postage, wishlist, giftDay, bonuses, layout, stowed
+    case balance, inks, items, postage, appliances, wishlist, giftDay, bonuses, layout, stowed
   }
 
   public init(from decoder: any Decoder) throws {
@@ -240,6 +270,7 @@ public struct ShopResponse: Codable, Hashable, Sendable {
     inks = try container.decode([InkId].self, forKey: .inks)
     items = try container.decode([RoomItemId].self, forKey: .items)
     postage = try container.decodeOptionalKey([PostageId].self, forKey: .postage)
+    appliances = try container.decodeOptionalKey([ApplianceId].self, forKey: .appliances)
     wishlist = try container.decode([RoomItemId].self, forKey: .wishlist)
     giftDay = try container.decodeOptionalKey(String.self, forKey: .giftDay)
     // A server from before collection bonuses sends none.

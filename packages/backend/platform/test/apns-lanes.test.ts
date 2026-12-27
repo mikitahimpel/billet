@@ -577,6 +577,24 @@ describe("a pair game's turn alert", () => {
     });
   });
 
+  it("says a dish is waiting when the kitchen hands one over", async () => {
+    const dish = { game: "kitchen", round: PairGameRoundId.make("table-1"), n: 3 } as const;
+    const { dependencies, sent } = deps({
+      gameTurn: async () => bob,
+      tokens: async (user) => (user === bob ? [{ token: "bb", environment: "sandbox" }] : []),
+    });
+    const served = { noteId: gameTurnDeliveryId(dish), lane: "AlertPush" };
+    expect(await sendPushLane(served, dependencies)).toBe("Delivered");
+    expect(sent[0]?.collapseId).toBe("t-kitchen-table-1");
+    expect(sent[0]?.body).toEqual({
+      aps: {
+        alert: { title: "Ourio", body: "A dish is waiting for you in the kitchen" },
+        sound: "default",
+        "thread-id": "pair-games",
+      },
+    });
+  });
+
   it("drops a turn the partner already answered, and counts other lanes as done", async () => {
     const stale = deps({ gameTurn: async () => undefined });
     expect(await sendPushLane(delivery, stale.dependencies)).toBe("Abandon");

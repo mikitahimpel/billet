@@ -148,6 +148,12 @@ export const ownedPostage = sqliteTable("owned_postage", {
   position: integer("position").notNull(),
 });
 
+// The kitchen appliances the pair unlocked; only ever added, like the stamps and seals.
+export const ownedAppliance = sqliteTable("owned_appliances", {
+  applianceId: text("appliance_id").primaryKey(),
+  position: integer("position").notNull(),
+});
+
 // The starter pieces are every pair's and have no row.
 export const ownedItem = sqliteTable("owned_item", {
   itemId: text("item_id").primaryKey(),

@@ -3,6 +3,7 @@ import { CatEntry, CatProfile, CatTemper } from "@billet/contracts-domain/cat";
 import { LocalDay } from "@billet/contracts-domain/coins";
 import { EpochMillis, UserId } from "@billet/contracts-domain/ids";
 import { InkId } from "@billet/contracts-domain/inks";
+import { ApplianceId } from "@billet/contracts-domain/kitchen";
 import { MoodCheckIn } from "@billet/contracts-domain/mood";
 import { PostageId } from "@billet/contracts-domain/postage";
 import { LoveStreak } from "@billet/contracts-domain/streak";
@@ -70,6 +71,8 @@ export const RoomState = Schema.TaggedUnion({
     items: Schema.Array(RoomItemId),
     /** The stamps and seals the pair unlocked, in the order it got them. */
     postage: Schema.Array(PostageId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+    /** The kitchen appliances the pair unlocked, in the order it got them. */
+    appliances: Schema.Array(ApplianceId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
     /** Pieces the pair wishes for, in the order they were wished. */
     wishlist: Schema.Array(RoomItemId),
     bonuses: Schema.Array(CollectionId).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),

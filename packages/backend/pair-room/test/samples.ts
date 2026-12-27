@@ -38,6 +38,7 @@ export const active: ActiveRoom = RoomState.cases.Active.make({
   inks: [],
   items: [],
   postage: [],
+  appliances: [],
   wishlist: [],
   layout: [],
   stowed: [],

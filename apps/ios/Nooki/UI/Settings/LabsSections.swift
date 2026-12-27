@@ -235,6 +235,7 @@ private extension GameMode {
         case .mischief: "Hide & seek"
         case .story: "Mystery"
         case .catSchool: "Tricks"
+        case .kitchen: "Kitchen"
         }
     }
 
@@ -243,6 +244,7 @@ private extension GameMode {
         case .mischief: "sparkle.magnifyingglass"
         case .story: "magnifyingglass.circle.fill"
         case .catSchool: "graduationcap.fill"
+        case .kitchen: "frying.pan.fill"
         }
     }
 
@@ -251,6 +253,7 @@ private extension GameMode {
         case .mischief: UsTint.coral.color
         case .story: UsTint.sky.color
         case .catSchool: UsTint.honey.color
+        case .kitchen: UsTint.sun.color
         }
     }
 }
