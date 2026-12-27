@@ -86,6 +86,8 @@ let tests: [(name: String, dependencies: [String])] = [
   ("PackInterfaceTests", ["PackInterface"]),
   ("FeaturePackTests", ["FeaturePack", "PackInterface", "BilletKit"]),
   ("PuzzlesInterfaceTests", ["PuzzlesInterface"]),
+  ("KitchenInterfaceTests", ["KitchenInterface"]),
+  ("FeatureKitchenTests", ["FeatureKitchen", "KitchenInterface", "PuzzlesInterface", "BilletKit"]),
   (
     "FeaturePuzzlesTests",
     ["FeaturePuzzles", "PuzzlesInterface", "BilletKit", "Transport", "Wire"]
@@ -253,6 +255,12 @@ let puzzlesInterface: Target = .target(name: "PuzzlesInterface")
 let puzzles: Target = .target(
   name: "FeaturePuzzles",
   dependencies: dependencies(["PuzzlesInterface", "BilletKit", "Transport", "Wire"]))
+// Cooking in the kitchen (docs/kitchen-cooking.md): foods, recipes and dishes in the interface; the
+// minigames' rules, the cooking and table machines in the feature, all Foundation only.
+let kitchenInterface: Target = .target(name: "KitchenInterface")
+let kitchen: Target = .target(
+  name: "FeatureKitchen",
+  dependencies: dependencies(["KitchenInterface", "PuzzlesInterface", "BilletKit"]))
 let schoolInterface: Target = .target(name: "SchoolInterface")
 let school: Target = .target(
   name: "FeatureSchool",
@@ -309,7 +317,7 @@ let products =
     "FeatureMischief", "RaidInterface", "FeatureRaid", "FoldInterface", "FeatureFold",
     "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles", "QuizInterface",
     "FeatureQuiz", "TiersInterface", "FeatureTiers", "WhatsNewInterface", "FeatureWhatsNew",
-    "WidgetOffersInterface", "FeatureWidgetOffers",
+    "WidgetOffersInterface", "FeatureWidgetOffers", "KitchenInterface", "FeatureKitchen",
   ]
 
 let package = Package(
@@ -332,7 +340,7 @@ let package = Package(
       school, mischiefInterface,
       mischief, raidInterface, raid, foldInterface, fold, packInterface, pack,
       puzzlesInterface, puzzles, quizInterface, quiz, tiersInterface, tiers, whatsNewInterface,
-      whatsNew, widgetOffersInterface, widgetOffers,
+      whatsNew, widgetOffersInterface, widgetOffers, kitchenInterface, kitchen,
     ]
     + tests.map { .testTarget(name: $0.name, dependencies: dependencies($0.dependencies)) }
     + [usTests, shopTests, onboardingTests, serverSyncTests],
