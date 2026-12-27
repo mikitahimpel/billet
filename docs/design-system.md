@@ -50,8 +50,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
     glyph on the tint at 20%. No tint is the accent; destructive is `Ink.destructive` only. A list of rows stays
     quiet, so a screen never shows more than a few clay tiles.
 13. **Switches, not tabs.** Toggles are `.toggleStyle(.switch)` with the honey tint. No segmented control in
-    content; `GlassSegmented` is only the Living room | Bedroom switch. The Shop's category row is navigation, not a
-    switch: pinned `FilterChip`s with an icon each.
+    content; `GlassSegmented` is only the header's control under its buttons: the Living room | Bedroom and Photos |
+    Board switches, and the Shop's shelves, one glass bar with an icon on each that scrolls sideways inside its
+    capsule (`symbols:`). Chips of their own over the page would let it show between and behind them.
 14. **Scroll edges are soft.** Every scroll view fades out under bars, the header and the tab bar with
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
@@ -98,7 +99,7 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | A waiting, empty or finished state with our art | `EmptyState(title:, text:) { art } actions: { }` in `BilletSheet(alignment: .center)` |
 | The way out next to a primary (skip, later) | `SecondaryButton(title, style: .quiet)`: honey text, no capsule |
 | A bar drawn over the pages, where the pages keep clear of it | `BarPlace(height:softens:)` in the safe area bar |
-| A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Living room \| Bedroom, Photos \| Board) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab |
+| A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Living room \| Bedroom, Photos \| Board, the Shop's shelves) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab; segments that don't fit scroll inside it |
 | A pushed or full screen of sections | `Page { ... }` |
 | A full screen with a main action | `Screen { content } primary: { } secondary: { }`; over art or a camera `.bottomActions(primary:secondary:)`; under a fixed header `ActionSlot` |
 | Rows in a settings-like list | `GroupedSection(header:footer:) { Row ... }` |
