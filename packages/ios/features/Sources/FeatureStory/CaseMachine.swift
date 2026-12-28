@@ -8,23 +8,43 @@ public enum CaseMachine: Machine {
   /// Everything the screens read: the episode, which side this phone is, both partners' marks, and the moment they
   /// were read at, which the day-by-day pace needs.
   public struct Book: Equatable, Sendable {
-    public var episode: Episode
+    public var casebook: Casebook
     public var side: Side
     public var mine: [CaseMark]
     public var partner: [CaseMark]
     public var now: Date
     public var calendar: Calendar
+    /// A finished episode picked from the casebook to read again; nil follows the season.
+    public var viewing: Int?
+    /// The episode a clue, the naming or the ending was opened in, so the step stays in it while
+    /// the season moves on underneath.
+    public var held: Int?
 
     public init(
-      episode: Episode, side: Side, mine: [CaseMark] = [], partner: [CaseMark] = [],
-      now: Date, calendar: Calendar = .current
+      casebook: Casebook, side: Side, mine: [CaseMark] = [], partner: [CaseMark] = [],
+      now: Date, calendar: Calendar = .current, viewing: Int? = nil, held: Int? = nil
     ) {
-      self.episode = episode
+      self.casebook = casebook
       self.side = side
       self.mine = mine
       self.partner = partner
       self.now = now
       self.calendar = calendar
+      self.viewing = viewing
+      self.held = held
+    }
+
+    public var season: SeasonProgress {
+      SeasonProgress(
+        casebook: casebook, mine: mine, partner: partner, now: now, calendar: calendar)
+    }
+
+    /// The episode on the screen: held by a step, read again, or the season's. Nil on the finale.
+    public var shown: Int? { held ?? viewing ?? season.focus }
+
+    /// The episode on the screen, or the last one on the finale page.
+    public var episode: Episode {
+      casebook.episodes[shown ?? casebook.episodes.count - 1]
     }
 
     public var progress: CaseProgress {
@@ -36,6 +56,25 @@ public enum CaseMachine: Machine {
       next.mine = marks.mine
       next.partner = marks.partner
       next.now = now
+      return next
+    }
+
+    func holding() -> Book {
+      var next = self
+      next.held = shown
+      return next
+    }
+
+    func released() -> Book {
+      var next = self
+      next.held = nil
+      return next
+    }
+
+    func viewing(_ index: Int?) -> Book {
+      var next = self
+      next.viewing = index
+      next.held = nil
       return next
     }
   }
@@ -62,7 +101,7 @@ public enum CaseMachine: Machine {
     /// No case: the flag is off, there is no partner or there is no episode.
     case unavailable
     /// The episode is picked and the room has not been read yet. The case cannot be opened.
-    case loading(Episode, Side)
+    case loading(Casebook, Side)
     case closed(Book)
     /// The case sheet is open on the file: the beats so far.
     case file(Book)
@@ -88,7 +127,7 @@ public enum CaseMachine: Machine {
   }
 
   public enum Event: Equatable, Sendable {
-    case enabled(Episode, Side)
+    case enabled(Casebook, Side)
     case disabled
     /// The pair's marks, read from the room.
     case fetched(Marks, at: Date)
@@ -98,6 +137,8 @@ public enum CaseMachine: Machine {
     case dismissed
     case back
     case lookCloser(beat: Int)
+    /// Open a finished case from the casebook to read again.
+    case reread(episode: Int)
     /// The player looks at the clue on the screen.
     case found
     case nameSuspect
@@ -116,13 +157,13 @@ public enum CaseMachine: Machine {
 
   public static func transition(_ state: State, _ event: Event) -> (State, [Output]) {
     switch (state, event) {
-    case (.unavailable, .enabled(let episode, let side)):
-      return (.loading(episode, side), [.fetch])
+    case (.unavailable, .enabled(let casebook, let side)):
+      return (.loading(casebook, side), [.fetch])
     case (.unavailable, .disabled), (.unavailable, .fetched), (.unavailable, .refresh),
       (.unavailable, .opened), (.unavailable, .dismissed), (.unavailable, .back),
-      (.unavailable, .lookCloser), (.unavailable, .found), (.unavailable, .nameSuspect),
-      (.unavailable, .choose), (.unavailable, .confirmName), (.unavailable, .watchEnding),
-      (.unavailable, .marked), (.unavailable, .markFailed):
+      (.unavailable, .lookCloser), (.unavailable, .reread), (.unavailable, .found),
+      (.unavailable, .nameSuspect), (.unavailable, .choose), (.unavailable, .confirmName),
+      (.unavailable, .watchEnding), (.unavailable, .marked), (.unavailable, .markFailed):
       return (state, [])
 
     case (.loading, .disabled), (.closed, .disabled), (.file, .disabled), (.clue, .disabled),
@@ -132,11 +173,12 @@ public enum CaseMachine: Machine {
       (.naming, .enabled), (.ending, .enabled):
       return (state, [])
 
-    case (.loading(let episode, let side), .fetched(let marks, let now)):
-      return (.closed(Book(episode: episode, side: side, now: now).read(marks, at: now)), [])
+    case (.loading(let casebook, let side), .fetched(let marks, let now)):
+      return (.closed(Book(casebook: casebook, side: side, now: now).read(marks, at: now)), [])
     case (.loading, .refresh):
       return (state, [.fetch])
     case (.loading, .opened), (.loading, .dismissed), (.loading, .back), (.loading, .lookCloser),
+      (.loading, .reread),
       (.loading, .found), (.loading, .nameSuspect), (.loading, .choose), (.loading, .confirmName),
       (.loading, .watchEnding), (.loading, .marked), (.loading, .markFailed):
       return (state, [])
@@ -157,7 +199,7 @@ public enum CaseMachine: Machine {
       return (state, [.fetch])
 
     case (.closed(let book), .opened):
-      return (.file(book), [])
+      return (.file(book.viewing(nil)), [])
     case (.file, .opened), (.clue, .opened), (.naming, .opened), (.ending, .opened):
       return (state, [])
 
@@ -165,21 +207,32 @@ public enum CaseMachine: Machine {
       return (state, [])
     case (.file(let book), .dismissed), (.clue(let book, _, _), .dismissed),
       (.naming(let book, _, _), .dismissed), (.ending(let book, _), .dismissed):
-      return (.closed(book), [])
+      return (.closed(book.viewing(nil)), [])
 
     case (.clue(let book, _, _), .back), (.naming(let book, _, _), .back),
       (.ending(let book, _), .back):
-      return (.file(book), [])
-    case (.closed, .back), (.file, .back):
+      return (.file(book.released()), [])
+    case (.file(let book), .back):
+      guard book.viewing != nil else { return (state, []) }
+      return (.file(book.viewing(nil)), [])
+    case (.closed, .back):
       return (state, [])
 
     case (.file(let book), .lookCloser(let beat)):
-      guard book.progress.beats.indices.contains(beat), book.progress.beats[beat] != .notYet else {
+      guard book.shown != nil, book.progress.beats.indices.contains(beat),
+        book.progress.beats[beat] != .notYet
+      else {
         return (state, [])
       }
-      return (.clue(book, beat: beat, .idle), [])
+      return (.clue(book.holding(), beat: beat, .idle), [])
     case (.closed, .lookCloser), (.clue, .lookCloser), (.naming, .lookCloser),
       (.ending, .lookCloser):
+      return (state, [])
+
+    case (.file(let book), .reread(let episode)):
+      guard book.season.told.contains(episode), episode != book.shown else { return (state, []) }
+      return (.file(book.viewing(episode)), [])
+    case (.closed, .reread), (.clue, .reread), (.naming, .reread), (.ending, .reread):
       return (state, [])
 
     case (.clue(let book, let beat, let sending), .found):
@@ -192,8 +245,9 @@ public enum CaseMachine: Machine {
       return (state, [])
 
     case (.file(let book), .nameSuspect):
+      guard book.shown != nil else { return (state, []) }
       switch book.progress.stage {
-      case .naming: return (.naming(book, choice: nil, .idle), [])
+      case .naming: return (.naming(book.holding(), choice: nil, .idle), [])
       case .clues, .named, .readyToTell, .told: return (state, [])
       }
     case (.closed, .nameSuspect), (.clue, .nameSuspect), (.naming, .nameSuspect),
@@ -217,13 +271,14 @@ public enum CaseMachine: Machine {
       return (state, [])
 
     case (.file(let book), .watchEnding):
+      guard book.shown != nil else { return (state, []) }
       switch book.progress.stage {
       case .readyToTell:
         return (
-          .ending(book, .sending),
+          .ending(book.holding(), .sending),
           [.mark(episode: book.episode.id, kind: .found, ref: Episode.endingRef)]
         )
-      case .told: return (.ending(book, .idle), [])
+      case .told: return (.ending(book.holding(), .idle), [])
       case .clues, .naming, .named: return (state, [])
       }
     case (.closed, .watchEnding), (.clue, .watchEnding), (.naming, .watchEnding),
@@ -235,7 +290,7 @@ public enum CaseMachine: Machine {
     case (.naming(let book, let choice, _), .marked(let marks, let now)):
       let next = book.read(marks, at: now)
       switch next.progress.stage {
-      case .named, .readyToTell, .told: return (.file(next), [])
+      case .named, .readyToTell, .told: return (.file(next.released()), [])
       case .clues, .naming: return (.naming(next, choice: choice, .idle), [])
       }
     case (.ending(let book, _), .marked(let marks, let now)):

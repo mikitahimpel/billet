@@ -50,6 +50,8 @@ public struct Episode: Codable, Equatable, Sendable {
 
   public let id: String
   public let title: String
+  /// One line about the case, shown while the pair waits for it to open.
+  public let teaser: String
   public let opening: String
   public let beats: [Beat]
   public let ask: String
@@ -88,6 +90,9 @@ public struct Episode: Codable, Equatable, Sendable {
     }
     guard suspects.contains(where: { $0.id == culprit }) else { throw .unknownCulprit(culprit) }
     if ending.lines.isEmpty { throw .emptyText("ending") }
+    for text in [title, teaser, opening] where text.trimmingCharacters(in: .whitespaces).isEmpty {
+      throw .emptyText(id)
+    }
   }
 
   /// The `StoryId` shape the server accepts.

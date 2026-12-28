@@ -218,12 +218,15 @@ struct PlayBoard {
 
     private func mystery(_ book: CaseMachine.Book) -> PlayLine {
         let detail = "One case, a clue a day, each of you holds half"
-        let latest = book.partner.filter { $0.episode == book.episode.id }.max { $0.at < $1.at }
+        let latest = book.partner.max { $0.at < $1.at }
         let news = latest.map { mark in
             PlayPlaceMachine.News(key: "story.\(mark.episode).\(mark.ref)", line: Self.line(for: mark, partner: partner))
         }
-        return PlayLine(game: .mystery, detail: detail, going: Self.going(book.progress, partner: partner),
-                        news: news)
+        let season = book.season
+        let going = season.focus.flatMap { focus in
+            season.chapter == .playing(focus) ? Self.going(season.cases[focus], partner: partner) : nil
+        }
+        return PlayLine(game: .mystery, detail: detail, going: going, news: news)
     }
 
     private static func line(for mark: CaseMark, partner: PartnerWords) -> String {
