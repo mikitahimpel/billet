@@ -1,6 +1,7 @@
 {
   "id": "fish-plush",
   "title": "The fish plush is gone",
+  "teaser": "The fish plush is gone, and {cat} is not talking.",
   "opening": "{cat} had exactly one fish plush. Now {cat} has none. Nobody saw anything, and {cat} is not talking. Look around the room, each of you. You won't see the same things.",
   "beats": [
     {

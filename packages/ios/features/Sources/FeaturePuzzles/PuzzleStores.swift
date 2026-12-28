@@ -6,6 +6,7 @@ import PuzzlesInterface
 public typealias SudokuStore = Store<SudokuMachine>
 public typealias ShelfStore = Store<ShelfMachine>
 public typealias KeysStore = Store<KeysMachine>
+public typealias CheckersStore = Store<CheckersMachine>
 
 /// The last thing a game asked the phone to make felt, numbered so the same feel twice in a row
 /// still triggers a view's `.haptic`.
@@ -42,7 +43,7 @@ extension Store where M == SudokuMachine {
         }.value
         return .made(puzzle)
       case .send(let round, let move):
-        guard let kept = await client.send(.sudoku, round, move) else { return .sendFailed }
+        guard let kept = await client.send(.sudoku, round, move, false) else { return .sendFailed }
         return .kept(kept)
       case .cursor(let round, let cursor):
         await client.cursor(.sudoku, round, cursor)
@@ -68,7 +69,7 @@ extension Store where M == ShelfMachine {
         case .failure: return .fetchFailed
         }
       case .send(let round, let move):
-        guard let kept = await client.send(.shelf, round, move) else { return .sendFailed }
+        guard let kept = await client.send(.shelf, round, move, false) else { return .sendFailed }
         return .kept(kept)
       case .cursor(let round, let cursor):
         await client.cursor(.shelf, round, cursor)
@@ -92,10 +93,37 @@ extension Store where M == KeysMachine {
         case .failure: return .fetchFailed
         }
       case .send(let round, let move):
-        guard let kept = await client.send(.keys, round, move) else { return .sendFailed }
+        guard let kept = await client.send(.keys, round, move, false) else { return .sendFailed }
         return .kept(kept)
       case .cursor(let round, let cursor):
         await client.cursor(.keys, round, cursor)
+        return nil
+      case .felt(let felt):
+        await feel.felt(felt)
+        return nil
+      }
+    }
+  }
+}
+
+extension Store where M == CheckersMachine {
+  @MainActor
+  public static func checkers(
+    _ client: PuzzleClient, feel: PuzzleFeel<CheckersMachine.Feel>
+  ) -> CheckersStore {
+    CheckersStore(initial: .closed) { output in
+      switch output {
+      case .fetch:
+        switch await client.fetch(.checkers) {
+        case .success(let round): return .fetched(round)
+        case .failure: return .fetchFailed
+        }
+      case .send(let round, let move, let handsOver):
+        let kept = await client.send(.checkers, round, move, handsOver)
+        guard let kept else { return .sendFailed }
+        return .kept(kept)
+      case .cursor(let round, let cursor):
+        await client.cursor(.checkers, round, cursor)
         return nil
       case .felt(let felt):
         await feel.felt(felt)

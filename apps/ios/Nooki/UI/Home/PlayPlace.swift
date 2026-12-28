@@ -60,7 +60,7 @@ enum PlayPlace {
 
 /// A game the place offers.
 enum PlayGame: Hashable, Identifiable {
-    case sudoku, shelf, keys, hideAndSeek, drawGuess, mystery
+    case sudoku, shelf, keys, checkers, hideAndSeek, drawGuess, mystery
 
     var id: Self { self }
 
@@ -69,6 +69,7 @@ enum PlayGame: Hashable, Identifiable {
         case .sudoku: "Sudoku for two"
         case .shelf: "A way up"
         case .keys: "Two keys"
+        case .checkers: "Checkers"
         case .hideAndSeek: "Hide & seek"
         case .drawGuess: "Draw & guess"
         case .mystery: "The mystery"
@@ -80,6 +81,7 @@ enum PlayGame: Hashable, Identifiable {
         case .sudoku: "square.grid.3x3.fill"
         case .shelf: "books.vertical.fill"
         case .keys: "lock.fill"
+        case .checkers: "circle.grid.2x2.fill"
         case .hideAndSeek: "sparkle.magnifyingglass"
         case .drawGuess: "scribble.variable"
         case .mystery: "magnifyingglass.circle.fill"
@@ -91,6 +93,7 @@ enum PlayGame: Hashable, Identifiable {
         case .sudoku: UsTint.honey.color
         case .shelf: UsTint.sage.color
         case .keys: UsTint.sun.color
+        case .checkers: UsTint.coral.color
         case .hideAndSeek: UsTint.lilac.color
         case .drawGuess: UsTint.coral.color
         case .mystery: UsTint.sky.color
@@ -164,6 +167,9 @@ struct PlayBoard {
         if KeysGate.isOn(remote: state.rooms.remote) {
             lines.append(puzzle(.keys, detail: "One lock, two halves of the clues"))
         }
+        if CheckersGate.isOn(remote: state.rooms.remote) {
+            lines.append(puzzle(.checkers, detail: "By turns, from wherever you are"))
+        }
         if state.mischiefOn { lines.append(hideAndSeek) }
         lines.append(drawGuess)
         if let book = state.story.state.book { lines.append(mystery(book)) }
@@ -218,12 +224,15 @@ struct PlayBoard {
 
     private func mystery(_ book: CaseMachine.Book) -> PlayLine {
         let detail = "One case, a clue a day, each of you holds half"
-        let latest = book.partner.filter { $0.episode == book.episode.id }.max { $0.at < $1.at }
+        let latest = book.partner.max { $0.at < $1.at }
         let news = latest.map { mark in
             PlayPlaceMachine.News(key: "story.\(mark.episode).\(mark.ref)", line: Self.line(for: mark, partner: partner))
         }
-        return PlayLine(game: .mystery, detail: detail, going: Self.going(book.progress, partner: partner),
-                        news: news)
+        let season = book.season
+        let going = season.focus.flatMap { focus in
+            season.chapter == .playing(focus) ? Self.going(season.cases[focus], partner: partner) : nil
+        }
+        return PlayLine(game: .mystery, detail: detail, going: going, news: news)
     }
 
     private static func line(for mark: CaseMark, partner: PartnerWords) -> String {
@@ -382,6 +391,7 @@ struct PlayPresenting: ViewModifier {
         case .sudoku: screen = PlayScreen(game: .sudoku)
         case .shelf: screen = PlayScreen(game: .shelf)
         case .keys: screen = PlayScreen(game: .keys)
+        case .checkers: screen = PlayScreen(game: .checkers)
         case .drawGuess: screen = PlayScreen(game: .drawGuess)
         case .hideAndSeek: hideAndSeek = true
         case .mystery: state.story.send(.opened)

@@ -221,40 +221,24 @@
 
   }
 
-  /// The Shop's shelves in one row that scrolls sideways, in the header's slot under its controls: pinned with the
-  /// header, over the page's own soft edge, so no band is drawn behind them.
+  /// The Shop's shelves on one glass bar in the header's slot under its controls, the same control, size and place
+  /// as the World's room switch; the shelves scroll sideways inside it, so the page never shows between them.
   public struct ShopChips: View {
     let state: any ShopHost
 
     public init(state: any ShopHost) { self.state = state }
 
     public var body: some View {
-      ScrollViewReader { reader in
-        ScrollView(.horizontal) {
-          HStack(spacing: Space.s) {
-            ForEach(ShopCategory.allCases) { category in
-              FilterChip(
-                category.title(cat: state.petName), symbol: category.symbol,
-                isSelected: state.shopCategory == category
-              ) {
-                state.shopCategory = category
-              }
-              .id(category)
-            }
-          }
-          .padding(.horizontal, Space.l)
-          .padding(.vertical, 2)
-        }
-        // The chosen chip comes whole into view, also when a link from elsewhere chose it.
-        .onChange(of: state.shopCategory, initial: true) { _, category in
-          withAnimation(Motion.spring(0.3)) { reader.scrollTo(category, anchor: .center) }
-        }
-      }
-      .scrollIndicators(.hidden)
-      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-      // Edge to edge: the header pads its row by `Space.l`, the chips scroll out from under the screen's edges.
-      .padding(.horizontal, -Space.l)
-      .haptic(.selection, trigger: state.shopCategory)
+      GlassSegmented(
+        ShopCategory.allCases.map { ($0, $0.title(cat: state.petName)) },
+        selection: Binding(get: { state.shopCategory }, set: { state.shopCategory = $0 }),
+        identifier: "shopShelf",
+        identifiers: Dictionary(
+          uniqueKeysWithValues: ShopCategory.allCases.map { ($0, $0.rawValue) }),
+        symbols: Dictionary(uniqueKeysWithValues: ShopCategory.allCases.map { ($0, $0.symbol) })
+      )
+      .frame(maxWidth: .infinity)
+      .accessibilityLabel("Shop shelves")
     }
   }
 #endif

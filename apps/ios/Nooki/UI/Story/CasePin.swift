@@ -5,8 +5,8 @@ import StoryInterface
 import SwiftUI
 import UIKit
 
-/// The case on the corkboard: one card for the case file, and one more for the souvenir once the ending has been
-/// heard. Both open the case sheet.
+/// The case on the corkboard: one card for the case file, and one more for the latest souvenir once an ending has
+/// been heard. Both open the case sheet.
 enum CasePin {
     private static let caseID = UUID(uuidString: "5EC4E71F-0000-4000-8000-000000000001")!
     private static let souvenirID = UUID(uuidString: "5EC4E71F-0000-4000-8000-000000000002")!
@@ -15,21 +15,23 @@ enum CasePin {
 
     static func count(_ state: CaseMachine.State) -> Int {
         guard let book = state.book else { return 0 }
-        return book.progress.isSolved ? 2 : 1
+        return book.season.latestSouvenir == nil ? 1 : 2
     }
 
     /// What shows on the cards, so a change redraws them.
     static func key(_ state: CaseMachine.State) -> [String] {
         guard let book = state.book else { return [] }
-        return ["case \(book.episode.id) \(line(book))"]
+        let face = face(book)
+        return ["case \(face.title) \(face.line) \(book.season.latestSouvenir?.id ?? "")"]
     }
 
     @MainActor
     static func pins(_ state: CaseMachine.State, cat: String, partner: PartnerWords) -> [BoardPin] {
         guard let book = state.book else { return [] }
-        var pins = [pin(caseID, CaseFace(title: book.episode.title, line: partner.filling("{partner}", in: Episode.filled(line(book), cat: cat, partner: "{partner}")), symbol: "magnifyingglass"))]
-        if book.progress.isSolved {
-            let souvenir = book.episode.souvenir
+        let face = face(book)
+        let fill = { (text: String) in partner.filling("{partner}", in: Episode.filled(text, cat: cat, partner: "{partner}")) }
+        var pins = [pin(caseID, CaseFace(title: fill(face.title), line: fill(face.line), symbol: "magnifyingglass"))]
+        if let souvenir = book.season.latestSouvenir {
             pins.append(pin(souvenirID, CaseFace(title: souvenir.name, line: souvenir.note, symbol: souvenir.symbol)))
         }
         return pins.compactMap { $0 }
@@ -42,8 +44,22 @@ enum CasePin {
         return renderer.uiImage.map { BoardPin(id: id, face: $0, size: [0.12, 0.12]) }
     }
 
-    private static func line(_ book: CaseMachine.Book) -> String {
-        let progress = book.progress
+    /// The case card's words, before the names are filled in: the season's case, the next one while it waits, or
+    /// the whole casebook once every ending is heard.
+    private static func face(_ book: CaseMachine.Book) -> (title: String, line: String) {
+        let season = book.season
+        switch season.chapter {
+        case .playing(let index):
+            return (book.casebook.episodes[index].title, line(season.cases[index]))
+        case .between(let finished, _):
+            let next = book.casebook.episodes.indices.contains(finished + 1) ? finished + 1 : finished
+            return (book.casebook.episodes[next].title, "A new case, on its way.")
+        case .finale:
+            return (book.casebook.title, "Every case solved, and kept here.")
+        }
+    }
+
+    private static func line(_ progress: CaseProgress) -> String {
         switch progress.stage {
         case .clues:
             return progress.beats.contains { $0.isWaiting } ? "Something is different in the room." : "{cat} is working on it."

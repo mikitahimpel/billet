@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { NoteId, UserId, MediaKey } from "@billet/contracts-domain/ids";
+import { PairGameRoundId } from "@billet/contracts-domain/pair-game";
 import { LocalDay } from "@billet/contracts-domain/coins";
 import { CompactStrokes } from "@billet/contracts-domain/ink";
 import type { LoveStreak } from "@billet/contracts-domain/streak";
@@ -10,6 +11,7 @@ import type { ApnsPush, ApnsResult } from "../src/apns-client.ts";
 import {
   catNudgeDeliveryId,
   enabledPushLanes,
+  gameTurnDeliveryId,
   guessDeliveryId,
   matchDeliveryId,
   reactionDeliveryId,
@@ -83,6 +85,7 @@ const deps = (overrides: Partial<PushLaneDependencies> = {}) => {
     }),
     streak: async () => undefined,
     catNudge: async () => ({ catName: "Mochi", care: "Fed" }),
+    gameTurn: async () => bob,
     recipient: async (note) => (note.author === alice ? bob : alice),
     tokens: async () => [
       { token: "aa", environment: "production" },
@@ -540,6 +543,68 @@ describe("the cat's nudge", () => {
       expect(JSON.stringify(body)).not.toContain("undefined");
       expect(byteLength(body)).toBeLessThan(maxPushBytes);
     }
+  });
+});
+
+describe("a pair game's turn alert", () => {
+  const turn = {
+    game: "checkers",
+    round: PairGameRoundId.make("c-00000000000000aa"),
+    n: 7,
+  } as const;
+  const delivery = { noteId: gameTurnDeliveryId(turn), lane: "AlertPush" };
+
+  it("tells the member who has the move, once per round on screen", async () => {
+    const asked: unknown[] = [];
+    const { dependencies, sent } = deps({
+      gameTurn: async (asking) => {
+        asked.push(asking);
+        return bob;
+      },
+      tokens: async (user) => (user === bob ? [{ token: "bb", environment: "sandbox" }] : []),
+    });
+    expect(delivery.noteId).toBe("game-turn:checkers:c-00000000000000aa:7");
+    expect(await sendPushLane(delivery, dependencies)).toBe("Delivered");
+    expect(asked).toEqual([turn]);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.collapseId).toBe("t-checkers-c-00000000000000aa");
+    expect(sent[0]?.body).toEqual({
+      aps: {
+        alert: { title: "Ourio", body: "Your move in Checkers" },
+        sound: "default",
+        "thread-id": "pair-games",
+      },
+    });
+  });
+
+  it("drops a turn the partner already answered, and counts other lanes as done", async () => {
+    const stale = deps({ gameTurn: async () => undefined });
+    expect(await sendPushLane(delivery, stale.dependencies)).toBe("Abandon");
+    expect(stale.sent).toEqual([]);
+    const widget = deps();
+    expect(await sendPushLane({ ...delivery, lane: "WidgetPush" }, widget.dependencies)).toBe(
+      "Delivered",
+    );
+    expect(widget.sent).toEqual([]);
+  });
+
+  it("treats a malformed id as no turn at all", async () => {
+    const asked: unknown[] = [];
+    const { dependencies } = deps({
+      gameTurn: async (asking) => {
+        asked.push(asking);
+        return bob;
+      },
+      note: async () => undefined,
+    });
+    for (const noteId of [
+      "game-turn:chess:c-1:3",
+      "game-turn:checkers::3",
+      "game-turn:checkers:c-1:x",
+    ]) {
+      expect(await sendPushLane({ noteId, lane: "AlertPush" }, dependencies)).toBe("Abandon");
+    }
+    expect(asked).toEqual([]);
   });
 });
 

@@ -1,0 +1,128 @@
+{
+  "id": "parcel",
+  "title": "The parcel nobody ordered",
+  "teaser": "A parcel the size of a matchbox, addressed to {cat}.",
+  "opening": "This morning there was a parcel on the doormat, the size of a matchbox, addressed in pencil: \"{cat}, by hand.\" Nobody rang. {cat} has been sitting next to it all day without opening it. Look around, each of you.",
+  "beats": [
+    {
+      "id": "wrapping",
+      "title": "The wrapping",
+      "place": "On the doormat",
+      "halves": [
+        {
+          "symbol": "leaf.fill",
+          "text": "The parcel is wrapped in a big dry leaf, folded at the corners like a proper present."
+        },
+        {
+          "symbol": "scissors",
+          "text": "It's tied with red ribbon, very neatly. You have seen these knots before."
+        }
+      ],
+      "together": "A leaf for paper and the mouse's ribbon for string. Friends made this parcel."
+    },
+    {
+      "id": "seal",
+      "title": "The seal",
+      "place": "On the parcel",
+      "halves": [
+        {
+          "symbol": "seal.fill",
+          "text": "Instead of a stamp, a bottle cap pressed into wax. Pressed hard, by something with a beak."
+        },
+        {
+          "symbol": "map.fill",
+          "text": "On the back, a tiny map of the street in silver dust, with your window circled."
+        }
+      ],
+      "together": "The crow sealed it and the moth drew the way. But neither of them carried it here."
+    },
+    {
+      "id": "doorstep",
+      "title": "The doorstep",
+      "place": "Outside the front door",
+      "halves": [
+        {
+          "symbol": "bird.fill",
+          "text": "On the step outside, three grey feathers. Soft, round at the edges, not the crow's."
+        },
+        {
+          "symbol": "clock.fill",
+          "text": "The neighbours say something knocked on the bins at six this morning, on the dot. Someone keeps a timetable."
+        }
+      ],
+      "together": "A grey bird brought it, early and on time."
+    },
+    {
+      "id": "rooftop",
+      "title": "The rooftop",
+      "place": "From the window",
+      "halves": [
+        {
+          "symbol": "binoculars.fill",
+          "text": "On the roof across the street, a row of pigeons. One wears a tiny band on its leg, like a uniform."
+        },
+        {
+          "symbol": "envelope.fill",
+          "text": "Stuck in the window frame, a receipt: \"One parcel, by hand. Paid: one crust.\""
+        }
+      ],
+      "together": "The pigeon with the band does deliveries, and it was paid in advance."
+    },
+    {
+      "id": "inside",
+      "title": "What's inside",
+      "place": "In {cat}'s basket",
+      "halves": [
+        {
+          "symbol": "key.fill",
+          "text": "The parcel is open at last. Inside, on a bed of fluff, a small old brass key."
+        },
+        {
+          "symbol": "checklist",
+          "text": "Folded in with it, the list: \"Button, ribbon, light, key: all yes.\" Underneath, in fresh pencil: \"For the two of them.\""
+        }
+      ],
+      "together": "The list is complete. Everything was for something, and the something is for the two of you."
+    }
+  ],
+  "ask": "Who brought the parcel?",
+  "suspects": [
+    {
+      "id": "pigeon",
+      "name": "The pigeon with the band",
+      "blurb": "Grey, punctual, works for crusts. Keeps a timetable."
+    },
+    {
+      "id": "crow",
+      "name": "The crow",
+      "blurb": "Sealed it, certainly. Does not do early mornings."
+    },
+    {
+      "id": "next-door-cat",
+      "name": "The cat next door",
+      "blurb": "Watches the street all day. Has strong opinions about pigeons."
+    }
+  ],
+  "culprit": "pigeon",
+  "ending": {
+    "title": "Delivered by hand",
+    "lines": [
+      "Six o'clock, on the dot. The pigeon with the band lands on the step, sets the parcel down and knocks twice.",
+      "{cat} is already waiting, of course.",
+      "The pigeon checks the name against a list, nods, and takes its crust.",
+      "Up on the roof, the crow watches the whole thing, very pleased with itself.",
+      "{cat} carries the key to the basket, next to the button, the reel and the map. Everything is there. Almost time."
+    ],
+    "verdicts": {
+      "both": "You both said the pigeon. Delivered, signed for, solved.",
+      "one": "One of you said the pigeon. The other half was in the other phone.",
+      "none": "The pigeon, right on time. You'll know the band next time."
+    }
+  },
+  "souvenir": {
+    "id": "brass-key",
+    "name": "The brass key",
+    "note": "Small and old. It must open something.",
+    "symbol": "key.fill"
+  }
+}

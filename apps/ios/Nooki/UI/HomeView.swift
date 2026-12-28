@@ -944,8 +944,8 @@ struct HomeView: View {
     private func followStory() {
         state.storyLink.client = session.map { .live($0.api) } ?? .offline
         state.story.send(.disabled)
-        guard let mine = storyKey.first, let theirs = storyKey.last, let episode = EpisodeCatalog.all.first else { return }
-        state.story.send(.enabled(episode, Side(viewer: mine, partner: theirs)))
+        guard let mine = storyKey.first, let theirs = storyKey.last, let casebook = EpisodeCatalog.casebook else { return }
+        state.story.send(.enabled(casebook, Side(viewer: mine, partner: theirs)))
     }
 
     /// Whether this pair has the school, and whose session reaches it.

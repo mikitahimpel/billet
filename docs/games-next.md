@@ -33,12 +33,13 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Pick tonight, date swipe | two | shipped, `pick-tonight` on | — | — |
 | **Sudoku for two, A way up** | two, live or alone | built, server and app; `pair-puzzles` off | start the experiment; Labs build shows them already (Labs › Games › Puzzles, on by default) | walked on two paired Simulators against dev (#1192): moves, cursors, presence, solve and pack work live; the hint in A way up and the alone wording are fixed in 1.2, so target `minAppVersion` 1.2; large text not walked; no events, no push; `/v1/pair-games` reaches prod only with its next deploy |
 | Hide & seek (Mischief) | two, by turns | built; `mischief` off | set `minAppVersion` 1.2, then start the flag; Labs › Modes › On | the mouse is drawn, both rooms have spots, the find is the seeker's tap with the hider's clue and warm or cold; the cat only watches (#1193) |
-| The mystery (the secret life) | two, split clues | built, one episode of five beats; `story` off | start the experiment (new pairs only); Labs › Modes › On, "Next clue at once" | one episode, then nothing: content for ever |
+| The mystery (the secret life) | two, split clues | built, five episodes and a finale ([secret-life.md](secret-life.md)); `story` off | start the experiment (new pairs only); Labs › Modes › On, "Next clue at once" | ends after five cases by design; the next case opens the day after both named a suspect |
 | Tricks (Cat school) | solo | built; `cat-school` off | start the flag; Labs › Modes | not a game for two: the cat is the mechanic. Leave off |
 | Night raid | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; cat against keeper |
 | Fold and draw | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; bottom lines miss the fold by a few points; Twogether ships "Fold" |
 | Pack for two | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; "Send it back" tested, not walked |
 | Games in the room | the place, not a game | Labs switch `labs.gamesInRoom`, off | Labs › Games; no remote flag, so it cannot reach Release | glow and sheet seen only in Debug |
+| Checkers ([checkers.md](checkers.md)) | two, by turns | built; `checkers` off | start the flag; Labs › Games › Puzzles | added after this survey (1.2, #1191) |
 | Games cabinet (#1043) | the place | open draft, "do not merge" | owner's word | cubby glows not driven by game state; not seen (no motion check, Mac disk) |
 
 **Fastest to ship to real pairs:** Puzzles for two (walked, #1192; two events, a large-text look,

@@ -6,7 +6,8 @@ import Testing
 
 @Suite struct CaseMachineTests {
   typealias M = CaseMachine
-  let episode = try! EpisodeCatalog.load("fish-plush")
+  let casebook = EpisodeCatalog.casebook!
+  var episode: Episode { casebook.episodes[0] }
   let now = Date(timeIntervalSince1970: 1_800_000_000)
   var calendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)
@@ -16,7 +17,7 @@ import Testing
 
   func book(_ mine: [CaseMark] = [], _ partner: [CaseMark] = [], days: Int = 0) -> M.Book {
     M.Book(
-      episode: episode, side: .first, mine: mine, partner: partner,
+      casebook: casebook, side: .first, mine: mine, partner: partner,
       now: now.addingTimeInterval(Double(days) * 86_400), calendar: calendar)
   }
 
@@ -34,8 +35,8 @@ import Testing
   var allClues: [CaseMark] { (0..<5).map { found($0, day: $0) } }
 
   @Test func enablingReadsTheRoomAndTheCaseOpensClosed() {
-    let (loading, outputs) = M.transition(.unavailable, .enabled(episode, .first))
-    #expect(loading == .loading(episode, .first))
+    let (loading, outputs) = M.transition(.unavailable, .enabled(casebook, .first))
+    #expect(loading == .loading(casebook, .first))
     #expect(outputs == [.fetch])
     let (closed, _) = M.transition(loading, .fetched(.init(mine: [], partner: []), at: now))
     #expect(closed.book?.mine == [])
@@ -46,13 +47,13 @@ import Testing
     let state = M.State.closed(book())
     let (file, _) = M.transition(state, .opened)
     let (clue, _) = M.transition(file, .lookCloser(beat: 0))
-    #expect(clue == .clue(book(), beat: 0, .idle))
+    #expect(clue == .clue(book().held(0), beat: 0, .idle))
     let (sending, outputs) = M.transition(clue, .found)
-    #expect(sending == .clue(book(), beat: 0, .sending))
+    #expect(sending == .clue(book().held(0), beat: 0, .sending))
     #expect(outputs == [.mark(episode: "fish-plush", kind: .found, ref: "empty-basket")])
     let marks = M.Marks(mine: [found(0)], partner: [])
     let (done, _) = M.transition(sending, .marked(marks, at: now))
-    #expect(done == .clue(book([found(0)]), beat: 0, .idle))
+    #expect(done == .clue(book([found(0)]).held(0), beat: 0, .idle))
   }
 
   @Test func aFailedWriteCanBeSentAgain() {
@@ -74,7 +75,7 @@ import Testing
     let file = M.State.file(book([found(0)], [found(0)], days: 1))
     #expect(
       M.transition(file, .lookCloser(beat: 1)).0
-        == .clue(book([found(0)], [found(0)], days: 1), beat: 1, .idle))
+        == .clue(book([found(0)], [found(0)], days: 1).held(0), beat: 1, .idle))
   }
 
   @Test func aClueAlreadyLookedAtIsNotSentTwice() {
@@ -90,13 +91,13 @@ import Testing
 
     let ready = book(allClues, allClues, days: 9)
     let (naming, _) = M.transition(.file(ready), .nameSuspect)
-    #expect(naming == .naming(ready, choice: nil, .idle))
+    #expect(naming == .naming(ready.held(0), choice: nil, .idle))
     #expect(M.transition(naming, .confirmName) == (naming, []))
     #expect(M.transition(naming, .choose("nobody")).0 == naming)
 
     let (chosen, _) = M.transition(naming, .choose("crow"))
     let (sending, outputs) = M.transition(chosen, .confirmName)
-    #expect(sending == .naming(ready, choice: "crow", .sending))
+    #expect(sending == .naming(ready.held(0), choice: "crow", .sending))
     #expect(outputs == [.mark(episode: "fish-plush", kind: .named, ref: "crow")])
     #expect(M.transition(sending, .choose("draft")).0 == sending)
     #expect(M.transition(sending, .confirmName) == (sending, []))
@@ -113,14 +114,14 @@ import Testing
 
     let ready = book(allClues + [named("crow")], allClues + [named("draft")], days: 9)
     let (ending, outputs) = M.transition(.file(ready), .watchEnding)
-    #expect(ending == .ending(ready, .sending))
+    #expect(ending == .ending(ready.held(0), .sending))
     #expect(outputs == [.mark(episode: "fish-plush", kind: .found, ref: "ending")])
 
+    // Heard on the day both names came in, so the next case has not opened over it yet.
     let told = book(
-      allClues + [named("crow"), found(0).with(ref: "ending")], allClues + [named("draft")],
-      days: 9)
+      allClues + [named("crow"), found(0).with(ref: "ending")], allClues + [named("draft")])
     let (again, none) = M.transition(.file(told), .watchEnding)
-    #expect(again == .ending(told, .idle))
+    #expect(again == .ending(told.held(0), .idle))
     #expect(none.isEmpty)
   }
 
@@ -136,7 +137,7 @@ import Testing
   }
 
   @Test func disablingClosesEverything() {
-    for state: M.State in [.loading(episode, .first), .closed(book()), .file(book())] {
+    for state: M.State in [.loading(casebook, .first), .closed(book()), .file(book())] {
       #expect(M.transition(state, .disabled) == (.unavailable, []))
     }
   }
@@ -152,13 +153,13 @@ import Testing
   /// Events that must change nothing, from states that cannot take them.
   @Test func rejectedEventsChangeNothing() {
     let unavailable = M.State.unavailable
-    let loading = M.State.loading(episode, .first)
+    let loading = M.State.loading(casebook, .first)
     let closed = M.State.closed(book())
     let file = M.State.file(book())
     let rejected: [(M.State, M.Event)] = [
       (unavailable, .opened), (unavailable, .refresh), (unavailable, .found),
       (unavailable, .fetched(.init(mine: [], partner: []), at: now)), (unavailable, .markFailed),
-      (loading, .opened), (loading, .found), (loading, .enabled(episode, .second)),
+      (loading, .opened), (loading, .found), (loading, .enabled(casebook, .second)),
       (closed, .found), (closed, .lookCloser(beat: 0)), (closed, .confirmName),
       (closed, .watchEnding), (closed, .dismissed), (closed, .markFailed),
       (file, .opened), (file, .found), (file, .confirmName), (file, .choose("crow")),
@@ -177,6 +178,14 @@ import Testing
     let marks = M.Marks(mine: [found(0)], partner: [])
     let (next, _) = M.transition(.closed(book()), .marked(marks, at: now))
     #expect(next == .closed(book([found(0)])))
+  }
+}
+
+extension CaseMachine.Book {
+  fileprivate func held(_ index: Int) -> Self {
+    var book = self
+    book.held = index
+    return book
   }
 }
 

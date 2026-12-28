@@ -65,7 +65,8 @@ export const decidePairGame = (
 ): PairGameDecision => {
   if (rows.some((row) => row.member === by && row.id === request.id)) return { _tag: "Keep" };
   const current = currentRoundOf(rows);
-  const row = { ...request, member: by, at };
+  const { handsOver: _handsOver, ...move } = request;
+  const row = { ...move, member: by, at };
   if (request.kind === "start") {
     return request.round === current
       ? { _tag: "Keep" }
@@ -125,7 +126,14 @@ export const PairGamesResult = Schema.TaggedUnion({
 });
 export type PairGamesResult = typeof PairGamesResult.Type;
 
-/** What a command did, for the room to tell the sockets. */
+/** A move that handed the turn to the partner: the `n` of the move in its round. */
+export interface PairGameTurn {
+  readonly game: PairGameKind;
+  readonly round: PairGameRoundId;
+  readonly n: number;
+}
+
+/** What a command did, for the room to tell the sockets and the partner. */
 export interface PairGamesOutcome {
   readonly result: PairGamesResult;
   /** The move a command stored; a kept retry stores none. */
@@ -134,7 +142,28 @@ export interface PairGamesOutcome {
     readonly round: PairGameRoundId;
     readonly move: PairGameMove;
   };
+  /**
+   * Set when a move that says it hands the turn over is in the current round, a kept retry
+   * included: the first try may have stored the move and lost its push.
+   */
+  readonly turn?: PairGameTurn;
 }
+
+/** The members a turn alert of `turn` goes to: the member who did not make the move. */
+export const turnAlertRecipient = (
+  rows: ReadonlyArray<PairGameRow>,
+  turn: PairGameTurn,
+  members: ReadonlyArray<UserId>,
+): UserId | undefined => {
+  const inGame = rows.filter((row) => row.game === turn.game);
+  if (currentRoundOf(inGame) !== turn.round) return undefined;
+  const handing = inGame.find((row) => row.n === turn.n);
+  if (handing === undefined) return undefined;
+  // The partner moved since: it is no longer their move to be told about.
+  const answered = inGame.some((row) => row.n > turn.n && row.member !== handing.member);
+  if (answered) return undefined;
+  return members.find((member) => member !== handing.member);
+};
 
 /** Runs pair game commands against one room: load, decide, store, view. */
 export class PairGamesRoom extends Context.Service<PairGamesRoom>()(
@@ -164,9 +193,15 @@ export class PairGamesRoom extends Context.Service<PairGamesRoom>()(
           const inGame = rows.filter((row) => row.game === request.game);
           const at = yield* Clock.currentTimeMillis;
           const decision = decidePairGame(inGame, by, request, at);
+          const turnOf = (stored: PairGameRow | undefined) =>
+            request.handsOver === true && stored !== undefined && stored.round === request.round
+              ? { turn: { game: request.game, round: request.round, n: stored.n } }
+              : {};
           switch (decision._tag) {
-            case "Keep":
-              return { result: done(inGame, request) };
+            case "Keep": {
+              const kept = inGame.find((row) => row.member === by && row.id === request.id);
+              return { result: done(inGame, request), ...turnOf(kept) };
+            }
             case "Full":
               return { result: PairGamesResult.cases.Refused.make({ reason: "Full" }) };
             case "Start":
@@ -174,17 +209,29 @@ export class PairGamesRoom extends Context.Service<PairGamesRoom>()(
               return {
                 result: done([decision.write], request),
                 moved: { game: request.game, round: request.round, move: moveOf(decision.write) },
+                ...turnOf(decision.write),
               };
             case "Append":
               yield* store.append(decision.write);
               return {
                 result: done([...inGame, decision.write], request),
                 moved: { game: request.game, round: request.round, move: moveOf(decision.write) },
+                ...turnOf(decision.write),
               };
           }
         }).pipe(lock.withPermits(1));
 
-      return { run, forget: store.forget.pipe(lock.withPermits(1)) };
+      /** Who a turn alert goes to now, if it still stands; see `turnAlertRecipient`. */
+      const turnRecipient = (turn: PairGameTurn): Effect.Effect<UserId | undefined> =>
+        Effect.gen(function* () {
+          const state = yield* room.load;
+          if (state._tag !== "Active") return undefined;
+          const rows = yield* store.all;
+          const members = state.members.map((member) => member.user);
+          return turnAlertRecipient(rows, turn, members);
+        }).pipe(lock.withPermits(1));
+
+      return { run, turnRecipient, forget: store.forget.pipe(lock.withPermits(1)) };
     }),
   },
 ) {
