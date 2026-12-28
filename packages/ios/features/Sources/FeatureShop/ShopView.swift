@@ -236,8 +236,12 @@
         selection: Binding(get: { state.shopCategory }, set: { state.shopCategory = $0 }),
         identifier: "shopShelf",
         identifiers: Dictionary(
-          uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.rawValue) }),
-        symbols: Dictionary(uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.symbol) })
+          uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map {
+            ($0, $0.rawValue)
+          }),
+        symbols: Dictionary(
+          uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.symbol) }
+        )
       )
       .frame(maxWidth: .infinity)
       .accessibilityLabel("Shop shelves")
