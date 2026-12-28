@@ -3,7 +3,7 @@ import SwiftUI
 /// What every tab root shares: the gutter, and the gap under the shared header (inbox, mood, coins, avatars) and
 /// over the tab bar. The tab bar already names the tab, so a root never draws a title of its own.
 public enum TabMetrics {
-  public static let side: CGFloat = Space.l
+  public static let side: CGFloat = Space.gutter
   public static let top: CGFloat = Space.xs
   public static let bottom: CGFloat = Space.l
 }
@@ -25,7 +25,7 @@ public struct TabPage<Content: View>: View {
         .tabContentInsets()
     }
     .scrollIndicators(.hidden)
-    .ourioScrollEdges()
+    .scrollGround()
   }
 }
 

@@ -1,0 +1,24 @@
+struct Bad: View {
+  @State private var done = false
+  @State private var step = 0
+  var body: some View {
+    ZStack {
+      if done {
+        ResultCard()
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      } else {
+        TrayCard()
+          .padding(Space.l)
+          .transition(.opacity)
+      }
+      if step == 0 {
+        Intro().transition(.opacity)
+      } else if step == 1 {
+        Question().transition(.opacity)
+      } else {
+        Score()
+      }
+    }
+    .animation(Motion.standard, value: done)
+  }
+}

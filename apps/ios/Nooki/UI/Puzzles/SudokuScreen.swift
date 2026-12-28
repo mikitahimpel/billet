@@ -31,21 +31,19 @@ struct SudokuScreen: View {
     private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("Sudoku for two", subtitle: subtitle, alignment: alignment) {
-            VStack(alignment: .leading, spacing: Space.l) {
-                content
-            }
-            .sheetMenu(isVisible: isPlaying) {
-                Button("New board", systemImage: "arrow.clockwise", role: .destructive) { asksForNew = true }
-                    .accessibilityIdentifier("sudokuNew")
-            }
-            .destructiveConfirmation(
-                "Start a new board?",
-                message: "The board you're on goes for both of you, \(partner.possessive) digits too.",
-                action: "Start new board", isPresented: $asksForNew
-            ) {
-                store.send(.newPuzzle)
-            }
+        BilletSheet("Sudoku for two", subtitle: subtitle) {
+            content
+                .sheetMenu(isVisible: isPlaying) {
+                    Button("New board", systemImage: "arrow.clockwise", role: .destructive) { asksForNew = true }
+                        .accessibilityIdentifier("sudokuNew")
+                }
+                .destructiveConfirmation(
+                    "Start a new board?",
+                    message: "The board you're on goes for both of you, \(partner.possessive) digits too.",
+                    action: "Start new board", isPresented: $asksForNew
+                ) {
+                    store.send(.newPuzzle)
+                }
         } primary: {
             if case .solved = store.state {
                 PrimaryButton("Another board", symbol: "sparkles") { store.send(.newPuzzle) }
@@ -65,13 +63,6 @@ struct SudokuScreen: View {
 
     private var isPlaying: Bool {
         if case .playing = store.state { true } else { false }
-    }
-
-    private var alignment: SheetAlignment {
-        switch store.state {
-        case .closed, .loading, .making: .center
-        case .choosing, .playing, .solved: .top
-        }
     }
 
     private static func haptic(_ felt: SudokuMachine.Feel) -> Haptic {

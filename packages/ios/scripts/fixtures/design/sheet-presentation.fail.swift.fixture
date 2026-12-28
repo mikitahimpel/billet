@@ -1,0 +1,14 @@
+struct Bad: View {
+  @State private var shown = false
+  var body: some View {
+    Button("Open") { shown = true }
+      .sheet(isPresented: $shown) {
+        Text("Sheet")
+          .presentationDetents([.medium, .large])
+          .presentationDragIndicator(.visible)
+          .presentationBackground(Ink.ground)
+          .presentationCornerRadius(28)
+          .presentationSizing(.form)
+      }
+  }
+}

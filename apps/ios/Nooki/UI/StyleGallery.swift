@@ -123,6 +123,18 @@ struct StyleGallery: View {
                 LoadingState("Loading the Inbox")
                 ErrorState("Couldn't load the Inbox", text: "Check your connection and try again.") {}
             }
+            GroupedSection(header: "Game intro", inset: Space.l) {
+                GameIntro("Fill the board together; either of you can play any time.") {
+                    RowIcon(symbol: "square.grid.3x3.fill", tint: .honey, size: EmptyStateArt.size, style: .clay)
+                } detail: {
+                    Chip("Best 4:12", style: .quiet)
+                }
+            }
+            ChipRow {
+                ForEach(["Soon", "Month", "Birthdays", "Trips", "Anniversaries"], id: \.self) { title in
+                    FilterChip(title, isSelected: title == "Soon") {}
+                }
+            }
             Placeholder(.rows(2, header: "Loading, at its final size"))
             Placeholder(.lines(2))
             Callout(symbol: "hand.wave.fill", title: "Say hi to Mochi", message: CatPronouns.unchosen.say(.tapToPet), close: {})

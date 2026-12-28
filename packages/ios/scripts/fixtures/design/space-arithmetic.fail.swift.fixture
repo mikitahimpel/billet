@@ -1,0 +1,11 @@
+struct Bad: View {
+  var body: some View {
+    VStack(spacing: Space.s + 2) {
+      Text("A").font(.ourioBody)
+        .padding(.top, Space.l - 4)
+        .padding(.bottom, Space.m * 1.5)
+        .padding(.leading, Space.xs+1)
+        .padding(.trailing, Space.xs / 2)
+    }
+  }
+}

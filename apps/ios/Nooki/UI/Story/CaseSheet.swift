@@ -15,7 +15,7 @@ struct CaseSheet: View {
     let portrait: UIImage?
 
     var body: some View {
-        BilletSheet(title, alignment: alignment) {
+        BilletSheet(title) {
             VStack(alignment: .leading, spacing: Space.section) {
                 page
             }
@@ -40,13 +40,6 @@ struct CaseSheet: View {
         case .file(let book): book.viewing != nil
         case .unavailable, .loading, .closed: false
         }
-    }
-
-    private var alignment: SheetAlignment {
-        if case .clue(let book, let beat, _) = store.state, case .waiting = book.progress.beats[beat] {
-            return .center
-        }
-        return .top
     }
 
     @ViewBuilder private var page: some View {

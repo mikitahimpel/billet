@@ -1,0 +1,13 @@
+struct Good: View {
+  let width: CGFloat
+  var body: some View {
+    VStack(spacing: Space.m) {
+      Text("A").font(.ourioBody)
+        .padding(.top, Space.xl + Space.s)
+        .padding(.bottom, Space.section)
+        .frame(width: width - 2 * Space.gutter)
+      // Space.s + 2 is off the scale.
+      Text("Space.s + 2").font(.ourioBody)
+    }
+  }
+}

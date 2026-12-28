@@ -26,11 +26,11 @@
     private func shelf(_ title: String, _ postage: [NotePostage]) -> some View {
       VStack(alignment: .leading, spacing: Space.m) {
         SectionHeader(title)
-          .padding(.horizontal, Space.l)
+          .padding(.horizontal, Space.gutter)
         LazyVGrid(columns: columns, spacing: Space.m) {
           ForEach(postage) { card($0).id($0.id) }
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.gutter)
       }
     }
 

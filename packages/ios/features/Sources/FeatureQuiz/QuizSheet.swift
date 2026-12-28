@@ -43,7 +43,7 @@
           quiz.questions.indices.contains(draft.index) ? quiz.questions[draft.index] : nil
         // Centred, so a short question and its options sit near the actions instead of under
         // the bar over an empty sheet; a long one scrolls from the top as usual.
-        BilletSheet(QuizCopy.title, alignment: .center) {
+        BilletSheet(QuizCopy.title) {
           QuizQuestionPage(quiz: quiz, draft: draft, failure: loaded.failure, choice: $choice)
             .sheetBack(action: { model.send(draft.index > 0 ? .backTapped : .cancelTapped) })
         } primary: {
@@ -73,14 +73,14 @@
       if let pinned, pinned.phase == .notStarted || pinned.phase == .partnerDone {
         // The bar's close is the one way out; "Start" is the one thing to do. Fitted, like the saved
         // page: a few lines and one action never float in a full-height sheet.
-        BilletSheet(QuizCopy.title, size: .fit, alignment: .center) {
+        BilletSheet(QuizCopy.title, size: .fit) {
           intro
         } primary: {
           PrimaryButton("Start") { model.send(.startTapped) }
             .disabled(isRefreshing)
         }
       } else if let pinned, pinned.phase == .waiting {
-        BilletSheet(QuizCopy.title, size: .fit, alignment: .center) {
+        BilletSheet(QuizCopy.title, size: .fit) {
           saved(pinned.pack)
         } primary: {
           PrimaryButton("Done") { dismiss() }

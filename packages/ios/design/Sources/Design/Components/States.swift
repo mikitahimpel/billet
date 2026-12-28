@@ -17,7 +17,7 @@ public struct ErrorState: View {
 
   public var body: some View {
     EmptyState(symbol: "wifi.exclamationmark", title: title, text: text) {
-      RetryButton(action: retry).padding(.top, Space.s)
+      RetryButton(action: retry)
     }
   }
 }
@@ -37,10 +37,10 @@ public struct LoadingState: View {
         .foregroundStyle(Ink.textSecondary)
         .multilineTextAlignment(.center)
     }
-    .padding(.horizontal, Space.xl)
-    .padding(.vertical, Space.xl)
+    .padding(.horizontal, Space.l)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
+    .containerValue(\.isEmptyState, true)
   }
 }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Sized to its content; it never fills the space around it. In a sheet, centre it with
-/// `BilletSheet(alignment: .center)`.
+/// Sized to its content; it never fills the space around it. Alone in a `BilletSheet` it is centred
+/// between the bar and the actions; inside a list it is one of its items.
 public struct EmptyState<Actions: View>: View {
   enum Mark {
     case symbol(String, tint: Color?)
@@ -36,35 +36,40 @@ public struct EmptyState<Actions: View>: View {
   }
 
   public var body: some View {
-    VStack(spacing: Space.s + 2) {
+    VStack(spacing: 0) {
       markView
-        .padding(.bottom, Space.xs)
       Text(title)
         .font(.ourioTitle)
         .foregroundStyle(Ink.text)
         .multilineTextAlignment(.center)
+        .padding(.top, Space.l)
       if let text {
         Text(text)
           .font(.ourioCallout)
           .foregroundStyle(Ink.textSecondary)
           .multilineTextAlignment(.center)
+          .reservesLines(EmptyStateText.reserved)
+          .padding(.top, Space.s)
       }
-      actions
+      if Actions.self != EmptyView.self {
+        actions
+          .padding(.top, Space.section)
+      }
     }
-    .padding(.horizontal, Space.xl)
-    .padding(.vertical, Space.xl)
+    .padding(.horizontal, Space.l)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
+    .containerValue(\.isEmptyState, true)
   }
 
   @ViewBuilder private var markView: some View {
     switch mark {
     case .symbol(let symbol, let tint):
-      RowIcon(symbol: symbol, tint: tint, size: 64, style: .clay)
+      RowIcon(symbol: symbol, tint: tint, size: EmptyStateArt.symbolSize, style: .clay)
     case .art(let art):
       art
         .scaledToFit()
-        .frame(maxWidth: EmptyStateArt.size, maxHeight: EmptyStateArt.size)
+        .frame(width: EmptyStateArt.size, height: EmptyStateArt.size)
         .accessibilityHidden(true)
     }
   }
@@ -72,7 +77,33 @@ public struct EmptyState<Actions: View>: View {
 
 public enum EmptyStateArt {
   /// Big enough to read as a picture, small enough that the words stay above the fold on an SE.
+  /// The art always takes this square, so a narrow picture doesn't move the words.
   public static let size: CGFloat = 160
+  /// The clay tile of an empty state drawn with a symbol.
+  public static let symbolSize: CGFloat = 64
+}
+
+enum EmptyStateText {
+  /// One line and two take the same room, so the mark stays put whatever the copy.
+  static let reserved = 2
+}
+
+extension View {
+  /// Text that takes at least `lines` lines of room, and more when it needs them, so a short line
+  /// leaves what is under or around it where a longer one would.
+  func reservesLines(_ lines: Int) -> some View {
+    modifier(ReservedLines(lines: lines))
+  }
+}
+
+private struct ReservedLines: ViewModifier {
+  let lines: Int
+
+  func body(content: Content) -> some View {
+    content
+      .lineLimit(lines...)
+      .fixedSize(horizontal: false, vertical: true)
+  }
 }
 
 extension EmptyState where Actions == EmptyView {
@@ -82,6 +113,19 @@ extension EmptyState where Actions == EmptyView {
 
   public init<Art: View>(title: String, text: String? = nil, @ViewBuilder art: () -> Art) {
     self.init(title: title, text: text, art: art) { EmptyView() }
+  }
+}
+
+extension EmptyState where Actions == SecondaryButton {
+  /// With the one thing to do about it (Invite, Add the first one) as a capsule under the words.
+  /// In a sheet with a bottom action slot the action goes there instead, as the sheet's primary.
+  public init(
+    symbol: String, title: String, text: String? = nil, tint: Color? = nil, action: String,
+    actionSymbol: String? = nil, perform: @escaping () -> Void
+  ) {
+    self.init(symbol: symbol, title: title, text: text, tint: tint) {
+      SecondaryButton(action, symbol: actionSymbol, fullWidth: false, action: perform)
+    }
   }
 }
 
