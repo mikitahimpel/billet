@@ -3,7 +3,7 @@ import Testing
 @testable import Design
 
 @Suite struct MotionTests {
-  @Test func quickIsShorterThanStandard() {
+  @Test func quickIsShorterThanTheStandardOne() {
     #expect(0 < Motion.quick && Motion.quick < Motion.standard)
   }
 }
