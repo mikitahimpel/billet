@@ -16,7 +16,7 @@ extension RoomController {
 
     /// The spots of both rooms, told when they change.
     func tellMischiefSpots() {
-        var points = Self.bedroomPoints(decor.layout)
+        var points = knownBedroomPoints(decor.layout)
         if let home { points.merge(Self.livingPoints(home)) { living, _ in living } }
         let map = MischiefSpotMap(points)
         guard map != spotsTold else { return }
@@ -39,6 +39,15 @@ extension RoomController {
 
     /// From the bed's middle to the floor beside it, clear of the bed (0.36 wide) after `ToyMouse.inset`.
     private static let bedSide: SIMD3<Float> = [0.3, 0, 0.04]
+
+    /// `bedroomPoints` for the layout, worked out again only when the layout changes: the status refresh asks
+    /// every second, and finding free floor beside a piece builds the room's occupancy twice.
+    private func knownBedroomPoints(_ layout: DecorLayout) -> [MischiefSpot: MischiefSpotMap.Point] {
+        if let known = bedroomPointsKnown, known.layout == layout { return known.points }
+        let points = Self.bedroomPoints(layout)
+        bedroomPointsKnown = (layout, points)
+        return points
+    }
 
     /// The free floor beside each of the Bedroom's pieces that stands in it.
     static func bedroomPoints(_ layout: DecorLayout) -> [MischiefSpot: MischiefSpotMap.Point] {
