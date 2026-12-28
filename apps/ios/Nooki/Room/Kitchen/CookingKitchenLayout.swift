@@ -45,20 +45,9 @@ enum CookingKitchenLayout {
         KitchenProps.add(.shelf, to: &b, in: KitchenFrame(at: [-0.36, 0.44, backZ]))
         pendant(&b)
         KitchenProps.add(.island, to: &b, in: island)
-        KitchenProps.add(.tool(.board), to: &b, in: board)
-        KitchenProps.add(.tool(.knife), to: &b, in: board.moved([0.01, KitchenProps.boardTop, 0.075]))
-        for appliance in Appliance.allCases where owned.contains(appliance) {
-            KitchenProps.add(.appliance(appliance), to: &b, in: spot(appliance))
-        }
-        if owned.contains(.stove) {
-            KitchenProps.add(.tool(.pan), to: &b, in: hob.moved([KitchenProps.hobRings[0].x, 0.012, 0]))
-            KitchenProps.add(.tool(.pot), to: &b, in: KitchenFrame(at: [0.16, counterTop, backZ + 0.07]))
-        }
         KitchenProps.add(.stool, to: &b, in: stool)
         KitchenProps.add(.table, to: &b, in: table)
         KitchenProps.add(.chair, to: &b, in: table.moved([-0.08, 0, -0.1], yaw: 0.5))
-        KitchenProps.add(.tool(.bowl), to: &b, in: KitchenFrame(at: [0.04, counterTop, backZ + 0.07]))
-        KitchenProps.add(.tool(.whisk), to: &b, in: KitchenFrame(at: [0.04, counterTop + 0.006, backZ + 0.07]))
     }
 
     /// The contact blobs under what stands on the floor: centre, width, depth.

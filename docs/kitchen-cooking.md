@@ -54,24 +54,37 @@ Each is a `GameStage` in the kitchen corner (as `FeedStage`), with its rules in 
 code (`FeatureKitchen`) tested on the pc. The mechanics are generic ones from the cooking-game
 genre on Steam; the look, food, names and layout are ours, and no single game is recreated.
 
-| Game | Gesture | Mechanic | From the genre | Needs |
-| --- | --- | --- | --- | --- |
-| **Chop** | tap | A knife sweeps over the food; tap when it is over each dashed line. Close taps score, a miss leaves a ragged piece | timing taps in rhythm games | — |
-| **Whisk** | circle | Draw circles in the bowl; keep the pace needle in the green band until the bowl is smooth | gesture-speed games | — |
-| **Fry and flip** | hold, swipe up | Hold to keep the heat in the band; the underside browns along a bar; swipe up to flip in the golden window, then the other side | heat management and a timing window | stove |
-| **Stir** | circle | The pot's heat creeps up; stir to cool it into the band; drop the next food in when the bubbles show | keep-the-pot-from-burning | stove |
-| **Bake** | tap | The tray browns through the oven's window along a bar that does not stop; tap Open in the golden window. Too late burns | one-shot timing | oven |
-| **Mix** | drag | A speed lever on the mixer; keep the batter's ripple in the band while the parts go in in the order the ticket shows | order tickets, combining steps | mixer |
-| **Blend** | tap | Each tap is a pulse; chunks shrink; too many taps in a row and the lid lifts and spills | press-to-fill with an overflow | blender |
-| **Plate** | drag | Drag the parts onto the plate in the ticket's order, then one garnish | order tickets | — |
+| Game | Gesture | Mechanic | From the genre | Needs | Why this control |
+| --- | --- | --- | --- | --- | --- |
+| **Chop** | swipe down | The knife hangs over the food and follows the finger across; a swipe down brings it through there. A cut on a dashed line scores full, near one by how near; a cut far from every line is a miss, and three leave ragged pieces. Each piece cut free tips over onto its cut face | slicing games | — | The real cutting motion at the player's own pace, with the bite felt at the moment of contact; the dashes light up when a cut would take them |
+| **Whisk** | circle | Draw circles in the bowl; the whisk trails the finger on a spring. In the pace band the lumps break one by one, each with a tick; too fast throws drips | gesture-speed games | — | The batter shows how it is going instead of a needle |
+| **Fry and flip** | flick, slide | It browns on its own along a bar; flick up to toss it in the golden window and slide the pan under it to catch it. A landing off the middle costs a little and it slides back in; it never falls out | timing window, catch | stove | A toss and a catch is the most physical move in cooking; no hold to keep up |
+| **Stir** | drag, circle | Drag the cut food from the island into the pot, then stir: the heat creeps up while the spoon is still, and the bubbles and the rumble grow with it | keep-the-pot-from-burning | stove | The food goes in by the player's hand; the pot's sound and feel carry its heat |
+| **Bake** | pull down | The tray browns behind the door's window, which glows as it turns golden; pull the door down by its handle until it clicks open. Too late burns | one-shot timing | oven | A real door with a catch instead of a button; the glow is the cue |
+| **Mix** | flick, drag | Flick each part from the island up into the bowl when the batter is ready for it; drag the mixer's notched speed slider to hold the ripple in the band against the wander. The batter waits for the next part, and the wait is not scored | order tickets, combining steps | mixer | Big targets, notches you can feel, and the parts go in by hand |
+| **Blend** | press and hold | Holding runs the motor: the jar shakes and the chunks swirl down into a smoothie. Hold on too long and the lid wobbles, then lifts and splashes; short bursts blend clean | press-to-fill with an overflow | blender | It works like a real blender; the motor's rev under the finger teaches when to let go |
+| **Plate** | drag or flick, shake | Drag or flick the parts onto the plate in the ticket's order; a part out of turn bounces back. Then a tap drops the herbs or the heart on, or shake the sprinkle jar over the dish | order tickets | — | Throwing at a plate and shaking sprinkles are toy-like; drag still works for a careful player |
 
 **Scoring.** Each game gives 0–100. Heat steps (fry, stir, bake) burn when the bar passes the
 end: score 0 and the food's burnt state. Stars: 3 at a mean of 80 or more, 2 at 50, else 1. No
 step has a fail screen; the game always reaches the plate.
 
 **Teaching.** The hand cue (`GameCue`) shows the gesture on the thing to touch until the first
-touch, as in the feed game. The goal line sits in the deck's hint row. Haptics: a tap on a good
-cut or flip, a stroke while whisking or stirring, the thump on a burn, success on plating.
+touch, as in the feed game; where the moment matters (the toss, the oven door) it shows only once
+it is time, so it teaches when as well as how. The goal line sits in the deck's hint row. A miss
+is funny, never a failure: the knife thunks, the food wobbles, a pancake lands on the rim and
+slides back.
+
+**Feel.** `KitchenHaptics` plays one named Core Haptics pattern per physical moment, following
+the Settings switch: the bite of a cut, a soft landing, a tick (a lump, a sprinkle, the whisk's
+quarter turns), the click of a detent (the mixer's notches, the oven's catch, the blender's
+button), a thump for a funny miss or a burn, and a continuous hum whose strength follows the
+pan's sizzle, the pot's boil, the mixer's speed and the blender's motor.
+
+**Motion.** Everything that follows a finger moves through a spring (`Spring`), so it lags,
+overshoots a little and settles; thrown things fly an arc and land with a squash (`Flight`).
+Cooking browns a food by tint as its bar rises, then cross-fades it into its cooked model;
+a burn swaps in the burnt one with smoke.
 
 ## Appliances
 
@@ -147,18 +160,35 @@ blender, open shelves of jars and plates, a window, a pendant, and a small round
 chairs on the right where dishes for you wait. An appliance not owned leaves its niche as plain
 cabinetry, so a new kitchen never looks unfinished.
 
-**3D.** Everything is clay geometry built in Swift, as `KitchenSet` is: boxes, cylinders,
-spheres, tori and turned profiles (pots, bowls, eggs, berries) merged per material (`MeshBatch`),
-with baked contact blobs and no shadow maps. Every food has five looks (raw, chopped, cooked,
-burnt, plated) made from one shape and its state, so twelve foods are sixty models without sixty
-files; each recipe has its served dish. `tools/kitchen-props` compiles the same builder files on
-the Mac and renders, with SceneKit, contact sheets of every prop, food state, dish and the whole
-kitchen, and the transparent pictures the Shop and the recipe book show
-(`Resources/Kitchen/Kitchen_<id>.webp`):
+**3D.** Food, dishes, tools and appliances are baked models (`Resources/Kitchen/Kitchen_*.usdz`,
+loaded by `KitchenArt`), made by `tools/kitchen-art` on the Mac:
+
+- **Foods, dishes and tools** are built in Blender through Baku from parametric surfaces, painted
+  from code (mottling, seeds, crumb, browning, char) and baked with a little occlusion into one
+  texture each. A food's file holds every look it has as named parts: `whole` (and its `top`,
+  the stalk that comes off), the four `piece`s the knife's three cuts make (cut where the chop
+  game's lines are, so together they are the whole food and fall from where they were), and the
+  looks cooking changes the shape of (`fried`, `pancake`, `cookies`, `toast`, `fillet`, their
+  burnt ones). A cut food cooked only browns, by tint. A dish holds its served look and, for a
+  recipe with a heat step, its burnt one; the garnishes are their own file.
+- **Appliances** are modelled in Sculta (`tools/kitchen-art/sculta`), for exact cuts and one part
+  per moving piece (the oven's door and window, the blender's jar, lid, blades and button, the
+  mixer's bowl, beater and slider knob, the hob's rings and knobs), then painted and baked in
+  Blender like the rest.
+- **Furniture** (island, table, chair, stool, shelf) and the room are still clay geometry built
+  in Swift (`KitchenProps`, `CookingKitchenLayout`, merged per material in a `MeshBatch`).
+
+Each model keeps a room prop's budget per look: one material, 500–1000 triangles a look, a
+768 px texture shared by a food's looks. `tools/kitchen-props` renders the furniture and the
+corner with SceneKit.
 
 ```sh
-tools/kitchen-props/run.sh <out-dir> [props|foods|dishes|dishes-burnt|kitchen|icons] [--tile <px>]
+nix develop -c tools/kitchen-art/run.sh [appliances|tools|foods|dishes|garnish ...] [--only <id,id>]
+tools/kitchen-props/run.sh <out-dir> [props|kitchen] [--tile <px>]
 ```
+
+The Shop's and the recipe book's pictures (`Resources/Kitchen/Kitchen_<id>.webp`) are rendered
+from the same models, in the appliances and dishes runs.
 
 | Props | Foods | Dishes | The kitchen |
 | --- | --- | --- | --- |

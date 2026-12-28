@@ -19,10 +19,9 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
 }
 
 @Suite struct ChopTests {
-  @Test func aTapOnALineCutsItFullMarks() {
-    // Four pieces: lines at 0.25, 0.5, 0.75. The knife reaches 0.25 after 0.25/0.9 s.
-    let (state, outputs) = run(
-      ChopMachine.self, ChopMachine.start(pieces: 4), [.tick(0.25 / 0.9), .tap])
+  @Test func aCutOnALineTakesItFullMarks() {
+    // Four pieces: lines at 0.25, 0.5, 0.75.
+    let (state, outputs) = run(ChopMachine.self, ChopMachine.start(pieces: 4), [.cut(at: 0.25)])
     #expect(outputs == [.cut(line: 0, score: 100)])
     guard case .chopping(let board) = state else {
       Issue.record("not chopping")
@@ -31,9 +30,21 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
     #expect(board.cuts == [0: 100])
   }
 
-  @Test func aTapFarFromEveryLineIsAMissAndThreeMissesEndIt() {
+  @Test func aCutNearALineScoresByHowNear() {
+    let (_, outputs) = run(ChopMachine.self, ChopMachine.start(pieces: 4), [.cut(at: 0.55)])
+    #expect(outputs == [.cut(line: 1, score: 70)])
+  }
+
+  @Test func aCutTakesTheNearestLineStillUncut() {
+    let (_, outputs) = run(
+      ChopMachine.self, ChopMachine.start(pieces: 4), [.cut(at: 0.5), .cut(at: 0.45)])
+    #expect(outputs == [.cut(line: 1, score: 100), .missed])
+  }
+
+  @Test func aCutFarFromEveryLineIsAMissAndThreeMissesEndIt() {
     let start = ChopMachine.start(pieces: 4)
-    let (state, outputs) = run(ChopMachine.self, start, [.tap, .tap, .tap])
+    let (state, outputs) = run(
+      ChopMachine.self, start, [.cut(at: 0.05), .cut(at: 0.95), .cut(at: 0.37)])
     #expect(outputs.prefix(3) == [.missed, .missed, .missed])
     #expect(outputs.last == .finished(StepResult(score: 0)))
     guard case .done(_, let result) = state else {
@@ -43,22 +54,11 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
     #expect(result.score == 0)
   }
 
-  @Test func theKnifeBouncesAtTheEnds() {
-    let (state, _) = run(ChopMachine.self, ChopMachine.start(pieces: 2), [.tick(1.2 / 0.9)])
-    guard case .chopping(let board) = state else {
-      Issue.record("not chopping")
-      return
-    }
-    #expect(!board.rightward)
-    #expect(abs(board.knife - 0.8) < 1e-6)
-  }
-
-  @Test func cuttingEveryLineFinishesWithTheMean() {
+  @Test func cuttingEveryLineFinishesWithTheMeanAndThenIgnoresCuts() {
     let start = ChopMachine.start(pieces: 2)
-    let (state, outputs) = run(ChopMachine.self, start, [.tick(0.5 / 0.9), .tap])
+    let (state, outputs) = run(ChopMachine.self, start, [.cut(at: 0.5)])
     #expect(outputs.last == .finished(StepResult(score: 100)))
-    #expect(ChopMachine.transition(state, .tap).1.isEmpty)
-    #expect(ChopMachine.transition(state, .tick(1)).0 == state)
+    #expect(ChopMachine.transition(state, .cut(at: 0.5)) == (state, []))
   }
 }
 
@@ -119,30 +119,45 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
 }
 
 @Suite struct HeatTests {
-  @Test func aPancakeFlippedTwiceInTheWindowScoresWell() {
-    let side: [HeatMachine.Event] = [.held, .tick(3.6), .released, .turned]
+  @Test func aPancakeTossedInTheWindowAndCaughtTwiceScoresWell() {
+    // The golden window's middle, 0.725, comes after 0.725 / 0.12 s.
+    let side: [HeatMachine.Event] = [.tick(0.725 / 0.12), .turned, .landed(off: 0)]
     let (state, outputs) = run(HeatMachine.self, HeatMachine.start(.fry(sides: 2)), side + side)
-    #expect(outputs.count == 3)
+    #expect(outputs.count == 5)
     guard case .done(let pan, let result) = state else {
       Issue.record("not done")
       return
     }
-    #expect(pan.sides.count == 2)
-    #expect(result.score >= 95)
+    #expect(pan.sides == [100, 100])
+    #expect(result.score == 100)
   }
 
-  @Test func offTheHeatItBarelyBrowns() {
-    let (state, _) = run(HeatMachine.self, HeatMachine.start(.fry(sides: 1)), [.tick(10)])
+  @Test func aLandingOnTheRimCostsALittle() {
+    let (_, outputs) = run(
+      HeatMachine.self, HeatMachine.start(.fry(sides: 1)),
+      [.tick(0.725 / 0.12), .turned, .landed(off: 1)])
+    #expect(outputs == [.tossed(score: 100), .flipped(score: 80), .finished(StepResult(score: 80))])
+  }
+
+  @Test func inTheAirItBrownsNoFurtherAndCannotBeTossedAgain() {
+    let (state, outputs) = run(
+      HeatMachine.self, HeatMachine.start(.fry(sides: 1)), [.tick(2), .turned, .tick(10), .turned])
+    #expect(outputs.count == 1)
     guard case .cooking(let pan) = state else {
       Issue.record("not cooking")
       return
     }
-    #expect(pan.brown < GoldenWindow.raw)
+    #expect(pan.airborne)
+    #expect(abs(pan.brown - 0.24) < 1e-9)
   }
 
-  @Test func heldTooLongItBurns() {
-    let (state, outputs) = run(
-      HeatMachine.self, HeatMachine.start(.fry(sides: 1)), [.held, .tick(5.5)])
+  @Test func aLandingWithNothingTossedIsIgnored() {
+    let start = HeatMachine.start(.fry(sides: 1))
+    #expect(HeatMachine.transition(start, .landed(off: 0)) == (start, []))
+  }
+
+  @Test func leftOnTheHeatItBurns() {
+    let (state, outputs) = run(HeatMachine.self, HeatMachine.start(.fry(sides: 1)), [.tick(8.5)])
     #expect(outputs == [.burnt, .finished(.burntFood)])
     #expect(HeatMachine.transition(state, .turned).1.isEmpty)
   }
@@ -180,11 +195,16 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
   @Test func holdingTheBandAddsEveryPartInOrder() {
     var state = MixMachine.start(parts: 3, seed: 0)
     var outputs: [MixMachine.Output] = []
-    for _ in 0..<200 {
+    for _ in 0..<300 {
       guard case .mixing(let mixer) = state else { break }
-      // The finger cancels the wander, as a player watching the needle does.
-      let (afterLever, _) = MixMachine.transition(state, .lever(0.55 - mixer.drift))
-      let (next, out) = MixMachine.transition(afterLever, .tick(0.05))
+      // The finger cancels the wander, as a player watching the needle does, and drops each part when it is ready.
+      var (next, out) = MixMachine.transition(state, .lever(0.55 - mixer.drift))
+      outputs += out
+      if mixer.added < mixer.ready {
+        (next, out) = MixMachine.transition(next, .drop)
+        outputs += out
+      }
+      (next, out) = MixMachine.transition(next, .tick(0.05))
       state = next
       outputs += out
     }
@@ -207,22 +227,56 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
     #expect(mixer.progress == 0)
   }
 
-  @Test func leftAloneTooSlowItNeverFinishes() {
-    let (state, _) = run(
-      MixMachine.self, MixMachine.start(parts: 2, seed: 7),
-      [.lever(0)] + Array(repeating: .tick(0.5), count: 20))
+  @Test func theBatterWaitsForTheNextPartWithoutScoringTheWait() {
+    var state = MixMachine.start(parts: 2, seed: 0)
+    state = MixMachine.transition(state, .drop).0
+    for _ in 0..<200 {
+      guard case .mixing(let mixer) = state else { break }
+      state = MixMachine.transition(state, .lever(0.55 - mixer.drift)).0
+      state = MixMachine.transition(state, .tick(0.05)).0
+    }
+    guard case .mixing(let mixer) = state else {
+      Issue.record("finished without its second part")
+      return
+    }
+    #expect(mixer.waiting)
+    #expect(mixer.progress == 0.5)
+    #expect(mixer.ready == 2)
+    #expect(mixer.seconds < 4)
+  }
+
+  @Test func aDropBeforeThePartIsReadyIsIgnored() {
+    let (state, outputs) = run(MixMachine.self, MixMachine.start(parts: 2, seed: 0), [.drop, .drop])
+    #expect(outputs == [.added(0)])
     guard case .mixing(let mixer) = state else {
       Issue.record("finished")
       return
     }
-    #expect(mixer.added == 0)
+    #expect(mixer.added == 1)
+  }
+
+  @Test func tooSlowItNeverFinishesAndTheTimeOutsideCosts() {
+    let (state, _) = run(
+      MixMachine.self, MixMachine.start(parts: 2, seed: 7),
+      [.drop, .lever(0)] + Array(repeating: .tick(0.5), count: 20))
+    guard case .mixing(let mixer) = state else {
+      Issue.record("finished")
+      return
+    }
+    #expect(mixer.progress == 0)
     #expect(mixer.outside > 9)
   }
 }
 
 @Suite struct BlendTests {
-  @Test func steadyPulsesBlendWithoutSpilling() {
-    let events = Array(repeating: [BlendMachine.Event.pulse, .tick(0.6)], count: 10).flatMap { $0 }
+  /// Holds the button for `run` seconds, then rests `rest`, in tenth-second ticks.
+  private func burst(_ run: Double, rest: Double) -> [BlendMachine.Event] {
+    [.pressed] + Array(repeating: .tick(0.1), count: Int(run * 10)) + [.released]
+      + Array(repeating: .tick(0.1), count: Int(rest * 10))
+  }
+
+  @Test func burstsBlendWithoutSpilling() {
+    let events = Array(repeating: burst(1.5, rest: 1), count: 4).flatMap { $0 }
     let (state, outputs) = run(BlendMachine.self, BlendMachine.start, events)
     #expect(!outputs.contains(.spilled))
     guard case .done(_, let result) = state else {
@@ -232,14 +286,30 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
     #expect(result.score == 100)
   }
 
-  @Test func rapidPulsesLiftTheLid() {
-    let (state, outputs) = run(BlendMachine.self, BlendMachine.start, [.pulse, .pulse, .pulse])
-    #expect(outputs.contains(.spilled))
+  @Test func holdingOnLiftsTheLidAfterItWobbles() {
+    var state = BlendMachine.transition(BlendMachine.start, .pressed).0
+    var wobbled = false
+    var outputs: [BlendMachine.Output] = []
+    for _ in 0..<31 {
+      let (next, out) = BlendMachine.transition(state, .tick(0.1))
+      state = next
+      outputs += out
+      if case .blending(let jar) = state, jar.wobbling, outputs.isEmpty { wobbled = true }
+    }
+    #expect(wobbled)
+    #expect(outputs == [.spilled])
     guard case .blending(let jar) = state else {
       Issue.record("finished")
       return
     }
     #expect(jar.spills == 1)
+  }
+
+  @Test func atRestNothingBlends() {
+    let (state, outputs) = run(
+      BlendMachine.self, BlendMachine.start, Array(repeating: .tick(0.5), count: 10))
+    #expect(outputs.isEmpty)
+    #expect(state == BlendMachine.start)
   }
 }
 
