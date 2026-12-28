@@ -42,6 +42,9 @@ nonisolated struct SplatBinding {
     var triangleCount: Int { triangles.count / 4 }
     var splatCount: Int { records.count / Self.recordWords }
 
+    /// Whether splat `i` rides no triangle and follows its bones alone.
+    func isUnbound(_ i: Int) -> Bool { records[Self.recordWords * i] == Self.unbound }
+
     init(named name: String, splats count: Int, in bundle: Bundle) throws {
         guard let mesh = bundle.url(forResource: name, withExtension: "mesh"),
               let bind = bundle.url(forResource: name, withExtension: "bind")
@@ -123,10 +126,15 @@ nonisolated struct SplatBinding {
     /// The splats at `kept` only, in that order, each one's log scale raised by `boost`, as `SplatReduction` thins and
     /// fattens the splats themselves.
     func keeping(_ kept: [Int], logScaleBoost boost: Float) -> SplatBinding {
+        keeping(kept, logScaleBoosts: [Float](repeating: boost, count: kept.count))
+    }
+
+    /// As above, with a boost of its own for each kept splat, in `kept`'s order.
+    func keeping(_ kept: [Int], logScaleBoosts boosts: [Float]) -> SplatBinding {
         var copy = self
         var records = [UInt32]()
         records.reserveCapacity(Self.recordWords * kept.count)
-        for i in kept {
+        for (i, boost) in zip(kept, boosts) {
             var record = Array(self.records[Self.recordWords * i..<Self.recordWords * (i + 1)])
             if record[0] != Self.unbound {
                 for k in 8..<11 { record[k] = (Float(bitPattern: record[k]) + boost).bitPattern }
