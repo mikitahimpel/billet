@@ -12,6 +12,12 @@ import UsInterface
 struct StyleGallery: View {
     @State private var dark = true
     @State private var chip = 0
+    @State private var shelf = "Today"
+
+    private static let shelves: [(title: String, symbol: String)] = [
+        ("Today", "sparkles"), ("Furniture", "chair.lounge.fill"), ("Decor", "leaf.fill"),
+        ("Room", "house.fill"), ("Inks", "paintpalette.fill"), ("Notes", "envelope.fill"),
+    ]
     @State private var isOn = true
     @State private var draft = ""
 
@@ -75,6 +81,16 @@ struct StyleGallery: View {
                 }
                 .rowCell()
             }
+            GroupedSection(header: "Header switch", inset: Space.l) {
+                // More shelves than the row holds: they scroll inside the one capsule.
+                GlassSegmented(
+                    Self.shelves.map { ($0.title, $0.title) },
+                    selection: $shelf,
+                    identifier: "styleShelf",
+                    symbols: Dictionary(uniqueKeysWithValues: Self.shelves.map { ($0.title, $0.symbol) })
+                )
+                .rowCell()
+            }
             GroupedSection(header: "Stamps and seals", inset: Space.l) {
                 HStack {
                     ForEach(StampArt.allCases, id: \.self) { PostageStamp($0, pinned: true) }
@@ -107,6 +123,8 @@ struct StyleGallery: View {
                 LoadingState("Loading the Inbox")
                 ErrorState("Couldn't load the Inbox", text: "Check your connection and try again.") {}
             }
+            Placeholder(.rows(2, header: "Loading, at its final size"))
+            Placeholder(.lines(2))
             Callout(symbol: "hand.wave.fill", title: "Say hi to Mochi", message: CatPronouns.unchosen.say(.tapToPet), close: {})
                 .calloutBubble(pointer: CalloutPointer(edge: .top, position: 0.3))
             Card(state: .selected) {

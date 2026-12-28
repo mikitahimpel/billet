@@ -112,6 +112,10 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
   }
   /// Newest first.
   var history: [CoinEntry] { open?.history ?? [] }
+  var historyLoading: Bool {
+    guard case .loading = open?.historyLoad else { return false }
+    return true
+  }
   /// The Coins sheet, open when set: from the header's coins, or for a buy the balance doesn't cover.
   public var coinsAsk: CoinsAsk? {
     get {
@@ -208,6 +212,17 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
         offer: .postage(postage.wireID), itemIDs: [postage.id], cost: postage.price,
         title: postage.name,
         kind: .postage))
+  }
+
+  /// A kitchen appliance (`docs/kitchen-cooking.md`), for the pair and for good. `id` is its wire id.
+  @discardableResult
+  public func buyAppliance(_ id: String, title: String, price: Int) -> Bool {
+    let owned = ShopOrder.applianceID(id)
+    guard !self.owned.contains(owned) else { return false }
+    return place(
+      ShopOrder(
+        offer: .appliance(ApplianceId(id)), itemIDs: [owned], cost: price, title: title,
+        kind: .appliance))
   }
 
   /// Takes a buy back within its Undo window, before the server hears of it.
@@ -394,6 +409,7 @@ extension Purchase {
     case .item(let item): (raw, name) = (item.rawValue, asGift ? .shopGiftSent : .shopItemBought)
     case .ink(let ink): (raw, name) = (ink.rawValue, .shopItemBought)
     case .postage(let postage): (raw, name) = (postage.rawValue, .shopItemBought)
+    case .appliance(let appliance): (raw, name) = (appliance.rawValue, .shopItemBought)
     case .treat: return nil
     }
     return ClientEvent.detail(from: raw).map { (name, $0) }

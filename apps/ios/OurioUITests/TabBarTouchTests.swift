@@ -87,6 +87,32 @@ final class TabBarTouchTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings should open from the profile")
     }
 
+    /// A slide works from anywhere on the bar, not only from a tab: from the bar's leading rim, past its trailing end
+    /// and up off it, the lens settles on the last tab; a slide back settles on the tab under the finger.
+    @MainActor
+    func testASlideFromTheRimPastTheEndSettlesOnTheNearestTab() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-uitestNoRoom", "YES", "-uitestStill", "YES", "-uitestNoHints", "YES"]
+        app.launch()
+        let bar = app.otherElements["tabbar"]
+        XCTAssertTrue(bar.buttons["World"].waitForExistence(timeout: 60))
+        waitForTheSplashToLift(in: app)
+
+        let f = bar.frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        // The capsule's leading end: its rounded corners are outside it.
+        let rim = origin.withOffset(CGVector(dx: f.minX + 3, dy: f.midY))
+        let pastTheEnd = origin.withOffset(CGVector(dx: f.maxX + 40, dy: f.minY - 30))
+        rim.press(forDuration: 0.2, thenDragTo: pastTheEnd, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(bar.buttons["Us"].isSelected, "a slide past the end should settle on Us")
+
+        let shop = bar.buttons["Shop"].frame
+        let onShop = origin.withOffset(CGVector(dx: shop.midX, dy: shop.minY + 2))
+        let fromUs = origin.withOffset(CGVector(dx: bar.buttons["Us"].frame.midX, dy: f.midY))
+        fromUs.press(forDuration: 0.2, thenDragTo: onShop, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(bar.buttons["Shop"].isSelected, "the slide back should settle on Shop")
+    }
+
     /// The tab's scroll view runs full-bleed under the header and the tab bar, which float over it, instead of
     /// stopping (and cutting its cards off) at the header's bottom edge.
     @MainActor

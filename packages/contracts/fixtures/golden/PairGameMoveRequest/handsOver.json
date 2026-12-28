@@ -1,0 +1,11 @@
+{
+  "args": [
+    42,
+    35
+  ],
+  "game": "checkers",
+  "handsOver": true,
+  "id": "c4d5e6f7-0007",
+  "kind": "place",
+  "round": "c-00000000000000ab"
+}

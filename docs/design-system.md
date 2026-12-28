@@ -50,8 +50,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
     glyph on the tint at 20%. No tint is the accent; destructive is `Ink.destructive` only. A list of rows stays
     quiet, so a screen never shows more than a few clay tiles.
 13. **Switches, not tabs.** Toggles are `.toggleStyle(.switch)` with the honey tint. No segmented control in
-    content; `GlassSegmented` is only the Living room | Bedroom switch. The Shop's category row is navigation, not a
-    switch: pinned `FilterChip`s with an icon each.
+    content; `GlassSegmented` is only the header's control under its buttons: the Living room | Bedroom and Photos |
+    Board switches, and the Shop's shelves, one glass bar with an icon on each that scrolls sideways inside its
+    capsule (`symbols:`). Chips of their own over the page would let it show between and behind them.
 14. **Scroll edges are soft.** Every scroll view fades out under bars, the header and the tab bar with
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
@@ -79,7 +80,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
     `sentenceStartPossessive`. "Partner" alone is the avatar's label, not a word for a sentence.
 20. **No late layout shifts.** What a screen loads after it opens never moves what is already drawn. Every card
     is there from the first frame at its final height: while its data is out it draws in `.loadingPlaceholder()`
-    (the package's one redaction, no spinner that changes size). Text whose length changes with the data sits in a
+    (the package's one redaction, no spinner that changes size), or, when it has no words of its own yet, as a
+    `Placeholder` of the shape it becomes (`.rows(n, header:)`, `.lines(n)`, `.block(aspect:)`). A reload keeps
+    the content it has. Text whose length changes with the data sits in a
     slot of fixed lines (`.lineLimit(n, reservesSpace: true)`, as `ModuleCard` does for its status), and images
     have a fixed frame. A card gated by the server or a flag decides before the first frame from what this phone
     last knew (`CardMemory` for a module card, the cached `RemoteFlags`), never after a round trip. A change that
@@ -98,7 +101,7 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | A waiting, empty or finished state with our art | `EmptyState(title:, text:) { art } actions: { }` in `BilletSheet(alignment: .center)` |
 | The way out next to a primary (skip, later) | `SecondaryButton(title, style: .quiet)`: honey text, no capsule |
 | A bar drawn over the pages, where the pages keep clear of it | `BarPlace(height:softens:)` in the safe area bar |
-| A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Living room \| Bedroom, Photos \| Board) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab |
+| A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Living room \| Bedroom, Photos \| Board, the Shop's shelves) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab; segments that don't fit scroll inside it |
 | A pushed or full screen of sections | `Page { ... }` |
 | A full screen with a main action | `Screen { content } primary: { } secondary: { }`; over art or a camera `.bottomActions(primary:secondary:)`; under a fixed header `ActionSlot` |
 | Rows in a settings-like list | `GroupedSection(header:footer:) { Row ... }` |
@@ -134,6 +137,7 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | Any other surface that floats | `glass(_:role:)` inside the bar's `GlassGroup`; the main action `accentGlass()` |
 | A badge on glass | `glassBadge(_:)` |
 | Nothing here yet | `EmptyState`, sized to its content |
+| Content still loading | `.loadingPlaceholder()` on the view with stand-in or last-known words; with none, `Placeholder(.rows(n, header:))`, `.lines(n)` or `.block(aspect:)` at the size of what arrives. Never `LoadingState` or a `ProgressView` where content will be |
 | A load that failed, in place of the content | `ErrorState(title, text:) { retry }`, with the one `RetryButton` |
 | Chips or a search field over a sheet's list | `.scrollHeader { ... }` on the list's `ScrollView` (`BilletSheet(scrolls: false)`) |
 | The title of a block | `SectionHeader` |
@@ -328,6 +332,7 @@ Every piece of glass in the app's chrome is one of these. `Tokens/Glass.swift` h
 | `bar` | tab bar, Living room \| Bedroom switch, a label over the scene | regular | `Ink.glassFill` | 1 pt `Ink.glassRim` | the system's own | `glassGlyph`; unselected `glassGlyphSecondary`; selected on `Ink.glassSelection` |
 | accent | the "+" beside the tab bar | prominent, interactive | honey | the system's own | the system's own | `Ink.heroInk` |
 | badge | counts, Lv., heart and crown, the partner's mood | none, solid | honey, blush or `Ink.surface` | 1.5 pt `Ink.glassFill` | none | `Ink.heroInk` |
+| lens | the tab bar's selection while a finger holds it (`glassLens`), over the bar and outside its group | clear | none | the system's own | the system's own | what shows through it |
 
 - **One container per bar.** The header (with the World's room switch under it) is one `GlassGroup`, the tab
   bar and the "+" another. Every group blends at `GlassMetrics.blend` and every row keeps `GlassMetrics.gap`,
@@ -368,13 +373,14 @@ relations, so a redesign changes a token, not the screens.
 
 ## Motion
 
-One scale, in `Tokens/Motion.swift`: two durations and one spring. Screens never pick a raw curve or time.
+One scale, in `Tokens/Motion.swift`: two durations, one spring and the track under a finger. Screens never pick a raw curve or time.
 
 | Token | Value | Use |
 | --- | --- | --- |
 | `Motion.quick` | 0.2 s | a control's own change and a page swapped in place: the selection pill, a hover, a tab's page |
 | `Motion.standard` | 0.35 s | a larger move that brings in something new: a panel, a card opening |
 | `Motion.spring(_:)` | spring, bounce 0 | everything that moves; nothing overshoots |
+| `Motion.track` | interactive spring, `Motion.follow` (0.12 s) | something under a finger: the tab bar's lens |
 | `Motion.fade(_:)` | ease-in-out opacity | a page swapped in place, what leaves, and everything under Reduce Motion |
 
 - **A tab switch cross-fades the page and nothing else.** The new page is whole in its first frame; the old
@@ -384,18 +390,24 @@ One scale, in `Tokens/Motion.swift`: two durations and one spring. Screens never
   with `BarPlace` in the bottom safe area bar. A bar set into the safe area bar itself is built anew with
   every page, since each page's scroll view takes its bars into itself, and its pill jumps instead of
   gliding.
-- **The switch lands with the finger.** The tab under the finger is shown the moment it lands on the bar or
-  slides onto another slot (`TabBarMachine`); lifting the finger changes nothing. A tap lasts about a tenth of a
-  second, so a switch that waited for its end would come that late after the pill.
-- **The selection pill follows the finger.** One pill for the bar, moved by an offset: it glides on
-  `Motion.spring(Motion.quick)` to the tab the finger lands on or slides onto. A switch from elsewhere (a
-  link, VoiceOver) moves it at once. Only the bar reads the finger's state, so a touch on it never runs
-  Home's body.
+- **The bar is scrubbed like the system's.** A press anywhere on the bar raises a lens of clear glass
+  (`glassLens`) out of the pill, under the finger, and the bar swells a little; the lens follows the finger
+  1:1 on `Motion.track`, overhangs the ends a little on a rubber band, stops short of the "+", draws the
+  glyphs under it selected and magnified on top of its glass (the bar's own are cut out there, since clear
+  glass bends them), and on the lift settles into the pill on the nearest tab with `Motion.spring()`
+  (`TabBarMachine`, `TabLens`). A light tap marks each tab the lens crosses.
+- **The switch lands with the finger, and waits for a slide.** The tab under a press is shown at once: a tap
+  lasts about a tenth of a second, so a switch that waited for its end would come that late after the pill.
+  A slide leaves the page alone until the finger lifts, so a scrub never builds the pages it passes.
+- **One pill for the bar**, moved by an offset; while the lens is up it travels hidden under it. A switch from
+  elsewhere (a link, VoiceOver) moves it at once. Only the bar reads the finger's state, so a touch on it never
+  runs Home's body.
 - **Opacity and drawn offsets only**, never a frame, a padding or a safe area: those lay the page out again
   on every frame of the animation. Nothing is inserted or removed inside glass to animate it.
 - **Keep the switch's frame light.** It already builds the new page; state written in
   `onChange(of: state.tab)` runs Home's body a second time, so write only what changes the screen.
-- **Reduce Motion fades.** The selection pill fades out of one tab and into the next instead of sliding.
+- **Reduce Motion fades.** The selection pill fades out of one tab and into the next instead of sliding; the
+  tab bar shows no lens and does not swell, its pill moves from slot to slot under the finger.
 - **The room is never seen empty or filling in.** Leaving the World, its last frame fades out under the new page;
   coming back, after a sheet, a game, a switch of rooms or a launch, a picture of the room as it was stands in
   its place and fades out (`Motion.standard`) once the room has drawn whole. With no picture yet, the room fades

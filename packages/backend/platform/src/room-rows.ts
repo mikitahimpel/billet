@@ -58,6 +58,11 @@ export const StoredOwnedPostage = Schema.Struct({
   position: Schema.Int,
 });
 
+export const StoredOwnedAppliance = Schema.Struct({
+  applianceId: Schema.String,
+  position: Schema.Int,
+});
+
 export const StoredOwnedItem = Schema.Struct({
   itemId: Schema.String,
   position: Schema.Int,

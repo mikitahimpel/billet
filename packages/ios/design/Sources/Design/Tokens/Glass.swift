@@ -60,6 +60,15 @@ extension View {
     }
   }
 
+  /// The lens a finger drags along a bar to pick from it (the tab bar's selection while held): clear
+  /// glass with the content drawn on top. Clear glass bends what lies under it, so the bar leaves
+  /// its own glyphs out there and the lens's content redraws them. Lay it over the bar, outside the
+  /// bar's `GlassGroup`, so the two never merge. It never takes a touch: the bar under it does.
+  /// Without liquid glass it is the bar's selection: `Ink.glassSelection` with its rim.
+  public func glassLens<S: InsettableShape>(_ shape: S) -> some View {
+    modifier(LensGlass(shape: shape))
+  }
+
   /// Solid, never glass, so it does not melt into the glass or the room.
   public func glassBadge(_ fill: Color = .honey) -> some View {
     foregroundStyle(Ink.heroInk)
@@ -92,6 +101,30 @@ private struct RoleGlass<S: InsettableShape>: ViewModifier {
     } else {
       content.background {
         shape.fill(.ultraThinMaterial).overlay { shape.fill(Ink.glassFill) }
+      }
+    }
+  }
+}
+
+private struct LensGlass<S: InsettableShape>: ViewModifier {
+  let shape: S
+  @Environment(\.glassRendering) private var rendering
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  func body(content: Content) -> some View {
+    lens(content).allowsHitTesting(false).accessibilityHidden(true)
+  }
+
+  @ViewBuilder private func lens(_ content: Content) -> some View {
+    if rendering != .liquid || reduceTransparency {
+      content
+        .background { shape.fill(Ink.glassSelection) }
+        .overlay { shape.strokeBorder(Ink.selectionRim, lineWidth: GlassMetrics.rim) }
+    } else if #available(iOS 26, macOS 26, *) {
+      content.glassEffect(.clear, in: shape)
+    } else {
+      content.background {
+        shape.fill(.ultraThinMaterial).overlay { shape.fill(Ink.glassSelection) }
       }
     }
   }
@@ -213,28 +246,38 @@ public struct GlassGroup<Content: View>: View {
 
 #Preview("Glass roles") {
   BothSchemes {
-    GlassGroup {
-      VStack(spacing: Space.l) {
-        HStack(spacing: GlassMetrics.gap) {
-          GlassSymbol(name: "tray.fill")
-            .frame(width: Size.control, height: Size.control)
-            .glass(.circle, role: .control)
-          Text("Lv.3").font(.ourioMicro).padding(.horizontal, 7).frame(height: 17).glassBadge()
-        }
-        HStack(spacing: GlassMetrics.gap) {
-          Text("Room").font(.ourioCallout.weight(.semibold)).foregroundStyle(Ink.glassGlyph)
-            .padding(.horizontal, Space.l).frame(height: 36)
-            .background(Ink.glassSelection, in: .capsule)
-            .padding(Space.xs)
-            .glass(.capsule, role: .bar)
-          Button {
-          } label: {
-            Image(systemName: "plus").font(.title2.weight(.semibold))
+    VStack(spacing: Space.l) {
+      GlassGroup {
+        VStack(spacing: Space.l) {
+          HStack(spacing: GlassMetrics.gap) {
+            GlassSymbol(name: "tray.fill")
+              .frame(width: Size.control, height: Size.control)
+              .glass(.circle, role: .control)
+            Text("Lv.3").font(.ourioMicro).padding(.horizontal, 7).frame(height: 17).glassBadge()
           }
-          .frame(width: 56, height: 56)
-          .accentGlass()
+          HStack(spacing: GlassMetrics.gap) {
+            Text("Room").font(.ourioCallout.weight(.semibold)).foregroundStyle(Ink.glassGlyph)
+              .padding(.horizontal, Space.l).frame(height: 36)
+              .background(Ink.glassSelection, in: .capsule)
+              .padding(Space.xs)
+              .glass(.capsule, role: .bar)
+            Button {
+            } label: {
+              Image(systemName: "plus").font(.title2.weight(.semibold))
+            }
+            .frame(width: 56, height: 56)
+            .accentGlass()
+          }
         }
       }
+      // A finger holding the bar: the lens over it, outside its group.
+      Text("Room").font(.ourioCallout.weight(.semibold)).foregroundStyle(Ink.glassGlyphSecondary)
+        .padding(.horizontal, Space.l).frame(height: 36)
+        .padding(Space.xs)
+        .glass(.capsule, role: .bar)
+        .overlay {
+          Color.clear.frame(width: 72, height: 52).glassLens(.capsule)
+        }
     }
     .padding(Space.gutter)
     .background(RoomBackdrop())

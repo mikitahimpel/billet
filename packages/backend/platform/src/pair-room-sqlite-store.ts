@@ -31,6 +31,7 @@ import {
   lists,
   mood,
   note,
+  ownedAppliance,
   ownedInk,
   ownedPostage,
   layoutLog,
@@ -327,6 +328,7 @@ const roomFrom = (
   layoutIds: ReadonlyArray<string>,
   stowed: ReadonlyArray<string>,
   postage: ReadonlyArray<string>,
+  appliances: ReadonlyArray<string>,
 ): RoomState =>
   decodeRoom(
     row === undefined
@@ -350,6 +352,7 @@ const roomFrom = (
           inks,
           items,
           postage,
+          appliances,
           wishlist,
           layout: layout.map(({ itemId, surface, u, v, quarterTurns, room }) => ({
             item: itemId,
@@ -416,6 +419,7 @@ export const SqliteRoomStore = Layer.effect(
         db.select().from(layoutLog).orderBy(asc(layoutLog.position)),
         db.select().from(stowedPiece).orderBy(asc(stowedPiece.position)),
         db.select().from(ownedPostage).orderBy(asc(ownedPostage.position)),
+        db.select().from(ownedAppliance).orderBy(asc(ownedAppliance.position)),
       ]).pipe(
         Effect.map(
           ([
@@ -431,6 +435,7 @@ export const SqliteRoomStore = Layer.effect(
             logged,
             stowed,
             postage,
+            appliances,
           ]) =>
             roomFrom(
               row,
@@ -445,6 +450,7 @@ export const SqliteRoomStore = Layer.effect(
               logged.map(({ changeId }) => changeId),
               stowed.map(({ itemId }) => itemId),
               postage.map(({ postageId }) => postageId),
+              appliances.map(({ applianceId }) => applianceId),
             ),
         ),
         Effect.orDie,
@@ -478,6 +484,12 @@ export const SqliteRoomStore = Layer.effect(
                 yield* tx
                   .insert(ownedPostage)
                   .values({ postageId, position })
+                  .onConflictDoNothing();
+              }
+              for (const [position, applianceId] of state.appliances.entries()) {
+                yield* tx
+                  .insert(ownedAppliance)
+                  .values({ applianceId, position })
                   .onConflictDoNothing();
               }
               // Bonuses are only ever added, like the inks.

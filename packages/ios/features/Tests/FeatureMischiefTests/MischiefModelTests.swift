@@ -12,7 +12,7 @@ struct MischiefModelTests {
   /// A phone for `me`, its journal calls and what the room was told.
   @MainActor final class Phone {
     var recorded: [CatEvent] = []
-    var hints: [MischiefHint] = []
+    var cues: [MischiefCue] = []
     var played: [MischiefModel.Played] = []
     var saved: [MischiefLedger] = []
     var now = MischiefModelTests.t0
@@ -34,7 +34,7 @@ struct MischiefModelTests {
           return IdempotencyKey("e\(phone.nextId)")
         }
       },
-      hint: { phone.hints.append($0) }, played: { phone.played.append($0) })
+      cue: { phone.cues.append($0) }, played: { phone.played.append($0) })
     model.roomSpots(
       MischiefSpotMap([
         .basket: .init(x: 0, z: 0), .sofa: .init(x: 0.2, z: 0), .sill: .init(x: 0.4, z: 0),
@@ -53,7 +53,7 @@ struct MischiefModelTests {
   @Test func hidingSendsTheEventAndCountsItAtOnce() {
     let phone = Phone()
     let model = Self.model(phone)
-    model.send(.opened)
+    model.send(.opened(.living))
     model.send(.picked(.sofa))
     model.send(.wrote("find me"))
     model.send(.submitted)
@@ -64,7 +64,7 @@ struct MischiefModelTests {
     #expect(phone.saved.count == 1)
   }
 
-  @Test func aHuntMakesTheCatGiveWarmthAndFindingPaysViaTheJournal() {
+  @Test func theCatWatchesTheLooksAndFindingPaysViaTheJournal() {
     let phone = Phone()
     let model = Self.model(phone)
     Self.partnerHid(model)
@@ -75,7 +75,7 @@ struct MischiefModelTests {
     model.look(at: .sofa)
     phone.now = Self.t0.addingTimeInterval(30)
     model.look(at: .basket)
-    #expect(phone.hints == [.away, .sniffs(at: .basket), .pounces(on: .basket)])
+    #expect(phone.cues == [.looked(at: .crate), .looked(at: .sofa), .found(at: .basket)])
     #expect(
       phone.recorded == [
         .mouseFound(hidden: IdempotencyKey("h1"), spot: "basket", tries: 3, seconds: 30)
@@ -85,13 +85,40 @@ struct MischiefModelTests {
     #expect(model.over.first?.hide.id == "h1")
   }
 
-  @Test func theCatIsPlainAfterThreeMisses() {
+  @Test func theSeekerSeesNoMouseUntilItsTailShowsOrItIsFound() {
     let phone = Phone()
     let model = Self.model(phone)
     Self.partnerHid(model)
     model.beginHunt()
-    for spot in [MischiefSpot.crate, .tree, .sill] { model.look(at: spot) }
-    #expect(phone.hints.last == .leads(to: .basket))
+    model.look(at: .crate)
+    model.look(at: .tree)
+    #expect(model.drawn == nil)
+    model.look(at: .sill)
+    #expect(model.drawn == MischiefMouse(spot: .basket, pose: .tail))
+    model.look(at: .basket)
+    #expect(model.drawn == MischiefMouse(spot: .basket, pose: .out))
+    model.send(.dismissed)
+    #expect(model.drawn == nil)
+  }
+
+  @Test func theHiderSeesTheTailOfTheirOwnMouse() {
+    let phone = Phone()
+    let model = Self.model(phone, me: "leo", partner: "mia")
+    Self.partnerHid(model)
+    #expect(model.drawn == MischiefMouse(spot: .basket, pose: .tail))
+  }
+
+  @Test func aBedroomMouseIsWarmOnlyNearItsOwnPieces() {
+    let phone = Phone()
+    let model = Self.model(phone)
+    model.roomSpots(
+      MischiefSpotMap([
+        .basket: .init(x: 0, z: 0), .slippers: .init(x: 0, z: 0), .rug: .init(x: 0.1, z: 0),
+      ]))
+    #expect(model.spotMap.warmth(guess: .basket, target: .slippers) == .cold)
+    #expect(model.spotMap.warmth(guess: .rug, target: .slippers) == .hot)
+    #expect(model.spots(in: .bedroom) == [.rug, .slippers])
+    #expect(model.spots(in: .living) == [.basket])
   }
 
   @Test func nothingToHuntWhenNothingIsHidden() {
@@ -132,8 +159,9 @@ struct MischiefModelTests {
 
   @Test func aSpotThatWentAwayIsStillOnTheHuntersList() {
     let model = Self.model(Phone())
-    #expect(!model.spots().contains(.bowl))
-    #expect(model.spots(including: .bowl).contains(.bowl))
+    #expect(!model.spots(in: .living).contains(.bowl))
+    #expect(model.spots(around: .bowl).contains(.bowl))
+    #expect(!model.spots(around: .bowl).contains(where: { $0.room == .bedroom }))
   }
 
   @Test func forgettingClearsAllOfIt() {
@@ -148,7 +176,7 @@ struct MischiefModelTests {
   @Test func withoutAPairNothingIsSent() {
     let phone = Phone()
     let model = Self.model(phone, paired: false)
-    model.send(.opened)
+    model.send(.opened(.living))
     model.send(.picked(.sofa))
     model.send(.submitted)
     #expect(phone.recorded.isEmpty)

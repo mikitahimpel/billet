@@ -229,6 +229,7 @@ const storyId = Schema.decodeUnknownSync(StoryId);
 const gameMoveId = Schema.decodeUnknownSync(PairGameMoveId);
 const sudokuRound = Schema.decodeUnknownSync(PairGameRoundId)("s-e-3f2a9c01d4b7e6a0");
 const shelfRound = Schema.decodeUnknownSync(PairGameRoundId)("w-2-9c01d4b7e6a03f2a");
+const checkersRound = Schema.decodeUnknownSync(PairGameRoundId)("c-00000000000000ab");
 const sudokuStart: PairGameMove = {
   id: gameMoveId("a1b2c3d4-0001"),
   n: 1,
@@ -1130,6 +1131,14 @@ export const catalog: ReadonlyArray<Fixture> = [
       kind: "place",
       args: [3, 0, -1, 2],
     },
+    handsOver: {
+      game: "checkers",
+      round: checkersRound,
+      id: gameMoveId("c4d5e6f7-0007"),
+      kind: "place",
+      args: [42, 35],
+      handsOver: true,
+    },
   }),
   fixture("GuessQuestion", GuessQuestion, { default: guessQuestion }),
   fixture("GuessCatalogResponse", GuessCatalogResponse, {
@@ -1454,6 +1463,7 @@ export const catalog: ReadonlyArray<Fixture> = [
     set: ShopOffer.cases.Set.make({ set: readingNook }),
     treat: ShopOffer.cases.Treat.make({}),
     postage: ShopOffer.cases.Postage.make({ postage: "stamp-moon" }),
+    appliance: ShopOffer.cases.Appliance.make({ appliance: "oven" }),
   }),
   fixture("ShopResponse", ShopResponse, {
     "in-debt": {
@@ -1481,6 +1491,14 @@ export const catalog: ReadonlyArray<Fixture> = [
       wishlist: [],
       bonuses: [],
     },
+    appliances: {
+      balance: 40,
+      inks: [freeInk],
+      items: [lamp, rug],
+      appliances: ["stove", "oven"],
+      wishlist: [],
+      bonuses: [],
+    },
   }),
   fixture("OrderRequest", OrderRequest, {
     default: { id: idempotencyKey, offer: ShopOffer.cases.Item.make({ item: tower }) },
@@ -1489,6 +1507,11 @@ export const catalog: ReadonlyArray<Fixture> = [
       id: idempotencyKey,
       offer: ShopOffer.cases.Postage.make({ postage: "seal-rose" }),
       expectedPrice: 45,
+    },
+    appliance: {
+      id: idempotencyKey,
+      offer: ShopOffer.cases.Appliance.make({ appliance: "stove" }),
+      expectedPrice: 90,
     },
     "expected-price": {
       id: idempotencyKey,
@@ -1519,6 +1542,17 @@ export const catalog: ReadonlyArray<Fixture> = [
         inks: [freeInk],
         items: [lamp, rug],
         postage: ["stamp-moon"],
+        wishlist: [],
+        bonuses: [],
+      },
+    },
+    appliance: {
+      entry: { ...spendEntry, amount: -90, ref: "appliance-stove" },
+      shop: {
+        balance: 10,
+        inks: [freeInk],
+        items: [lamp, rug],
+        appliances: ["stove"],
         wishlist: [],
         bonuses: [],
       },

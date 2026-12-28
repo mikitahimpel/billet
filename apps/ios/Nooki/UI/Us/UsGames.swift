@@ -88,6 +88,20 @@ struct UsGamesSection: View {
                     }
                     .accessibilityIdentifier("usKeys")
                 }
+                if CheckersGate.isOn(remote: state.rooms.remote) {
+                    PosterCard("Checkers", status: puzzleStatus("By turns, from wherever you are"),
+                               action: { state.usRoute = .checkers }) {
+                        GamePoster(game: .checkers, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    .accessibilityIdentifier("usCheckers")
+                }
+                if state.kitchenOn {
+                    PosterCard("Kitchen", status: kitchenStatus, emphasis: !state.kitchen.waiting.isEmpty,
+                               action: { state.kitchenOpen = true }) {
+                        GamePoster(game: .kitchen, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    .accessibilityIdentifier("usKitchen")
+                }
             }
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Space.m) { posters }
@@ -134,6 +148,14 @@ struct UsGamesSection: View {
         session?.partnerHere == true ? "\(state.partnerWords.sentenceStart) is here now" : idle
     }
 
+    /// A dish waiting under the cloche, or what the kitchen is for.
+    private var kitchenStatus: String {
+        let waiting = state.kitchen.waiting.count
+        guard waiting > 0 else { return "Cook something for each other" }
+        let who = state.partnerWords.sentenceStart
+        return waiting == 1 ? "\(who) cooked you something" : "\(who) cooked you \(waiting) dishes"
+    }
+
     private var drawGuessStatus: String {
         DrawGuessModel.status(drawGuess.phase, partner: state.partnerWords,
                               letters: drawGuess.theirs?.shape.reduce(0, +) ?? 0, lastEnded: drawGuess.lastEnded,
@@ -158,13 +180,16 @@ struct UsGameScreen: View {
         case .drawGuess: DrawGuessScreen(state: state, model: session?.drawGuess ?? unpairedRiddles)
         case .sudoku:
             SudokuScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
-                         relay: session?.puzzles)
+                         alone: session?.isPaired != true, relay: session?.puzzles)
         case .shelf:
             ShelfScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
                         together: session?.isPaired != true, relay: session?.puzzles)
         case .keys:
             KeysScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
                        together: session?.isPaired != true, relay: session?.puzzles)
+        case .checkers:
+            CheckersScreen(state: state, client: puzzleClient, me: session?.puzzlePlayer ?? LocalPuzzleRounds.me,
+                           together: session?.isPaired != true, relay: session?.puzzles)
         }
     }
 }

@@ -1,6 +1,7 @@
 import DecorInterface
 import Foundation
 import GamesInterface
+import KitchenInterface
 import MischiefInterface
 import Pet
 import SchoolInterface
@@ -26,6 +27,8 @@ public enum RoomEvent: Equatable, Sendable {
   /// The room on screen has drawn whole: built, furnished, with her in it, and its pixels on screen. Sent each time
   /// the room's cover lifts, launch first.
   case drew(RoomScene)
+  /// A dish was finished or tasted in the kitchen corner (docs/kitchen-cooking.md).
+  case kitchen(KitchenEvent)
 }
 
 /// What the player did to the pieces in the room. A drag reports the snapped spot each time it
@@ -50,11 +53,15 @@ public protocol RoomControlling: AnyObject {
   func feed()
   func appOpened()
   func play(_ game: MiniGame)
+  /// Opens the kitchen corner to cook a recipe or taste a dish.
+  func cook(_ order: KitchenOrder)
+  /// What the table made of the dish the corner served.
+  func kitchen(_ reply: KitchenReply)
   func endGame()
   /// Plays every animation in turn, naming each.
   func playAll()
-  /// The cat's answer to a look for the hidden mouse.
-  func mischief(_ hint: MischiefHint)
+  /// The cat watching a look for the hidden mouse.
+  func mischief(_ cue: MischiefCue)
   /// The cat does a trick it was asked for, or the thing it does instead.
   func school(_ move: SchoolMove)
 }

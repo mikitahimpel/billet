@@ -7,6 +7,7 @@ import type { Reaction } from "@billet/contracts-domain/reaction";
 import type { LoveStreak } from "@billet/contracts-domain/streak";
 import { PushPayload, pushPayloadKey } from "@billet/contracts-push/push-payload";
 import type { NudgeCare } from "@billet/backend-pair-room/cat-nudge";
+import type { PairGameKind } from "@billet/contracts-domain/pair-game";
 
 /** The notification group of the cat's nudges, also the kind `PushReceived` counts them under. */
 export const catNudgeThread = "cat-nudge";
@@ -118,6 +119,25 @@ export const guessAlertBody = (role: "subject" | "guesser", count: number): unkn
     },
     sound: "default",
     "thread-id": "who-knows-who",
+  },
+});
+
+/** The games that send a turn alert, by the name the app shows. */
+/** The line each game's alert says. The kitchen's hand-over is a dish served, not a move. */
+const turnAlertLines = {
+  sudoku: "Your move in Sudoku for two",
+  shelf: "Your move in A way up",
+  keys: "Your move in Two keys",
+  checkers: "Your move in Checkers",
+  kitchen: "A dish is waiting for you in the kitchen",
+} as const satisfies Record<PairGameKind, string>;
+
+/** The server knows no names, and the extension leaves an alert without a payload as it is. */
+export const pairGameTurnAlertBody = (game: PairGameKind): unknown => ({
+  aps: {
+    alert: { title: "Ourio", body: turnAlertLines[game] },
+    sound: "default",
+    "thread-id": "pair-games",
   },
 });
 

@@ -22,8 +22,12 @@ public protocol ShopHost: AnyObject {
   func makeItemPreview() -> any ItemPreview
   /// A launch argument that picks what the Shop opens at, for screenshots and UI tests (Debug builds).
   func launchValue(_ key: String) -> String?
+  /// The kitchen is on for the pair (the `kitchen` flag): the Shop sells its appliances.
+  var kitchenOn: Bool { get }
 }
 
 extension ShopHost {
   func decorate() { decorate(nil) }
+
+  public var kitchenOn: Bool { false }
 }

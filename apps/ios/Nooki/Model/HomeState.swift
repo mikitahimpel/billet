@@ -8,6 +8,7 @@ import DecorInterface
 import FeatureDecor
 import FeatureGames
 import FeatureMischief
+import KitchenInterface
 import FeatureSchool
 import FeatureMood
 import MomentsInterface
@@ -287,6 +288,26 @@ final class HomeState {
     /// The `mischief` flag is on for this pair, and there is a partner to play with.
     var mischiefOn: Bool {
         rooms.isOn(.mischief) && profile.couple.catPair != nil
+    }
+
+    /// The `kitchen` flag is on for this pair (docs/kitchen-cooking.md). Off, nothing of the kitchen shows.
+    var kitchenOn: Bool {
+        #if DEBUG
+        if KitchenLaunch.on { return true }
+        #endif
+        return rooms.isOn(.kitchen)
+    }
+
+    /// The pair's cooking: the table of dishes, and whether its sheet is open.
+    let kitchen = KitchenModel()
+    var kitchenOpen = false
+
+    /// The appliances the pair bought in the Shop.
+    var ownedAppliances: Set<Appliance> {
+        #if DEBUG
+        if KitchenLaunch.ownsAll { return Set(Appliance.allCases) }
+        #endif
+        return Set(Appliance.allCases.filter { shop.owned.contains(ShopOrder.applianceID($0.rawValue)) })
     }
 
     init(stores: HomeStores) {

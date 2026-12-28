@@ -270,6 +270,7 @@ describe("the shop routes", () => {
       inks: ["ink-graphite"],
       items: ["lamp", "rug"],
       postage: [],
+      appliances: [],
       wishlist: [],
       bonuses: [],
       layout: [],

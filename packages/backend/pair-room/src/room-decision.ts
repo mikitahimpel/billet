@@ -3,6 +3,7 @@ import { CatEntry, CatProfile } from "@billet/contracts-domain/cat";
 import { CoinEntry, LocalDay } from "@billet/contracts-domain/coins";
 import { EpochMillis, IdempotencyKey, UserId } from "@billet/contracts-domain/ids";
 import { InkId } from "@billet/contracts-domain/inks";
+import { ApplianceId } from "@billet/contracts-domain/kitchen";
 import {
   ListId,
   ListItemText,
@@ -49,6 +50,8 @@ export const RoomOutput = Schema.TaggedUnion({
   ItemsGranted: { items: Schema.Array(RoomItemId) },
   /** Stamps and seals the pair did not have before, now its own. */
   PostageGranted: { postage: Schema.Array(PostageId) },
+  /** Kitchen appliances the pair did not have before, now its own. */
+  AppliancesGranted: { appliances: Schema.Array(ApplianceId) },
   /** The pair's wishlist after a wish, or after a buy took pieces off it. */
   WishlistChanged: { wishlist: Schema.Array(RoomItemId) },
   /** The pair's layout after a change, whole. */
@@ -131,8 +134,8 @@ export const RoomRejection = Schema.TaggedUnion({
   AlreadyOwned: { ink: InkId },
   /** A buy of an ink the catalog does not sell. */
   NotSold: { ink: InkId },
-  /** An order of a piece, a stamp or seal, or a set the pair owns all of already. */
-  OfferOwned: { offer: Schema.Union([RoomItemId, PieceSetId, PostageId]) },
+  /** An order of a piece, a stamp or seal, an appliance, or a set the pair owns all of already. */
+  OfferOwned: { offer: Schema.Union([RoomItemId, PieceSetId, PostageId, ApplianceId]) },
   /** A buy or an order whose price is now above the one the buyer saw. Nothing was charged. */
   PriceChanged: { price: Schema.Int },
   /** An order the catalog does not sell now: an unknown piece, or a featured set out of its week. */

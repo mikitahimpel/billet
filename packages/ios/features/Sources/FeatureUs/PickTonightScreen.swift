@@ -26,10 +26,8 @@
       ZStack {
         BilletSheet("Pick tonight", scrolls: false) {
           VStack(spacing: 0) {
-            if let subtitle {
-              SheetSubtitle(text: subtitle)
-                .padding(.horizontal, Space.gutter)
-            }
+            SheetSubtitle(text: subtitle, loading: isLoading)
+              .padding(.horizontal, Space.gutter)
             content
           }
         }
@@ -55,6 +53,8 @@
       .onDisappear { session?.matches = nil }
     }
 
+    private var isLoading: Bool { model?.loading ?? true }
+
     private var subtitle: String? {
       guard let model, !model.loading else { return nil }
       if model.offline { return "Offline · \(partner.sentenceStart) won't see these swipes" }
@@ -76,12 +76,47 @@
           deck(model)
         }
       } else {
-        ProgressView().frame(maxHeight: .infinity)
+        loadingDeck
       }
     }
 
-    private func deck(_ model: PickTonightModel) -> some View {
+    /// The deck's own frame with a blank card and the three buttons, so nothing moves when the
+    /// first card lands (docs/design-system.md, rule 20).
+    private var loadingDeck: some View {
+      deckFrame {
+        Placeholder(.block(aspect: 2 / 3))
+      } controls: {
+        choices { _ in }
+        Text("Not tonight · Seen it · Want to")
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+      }
+      .loadingPlaceholder()
+    }
+
+    private func choices(_ choose: @escaping (PickChoice) -> Void) -> some View {
+      HStack(spacing: 28) {
+        round("xmark", label: "Not tonight", honey: false) { choose(.pass) }
+        round("eye.fill", label: "Seen it", honey: false) { choose(.seen) }
+        round("heart.fill", label: "Want to", honey: true) { choose(.want) }
+      }
+    }
+
+    private func deckFrame(
+      @ViewBuilder cards: () -> some View, @ViewBuilder controls: () -> some View
+    ) -> some View {
       VStack(spacing: Space.l) {
+        cards()
+          .padding(.horizontal, 44)
+          .frame(maxHeight: .infinity)
+        controls()
+      }
+      .padding(.top, Space.l)
+      .padding(.bottom, Space.xl)
+    }
+
+    private func deck(_ model: PickTonightModel) -> some View {
+      deckFrame {
         ZStack {
           if model.deck.count > 1 {
             card(model.deck[1])
@@ -99,15 +134,9 @@
               .transition(.asymmetric(insertion: .identity, removal: .opacity))
           }
         }
-        .padding(.horizontal, 44)
-        .frame(maxHeight: .infinity)
-
+      } controls: {
         if let top = model.deck.first {
-          HStack(spacing: 28) {
-            round("xmark", label: "Not tonight", honey: false) { swipe(top, .pass, model) }
-            round("eye.fill", label: "Seen it", honey: false) { swipe(top, .seen, model) }
-            round("heart.fill", label: "Want to", honey: true) { swipe(top, .want, model) }
-          }
+          choices { swipe(top, $0, model) }
           Text(
             model.unsent
               ? "That swipe didn't send. Try it again." : "Not tonight · Seen it · Want to"
@@ -116,8 +145,6 @@
           .foregroundStyle(model.unsent ? Ink.accentText : Ink.textSecondary)
         }
       }
-      .padding(.top, Space.l)
-      .padding(.bottom, Space.xl)
     }
 
     @ViewBuilder

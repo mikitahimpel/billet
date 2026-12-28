@@ -1,3 +1,4 @@
+import QuartzCore
 import SwiftUI
 
 /// What a `BilletSheet` stands on: the screen colour, or glass over whatever is behind.
@@ -59,6 +60,8 @@ public struct BilletSheet<Content: View, Actions: View>: View {
   @State private var askingToDiscard = false
   /// A page pushed with `expandsSheet()` took the sheet to full height, until the root shows again.
   @State private var expanded = false
+  /// When this sheet's body first ran, for `FrameTimings`.
+  @State private var opened = CACurrentMediaTime()
 
   init(
     _ title: String, subtitle: String?, size: SheetSize, scrolls: Bool, alignment: SheetAlignment,
@@ -105,6 +108,9 @@ public struct BilletSheet<Content: View, Actions: View>: View {
     } action: {
       tallest = max(tallest, ceil($0))
     }
+    #if canImport(UIKit)
+      .onAppear { FrameTimings.sheetAppeared(title, body: opened) }
+    #endif
     // On the stack, not its root, so the pages pushed onto it get it too.
     .environment(\.expandSheet, SheetExpansion { expand() })
     .interactiveDismissDisabled(hasChanges ?? false)

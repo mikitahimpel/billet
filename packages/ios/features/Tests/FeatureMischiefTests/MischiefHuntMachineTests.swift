@@ -33,13 +33,10 @@ struct MischiefHuntMachineTests {
     #expect(M.transition(state, .begin(other, at: Self.start)) == (state, []))
   }
 
-  @Test(arguments: [
-    (Warmth.cold, MischiefHint.away), (.cool, .curious), (.warm, .turns(toward: .basket)),
-    (.hot, .sniffs(at: .basket)),
-  ])
-  func eachWarmthIsAHint(warmth: Warmth, hint: MischiefHint) {
+  @Test(arguments: [Warmth.cold, .cool, .warm, .hot])
+  func aMissIsKeptWithItsWarmthAndTheCatOnlyWatches(warmth: Warmth) {
     let (next, outputs) = M.transition(Self.hunting(), .look(.sill, warmth: warmth, at: Self.start))
-    #expect(outputs == [.hint(hint)])
+    #expect(outputs == [.cue(.looked(at: .sill))])
     guard case .hunting(let hunt) = next else {
       Issue.record("not hunting")
       return
@@ -48,13 +45,19 @@ struct MischiefHuntMachineTests {
     #expect(hunt.last == .init(spot: .sill, warmth: warmth))
   }
 
-  @Test func thirdMissLeadsThePlainWay() {
+  @Test func theTailShowsFromTheThirdMiss() {
     var state = Self.hunting(misses: [(.sill, .cold), (.sofa, .cool)])
-    var outputs: [M.Output]
-    (state, outputs) = M.transition(state, .look(.tree, warmth: .cold, at: Self.start))
-    #expect(outputs == [.hint(.leads(to: .basket))])
-    (state, outputs) = M.transition(state, .look(.crate, warmth: .cold, at: Self.start))
-    #expect(outputs == [.hint(.leads(to: .basket))])
+    guard case .hunting(let before) = state else {
+      Issue.record("not hunting")
+      return
+    }
+    #expect(!before.showsTail)
+    state = M.transition(state, .look(.tree, warmth: .cold, at: Self.start)).0
+    guard case .hunting(let after) = state else {
+      Issue.record("not hunting")
+      return
+    }
+    #expect(after.showsTail)
   }
 
   @Test func theRightSpotFindsItAndCountsTriesAndSeconds() {
@@ -63,7 +66,7 @@ struct MischiefHuntMachineTests {
     let (next, outputs) = M.transition(state, .look(.basket, warmth: .hot, at: at))
     let found = M.Found(hide: Self.hide, tries: 3, seconds: 83)
     #expect(next == .found(found))
-    #expect(outputs == [.hint(.pounces(on: .basket)), .report(found)])
+    #expect(outputs == [.cue(.found(at: .basket)), .report(found)])
   }
 
   @Test func theTimeAndTriesAreBounded() {

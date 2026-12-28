@@ -2,11 +2,11 @@ import BilletKit
 import Foundation
 import MischiefInterface
 
-/// The seeker looking for the toy mouse the partner hid. Looks cost nothing and nothing runs out: she can leave at any
-/// time and the mouse waits.
+/// The seeker looking for the toy mouse the partner hid, with the partner's clue. Looks cost nothing and nothing runs
+/// out: the seeker can leave at any time and the mouse waits.
 public enum MischiefHuntMachine: Machine {
-  /// Misses after which the cat stops being coy and walks to the mouse.
-  public static let leadsAfter = 3
+  /// Misses after which the mouse's tail shows at its spot, so every hunt is won within a minute.
+  public static let tailAfter = 3
 
   public struct Hunt: Equatable, Sendable {
     public let hide: MischiefHide
@@ -21,6 +21,7 @@ public enum MischiefHuntMachine: Machine {
 
     public var misses: Int { looks.count }
     public var last: Look? { looks.last }
+    public var showsTail: Bool { misses >= MischiefHuntMachine.tailAfter }
 
     public init(hide: MischiefHide, startedAt: Date) {
       self.hide = hide
@@ -46,16 +47,17 @@ public enum MischiefHuntMachine: Machine {
 
   public enum Event: Equatable, Sendable {
     case begin(MischiefHide, at: Date)
-    /// A look at `spot`; `warmth` is how near it is to the hidden one, worked out by the caller from the room.
+    /// The seeker's tap on `spot`; `warmth` is how near it is to the hidden one, worked out by the caller from the
+    /// room.
     case look(MischiefSpot, warmth: Warmth, at: Date)
     case leave
     case dismissed
-    /// The mouse in this hunt is no longer open: found elsewhere, hidden again or turned up by the cat.
+    /// The mouse in this hunt is no longer open: found elsewhere, hidden again or turned up by the door.
     case hideEnded(String)
   }
 
   public enum Output: Equatable, Sendable {
-    case hint(MischiefHint)
+    case cue(MischiefCue)
     /// The find, for the journal.
     case report(Found)
   }
@@ -71,10 +73,10 @@ public enum MischiefHuntMachine: Machine {
       if spot == target {
         let seconds = min(max(Int(at.timeIntervalSince(hunt.startedAt)), 0), 86_400)
         let found = Found(hide: hunt.hide, tries: min(hunt.misses + 1, 99), seconds: seconds)
-        return (.found(found), [.hint(.pounces(on: target)), .report(found)])
+        return (.found(found), [.cue(.found(at: target)), .report(found)])
       }
       hunt.miss(.init(spot: spot, warmth: warmth))
-      return (.hunting(hunt), [.hint(hint(after: hunt, warmth: warmth, target: target))])
+      return (.hunting(hunt), [.cue(.looked(at: spot))])
 
     case (.hunting, .leave), (.found, .dismissed):
       return (.idle, [])
@@ -87,16 +89,6 @@ public enum MischiefHuntMachine: Machine {
       (.idle, .dismissed), (.hunting, .dismissed),
       (.idle, .hideEnded), (.found, .hideEnded), (.hunting, .hideEnded):
       return (state, [])
-    }
-  }
-
-  private static func hint(after hunt: Hunt, warmth: Warmth, target: MischiefSpot) -> MischiefHint {
-    if hunt.misses >= leadsAfter { return .leads(to: target) }
-    switch warmth {
-    case .cold: return .away
-    case .cool: return .curious
-    case .warm: return .turns(toward: target)
-    case .hot: return .sniffs(at: target)
     }
   }
 }

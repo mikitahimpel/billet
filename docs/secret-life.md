@@ -1,13 +1,14 @@
 # The secret life of the cat
 
 Small mysteries told over days in the room, where each partner finds a different half of every
-clue. Concept B in [gameplay-vision.md](gameplay-vision.md) (PR #1010); this is its first slice:
-one finished episode, "The fish plush is gone".
+clue. Concept B in [gameplay-vision.md](gameplay-vision.md) (PR #1010). The casebook holds five
+episodes that tell one story, from "The fish plush is gone" to "The big night", and a page that
+closes it.
 
 Behind the `story` experiment ([experiments.md](experiments.md)): variants `off` (default) and `on`,
 in `draft`, so only a pair with an override sees it until the owner starts it. A Labs build has a
 per-phone switch (Settings > Labs > Modes > Mystery) and "Next clue at once", which reads the pace a
-day ahead (`StoryClock`) so a whole episode can be played in one sitting. With the dev stage's demo
+day ahead (`StoryClock`) so a whole episode, and the opening of the next, can be played in one sitting. With the dev stage's demo
 partner, the partner finds each clue 20 to 60 seconds after you and names the suspect you named
 (`storyMarkSeen` in `packages/backend/demo-partner/src/demo-bot.ts`).
 
@@ -31,6 +32,32 @@ partner, the partner finds each clue 20 to 60 seconds after you and names the su
   `CaseSolved` counts.
 - Finished beats can be reread from the file at any time.
 
+## The casebook
+
+| # | Episode | Who did it | Souvenir |
+| --- | --- | --- | --- |
+| 1 | The fish plush is gone | the crow | the shiny button |
+| 2 | The ribbon that went for a walk | the mouse behind the bookcase | the cotton reel |
+| 3 | Who turns on the lamp? | the moth | the dust map |
+| 4 | The parcel nobody ordered | the pigeon with the band | the brass key |
+| 5 | The big night | {cat} | the mobile |
+
+One thread runs through them: a list scratched with a claw (a button, a ribbon, a light, a key) that
+fills up case by case, until the fifth shows what it was for: a mobile over the sofa, made for the
+two of them. Suspects that come back (the draft, the crow) keep it light.
+
+- **The next case opens on the room day after both partners named a suspect** in the one before
+  (`SeasonProgress`), whether or not the partner has heard the ending. A phone that has not heard an
+  ending opens on it first. A case either partner has started stays open on both phones.
+- **Between cases** the file shows the case just finished (its verdict, "Hear it again") and a card
+  for the next one: its title, a one-line teaser and "It opens tomorrow, or any day after." The case
+  card on the board says "A new case, on its way."
+- **Earlier cases** are listed under the file, each opening its own file to read again, beats and
+  ending included. The board keeps one souvenir card, the latest.
+- **The finale.** Once every ending is heard, the file becomes the casebook's last page: a few lines
+  on how it all ends and every case to read again. Nothing more is promised: no new case is teased
+  and no card asks to come back.
+
 No coins are paid anywhere in it: the reward is the story and the souvenir (docs/economy.md has no
 room for a daily coin). Nothing is sold, timed or nagged. The app sends no push for it; a partner's
 progress shows when the app next reads the room (when it comes forward, and on every sync).
@@ -38,20 +65,24 @@ progress shows when the app next reads the room (when it comes forward, and on e
 ## Writing an episode
 
 An episode is data: one JSON file in `packages/ios/features/Sources/StoryInterface/Resources/`, listed
-in `EpisodeCatalog.files`. A test loads every listed file and `Episode.validate()` refuses a file that
-would break the engine. The server knows no episode content, so a new episode needs no backend change.
+in `casebook.json` in the order a pair plays them, next to the casebook's title and finale. A test
+loads every listed file and `Episode.validate()` refuses a file that would break the engine. Adding
+an episode after the last moves a pair at the finale on to it the day after; inserting one earlier
+would put pairs back on it, so new episodes go at the end. The server knows no episode content, so a new episode needs no backend change.
 
 | Field | Rule |
 | --- | --- |
 | `id`, beat ids, suspect ids, `souvenir.id` | kebab-case, at most 40 characters (the server's `StoryId`) |
+| `title`, `teaser`, `opening` | the name, one line shown while the case waits to open, and the first page |
 | `beats` | exactly 5: `id`, `title`, `place`, two `halves` (`symbol` is an SF Symbol, `text`), `together` |
 | `ask`, `suspects` | the question and exactly 3 suspects (`id`, `name`, `blurb`) |
 | `culprit` | one of the suspect ids |
 | `ending` | `title`, `lines`, and `verdicts` for `both`, `one` and `none` naming the culprit |
 | `souvenir` | `id`, `name`, `note`, `symbol` |
 
-Voice: short, warm, funny, English first. Write `{cat}` and `{partner}` for the names and never use a
-pronoun for the cat (the pair chooses them; a test checks the shipped episode). Two halves of one beat
+Voice: short, warm, funny, English first. Write `{cat}` and `{partner}` for the names (suspect names
+and places too) and never use a pronoun for the cat (the pair chooses them; a test checks every line
+of every episode and the finale, and that every symbol is one the system draws). Two halves of one beat
 must each be a clue on its own and a different one. Nothing scary, nothing that blames a partner, and
 nothing a 13-year-old should not read. The strings are not in a String Catalog because the app has none
 yet; episodes localize when the rest of the app does, by one file per language.
@@ -60,7 +91,7 @@ yet; episodes localize when the rest of the app does, by one file per language.
 
 | Piece | Where |
 | --- | --- |
-| Episode data, `ClueSplit`, `CaseProgress` (the fold of both partners' marks, with the pace) | `StoryInterface` (Foundation only) |
+| Episode data, `Casebook`, `ClueSplit`, `CaseProgress` (one episode, with the pace), `SeasonProgress` (which episode, between, finale) | `StoryInterface` (Foundation only) |
 | `CaseMachine` (state enum, events, rejected events), `CaseStore`, `StoryClient` | `FeatureStory` (runs on the pc) |
 | The sheet and the board cards | `apps/ios/Nooki/UI/Story` |
 | The flag | `StoryVariant` in `WidgetBridge`, `Experiments.story` |
@@ -82,8 +113,8 @@ partner's `named` marks are withheld until the caller has named. Marks hold ids 
 ## Rules it keeps
 
 Nothing expires, no nag, no guilt copy, no daily coins, no ranking between couples, nothing sold, no
-text typed by the pair, so nothing to report or block. A partner who leaves keeps the story so far; a
-second episode and the fallback to whole clues for a pair of one come with the next slice.
+text typed by the pair, so nothing to report or block. A partner who leaves keeps the story so far;
+the fallback to whole clues for a pair of one is not built.
 
 ## Measuring
 

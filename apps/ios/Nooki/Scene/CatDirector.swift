@@ -112,8 +112,8 @@ final class CatDirector {
     @ObservationIgnored private var lastSniffTrip = -Double.infinity
     /// Whether she loafs rather than sits at the spot she stopped at last.
     @ObservationIgnored private var loafChoice: (spot: NookiSpot, loafs: Bool)?
-    /// While the partner's mouse is hunted, where her head points to give it away.
-    @ObservationIgnored private var tellTale: (spot: NookiSpot, until: Double)?
+    /// While the mouse is hunted, the spot the seeker last looked at, which her head follows.
+    @ObservationIgnored private var watched: (spot: NookiSpot, until: Double)?
     @ObservationIgnored private var nextThink = 0.0
     @ObservationIgnored private var clock = CatClock(now: Date.now.timeIntervalSince1970)
     @ObservationIgnored private var observatory = CatObservatory()
@@ -213,36 +213,29 @@ final class CatDirector {
 
     // MARK: - The toy mouse
 
-    /// The seeker looked somewhere for the mouse she knows the place of. Cold looks get a yawn and a turned head, warm ones
-    /// ears and a glance, hot ones a sniff, and after a few misses she walks to it and sits by it.
-    func mischief(_ hint: MischiefHint) {
+    /// How long her head follows a look at a spot.
+    static let watchesLook: Double = 4
+
+    /// She watches the game and never gives the mouse away: her head turns to each spot looked at, wherever the mouse
+    /// is, and her ears go up when it comes out. She stays where she is.
+    func mischief(_ cue: MischiefCue) {
         let now = Date.now.timeIntervalSince1970
-        switch hint {
-        case .away:
-            walker.perform(.yawn)
-            glanceUntil = now + 3
-            lastEvent = "mouse: cold"
-        case .curious:
+        switch cue {
+        case .looked(let spot):
             walker.perform(.flick)
-            lastEvent = "mouse: cool"
-        case .turns(let spot):
+            watch(spot, until: now + Self.watchesLook)
+            lastEvent = "mouse: looked at \(spot.rawValue)"
+        case .found(let spot):
             walker.perform(.listen)
-            tell(spot, until: now + 5)
-            lastEvent = "mouse: warm"
-        case .sniffs(let spot):
-            walker.perform(.twitch)
-            tell(spot, until: now + 5)
-            visit(spot, for: 20)
-            lastEvent = "mouse: hot"
-        case .leads(let spot):
-            tell(spot, until: now + 30)
-            visit(spot, for: 40)
-            lastEvent = "mouse: led to it"
-        case .pounces(let spot):
-            visit(spot, for: 20)
-            walker.hop()
+            watch(spot, until: now + Self.watchesLook)
             lastEvent = "mouse: found"
         }
+    }
+
+    /// The Bedroom's spots are not hers to walk to, so there she only twitches an ear.
+    private func watch(_ spot: MischiefSpot, until: Double) {
+        guard let spot = NookiSpot(rawValue: spot.rawValue) else { return }
+        watched = (spot, until)
     }
 
     /// A trick asked for at the school, or what she does instead. Her own plans wait while she does it.
@@ -259,18 +252,6 @@ final class CatDirector {
         case .flub(.shake): walker.perform(.shake)
         }
         lastEvent = "school: \(move)"
-    }
-
-    private func tell(_ spot: MischiefSpot, until: Double) {
-        guard let spot = NookiSpot(rawValue: spot.rawValue) else { return }
-        tellTale = (spot, until)
-    }
-
-    private func visit(_ spot: MischiefSpot, for seconds: Double) {
-        guard let spot = NookiSpot(rawValue: spot.rawValue) else { return }
-        guard spot == .home || spots[spot] != nil else { return }
-        holdUntil = Date.now.timeIntervalSince1970 + seconds
-        walker.go(to: spot == .home ? nil : spots[spot])
     }
 
     private func receive(_ event: LifeEvent) {
@@ -681,7 +662,7 @@ final class CatDirector {
     private func focus() -> Float? {
         let target: SIMD3<Float>
         let now = Date.now.timeIntervalSince1970
-        let look = now < glanceUntil ? NookiLook.away : tellTale.flatMap { now < $0.until ? NookiLook.spot($0.spot) : nil } ?? look
+        let look = now < glanceUntil ? NookiLook.away : watched.flatMap { now < $0.until ? NookiLook.spot($0.spot) : nil } ?? look
         switch look {
         case .around: return nil
         case .camera, .away:

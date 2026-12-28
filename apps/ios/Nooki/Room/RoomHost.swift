@@ -171,6 +171,7 @@ private struct RoomStage: View {
         .onChange(of: LampsInput(input), initial: true) { _, lamps in controller.setLights(lamps.choice, fades: lamps.fades) }
         .onChange(of: input.decor, initial: true) { _, decor in controller.showDecor(decor) }
         .onChange(of: input.play, initial: true) { _, play in controller.showPlay(play) }
+        .onChange(of: input.mouse, initial: true) { _, mouse in controller.showMouse(mouse) }
         .onChange(of: input.motes, initial: true) { _, motes in controller.showMotes(motes) }
         .onChange(of: input.rendering.splatRate, initial: true) { _, rate in SplatSkinner.limit(toHertz: rate) }
         .onChange(of: input.sway, initial: true) { _, sway in controller.setSway(sway) }
@@ -273,7 +274,11 @@ struct RoomGameLayer: View {
         if let game = controller.game, let room = controller.gameRoom {
             if controller.playsInCorner {
                 if let corner = controller.corner {
-                    GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife, haptics: haptics)) {
+                    let emit = controller.emit
+                    GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife, haptics: haptics,
+                                                  kitchen: controller.kitchenOrder,
+                                                  tell: { emit.yield(.kitchen($0)) },
+                                                  listen: { [weak controller] in controller?.listenToKitchen($0) })) {
                         controller.endGame()
                     }
                     .id(game)

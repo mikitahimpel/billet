@@ -79,6 +79,7 @@ import {
   type RiddleResult,
 } from "@billet/backend-pair-room/riddle";
 import { type RiddleRow, riddleView } from "@billet/backend-pair-room/riddle-rules";
+import { PairGameRoundId } from "@billet/contracts-domain/pair-game";
 import { RiddleId } from "@billet/contracts-domain/riddle";
 import {
   SchoolRoom,
@@ -119,6 +120,7 @@ import {
   guessDeliveryId,
   matchDeliveryId,
   reactionDeliveryId,
+  gameTurnDeliveryId,
   riddleDeliveryId,
   riddleEndDeliveryId,
   streakLitDeliveryId,
@@ -137,6 +139,7 @@ export const ROOM_USER_HEADER = "x-billet-user";
 const decodeUser = Schema.decodeUnknownOption(UserId);
 const decodeDay = Schema.decodeUnknownOption(LocalDay);
 const decodeRiddleId = Schema.decodeUnknownOption(RiddleId);
+const decodePairGameRoundId = Schema.decodeUnknownOption(PairGameRoundId);
 const decodeDemoBot = Schema.decodeUnknownOption(DemoBotState);
 
 /** Where a demo pair's room keeps its bot's plans; absent in every other room. */
@@ -193,6 +196,7 @@ const shopOutputs: ReadonlySet<string> = new Set([
   "InksGranted",
   "ItemsGranted",
   "PostageGranted",
+  "AppliancesGranted",
   "WishlistChanged",
   "LayoutChanged",
   "GiftOpened",
@@ -320,6 +324,13 @@ export class PairRoom extends DurableObject {
             return room.members.find((member) => member.user !== note.author)?.user;
           },
           catNudge: (to, at) => this.catNudgeContent(to, at),
+          gameTurn: async (turn) => {
+            const round = decodePairGameRoundId(turn.round);
+            if (round._tag === "None") return undefined;
+            return (await this.runtime).runPromise(
+              PairGamesRoom.use((games) => games.turnRecipient({ ...turn, round: round.value })),
+            );
+          },
           tokens: (user, kind) => tokensOf(env.DB, user, kind),
           dropToken: (token, kind) => dropToken(env.DB, token, kind),
           send: (push) => sendApns(push, credentials, providerTokens),
@@ -565,9 +576,12 @@ export class PairRoom extends DurableObject {
     return result;
   }
 
-  /** Pushes each stored move to every games follower, the mover's own sockets included. */
+  /**
+   * Pushes each stored move to every games follower, the mover's own sockets included, and tells
+   * the partner when a move hands them the turn.
+   */
   async pairGames(by: UserId, command: PairGamesCommand): Promise<PairGamesResult> {
-    const { result, moved } = await (
+    const { result, moved, turn } = await (
       await this.runtime
     ).runPromise(
       PairGamesRoom.use((games) => games.run(by, command)).pipe(
@@ -582,6 +596,8 @@ export class PairRoom extends DurableObject {
         if (attachmentOf(socket)?.games === true) send(socket, { _tag: "GameMoved", ...moved });
       }
     }
+    // A retried move hands its push over again; enqueueing the same id twice sends it once.
+    if (turn !== undefined) await this.enqueueDeliveries(gameTurnDeliveryId(turn));
     return result;
   }
 

@@ -250,7 +250,7 @@ public enum ShelfMachine: Machine {
     _ before: Play, _ piece: ShelfPiece, turns: Int, at cell: ShelfCell
   ) -> (State, [Output]) {
     var play = before
-    let (placement, problem) = play.board.placement(of: piece, turns: turns, tapped: cell)
+    let (placement, problem) = placement(of: piece, turns: turns, at: cell, in: play)
     if let problem {
       play.refused = problem
       return (.playing(play), [.felt(.refused)])
@@ -285,12 +285,36 @@ public enum ShelfMachine: Machine {
   }
 
   /// Points at where one of this phone's things goes in the made solution: the held one, else
-  /// the first still in hand.
+  /// the first still in hand. The thing is put in the hand turned as the outline shows, so a tap
+  /// on the outline lays it there.
   private static func asked(_ before: Play) -> (State, [Output]) {
     var play = before
-    let piece = play.heldPiece ?? play.tray.first
-    play.cat = piece.map { .pointing(piece: $0.id) } ?? .waiting
-    return (.playing(play), [])
+    guard let piece = play.heldPiece ?? play.tray.first, let spot = play.level.solution[piece.id]
+    else {
+      play.cat = .waiting
+      return (.playing(play), [])
+    }
+    play.cat = .pointing(piece: piece.id)
+    play.held = Held(id: piece.id, turns: spot.turns)
+    play.refused = nil
+    guard before.held?.id != piece.id else { return (.playing(play), []) }
+    return (.playing(play), [.cursor(round: play.sync.round, .at(piece.id))])
+  }
+
+  /// Where a tap lays the thing: the cat's outline when the tap is on it and the thing is turned
+  /// as it shows, else the first fit under the finger.
+  private static func placement(
+    of piece: ShelfPiece, turns: Int, at cell: ShelfCell, in play: Play
+  ) -> (ShelfPlacement, ShelfBoard.Problem?) {
+    let pointed = play.cat == .pointing(piece: piece.id)
+    if pointed, let spot = play.level.solution[piece.id],
+      piece.shape.turned(turns) == piece.shape.turned(spot.turns),
+      play.board.cells(of: piece, spot).contains(cell),
+      play.board.problem(piece, spot) == nil
+    {
+      return (spot, nil)
+    }
+    return play.board.placement(of: piece, turns: turns, tapped: cell)
   }
 
   private static func mood(after: ShelfBoard, before: ShelfBoard) -> Cat {

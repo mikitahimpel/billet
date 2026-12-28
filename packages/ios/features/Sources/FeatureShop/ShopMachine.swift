@@ -35,6 +35,7 @@ public nonisolated enum ShopMachine: Machine {
       balance = shop.balance
       owned = Set(shop.items.map(\.rawValue)).union(shop.inks.map(\.rawValue))
         .union((shop.postage ?? []).map(\.rawValue))
+        .union((shop.appliances ?? []).map { ShopOrder.applianceID($0.rawValue) })
       wishlist = Set(shop.wishlist.map(\.rawValue))
       layout = shop.layout
       stowed = shop.stowed

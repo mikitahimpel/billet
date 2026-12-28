@@ -1,5 +1,5 @@
-import RealityKit
-import UIKit
+import Foundation
+import simd
 
 /// Static clay geometry merged per material: a whole set of cabinets, tiles and fruit becomes a handful of meshes, so
 /// RealityKit draws a handful of things where a model per box would draw hundreds. Nothing here moves after `commit`.
@@ -65,14 +65,14 @@ struct MeshBatch {
         buckets[Key(hex: hex, roughness: roughness)] = bucket
     }
 
-    mutating func sphere(radius: Float, at center: SIMD3<Float>, scale: SIMD3<Float> = .one, _ hex: UInt32,
-                         roughness: Float = 0.82) {
+    mutating func sphere(radius: Float, at center: SIMD3<Float>, scale: SIMD3<Float> = .one,
+                         rotation: simd_quatf = .identity, _ hex: UInt32, roughness: Float = 0.82) {
         var bucket = buckets[Key(hex: hex, roughness: roughness)] ?? Bucket()
         let rings = 7, sides = 12
         func point(_ r: Int, _ s: Int) -> (SIMD3<Float>, SIMD3<Float>) {
             let phi = Float(r) / Float(rings) * .pi, theta = Float(s) / Float(sides) * 2 * .pi
             let n = SIMD3<Float>(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta))
-            return (center + n * radius * scale, simd_normalize(n / scale))
+            return (center + rotation.act(n * radius * scale), rotation.act(simd_normalize(n / scale)))
         }
         for r in 0..<rings {
             for s in 0..<sides {
@@ -86,69 +86,76 @@ struct MeshBatch {
         buckets[Key(hex: hex, roughness: roughness)] = bucket
     }
 
-    /// One model per material, under `parent`.
-    func commit(into parent: Entity) {
-        for (key, bucket) in buckets where !bucket.indices.isEmpty {
-            var descriptor = MeshDescriptor(name: "batch")
-            descriptor.positions = MeshBuffers.Positions(bucket.positions)
-            descriptor.normals = MeshBuffers.Normals(bucket.normals)
-            descriptor.primitives = .triangles(bucket.indices)
-            guard let mesh = try? MeshResource.generate(from: [descriptor]) else { continue }
-            parent.addChild(ModelEntity(mesh: mesh, materials: [Clay.matte(key.hex, roughness: key.roughness)]))
-        }
-    }
-}
-
-extension Entity {
-    /// Whether the top of an image is v = 1 or v = 0 on RealityKit's own planes, read from one so a mesh with its own
-    /// coordinates matches.
-    private static let planeTopV: Float = {
-        let mesh = MeshResource.generatePlane(width: 1, height: 1)
-        guard let part = mesh.contents.models.first?.parts.first, let coordinates = part.textureCoordinates else { return 1 }
-        let positions = Array(part.positions.elements)
-        let uvs = Array(coordinates.elements)
-        guard positions.count == uvs.count,
-              let top = positions.indices.max(by: { positions[$0].y < positions[$1].y }) else { return 1 }
-        return uvs[top].y > 0.5 ? 1 : 0
-    }()
-
-    /// A tall wall standing on the floor from `start` to `end` (x, z), facing the side its left-to-right direction
-    /// crosses up to, painted with a vertical `top`-to-`bottom` fade so the room has a ceiling shade and no edge.
-    @discardableResult
-    func fadedWall(from start: SIMD2<Float>, to end: SIMD2<Float>, height: Float, top: UInt32, bottom: UInt32) -> Entity? {
-        guard let texture = Self.fadeTexture(top: top, bottom: bottom) else { return nil }
-        var material = PhysicallyBasedMaterial()
-        material.baseColor = .init(texture: .init(texture))
-        material.roughness = .init(floatLiteral: 0.9)
-        material.metallic = .init(floatLiteral: 0)
-        material.faceCulling = .none
-        let a = SIMD3<Float>(start.x, 0, start.y), b = SIMD3<Float>(end.x, 0, end.y)
-        let normal = simd_normalize(simd_cross(b - a, [0, 1, 0]))
-        let topIsOne = Self.planeTopV > 0.5
-        let corners = [a, b, b + [0, height, 0], a + [0, height, 0]]
-        let uvs: [SIMD2<Float>] = [[0, topIsOne ? 0 : 1], [1, topIsOne ? 0 : 1], [1, topIsOne ? 1 : 0], [0, topIsOne ? 1 : 0]]
-        var piece = MeshDescriptor(name: "wall")
-        piece.positions = MeshBuffers.Positions(corners)
-        piece.normals = MeshBuffers.Normals(Array(repeating: normal, count: 4))
-        piece.textureCoordinates = MeshBuffers.TextureCoordinates(uvs)
-        piece.primitives = .triangles([0, 1, 2, 0, 2, 3])
-        guard let mesh = try? MeshResource.generate(from: [piece]) else { return nil }
-        let wall = ModelEntity(mesh: mesh, materials: [material])
-        addChild(wall)
-        return wall
-    }
-
-    private static func fadeTexture(top: UInt32, bottom: UInt32) -> TextureResource? {
-        let size = CGSize(width: 4, height: 128)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let colors = [UIColor(hex: top).cgColor, UIColor(hex: bottom).cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) else {
-                return
+    /// A surface turned about local y: `profile` is (radius, height) pairs in order, `scale` stretches it (an oval
+    /// plate, a loaf), turned by `rotation` about `center`. The side facing out is the left of the profile's way
+    /// round, so a profile that goes up the outside and back down the inside makes a bowl with both walls seen.
+    mutating func lathe(_ profile: [SIMD2<Float>], at center: SIMD3<Float>, rotation: simd_quatf = .identity,
+                        scale: SIMD3<Float> = .one, _ hex: UInt32, roughness: Float = 0.82, sides: Int = 18) {
+        guard profile.count > 1 else { return }
+        var bucket = buckets[Key(hex: hex, roughness: roughness)] ?? Bucket()
+        let base = UInt32(bucket.positions.count)
+        let rings = profile.count
+        for (r, point) in profile.enumerated() {
+            let before = profile[max(r - 1, 0)]
+            let after = profile[min(r + 1, rings - 1)]
+            // The profile's normal at this ring: its tangent turned a quarter outward.
+            let tangent = after - before
+            let flat = SIMD2<Float>(tangent.y, -tangent.x)
+            let outward = simd_length(flat) > 1e-6 ? simd_normalize(flat) : SIMD2<Float>(0, 1)
+            for s in 0...sides {
+                let a = Float(s) / Float(sides) * 2 * .pi
+                let around = SIMD3<Float>(cos(a), 0, sin(a))
+                let local = SIMD3<Float>(around.x * point.x, point.y, around.z * point.x) * scale
+                let normal = SIMD3<Float>(around.x * outward.x, outward.y, around.z * outward.x) / scale
+                bucket.positions.append(center + rotation.act(local))
+                bucket.normals.append(rotation.act(simd_normalize(normal)))
             }
-            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
         }
-        return image.cgImage.flatMap { try? TextureResource(image: $0, options: .init(semantic: .color)) }
+        let stride = UInt32(sides + 1)
+        for r in 0..<UInt32(rings - 1) {
+            for s in 0..<UInt32(sides) {
+                let a = base + r * stride + s
+                let b = a + stride
+                bucket.indices += [a, b, a + 1, a + 1, b, b + 1]
+            }
+        }
+        buckets[Key(hex: hex, roughness: roughness)] = bucket
     }
+
+    /// A ring lying in local xz: `radius` to the tube's middle, `tube` its thickness.
+    mutating func torus(radius: Float, tube: Float, at center: SIMD3<Float>, rotation: simd_quatf = .identity,
+                        scale: SIMD3<Float> = .one, _ hex: UInt32, roughness: Float = 0.82, sides: Int = 18,
+                        segments: Int = 8) {
+        var bucket = buckets[Key(hex: hex, roughness: roughness)] ?? Bucket()
+        let base = UInt32(bucket.positions.count)
+        for i in 0...sides {
+            let a = Float(i) / Float(sides) * 2 * .pi
+            let around = SIMD3<Float>(cos(a), 0, sin(a))
+            for j in 0...segments {
+                let b = Float(j) / Float(segments) * 2 * .pi
+                let normal = around * cos(b) + SIMD3<Float>(0, sin(b), 0)
+                bucket.positions.append(center + rotation.act((around * radius + normal * tube) * scale))
+                bucket.normals.append(rotation.act(simd_normalize(normal / scale)))
+            }
+        }
+        let stride = UInt32(segments + 1)
+        for i in 0..<UInt32(sides) {
+            for j in 0..<UInt32(segments) {
+                let a = base + i * stride + j
+                let b = a + stride
+                bucket.indices += [a, a + 1, b, a + 1, b + 1, b]
+            }
+        }
+        buckets[Key(hex: hex, roughness: roughness)] = bucket
+    }
+
+    /// Each material's merged mesh: its colour, roughness and triangles.
+    func forEachMesh(_ body: (_ hex: UInt32, _ roughness: Float, _ positions: [SIMD3<Float>],
+                              _ normals: [SIMD3<Float>], _ indices: [UInt32]) -> Void) {
+        for (key, bucket) in buckets where !bucket.indices.isEmpty {
+            body(key.hex, key.roughness, bucket.positions, bucket.normals, bucket.indices)
+        }
+    }
+
+    var triangleCount: Int { buckets.values.reduce(0) { $0 + $1.indices.count / 3 } }
 }
