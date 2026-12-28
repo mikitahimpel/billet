@@ -18,7 +18,7 @@
 
       # pnpm switches itself to package.json's packageManager version.
       commonTools = pkgs: with pkgs; [
-        nodejs_24
+        nodejs_26
         pnpm_10
         jq
         libwebp

@@ -19,7 +19,7 @@ Nothing is written into the repository.
 
 ## Requirements
 
-Node 24 (the scripts run as TypeScript, no install) and a Chrome or Chromium: found on the Mac, in
+Node 26 (the scripts run as TypeScript, no install) and a Chrome or Chromium: found on the Mac, in
 `/usr/bin`, or in Playwright's cache on the pc; set `CHROME` to override. There are no dependencies.
 Output is deterministic for the same Chrome and fonts. Emoji glyphs follow the machine (see NOTICE.md).
 
