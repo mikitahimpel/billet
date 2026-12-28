@@ -77,6 +77,8 @@ public enum CookMachine: Machine {
     /// Start the minigame of this step.
     case play(RecipeStep, index: Int)
     case serve(Dish)
+    /// Try the served dish again: it is already queued on the table, so it is not served twice.
+    case resend
     case keep(Dish)
     /// Journal the finished dish as a played game.
     case journal(Dish)
@@ -147,14 +149,21 @@ public enum CookMachine: Machine {
       guard plated.book.partner else { return (.plated(plated), []) }
       var sending = plated
       sending.sendFailed = false
-      return (.sending(sending), [.serve(plated.dish)])
+      // A dish that could not go is still queued on the table: try it again, never serve it twice.
+      return (.sending(sending), [plated.sendFailed ? .resend : .serve(plated.dish)])
     case .keep:
+      // A queued dish goes once the room answers, so it can no longer be kept instead.
+      guard !plated.sendFailed else { return (.plated(plated), []) }
       return (.kept(plated), [.keep(plated.dish)])
+    case .sent:
+      // The queued dish reached the room while the plate showed the failure.
+      guard plated.sendFailed else { return (.plated(plated), []) }
+      return (.sent(plated), [.felt(.sent)])
     case .again:
       return (.book(plated.book), [])
     case .left:
       return (.closed, [])
-    case .opened, .owned, .picked, .stepDone, .sent, .sendFailed:
+    case .opened, .owned, .picked, .stepDone, .sendFailed:
       return (.plated(plated), [])
     }
   }

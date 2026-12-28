@@ -24,12 +24,27 @@ public struct TableUnreachable: Error, Equatable, Sendable {
   public init() {}
 }
 
+/// What the table tells the app as it goes: a dish for this phone landed, one served from here
+/// reached the room, or one could not go yet.
+public struct TableNews: Sendable {
+  public var arrived: @MainActor @Sendable (Dish) -> Void
+  public var delivered: @MainActor @Sendable (Dish) -> Void
+  public var stalled: @MainActor @Sendable () -> Void
+
+  public init(
+    arrived: @escaping @MainActor @Sendable (Dish) -> Void,
+    delivered: @escaping @MainActor @Sendable (Dish) -> Void,
+    stalled: @escaping @MainActor @Sendable () -> Void
+  ) {
+    self.arrived = arrived
+    self.delivered = delivered
+    self.stalled = stalled
+  }
+}
+
 extension Store where M == TableMachine {
-  /// `arrived` hears each dish for this phone that lands while the table is open.
   @MainActor
-  public static func table(
-    _ client: KitchenTableClient, arrived: @escaping @MainActor @Sendable (Dish) -> Void
-  ) -> TableStore {
+  public static func table(_ client: KitchenTableClient, news: TableNews) -> TableStore {
     TableStore(initial: .closed) { output in
       switch output {
       case .fetch:
@@ -41,7 +56,13 @@ extension Store where M == TableMachine {
         guard let kept = await client.send(round, move, handsOver) else { return .sendFailed }
         return .kept(kept)
       case .arrived(let dish):
-        await arrived(dish)
+        await news.arrived(dish)
+        return nil
+      case .delivered(let dish):
+        await news.delivered(dish)
+        return nil
+      case .stalled:
+        await news.stalled()
         return nil
       }
     }

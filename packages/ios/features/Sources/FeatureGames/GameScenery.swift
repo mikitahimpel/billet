@@ -25,6 +25,7 @@ public enum GameScenery: String, CaseIterable, Hashable, Sendable {
     switch game {
     case .feed, .water: [.kitchen]
     case .brush: [.rug, .kitchen]
+    case .cook, .taste: [.kitchen]
     case .laser: [.room]
     }
   }

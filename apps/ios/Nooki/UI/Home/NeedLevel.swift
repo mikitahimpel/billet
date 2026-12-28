@@ -15,6 +15,8 @@ nonisolated enum NeedCare: Hashable, Sendable {
         case .game(.water): "Water"
         case .game(.laser): "Play"
         case .game(.brush): "Brush"
+        case .game(.cook): "Cook"
+        case .game(.taste): "Taste"
         case .pet: "Pet"
         }
     }
@@ -25,6 +27,8 @@ nonisolated enum NeedCare: Hashable, Sendable {
         case .game(.water): "drop.fill"
         case .game(.laser): "tennisball.fill"
         case .game(.brush): "paintbrush.fill"
+        case .game(.cook): "frying.pan.fill"
+        case .game(.taste): "fork.knife"
         case .pet: "hand.raised.fill"
         }
     }
@@ -35,6 +39,7 @@ nonisolated enum NeedCare: Hashable, Sendable {
         case .game(.water): "Fill \(name)'s water bowl"
         case .game(.laser): "Play with the laser dot"
         case .game(.brush): "Brush \(name)'s coat"
+        case .game(.cook), .game(.taste): "Opens the kitchen"
         case .pet: "Gives \(name) a pet"
         }
     }
@@ -46,6 +51,7 @@ nonisolated enum NeedCare: Hashable, Sendable {
         case .game(.water): .water
         case .game(.laser): .play
         case .game(.brush): .brush
+        case .game(.cook), .game(.taste): .play
         case .pet: .pet
         }
     }
@@ -57,7 +63,7 @@ nonisolated enum NeedCare: Hashable, Sendable {
         case .refused(.met, _):
             switch self {
             case .game(.feed): return "Full for now"
-            case .game(.laser): return "Played out"
+            case .game(.laser), .game(.cook), .game(.taste): return "Played out"
             case .pet, .game(.brush): return "Plenty of cuddles"
             case .game(.water): return "Plenty of water"
             }
@@ -75,7 +81,7 @@ nonisolated enum NeedCare: Hashable, Sendable {
         case .refused(.met, _):
             switch self {
             case .game(.feed): return "\(name) isn't hungry"
-            case .game(.laser): return "\(name) has played enough for now"
+            case .game(.laser), .game(.cook), .game(.taste): return "\(name) has played enough for now"
             case .pet, .game(.brush): return "\(name) has had plenty of cuddles"
             case .game(.water): return "\(name)'s bowl is fine"
             }

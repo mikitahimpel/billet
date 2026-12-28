@@ -139,6 +139,7 @@ struct HomeView: View {
         content
         .modifier(PlayPresenting(state: state, store: playPlace, opening: $playOpening))
         .modifier(PlayNewsFeed(state: state, store: playPlace, on: gamesInRoom))
+        .modifier(KitchenPresenting(state: state, room: room, session: session))
         .onChange(of: playShown, initial: true) { _, shown in playPlace.send(.shown(shown)) }
     }
 
@@ -1008,6 +1009,7 @@ struct HomeView: View {
         case .spotsKnown(let map): state.mischief.roomSpots(map)
         case .playOpened: openPlay()
         case .drew: roomDrew = true
+        case .kitchen(let event): state.kitchen.handle(event)
         case .partnerCared(let care):
             let partner = state.profile.name(of: state.otherPartner)
             withAnimation(Motion.spring(0.3)) {

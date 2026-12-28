@@ -5,6 +5,7 @@ import Testing
 @testable import FeatureKitchen
 
 private let ada = TableMachine.Seat(me: "ada", salt: "s1")
+private let away = TableMachine.Away(seat: ada)
 private let pancakes = Dish(recipe: .pancakes, stars: 3, burnt: false, garnish: .heart)
 private let salad = Dish(recipe: .salad, stars: 2, burnt: false, garnish: .none)
 
@@ -17,20 +18,88 @@ private func round(_ moves: [PuzzleMove], id: String = TableMachine.firstRound) 
 }
 
 private func table(_ round: PuzzleRound?) -> TableMachine.State {
-  TableMachine.transition(.loading(ada), .fetched(round)).0
+  TableMachine.transition(.loading(away), .fetched(round)).0
 }
 
 @Suite struct TableMachineTests {
   @Test func openingFetchesTheTable() {
-    #expect(TableMachine.transition(.closed, .opened(ada)) == (.loading(ada), [.fetch]))
+    #expect(TableMachine.transition(.closed, .opened(ada)) == (.loading(away), [.fetch]))
     #expect(TableMachine.transition(.closed, .serve(salad)) == (.closed, []))
   }
 
   @Test func anUnreachableRoomWaitsAndFetchesWhenBack() {
-    let (offline, _) = TableMachine.transition(.loading(ada), .fetchFailed)
-    #expect(offline == .offline(ada))
-    #expect(TableMachine.transition(offline, .serve(salad)) == (offline, []))
+    let (offline, _) = TableMachine.transition(.loading(away), .fetchFailed)
+    #expect(offline == .offline(away))
     #expect(TableMachine.transition(offline, .online) == (offline, [.fetch]))
+    #expect(TableMachine.transition(offline, .kept(round([]))) == (offline, []))
+    #expect(TableMachine.transition(offline, .sendFailed) == (offline, []))
+  }
+
+  @Test func aDishServedWhileAwayIsQueuedAndStalls() {
+    let (offline, _) = TableMachine.transition(.loading(away), .fetchFailed)
+    let (queued, outputs) = TableMachine.transition(offline, .serve(salad))
+    #expect(outputs == [.stalled])
+    guard case .offline(let waiting) = queued else {
+      Issue.record("not offline")
+      return
+    }
+    #expect(waiting.queued == [.serve(salad)])
+    let (tasting, none) = TableMachine.transition(queued, .taste(n: 2, .yum))
+    #expect(none.isEmpty)
+    guard case .offline(let both) = tasting else {
+      Issue.record("not offline")
+      return
+    }
+    #expect(both.queued == [.serve(salad), .taste(n: 2, .yum)])
+  }
+
+  @Test func whatWaitedGoesOnceTheTableOpens() {
+    let (loading, _) = TableMachine.transition(.loading(away), .serve(salad))
+    let started = round([move(1, by: "bo", .start), move(2, by: "bo", .place, pancakes.args)])
+    let (opened, outputs) = TableMachine.transition(loading, .fetched(started))
+    guard case .send(_, let place, true) = outputs.first else {
+      Issue.record("the queued dish was not sent")
+      return
+    }
+    #expect(place.kind == .place)
+    #expect(place.args == salad.args)
+    guard case .table(let table) = opened else {
+      Issue.record("no table")
+      return
+    }
+    #expect(table.mine.map(\.dish) == [salad])
+  }
+
+  @Test func aTasteQueuedBeforeTheTableLoadedGoesWhenItDoes() {
+    let (loading, _) = TableMachine.transition(.loading(away), .taste(n: 2, .heart))
+    let served = round([move(1, by: "bo", .start), move(2, by: "bo", .place, pancakes.args)])
+    let (_, outputs) = TableMachine.transition(loading, .fetched(served))
+    guard case .send(_, let taste, false) = outputs.first else {
+      Issue.record("the queued taste was not sent")
+      return
+    }
+    #expect(taste.args == [2, DishReaction.heart.rawValue])
+  }
+
+  @Test func theRoomKeepingADishTellsTheCookItIsDelivered() {
+    let state = table(round([move(1, by: "bo", .start)]))
+    let (serving, sent) = TableMachine.transition(state, .serve(salad))
+    guard case .send(_, let place, _) = sent.first else {
+      Issue.record("no send")
+      return
+    }
+    let kept = PuzzleMove(id: place.id, n: 2, by: place.by, kind: .place, args: place.args)
+    let (_, outputs) = TableMachine.transition(
+      serving, .kept(round([move(1, by: "bo", .start), kept])))
+    #expect(outputs == [.delivered(salad)])
+  }
+
+  @Test func aFailedServeStallsAndAFailedTasteDoesNot() {
+    let state = table(round([move(1, by: "bo", .start), move(2, by: "bo", .place, pancakes.args)]))
+    let (serving, _) = TableMachine.transition(state, .serve(salad))
+    #expect(TableMachine.transition(serving, .sendFailed).1 == [.stalled])
+    let (tasting, _) = TableMachine.transition(state, .taste(n: 2, .yum))
+    #expect(TableMachine.transition(tasting, .sendFailed).1.isEmpty)
   }
 
   @Test func theFirstDishStartsTheTableThenIsServedWithAPush() {
@@ -168,8 +237,8 @@ private func table(_ round: PuzzleRound?) -> TableMachine.State {
   @Test func aFailedSendWaitsAndGoesOutWhenOnline() {
     let state = table(round([move(1, by: "bo", .start)]))
     let (serving, _) = TableMachine.transition(state, .serve(salad))
-    let (failed, none) = TableMachine.transition(serving, .sendFailed)
-    #expect(none.isEmpty)
+    let (failed, stalled) = TableMachine.transition(serving, .sendFailed)
+    #expect(stalled == [.stalled])
     let (_, outputs) = TableMachine.transition(failed, .online)
     #expect(outputs.count == 2)
     #expect(outputs.last == .fetch)
@@ -177,6 +246,6 @@ private func table(_ round: PuzzleRound?) -> TableMachine.State {
 
   @Test func leavingCloses() {
     #expect(TableMachine.transition(table(nil), .left) == (.closed, []))
-    #expect(TableMachine.transition(.loading(ada), .left) == (.closed, []))
+    #expect(TableMachine.transition(.loading(away), .left) == (.closed, []))
   }
 }

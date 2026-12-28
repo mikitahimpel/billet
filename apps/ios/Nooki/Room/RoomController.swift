@@ -2,6 +2,7 @@ import BilletKit
 import DecorInterface
 import FeatureGames
 import GamesInterface
+import KitchenInterface
 import MomentsInterface
 import Observation
 import MischiefInterface
@@ -32,6 +33,10 @@ final class RoomController: RoomControlling, CatStatusProviding {
     private(set) var scenery: GameScenery = .room
     /// The corner the game is played in, while its scenery is one.
     private(set) var corner: TabletopRoom?
+    /// What the kitchen corner is open for, while a cook or a taste is played.
+    @ObservationIgnored private(set) var kitchenOrder: KitchenOrder?
+    /// The kitchen corner's ear for the table's answers, while a cook is played.
+    @ObservationIgnored private var kitchenListener: ((KitchenReply) -> Void)?
     /// Bumped for every pet, so the heart bubble pulses.
     private(set) var petPulse = 0
 
@@ -446,15 +451,32 @@ final class RoomController: RoomControlling, CatStatusProviding {
         gameStarted = ProcessInfo.processInfo.systemUptime
         scenery = GameScenery.start(game)
         SceneTrace.event("game began", "\(game) corner \(scenery.isCorner)")
-        if scenery.isCorner, !usesStandIn { corner = TabletopRoom(scenery: scenery) }
+        if scenery.isCorner, !usesStandIn {
+            corner = TabletopRoom(scenery: scenery, kitchen: kitchenOrder?.owned)
+        }
         withAnimation(.easeInOut(duration: 0.25)) { self.game = game }
     }
+
+    func cook(_ order: KitchenOrder) {
+        kitchenOrder = order
+        switch order.visit {
+        case .cook: play(.cook)
+        case .taste: play(.taste)
+        }
+    }
+
+    func kitchen(_ reply: KitchenReply) { kitchenListener?(reply) }
+
+    /// The corner's game hears the table's answers through this, until the game ends.
+    func listenToKitchen(_ listener: @escaping (KitchenReply) -> Void) { kitchenListener = listener }
 
     func endGame() {
         SceneTrace.event("game ended")
         if let corner, let room = current { corner.leave(to: room) }
         withAnimation(.easeInOut(duration: 0.25)) { game = nil }
         corner = nil
+        kitchenOrder = nil
+        kitchenListener = nil
     }
 
     /// True while the game is played in a corner of its own, not in the room.

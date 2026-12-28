@@ -24,6 +24,9 @@ public struct ShopOrder: Hashable, Sendable {
     self.asGift = asGift
   }
 
+  /// How an owned appliance is named among the shop's owned ids, apart from the room's pieces.
+  public static func applianceID(_ appliance: String) -> String { "appliance-\(appliance)" }
+
   public init(_ purchase: Purchase) {
     self.init(
       offer: purchase.offer, itemIDs: purchase.itemIDs, cost: purchase.cost, title: purchase.title,
@@ -84,6 +87,8 @@ public struct Purchase: Identifiable, Hashable, Sendable {
     case ink
     /// A note's stamp or seal: the purchase moment, no Undo.
     case postage
+    /// A kitchen appliance: the purchase moment, no Undo.
+    case appliance
     /// A treat for the cat: no purchase moment and no Undo.
     case treat
   }
@@ -104,7 +109,7 @@ public struct Purchase: Identifiable, Hashable, Sendable {
   public var undoable: Bool {
     switch kind {
     case .item: true
-    case .ink, .postage, .treat: false
+    case .ink, .postage, .appliance, .treat: false
     }
   }
 

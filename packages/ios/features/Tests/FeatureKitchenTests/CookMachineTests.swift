@@ -124,13 +124,30 @@ private func cook(_ recipe: Recipe, book: CookMachine.Book, results: [StepResult
       return
     }
     #expect(back.sendFailed)
+    // The dish waits on the table: a retry resends it, never serves it twice, and it can't be kept.
+    #expect(CookMachine.transition(failed, .keep) == (failed, []))
     let (again, outputs) = CookMachine.transition(failed, .send)
-    #expect(outputs.count == 1)
+    #expect(outputs == [.resend])
     guard case .sending(let retry) = again else {
       Issue.record("not sending")
       return
     }
     #expect(!retry.sendFailed)
+  }
+
+  @Test func aDishThatWaitedArrivesWhileThePlateShowsTheFailure() {
+    let plated = cook(
+      .eggOnToast, book: together,
+      results: [StepResult(score: 90), StepResult(score: 90, garnish: Garnish.none)])
+    let (sending, _) = CookMachine.transition(plated, .send)
+    let (failed, _) = CookMachine.transition(sending, .sendFailed)
+    guard case .plated(let back) = failed else {
+      Issue.record("not plated")
+      return
+    }
+    #expect(CookMachine.transition(failed, .sent) == (.sent(back), [.felt(.sent)]))
+    // A plate that never failed takes no stray `.sent`.
+    #expect(CookMachine.transition(plated, .sent) == (plated, []))
   }
 
   @Test func withoutAPartnerADishCanOnlyBeKept() {

@@ -208,7 +208,9 @@ let mood: Target = .target(
 let shop: Target = .target(
   name: "FeatureShop",
   dependencies: dependencies([
-    "ShopInterface", "BilletKit", "DecorInterface", "Design", "MomentsInterface", "Payments",
+    "ShopInterface", "BilletKit", "DecorInterface", "Design", "KitchenInterface",
+    "MomentsInterface",
+    "Payments",
     "Persistence", "Pet", "PetScene", "ProfileInterface", "Transport", "UsInterface",
     "WidgetBridge",
     "WidgetUI",
@@ -234,8 +236,8 @@ let gamesInterface: Target = .target(
 let roomInterface: Target = .target(
   name: "RoomInterface",
   dependencies: dependencies([
-    "GamesInterface", "DecorInterface", "MischiefInterface", "SchoolInterface", "Pet",
-    "BilletKit",
+    "GamesInterface", "DecorInterface", "MischiefInterface", "SchoolInterface", "KitchenInterface",
+    "Pet", "BilletKit",
   ]))
 
 let raidInterface: Target = .target(name: "RaidInterface")
