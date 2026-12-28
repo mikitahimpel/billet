@@ -53,8 +53,12 @@ final class CookStage: GameStage {
                 pause = 0.8
             }
         case .serve(let dish):
+            // On its way only once the table says the room kept it (`answer`).
             tell(.served(dish))
-            send(.sent)
+            deck.say(partner.map { "Sending to \($0)…" })
+        case .resend:
+            tell(.resend)
+            deck.say(partner.map { "Sending to \($0)…" })
         case .keep(let dish):
             tell(.kept(dish))
             finish(note: "\(recipe.title), kept for you")
@@ -159,8 +163,27 @@ final class CookStage: GameStage {
 
     var assist: String? {
         if let station { return station.assist }
-        guard case .plated = state, partner != nil else { return nil }
+        // A dish that could not go is still queued to go, so it can no longer be kept instead.
+        guard case .plated(let done) = state, partner != nil, !done.sendFailed else { return nil }
         return "Keep it"
+    }
+
+    /// What the table made of the dish this stage served.
+    func answer(_ reply: KitchenReply) {
+        switch reply {
+        case .delivered(let dish):
+            // While sending, or after a failure while it waited: `CookMachine` takes `.sent` in both.
+            switch state {
+            case .sending(let plated), .plated(let plated):
+                if plated.dish == dish { send(.sent) }
+            case .closed, .book, .cooking, .sent, .kept:
+                break
+            }
+        case .stalled:
+            guard case .sending = state else { return }
+            send(.sendFailed)
+            deck.say("Not sent yet. It goes as soon as you're back online")
+        }
     }
 
     func act() {

@@ -277,7 +277,8 @@ struct RoomGameLayer: View {
                     let emit = controller.emit
                     GameView(session: GameSession(game: game, room: corner, catLife: controller.catLife, haptics: haptics,
                                                   kitchen: controller.kitchenOrder,
-                                                  tell: { emit.yield(.kitchen($0)) })) {
+                                                  tell: { emit.yield(.kitchen($0)) },
+                                                  listen: { [weak controller] in controller?.listenToKitchen($0) })) {
                         controller.endGame()
                     }
                     .id(game)

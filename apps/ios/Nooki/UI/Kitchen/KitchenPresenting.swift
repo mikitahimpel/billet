@@ -43,6 +43,7 @@ struct KitchenPresenting: ViewModifier {
     }
 
     private func connect() {
+        state.kitchen.reply = { [room] reply in room.kitchen(reply) }
         guard state.kitchenOn else {
             state.kitchen.disconnect()
             return

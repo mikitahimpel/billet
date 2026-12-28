@@ -51,12 +51,26 @@ public enum TableMachine: Machine {
     }
   }
 
+  /// A serve or a taste asked for before the table is open: it waits here and goes once it is.
+  public enum Wish: Equatable, Sendable {
+    case serve(Dish)
+    case taste(n: Int, DishReaction)
+  }
+
+  /// The table while it is not open yet: whose it is and what waits to go.
+  public struct Away: Equatable, Sendable {
+    public let seat: Seat
+    public internal(set) var queued: [Wish] = []
+
+    init(seat: Seat) { self.seat = seat }
+  }
+
   public enum State: Equatable, Sendable {
     case closed
-    case loading(Seat)
+    case loading(Away)
     case table(Table)
     /// The room could not be reached; the table opens on the next fetch.
-    case offline(Seat)
+    case offline(Away)
   }
 
   public enum Event: Equatable, Sendable {
@@ -78,6 +92,11 @@ public enum TableMachine: Machine {
     case send(round: String, PuzzleMove, handsOver: Bool)
     /// A dish for this phone landed while the table was open.
     case arrived(Dish)
+    /// A dish this phone served is on the table: the room kept it, and the partner is told.
+    case delivered(Dish)
+    /// A dish this phone served could not go now: the table is away or the send failed. It waits
+    /// and goes when the room answers again.
+    case stalled
   }
 
   /// The table's first round; the next is `table-2` once a round is nearly full.
@@ -91,27 +110,55 @@ public enum TableMachine: Machine {
     switch state {
     case .closed:
       guard case .opened(let seat) = event else { return (state, []) }
-      return (.loading(seat), [.fetch])
-    case .loading(let seat), .offline(let seat):
-      return whileAway(state, seat, event)
+      return (.loading(Away(seat: seat)), [.fetch])
+    case .loading(let away):
+      return whileAway(away, loading: true, event)
+    case .offline(let away):
+      return whileAway(away, loading: false, event)
     case .table(let table):
       return atTable(table, event)
     }
   }
 
-  private static func whileAway(_ state: State, _ seat: Seat, _ event: Event) -> (State, [Output]) {
+  private static func whileAway(_ before: Away, loading: Bool, _ event: Event) -> (State, [Output])
+  {
+    var away = before
+    let same: State = loading ? .loading(away) : .offline(away)
     switch event {
     case .fetched(let round):
-      return (.table(adopt(round, seat: seat)), [])
+      return opened(adopt(round, seat: away.seat), with: away.queued)
     case .fetchFailed:
-      return (.offline(seat), [])
+      return (.offline(away), [])
+    case .serve(let dish):
+      away.queued.append(.serve(dish))
+      return (loading ? .loading(away) : .offline(away), [.stalled])
+    case .taste(let n, let reaction):
+      away.queued.append(.taste(n: n, reaction))
+      return (loading ? .loading(away) : .offline(away), [])
     case .online:
-      return (state, [.fetch])
+      return (same, [.fetch])
     case .left:
       return (.closed, [])
-    case .opened, .serve, .taste, .kept, .sendFailed, .relayed:
-      return (state, [])
+    case .opened, .kept, .sendFailed, .relayed:
+      return (same, [])
     }
+  }
+
+  /// The table just opened: what waited goes now, in the order it was asked for.
+  private static func opened(_ table: Table, with queued: [Wish]) -> (State, [Output]) {
+    var state = State.table(table)
+    var outputs: [Output] = []
+    for wish in queued {
+      let event: Event =
+        switch wish {
+        case .serve(let dish): .serve(dish)
+        case .taste(let n, let reaction): .taste(n: n, reaction)
+        }
+      let (next, more) = transition(state, event)
+      state = next
+      outputs += more
+    }
+    return (state, outputs)
   }
 
   private static func adopt(_ round: PuzzleRound?, seat: Seat) -> Table {
@@ -135,11 +182,16 @@ public enum TableMachine: Machine {
       return (.table(table), sends(next, table.sync))
     case .kept(let round), .fetched(.some(let round)):
       let before = Set(table.waiting.map(\.n))
+      let mine = keptServes(table)
       let (_, next) = table.sync.kept(round)
-      return (.table(table), sends(next, table.sync) + arrivals(table, after: before))
+      return (
+        .table(table),
+        sends(next, table.sync) + arrivals(table, after: before) + deliveries(table, after: mine)
+      )
     case .sendFailed:
       table.sync.failed()
-      return (.table(table), [])
+      let serving = table.sync.log.pending.contains { $0.kind == .place }
+      return (.table(table), serving ? [.stalled] : [])
     case .relayed(let round, let move):
       guard round == table.sync.round else { return (.table(table), [.fetch]) }
       let before = Set(table.waiting.map(\.n))
@@ -176,6 +228,18 @@ public enum TableMachine: Machine {
   private static func sends(_ move: PuzzleMove?, _ sync: PuzzleSync) -> [Output] {
     guard let move else { return [] }
     return [.send(round: sync.round, move, handsOver: move.kind == .place)]
+  }
+
+  /// The ids of the dishes this phone served that the room has kept.
+  private static func keptServes(_ table: Table) -> Set<String> {
+    Set(table.sync.log.kept.filter { $0.kind == .place && $0.by == table.seat.me }.map(\.id))
+  }
+
+  private static func deliveries(_ table: Table, after before: Set<String>) -> [Output] {
+    table.sync.log.kept
+      .filter { $0.kind == .place && $0.by == table.seat.me && !before.contains($0.id) }
+      .compactMap { Dish(args: $0.args) }
+      .map { .delivered($0) }
   }
 
   private static func arrivals(_ table: Table, after before: Set<Int>) -> [Output] {

@@ -13,6 +13,8 @@ final class KitchenModel {
     private(set) var table: TableStore?
     /// The last dish that landed while the table was open, for Home to mention.
     private(set) var arrived: Dish?
+    /// Tells the kitchen corner what became of the dish it served.
+    @ObservationIgnored var reply: (KitchenReply) -> Void = { _ in }
 
     /// Opens the table on `client`, or fetches it again when it is open.
     func connect(_ client: PuzzleClient, me: String) {
@@ -20,7 +22,11 @@ final class KitchenModel {
             table.send(.online)
             return
         }
-        let store = TableStore.table(Self.tableClient(client)) { [weak self] dish in self?.arrived = dish }
+        let news = TableNews(
+            arrived: { [weak self] dish in self?.arrived = dish },
+            delivered: { [weak self] dish in self?.reply(.delivered(dish)) },
+            stalled: { [weak self] in self?.reply(.stalled) })
+        let store = TableStore.table(Self.tableClient(client), news: news)
         table = store
         store.send(.opened(TableMachine.Seat(me: me, salt: Self.salt())))
     }
@@ -32,13 +38,21 @@ final class KitchenModel {
 
     func refresh() { table?.send(.online) }
 
-    func serve(_ dish: Dish) { table?.send(.serve(dish)) }
+    /// With no table open (the kitchen just turned off) nothing can take the dish: the corner hears so.
+    func serve(_ dish: Dish) {
+        guard let table else {
+            reply(.stalled)
+            return
+        }
+        table.send(.serve(dish))
+    }
 
     func taste(n: Int, _ reaction: DishReaction) { table?.send(.taste(n: n, reaction)) }
 
     func handle(_ event: KitchenEvent) {
         switch event {
         case .served(let dish): serve(dish)
+        case .resend: refresh()
         case .tasted(let n, let reaction): taste(n: n, reaction)
         case .kept: break
         }

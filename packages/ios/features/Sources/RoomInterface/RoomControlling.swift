@@ -55,6 +55,8 @@ public protocol RoomControlling: AnyObject {
   func play(_ game: MiniGame)
   /// Opens the kitchen corner to cook a recipe or taste a dish.
   func cook(_ order: KitchenOrder)
+  /// What the table made of the dish the corner served.
+  func kitchen(_ reply: KitchenReply)
   func endGame()
   /// Plays every animation in turn, naming each.
   func playAll()

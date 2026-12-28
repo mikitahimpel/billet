@@ -35,6 +35,8 @@ final class RoomController: RoomControlling, CatStatusProviding {
     private(set) var corner: TabletopRoom?
     /// What the kitchen corner is open for, while a cook or a taste is played.
     @ObservationIgnored private(set) var kitchenOrder: KitchenOrder?
+    /// The kitchen corner's ear for the table's answers, while a cook is played.
+    @ObservationIgnored private var kitchenListener: ((KitchenReply) -> Void)?
     /// Bumped for every pet, so the heart bubble pulses.
     private(set) var petPulse = 0
 
@@ -461,12 +463,18 @@ final class RoomController: RoomControlling, CatStatusProviding {
         }
     }
 
+    func kitchen(_ reply: KitchenReply) { kitchenListener?(reply) }
+
+    /// The corner's game hears the table's answers through this, until the game ends.
+    func listenToKitchen(_ listener: @escaping (KitchenReply) -> Void) { kitchenListener = listener }
+
     func endGame() {
         SceneTrace.event("game ended")
         if let corner, let room = current { corner.leave(to: room) }
         withAnimation(.easeInOut(duration: 0.25)) { game = nil }
         corner = nil
         kitchenOrder = nil
+        kitchenListener = nil
     }
 
     /// True while the game is played in a corner of its own, not in the room.

@@ -45,15 +45,19 @@ final class GameSession {
 
     @ObservationIgnored private let kitchen: KitchenOrder?
     @ObservationIgnored private let tell: (KitchenEvent) -> Void
+    @ObservationIgnored private let listen: (@escaping (KitchenReply) -> Void) -> Void
 
-    /// `kitchen` is what a cook or a taste is for; `tell` hands its dish to the shell.
+    /// `kitchen` is what a cook or a taste is for; `tell` hands its dish to the shell, and `listen` takes the ear
+    /// for what the table made of it.
     init(game: MiniGame, room: CatRoom, catLife: CatLife, haptics: Haptics, kitchen: KitchenOrder? = nil,
-         tell: @escaping (KitchenEvent) -> Void = { _ in }) {
+         tell: @escaping (KitchenEvent) -> Void = { _ in },
+         listen: @escaping (@escaping (KitchenReply) -> Void) -> Void = { _ in }) {
         self.game = game
         self.room = room
         self.catLife = catLife
         self.kitchen = kitchen
         self.tell = tell
+        self.listen = listen
         deck = GameDeck(haptics: haptics)
         spots = GameSpots(room: room)
     }
@@ -121,7 +125,9 @@ final class GameSession {
         let order = kitchen ?? KitchenOrder(visit: .cook(.salad), owned: [], partner: nil)
         switch order.visit {
         case .cook(let recipe):
-            return CookStage(room: room, deck: deck, recipe: recipe, partner: order.partner, tell: tell)
+            let stage = CookStage(room: room, deck: deck, recipe: recipe, partner: order.partner, tell: tell)
+            listen { [weak stage] reply in stage?.answer(reply) }
+            return stage
         case .taste(let dish, let n, let from):
             return TasteStage(room: room, deck: deck, dish: dish, n: n, from: from, tell: tell)
         }
