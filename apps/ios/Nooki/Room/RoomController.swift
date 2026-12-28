@@ -60,6 +60,8 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored private var publishedNeeds: CatNeedsGlance?
     /// The spots last told to the shell, so it hears only a change.
     @ObservationIgnored var spotsTold = MischiefSpotMap()
+    /// The Bedroom's spots and the layout they were found in.
+    @ObservationIgnored var bedroomPointsKnown: (layout: DecorLayout, points: [MischiefSpot: MischiefSpotMap.Point])?
     /// The toy mouse the shell last asked to see, and the one entity that draws it.
     @ObservationIgnored var mouseShown: MischiefMouse?
     @ObservationIgnored private(set) lazy var toyMouse = ToyMouse()
