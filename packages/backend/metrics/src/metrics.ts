@@ -55,7 +55,7 @@ const countedEvents = (
 
 /**
  * `record` never fails: a broken counter is logged with a fixed label and the request carries on.
- * Every event goes to D1's counters and to Basin (`EventStore`); Basin is sent what D1 counted.
+ * Every event goes to D1's counters and to Basin (`EventStore`).
  */
 export class Metrics extends Context.Service<
   Metrics,
@@ -63,7 +63,7 @@ export class Metrics extends Context.Service<
     readonly record: (event: MetricEvent) => Effect.Effect<void>;
     /** `record` of each at one moment, in one storage round trip: all or none. Answers the ones
      * counted, leaving out an event whose id was counted before. When storage fails it answers
-     * them all, so Analytics Engine and Basin still get what D1 lost. */
+     * them all, so Analytics Engine still gets what D1 lost. Basin is sent all of them. */
     readonly recordMany: (
       events: ReadonlyArray<MetricEvent>,
     ) => Effect.Effect<ReadonlyArray<MetricEvent>>;
@@ -102,7 +102,10 @@ export class Metrics extends Context.Service<
                   Effect.as(Effect.logWarning("metrics not recorded"), events),
                 ),
               );
-            yield* store.append(counted.map((event) => pendingOf(event, at)));
+            // Basin gets every event, the ones D1 counted before too: a phone resends a batch
+            // whose answer it never got (the app went to the background and the request was
+            // cancelled after D1's write, before Basin's), and Basin counts each id once.
+            yield* store.append(events.map((event) => pendingOf(event, at)));
             return counted;
           }),
         recordDetail: (name, detail) =>
