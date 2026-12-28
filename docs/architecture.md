@@ -423,7 +423,7 @@ Revisit this if CI takes more than 15 minutes after caching.
 
 Effect, Alchemy, `drizzle-orm` and Vitest with `@cloudflare/vitest-plugin` are pinned to exact versions in the
 `pnpm-workspace.yaml` catalog. The rest of the toolchain is oxlint, oxfmt, Turborepo, XcodeGen, swift-format and
-Node, whose version is in `.node-version` and `flake.nix`.
+Node, whose version is in `flake.nix` (`nix develop`, and CI through `.github/actions/nix-toolchain`).
 
 ## Testing note: push notifications
 

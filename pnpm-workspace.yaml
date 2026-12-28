@@ -27,7 +27,7 @@ catalog:
   # Crash reports (docs/observability.md#crash-reports); sentry-cli uploads the Worker's maps.
   "@sentry/cli": 3.8.2
   "@sentry/core": 11.29.0
-  # The Node that runs the tooling (.node-version); its types follow it, not Node's newest major.
+  # The Node that runs the tooling (flake.nix); its types follow it, not Node's newest major.
   "@types/node": 26.6.12
   # Landing (apps/landing): Astro bundles its own Vite 8. wrangler deploys it to Cloudflare Pages.
   astro: 7.5.1

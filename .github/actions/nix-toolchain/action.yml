@@ -1,0 +1,37 @@
+name: Nix toolchain
+description: >-
+  Puts the flake's Node and pnpm (the nixpkgs builds at the locked revision) on PATH, so every job runs
+  the versions `nix develop` gives the Mac and the pc. Caches what Nix fetched and the pnpm store.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Nix
+      uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+
+    - name: Restore what Nix fetched
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/nix
+        key: nix-fetch-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+        restore-keys: nix-fetch-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Build the pinned toolchain
+      shell: bash
+      run: |
+        export PATH="/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin:$PATH"
+        nix --extra-experimental-features 'nix-command flakes' \
+          build --no-link --print-out-paths .#node .#pnpm \
+          | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+    - name: Locate the pnpm store
+      id: pnpm-store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the pnpm store
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-${{ runner.arch }}-
