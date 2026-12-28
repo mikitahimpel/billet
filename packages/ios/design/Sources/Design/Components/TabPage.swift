@@ -13,7 +13,7 @@ public struct TabPage<Content: View>: View {
   let spacing: CGFloat
   let content: Content
 
-  public init(spacing: CGFloat = Space.m, @ViewBuilder content: () -> Content) {
+  public init(spacing: CGFloat = Space.item, @ViewBuilder content: () -> Content) {
     self.spacing = spacing
     self.content = content()
   }
