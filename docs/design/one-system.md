@@ -69,7 +69,7 @@ get a card each. A calendar's upcoming dates are rows of one list, so they are o
 | --- | --- | --- |
 | the tabs and the "+" | the tab bar's `GlassGroup`; `accentGlass()` for the "+" | |
 | a header's round control, the coin pill, the avatars | `GlassIconButton`, `glass(.control)`, in the header's `GlassGroup`, all `Size.control` | two sizes of control |
-| a switch between two views of one tab (Living room \| Bedroom, Photos \| Board) | `GlassSegmented` in the header's `below` slot | a segmented control in content |
+| a switch between two views of one tab (Living room \| Bedroom, Photos \| Board), or the Shop's shelves | `GlassSegmented` in the header's `below` slot | a segmented control in content |
 | a sheet's close and confirm | `BilletSheet`: the system toolbar draws them | an `xmark` of your own, "Done" |
 | a pushed screen's back | the system's chevron | |
 | a filter or category over a list | `FilterChip`s in `.scrollHeader { }` | chips stacked over a `ScrollView` |

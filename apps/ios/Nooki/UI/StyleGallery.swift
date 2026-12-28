@@ -12,6 +12,12 @@ import UsInterface
 struct StyleGallery: View {
     @State private var dark = true
     @State private var chip = 0
+    @State private var shelf = "Today"
+
+    private static let shelves: [(title: String, symbol: String)] = [
+        ("Today", "sparkles"), ("Furniture", "chair.lounge.fill"), ("Decor", "leaf.fill"),
+        ("Room", "house.fill"), ("Inks", "paintpalette.fill"), ("Notes", "envelope.fill"),
+    ]
     @State private var isOn = true
 
     var body: some View {
@@ -71,6 +77,16 @@ struct StyleGallery: View {
                     Chip("-20%", style: .honey)
                     Chip("Owned", symbol: "checkmark")
                 }
+                .rowCell()
+            }
+            GroupedSection(header: "Header switch", inset: Space.l) {
+                // More shelves than the row holds: they scroll inside the one capsule.
+                GlassSegmented(
+                    Self.shelves.map { ($0.title, $0.title) },
+                    selection: $shelf,
+                    identifier: "styleShelf",
+                    symbols: Dictionary(uniqueKeysWithValues: Self.shelves.map { ($0.title, $0.symbol) })
+                )
                 .rowCell()
             }
             GroupedSection(header: "Stamps and seals", inset: Space.l) {
