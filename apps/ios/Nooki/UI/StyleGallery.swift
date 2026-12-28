@@ -121,6 +121,8 @@ struct StyleGallery: View {
                 LoadingState("Loading the Inbox")
                 ErrorState("Couldn't load the Inbox", text: "Check your connection and try again.") {}
             }
+            Placeholder(.rows(2, header: "Loading, at its final size"))
+            Placeholder(.lines(2))
             Callout(symbol: "hand.wave.fill", title: "Say hi to Mochi", message: CatPronouns.unchosen.say(.tapToPet), close: {})
                 .calloutBubble(pointer: CalloutPointer(edge: .top, position: 0.3))
             Card(state: .selected) {

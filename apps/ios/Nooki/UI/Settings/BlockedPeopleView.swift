@@ -16,7 +16,7 @@ struct BlockedPeopleView: View {
         Page {
             switch model.state {
             case .loading:
-                LoadingState()
+                Placeholder(.rows(1, header: "Blocked"))
             case .unavailable:
                 EmptyState(symbol: "wifi.slash", title: "Can't load who you blocked",
                            text: "Ourio can't reach its server right now.") {
