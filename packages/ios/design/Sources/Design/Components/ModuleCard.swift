@@ -32,7 +32,7 @@ public struct ModuleCard<Art: View>: View {
   public var body: some View {
     Button(action: open) {
       layout
-        .padding(Space.m)
+        .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .contentShape(.rect(cornerRadius: Radius.card))
@@ -60,10 +60,10 @@ public struct ModuleCard<Art: View>: View {
         words
       }
     } else {
-      HStack(spacing: Space.m) {
+      // One top line: the art, the title with its chevron, and under it the status and the step.
+      HStack(alignment: .top, spacing: Space.m) {
         artWell
         words
-        RowChevron()
       }
     }
   }
@@ -74,21 +74,39 @@ public struct ModuleCard<Art: View>: View {
       .wellSurface()
   }
 
+  /// The status keeps its natural lines so the step sits right under it; a hidden copy with a two-line
+  /// status holds the height, so a one-line status and a two-line one give the card the same height
+  /// and the slack falls below the step, not between the words and their action.
   private var words: some View {
+    ZStack(alignment: .topLeading) {
+      wordsColumn(reservesStatusLines: true)
+        .hidden()
+        .accessibilityHidden(true)
+      wordsColumn(reservesStatusLines: false)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func wordsColumn(reservesStatusLines: Bool) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(title)
-        .font(.ourioHeadline)
-        .foregroundStyle(Ink.text)
-      // Two lines always, so a one-line status and a two-line one give the card the same height.
+      HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+        Text(title)
+          .font(.ourioHeadline)
+          .foregroundStyle(Ink.text)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if !dynamicTypeSize.isAccessibilitySize {
+          RowChevron()
+        }
+      }
       Text(status)
         .font(.ourioCaption)
         .foregroundStyle(Ink.textSecondary)
-        .lineLimit(ModuleCardMetrics.statusLines, reservesSpace: true)
+        .lineLimit(ModuleCardMetrics.statusLines, reservesSpace: reservesStatusLines)
         .fixedSize(horizontal: false, vertical: true)
         .contentTransition(.opacity)
         .loadingPlaceholder(loading)
       Chip(step, style: yourTurn ? .honey : .quiet)
-        .padding(.top, Space.xxs)
+        .padding(.top, Space.xs)
         .loadingPlaceholder(loading)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
