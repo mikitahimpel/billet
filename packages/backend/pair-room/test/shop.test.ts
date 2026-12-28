@@ -2,6 +2,7 @@ import { Effect, Layer, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { type EpochMillis, NoteId } from "@billet/contracts-domain/ids";
 import { freeInk } from "@billet/contracts-domain/inks";
+import { appliancePrices } from "@billet/contracts-domain/kitchen";
 import { Note } from "@billet/contracts-domain/note";
 import { postage, sealPrice, stampPrice } from "@billet/contracts-domain/postage";
 import { RoomItemId, type ShopOffer } from "@billet/contracts-domain/shop";
@@ -205,6 +206,32 @@ describe("unlocking a stamp or a seal", () => {
       { _tag: "PostageGranted", postage: ["seal-rose"] },
       { _tag: "Purchased", id: uuid(1), by: alice, at: monday, items: ["seal-rose"], coins: 45 },
     ]);
+  });
+
+  it("sells a kitchen appliance once, at its contract price, to the pair", () => {
+    const decision = accept(rich, order(1, { _tag: "Appliance", appliance: "stove" }));
+    expect(decision.state.appliances).toEqual(["stove"]);
+    expect(decision.state.wallet.balance).toBe(2000 - appliancePrices.stove);
+    expect(decision.outputs).toEqual([
+      {
+        _tag: "CoinsEntered",
+        entry: {
+          id: `spend:${uuid(1)}`,
+          kind: "spend",
+          amount: -90,
+          ref: "appliance-stove",
+          at: monday,
+        },
+      },
+      { _tag: "AppliancesGranted", appliances: ["stove"] },
+      { _tag: "Purchased", id: uuid(1), by: alice, at: monday, items: ["stove"], coins: 90 },
+    ]);
+    expect(
+      rejection(decision.state, order(2, { _tag: "Appliance", appliance: "stove" }, monday, bob)),
+    ).toEqual({ _tag: "OfferOwned", offer: "stove" });
+    expect(rejection(active, order(3, { _tag: "Appliance", appliance: "oven" }))).toMatchObject({
+      _tag: "NotEnoughCoins",
+    });
   });
 
   it("refuses one the pair has, one the balance cannot pay, a raised price and a stranger", () => {

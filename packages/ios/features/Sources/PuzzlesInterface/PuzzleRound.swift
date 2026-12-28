@@ -6,6 +6,8 @@ public enum PuzzleGame: String, CaseIterable, Codable, Sendable {
   case shelf
   case keys
   case checkers
+  /// The kitchen's table of dishes (docs/kitchen-cooking.md); not a board, the same log.
+  case kitchen
 }
 
 /// One small change to a round. The room numbers the moves it keeps (`n`, from 1); a move made on

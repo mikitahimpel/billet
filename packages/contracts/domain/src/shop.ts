@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { LocalDay } from "./coins.ts";
 import type { EpochMillis } from "./ids.ts";
 import { InkId } from "./inks.ts";
+import { ApplianceId } from "./kitchen.ts";
 import { PostageId } from "./postage.ts";
 import type { PriceBook } from "./shop-catalog.ts";
 
@@ -130,6 +131,8 @@ export const setPrice = (
 
 /** A `Set` buys only the set's missing pieces. */
 export const ShopOffer = Schema.TaggedUnion({
+  /** A kitchen appliance, unlocked for good. */
+  Appliance: { appliance: ApplianceId },
   Ink: { ink: InkId },
   Item: { item: RoomItemId },
   /** A note's stamp or seal, unlocked for good. */
@@ -179,6 +182,9 @@ export const PairShop = Schema.Struct({
   /** The stamps and seals the pair unlocked, in purchase order. Absent from a server before they
    * were sold, which let every one be sent. */
   postage: Schema.optionalKey(Schema.Array(PostageId)),
+  /** The kitchen appliances the pair unlocked, in purchase order. Absent from a server before
+   * they were sold. */
+  appliances: Schema.optionalKey(Schema.Array(ApplianceId)),
   wishlist: Schema.Array(RoomItemId),
   giftDay: Schema.optionalKey(LocalDay),
   bonuses: Schema.Array(CollectionId),

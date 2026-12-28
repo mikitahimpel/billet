@@ -123,17 +123,19 @@ export const guessAlertBody = (role: "subject" | "guesser", count: number): unkn
 });
 
 /** The games that send a turn alert, by the name the app shows. */
-const turnGameNames = {
-  sudoku: "Sudoku for two",
-  shelf: "A way up",
-  keys: "Two keys",
-  checkers: "Checkers",
+/** The line each game's alert says. The kitchen's hand-over is a dish served, not a move. */
+const turnAlertLines = {
+  sudoku: "Your move in Sudoku for two",
+  shelf: "Your move in A way up",
+  keys: "Your move in Two keys",
+  checkers: "Your move in Checkers",
+  kitchen: "A dish is waiting for you in the kitchen",
 } as const satisfies Record<PairGameKind, string>;
 
 /** The server knows no names, and the extension leaves an alert without a payload as it is. */
 export const pairGameTurnAlertBody = (game: PairGameKind): unknown => ({
   aps: {
-    alert: { title: "Ourio", body: `Your move in ${turnGameNames[game]}` },
+    alert: { title: "Ourio", body: turnAlertLines[game] },
     sound: "default",
     "thread-id": "pair-games",
   },

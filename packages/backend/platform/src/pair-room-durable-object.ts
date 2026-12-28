@@ -196,6 +196,7 @@ const shopOutputs: ReadonlySet<string> = new Set([
   "InksGranted",
   "ItemsGranted",
   "PostageGranted",
+  "AppliancesGranted",
   "WishlistChanged",
   "LayoutChanged",
   "GiftOpened",

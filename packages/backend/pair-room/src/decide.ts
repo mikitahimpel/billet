@@ -22,6 +22,7 @@ import {
 } from "@billet/contracts-domain/decor";
 import { freeInk, inkOf, type InkId } from "@billet/contracts-domain/inks";
 import type { PriceBook, PriceTerms } from "@billet/contracts-domain/shop-catalog";
+import { applianceOf, type ApplianceId } from "@billet/contracts-domain/kitchen";
 import { earnsOnTick } from "@billet/contracts-domain/list";
 import { type MoodCheckIn, moodNoteMaxLength } from "@billet/contracts-domain/mood";
 import type { Note } from "@billet/contracts-domain/note";
@@ -123,6 +124,7 @@ type Quote = {
   readonly inks: ReadonlyArray<InkId>;
   readonly items: ReadonlyArray<RoomItemId>;
   readonly postage?: PostageId;
+  readonly appliance?: ApplianceId;
   readonly offer?: string;
   readonly treat?: true;
 };
@@ -162,6 +164,15 @@ const quote = (
   book: PriceBook | undefined,
 ): Quote | RoomRejection => {
   switch (offer._tag) {
+    case "Appliance": {
+      // Priced from the contract alone, as stamps and seals are.
+      const sold = applianceOf(offer.appliance);
+      if (sold === undefined) return RoomRejection.cases.NotOffered.make({});
+      if (room.appliances.includes(sold.id))
+        return RoomRejection.cases.OfferOwned.make({ offer: sold.id });
+      const ref = `appliance-${sold.id}`;
+      return { price: sold.price, ref, inks: [], items: [], appliance: sold.id };
+    }
     case "Ink":
       return quoteInk(room, offer.ink, book);
     case "Item": {
@@ -253,6 +264,7 @@ const charge = (
             ...bought.inks,
             ...bought.items,
             ...(bought.postage === undefined ? [] : [bought.postage]),
+            ...(bought.appliance === undefined ? [] : [bought.appliance]),
           ],
     ...(bought.offer === undefined ? {} : { offer: bought.offer }),
     coins: bought.price,
@@ -264,6 +276,8 @@ const charge = (
       inks: [...room.inks, ...bought.inks],
       items: [...room.items, ...bought.items],
       postage: bought.postage === undefined ? room.postage : [...room.postage, bought.postage],
+      appliances:
+        bought.appliance === undefined ? room.appliances : [...room.appliances, bought.appliance],
       wishlist,
       wallet: { ...room.wallet, balance: have - bought.price },
     },
@@ -279,6 +293,9 @@ const charge = (
       ...(bought.postage === undefined
         ? []
         : [RoomOutput.cases.PostageGranted.make({ postage: [bought.postage] })]),
+      ...(bought.appliance === undefined
+        ? []
+        : [RoomOutput.cases.AppliancesGranted.make({ appliances: [bought.appliance] })]),
       ...(wishlist.length === room.wishlist.length
         ? []
         : [RoomOutput.cases.WishlistChanged.make({ wishlist })]),
@@ -493,6 +510,7 @@ const decideVacant = (command: RoomCommand): RoomDecision => {
           inks: [],
           items: [],
           postage: [],
+          appliances: [],
           wishlist: [],
           layout: [],
           stowed: [],

@@ -1463,6 +1463,7 @@ export const catalog: ReadonlyArray<Fixture> = [
     set: ShopOffer.cases.Set.make({ set: readingNook }),
     treat: ShopOffer.cases.Treat.make({}),
     postage: ShopOffer.cases.Postage.make({ postage: "stamp-moon" }),
+    appliance: ShopOffer.cases.Appliance.make({ appliance: "oven" }),
   }),
   fixture("ShopResponse", ShopResponse, {
     "in-debt": {
@@ -1490,6 +1491,14 @@ export const catalog: ReadonlyArray<Fixture> = [
       wishlist: [],
       bonuses: [],
     },
+    appliances: {
+      balance: 40,
+      inks: [freeInk],
+      items: [lamp, rug],
+      appliances: ["stove", "oven"],
+      wishlist: [],
+      bonuses: [],
+    },
   }),
   fixture("OrderRequest", OrderRequest, {
     default: { id: idempotencyKey, offer: ShopOffer.cases.Item.make({ item: tower }) },
@@ -1498,6 +1507,11 @@ export const catalog: ReadonlyArray<Fixture> = [
       id: idempotencyKey,
       offer: ShopOffer.cases.Postage.make({ postage: "seal-rose" }),
       expectedPrice: 45,
+    },
+    appliance: {
+      id: idempotencyKey,
+      offer: ShopOffer.cases.Appliance.make({ appliance: "stove" }),
+      expectedPrice: 90,
     },
     "expected-price": {
       id: idempotencyKey,
@@ -1528,6 +1542,17 @@ export const catalog: ReadonlyArray<Fixture> = [
         inks: [freeInk],
         items: [lamp, rug],
         postage: ["stamp-moon"],
+        wishlist: [],
+        bonuses: [],
+      },
+    },
+    appliance: {
+      entry: { ...spendEntry, amount: -90, ref: "appliance-stove" },
+      shop: {
+        balance: 10,
+        inks: [freeInk],
+        items: [lamp, rug],
+        appliances: ["stove"],
         wishlist: [],
         bonuses: [],
       },

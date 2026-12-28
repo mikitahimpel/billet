@@ -69,6 +69,9 @@ final class ShopFixture {
             guard let postage = NotePostage.all.first(where: { $0.wireID == id }) else { throw .api(.invalidRequest) }
             guard !postage.isOwned(owned) else { throw .api(.alreadyOwned(itemId: postage.id)) }
             return (postage.price, [postage.id])
+        case .appliance:
+            // This build sells no appliance yet; the kitchen's Shop shelf brings them.
+            throw .api(.invalidRequest)
         case .set(let id):
             let sets: [any PieceSet] = [offers.featured(on: .now)] + offers.bundles
             guard let set = sets.first(where: { $0.id == id.rawValue }) else { throw .api(.invalidRequest) }

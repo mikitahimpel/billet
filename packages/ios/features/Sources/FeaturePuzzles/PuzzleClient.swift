@@ -114,6 +114,7 @@ extension PuzzleGame {
     case .shelf: .shelf
     case .keys: .keys
     case .checkers: .checkers
+    case .kitchen: .kitchen
     }
   }
 }
@@ -125,6 +126,7 @@ extension PairGameKind {
     case .shelf: .shelf
     case .keys: .keys
     case .checkers: .checkers
+    case .kitchen: .kitchen
     }
   }
 }

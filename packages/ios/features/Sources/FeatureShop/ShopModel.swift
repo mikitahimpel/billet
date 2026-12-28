@@ -398,6 +398,7 @@ extension Purchase {
     case .item(let item): (raw, name) = (item.rawValue, asGift ? .shopGiftSent : .shopItemBought)
     case .ink(let ink): (raw, name) = (ink.rawValue, .shopItemBought)
     case .postage(let postage): (raw, name) = (postage.rawValue, .shopItemBought)
+    case .appliance(let appliance): (raw, name) = (appliance.rawValue, .shopItemBought)
     case .treat: return nil
     }
     return ClientEvent.detail(from: raw).map { (name, $0) }

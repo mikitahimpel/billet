@@ -59,6 +59,7 @@ const notesIn = (outputs: ReadonlyArray<RoomOutput>): ReadonlyArray<AppendedNote
       case "InksGranted":
       case "ItemsGranted":
       case "PostageGranted":
+      case "AppliancesGranted":
       case "WishlistChanged":
       case "LayoutChanged":
       case "LayoutRepeated":
