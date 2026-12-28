@@ -15,6 +15,9 @@ readonly INPUTS=(
   .github/scripts/metal-toolchain.sh
   .github/scripts/install-xcodegen.sh
   .github/scripts/pick-simulator.sh
+  .github/actions/nix-toolchain
+  flake.nix
+  flake.lock
   scripts/checks.sh
   packages/backend/flags/src/experiments.ts
   packages/backend/dates/src/date-catalog.json

@@ -20,6 +20,9 @@ Images for docs and mockups live in `docs/images/<topic>/` as WebP; app images s
 
 ## Commands
 
+Node and pnpm come from the flake: run these in `nix develop`. CI gets the same builds through
+`.github/actions/nix-toolchain`, and `engines.node` stops a pnpm command on another major.
+
 ```sh
 pnpm install
 pnpm turbo run lint typecheck test # TypeScript
