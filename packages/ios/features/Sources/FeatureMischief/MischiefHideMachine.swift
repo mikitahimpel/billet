@@ -2,18 +2,27 @@ import BilletKit
 import Foundation
 import MischiefInterface
 
-/// The hider choosing where the toy mouse goes and the few words that go with it.
+/// The hider choosing the room, the spot the toy mouse goes to and the clue that goes with it.
 public enum MischiefHideMachine: Machine {
   public struct Draft: Equatable, Sendable {
-    public var spot: MischiefSpot?
+    /// The room the spot is in, or the one shown first while none is picked.
+    public private(set) var room: MischiefRoom
+    /// Always in `room`.
+    public private(set) var spot: MischiefSpot?
     public var line: String
 
-    public init(spot: MischiefSpot? = nil, line: String = "") {
-      self.spot = spot
+    public init(room: MischiefRoom = .living, spot: MischiefSpot? = nil, line: String = "") {
+      self.room = room
+      self.spot = spot?.room == room ? spot : nil
       self.line = line
     }
 
     public var canHide: Bool { spot != nil }
+
+    fileprivate mutating func pick(_ next: MischiefSpot) {
+      room = next.room
+      spot = next
+    }
   }
 
   public enum State: Equatable, Sendable {
@@ -22,7 +31,8 @@ public enum MischiefHideMachine: Machine {
   }
 
   public enum Event: Equatable, Sendable {
-    case opened
+    /// Opens with the room on screen first.
+    case opened(MischiefRoom)
     case picked(MischiefSpot)
     case wrote(String)
     case submitted
@@ -36,11 +46,11 @@ public enum MischiefHideMachine: Machine {
 
   public static func transition(_ state: State, _ event: Event) -> (State, [Output]) {
     switch (state, event) {
-    case (.closed, .opened):
-      return (.choosing(Draft()), [])
+    case (.closed, .opened(let room)):
+      return (.choosing(Draft(room: room)), [])
 
     case (.choosing(var draft), .picked(let spot)):
-      draft.spot = spot
+      draft.pick(spot)
       return (.choosing(draft), [])
 
     case (.choosing(var draft), .wrote(let text)):
@@ -54,8 +64,8 @@ public enum MischiefHideMachine: Machine {
     case (.choosing, .cancelled):
       return (.closed, [])
 
-    case (.closed, .picked), (.closed, .wrote), (.closed, .submitted), (.closed, .cancelled),
-      (.choosing, .opened):
+    case (.closed, .picked), (.closed, .wrote), (.closed, .submitted),
+      (.closed, .cancelled), (.choosing, .opened):
       return (state, [])
     }
   }

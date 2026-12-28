@@ -14,20 +14,30 @@ import Testing
         return hunt
     }
 
-    @Test func beforeALookSheNamesTheHider() {
-        #expect(HuntStrip.words(hunt([]), cat: "Mochi", partner: "Leo") == "Where did Leo hide it? Mochi knows.")
+    @Test func beforeALookItAsksForATap() {
+        #expect(HuntStrip.words(hunt([])) == "Tap a spot to look there.")
     }
 
     @Test(arguments: [
-        (Warmth.cold, "Mochi yawns. Not there."), (.cool, "Mochi's ear flicks."),
-        (.warm, "Mochi's ears go up. Close."), (.hot, "Mochi sniffs. Very close."),
+        (Warmth.cold, "Cold. Nowhere near."), (.cool, "Cool. Not far off."),
+        (.warm, "Warm! Close by."), (.hot, "Hot! Right next to it."),
     ])
     func eachLookGetsItsLine(warmth: Warmth, line: String) {
-        #expect(HuntStrip.words(hunt([(.sill, warmth)]), cat: "Mochi", partner: "Leo") == line)
+        #expect(HuntStrip.words(hunt([(.sill, warmth)])) == line)
     }
 
-    @Test func afterThreeMissesSheShowsTheWay() {
+    @Test func afterThreeMissesTheTailShows() {
         let looks: [(MischiefSpot, Warmth)] = [(.sill, .cold), (.tree, .cold), (.crate, .cool)]
-        #expect(HuntStrip.words(hunt(looks), cat: "Mochi", partner: "Leo") == "Mochi is showing you.")
+        #expect(HuntStrip.words(hunt(looks)) == "Its tail is sticking out. Can you spot it?")
+    }
+
+    @Test func theClueIsTheHidersLine() {
+        let withLine = MischiefHide(id: "h", by: "leo", spot: .slippers, line: "cosy toes", at: .now, found: nil)
+        #expect(HuntStrip.clue(withLine, partner: "Leo") == "Leo’s clue: “cosy toes”")
+    }
+
+    @Test func withoutALineTheClueNamesTheRoom() {
+        let bare = MischiefHide(id: "h", by: "leo", spot: .slippers, line: nil, at: .now, found: nil)
+        #expect(HuntStrip.clue(bare, partner: "Leo") == "Leo hid the mouse in the Bedroom.")
     }
 }

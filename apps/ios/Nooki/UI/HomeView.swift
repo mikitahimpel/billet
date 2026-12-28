@@ -195,7 +195,7 @@ struct HomeView: View {
         }
         .task {
             if let item = UserDefaults.standard.string(forKey: "decorate") { state.decor.send(.opened(item: item == "closet" ? nil : item)) }
-            state.mischief.hint = { [room] in room.mischief($0) }
+            state.mischief.cue = { [room] in room.mischief($0) }
             state.schoolLink.stage.perform = { [room] in room.school($0) }
             // After the launch: see `roomBuildDelay`.
             try? await Task.sleep(for: Self.roomBuildDelay)
@@ -563,36 +563,18 @@ struct HomeView: View {
     }
 
     private var petControls: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            if state.mischiefOn, state.mischief.isHunting, state.room.scene == .home {
-                HuntStrip(state: state)
+        let hunting = state.mischiefOn && state.mischief.isHunting
+        return VStack(alignment: .leading, spacing: Space.m) {
+            if hunting {
+                HuntStrip(state: state, room: state.room.mischief) { select(RoomKind($0)) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             if let homecoming {
                 HomecomingLabel(line: homecoming)
                     .transition(.opacity)
             }
-            if let offer = pushPrimer.state.offer {
-                PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
-                    pushPrimer.send(.turnOnTapped)
-                } notNow: {
-                    withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
-                }
-                .transition(.opacity)
-            }
-            if let offer = widgetOffers?.state.card {
-                widgetOfferCard(offer)
-                    .transition(.opacity)
-            }
-            if let plusInviteShown {
-                PlusWelcomeCard(invite: plusInviteShown) {
-                    self.plusInviteShown = nil
-                    showsPlus = true
-                } dismiss: {
-                    withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
-                }
-                .transition(.opacity)
-            }
+            // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
+            if !hunting { offerCards }
             if waitsForPartner {
                 PartnerWaitControls(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
                     .transition(.opacity)
@@ -627,6 +609,30 @@ struct HomeView: View {
             guard homecoming != nil else { return }
             guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
             withAnimation(.easeOut(duration: 0.6)) { homecoming = nil }
+        }
+    }
+
+    @ViewBuilder private var offerCards: some View {
+        if let offer = pushPrimer.state.offer {
+            PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
+                pushPrimer.send(.turnOnTapped)
+            } notNow: {
+                withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
+            }
+            .transition(.opacity)
+        }
+        if let offer = widgetOffers?.state.card {
+            widgetOfferCard(offer)
+                .transition(.opacity)
+        }
+        if let plusInviteShown {
+            PlusWelcomeCard(invite: plusInviteShown) {
+                self.plusInviteShown = nil
+                showsPlus = true
+            } dismiss: {
+                withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
+            }
+            .transition(.opacity)
         }
     }
 
@@ -927,7 +933,8 @@ struct HomeView: View {
                 activeRate: plan.activeRate, idleRate: plan.idleRate, scale: plan.scale, bloom: plan.bloom,
                 sunShadow: plan.sunShadow, widestLightOnly: plan.widestLightOnly, ambientLift: plan.ambientLift,
                 pulseSlowdown: plan.pulseSlowdown),
-            lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay)
+            lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay,
+            mouse: state.mischiefOn ? state.mischief.drawn : nil)
     }
 
     /// The two accounts of the pair while it has the mysteries; empty otherwise.

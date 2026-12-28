@@ -60,6 +60,9 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored private var publishedNeeds: CatNeedsGlance?
     /// The spots last told to the shell, so it hears only a change.
     @ObservationIgnored var spotsTold = MischiefSpotMap()
+    /// The toy mouse the shell last asked to see, and the one entity that draws it.
+    @ObservationIgnored var mouseShown: MischiefMouse?
+    @ObservationIgnored private(set) lazy var toyMouse = ToyMouse()
 
     @ObservationIgnored private let usesStandIn: Bool
     @ObservationIgnored private let ownLoop: Bool
@@ -139,6 +142,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
         room.flatSurfaces = { [decorStage] in decorStage.flatSurfaces() }
         wire(room)
         showDecor(decor)
+        placeMouse()
         if !polaroids.isEmpty || polaroidSlots != MomentWall.freeSlots {
             room.setPolaroids(polaroids, slots: polaroidSlots)
         }
@@ -316,6 +320,7 @@ final class RoomController: RoomControlling, CatStatusProviding {
                 wire(built)
                 city = built
                 built.arrange(decor)
+                placeMouse()
                 SceneTrace.event("city built")
             }
         }

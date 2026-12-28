@@ -32,7 +32,7 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Draw & guess | two, by turns | shipped | — | English words only |
 | Pick tonight, date swipe | two | shipped, `pick-tonight` on | — | — |
 | **Sudoku for two, A way up** | two, live or alone | built, server and app; `pair-puzzles` off | start the experiment; Labs build shows them already (Labs › Games › Puzzles, on by default) | walked on two paired Simulators against dev (#1192): moves, cursors, presence, solve and pack work live; the hint in A way up and the alone wording are fixed in 1.2, so target `minAppVersion` 1.2; large text not walked; no events, no push; `/v1/pair-games` reaches prod only with its next deploy |
-| Hide & seek (Mischief) | two, by turns | built; `mischief` off | start the flag; Labs › Modes › On | the mouse is not drawn; Living room only; the find is the cat's pounce, close to the "cat is scenery" line |
+| Hide & seek (Mischief) | two, by turns | built; `mischief` off | set `minAppVersion` 1.2, then start the flag; Labs › Modes › On | the mouse is drawn, both rooms have spots, the find is the seeker's tap with the hider's clue and warm or cold; the cat only watches (#1193) |
 | The mystery (the secret life) | two, split clues | built, five episodes and a finale ([secret-life.md](secret-life.md)); `story` off | start the experiment (new pairs only); Labs › Modes › On, "Next clue at once" | ends after five cases by design; the next case opens the day after both named a suspect |
 | Tricks (Cat school) | solo | built; `cat-school` off | start the flag; Labs › Modes | not a game for two: the cat is the mechanic. Leave off |
 | Night raid | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; cat against keeper |
@@ -43,7 +43,7 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Games cabinet (#1043) | the place | open draft, "do not merge" | owner's word | cubby glows not driven by game state; not seen (no motion check, Mac disk) |
 
 **Fastest to ship to real pairs:** Puzzles for two (walked, #1192; two events, a large-text look,
-then the experiment for 1.2 and later). **Next:** Hide & seek (draw the mouse first). Fold and Pack need a server
+then the experiment for 1.2 and later). **Next:** Hide & seek (finished in #1193; waits for 1.2 on both phones). Fold and Pack need a server
 round like Draw & guess before they are more than a sofa toy.
 
 ## 2. What comparable apps ship
@@ -179,7 +179,7 @@ Apps 1.0 never call these routes or kinds; no shape it decodes changes.
 | Question | Recommendation |
 | --- | --- |
 | Keep Fold and draw now that Twogether ships Fold? | Keep it in Labs; spend on Two keys first. |
-| Should Hide & seek ship with the cat's pounce as the find? | Draw the mouse and make the find the partner's tap; the cat only watches. |
+| Should Hide & seek ship with the cat's pounce as the find? | Done (#1193): the mouse is drawn, the find is the partner's tap, the cat only watches. |
 | Tricks (Cat school): a game for two? | No. Leave `cat-school` off, or move it out of the games list. |
 | Do games go on the Us shelf, the play place, or both? | Both while the play place is in Labs; the play place alone once its flag ships. |
 | Pay coins for the new games? | No: they are free and earn nothing beyond the `games` cap. |

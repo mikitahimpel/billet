@@ -3,10 +3,14 @@ import FeatureMischief
 import MischiefInterface
 import SwiftUI
 
-/// Over the room while the partner's mouse is hunted: where to look, and what the cat made of the last look. She is
-/// the hint; the words only repeat what she did, for whoever cannot see it.
+/// Over the room while the partner's mouse is hunted: the partner's clue, where to look and how warm the last look
+/// was. The cat only watches; the seeker's tap finds the mouse.
 struct HuntStrip: View {
     let state: HomeState
+    /// The room on screen.
+    let room: MischiefRoom
+    /// Switches to the room the mouse is in, through the room switch's own way.
+    var goTo: (MischiefRoom) -> Void
     @Environment(\.haptics) private var haptics
 
     private var model: MischiefModel { state.mischief }
@@ -32,14 +36,13 @@ struct HuntStrip: View {
 
     private func hunting(_ hunt: MischiefHuntMachine.Hunt) -> some View {
         let partner = state.profile.name(of: state.otherPartner)
+        let target = hunt.hide.spot.room
         return VStack(alignment: .leading, spacing: Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Self.words(hunt, cat: state.petName, partner: partner))
+                Text(Self.clue(hunt.hide, partner: partner))
                     .font(.ourioCallout.weight(.semibold))
                     .foregroundStyle(Ink.text)
                     .fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
-                    .accessibilityAddTraits(.updatesFrequently)
                 Spacer(minLength: Space.s)
                 Button("Not now") { model.send(.leave) }
                     .font(.ourioCallout)
@@ -48,17 +51,33 @@ struct HuntStrip: View {
                     .accessibilityHint("The mouse stays hidden")
                     .accessibilityIdentifier("huntLeave")
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: Space.s) {
-                    ForEach(model.spots(including: hunt.hide.spot), id: \.self) { spot in
-                        let looked = hunt.looks.first { $0.spot == spot }
-                        LookChip(spot: spot, warmth: looked?.warmth) { model.look(at: spot) }
-                            .disabled(looked != nil)
-                    }
+            if target == room {
+                Text(Self.words(hunt))
+                    .font(.ourioCallout)
+                    .foregroundStyle(Ink.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .accessibilityIdentifier("huntWords")
+                chips(hunt)
+            } else {
+                PillButton("Go to the \(target.title)", symbol: "arrow.left.arrow.right") { goTo(target) }
+                    .accessibilityIdentifier("huntGoToRoom")
+            }
+        }
+    }
+
+    private func chips(_ hunt: MischiefHuntMachine.Hunt) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Space.s) {
+                ForEach(model.spots(around: hunt.hide.spot), id: \.self) { spot in
+                    let looked = hunt.looks.first { $0.spot == spot }
+                    LookChip(spot: spot, warmth: looked?.warmth) { model.look(at: spot) }
+                        .disabled(looked != nil)
                 }
             }
-            .scrollIndicators(.hidden)
         }
+        .scrollIndicators(.hidden)
     }
 
     private func foundCard(_ found: MischiefHuntMachine.Found) -> some View {
@@ -69,18 +88,13 @@ struct HuntStrip: View {
             Text("\(MischiefTime.spoken(seconds: found.seconds)), \(found.tries == 1 ? "first try" : "\(found.tries) tries")")
                 .font(.ourioCallout)
                 .foregroundStyle(Ink.text)
-            if let line = found.hide.line {
-                Text("“\(line)”")
-                    .font(.ourioCallout)
-                    .foregroundStyle(Ink.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             PillButton("Done", symbol: "checkmark") { model.send(.dismissed) }
                 .accessibilityIdentifier("huntDone")
         }
+        .accessibilityIdentifier("huntFound")
     }
 
-    /// A look answers in the hand as the cat does in the room: the closer, the firmer; a find is a success.
+    /// A look answers in the hand: the closer, the firmer; a find is a success.
     static func feedback(_ hunt: MischiefHuntMachine.State) -> SensoryFeedback? {
         switch hunt {
         case .found: return .success
@@ -96,14 +110,20 @@ struct HuntStrip: View {
         }
     }
 
-    static func words(_ hunt: MischiefHuntMachine.Hunt, cat: String, partner: String) -> String {
-        guard let last = hunt.last else { return "Where did \(partner) hide it? \(cat) knows." }
-        if hunt.misses >= MischiefHuntMachine.leadsAfter { return "\(cat) is showing you." }
+    /// The hider's clue, or where they hid it when they left none.
+    static func clue(_ hide: MischiefHide, partner: String) -> String {
+        guard let line = hide.line else { return "\(partner) hid the mouse in the \(hide.spot.room.title)." }
+        return "\(partner)’s clue: “\(line)”"
+    }
+
+    static func words(_ hunt: MischiefHuntMachine.Hunt) -> String {
+        if hunt.showsTail { return "Its tail is sticking out. Can you spot it?" }
+        guard let last = hunt.last else { return "Tap a spot to look there." }
         switch last.warmth {
-        case .cold: return "\(cat) yawns. Not there."
-        case .cool: return "\(cat)'s ear flicks."
-        case .warm: return "\(cat)'s ears go up. Close."
-        case .hot: return "\(cat) sniffs. Very close."
+        case .cold: return "Cold. Nowhere near."
+        case .cool: return "Cool. Not far off."
+        case .warm: return "Warm! Close by."
+        case .hot: return "Hot! Right next to it."
         }
     }
 }
