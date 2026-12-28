@@ -207,8 +207,9 @@ pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in th
   (`economy_days`, `economy_pair_days`; see [economy.md](economy.md#metrics)).
 
 During the switch the Worker writes both: D1's counters (`pair_events` per person, pair, name and
-day; `event_details` per name, detail and day; `reported_events`) and Basin, which is sent what D1
-counted. Analytics Engine (`EVENTS`, see [experiments.md](experiments.md#analytics-engine)) is
+day; `event_details` per name, detail and day; `reported_events`) and Basin, which is sent every
+event, one D1 counted before too: about 1% of event requests are cancelled when the app goes to the
+background, after D1's write and before Basin's, and the phone sends that batch again. Analytics Engine (`EVENTS`, see [experiments.md](experiments.md#analytics-engine)) is
 still written then, and no longer read; it goes with the D1 tables once prod's numbers match.
 
 The admin panel ("In the app", Overview, Retention, Funnels, Trends) reads Basin SQL once the

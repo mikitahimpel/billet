@@ -53,7 +53,7 @@ describe("Metrics", () => {
     ]);
   });
 
-  it("sends Basin what D1 counted, leaving out an id counted before", async () => {
+  it("sends Basin every event, an id D1 counted before too, since Basin counts each id once", async () => {
     const { repository } = makeInMemoryMetricsRepository();
     const appended: Array<PendingEvent> = [];
     const store = Layer.succeed(EventStore, {
@@ -79,6 +79,7 @@ describe("Metrics", () => {
       ),
     );
     expect(appended.map(({ eventId, name, userId }) => [eventId, name, userId])).toEqual([
+      ["e-1", "CatPetted", "user-a"],
       ["e-1", "CatPetted", "user-a"],
       ["e-2", "CatFed", "user-a"],
       [undefined, "InviteLinkOpened", undefined],
