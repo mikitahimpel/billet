@@ -87,24 +87,10 @@
 
     private var canAdd: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-      let layout =
-        dynamicTypeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
-        : AnyLayout(HStackLayout(alignment: .center, spacing: Space.s))
-      layout {
-        Field(placeholder, text: $text)
-          .focused(focused)
-          .submitLabel(.done)
-          .onSubmit(onAdd)
-        PrimaryButton(
-          "Add", symbol: "plus", fullWidth: dynamicTypeSize.isAccessibilitySize, action: onAdd
-        )
-        .disabled(!canAdd)
-        .accessibilityLabel(canAdd ? "Add \(text)" : "Add")
-      }
+      AddField(placeholder, text: $text, label: canAdd ? "Add \(text)" : "Add", add: onAdd)
+        .focused(focused)
+        .submitLabel(.done)
     }
   }
 
