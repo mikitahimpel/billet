@@ -421,9 +421,9 @@ Revisit this if CI takes more than 15 minutes after caching.
 
 ## Tooling
 
-Effect `4.2.1`, Alchemy `2.0.0-beta.88` and `drizzle-orm` `1.0.0-rc.5` are pinned exactly, as is Vitest
-`5.1.2` with `@cloudflare/vitest-plugin`. The rest of the toolchain is oxlint, oxfmt,
-Turborepo, XcodeGen, swift-format and Node 26.
+Effect, Alchemy, `drizzle-orm` and Vitest with `@cloudflare/vitest-plugin` are pinned to exact versions in the
+`pnpm-workspace.yaml` catalog. The rest of the toolchain is oxlint, oxfmt, Turborepo, XcodeGen, swift-format and
+Node, whose version is in `.node-version` and `flake.nix`.
 
 ## Testing note: push notifications
 
