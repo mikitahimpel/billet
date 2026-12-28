@@ -147,10 +147,11 @@ jobs:
       # Remote compilation cache. It exports XCODE_XCCONFIG_FILE, which outranks BILLET_COMPILATION_CACHE; if it
       # cannot start, the build runs without it. On a pull request it also picks the unit tests the change can reach
       # (WARMBUILD_ONLY_TESTING); main runs them all and catches what a pull request skipped.
-      - uses: warmbuild/action@8a826471f015ffe58b81dcd5df831c012cc7e058 # v1.14.4; flake.nix pins the same release
+      - uses: warmbuild/action@d329c8143787b8da073a027417fa2548df0ead6c # v1.15.0
         id: warmbuild
         with:
           select-tests: true
+          select-tests-incremental: true
           select-tests-scheme: Billet
           select-tests-ignore: |
             ^lint/
@@ -194,7 +195,7 @@ jobs:
       # Leaves out the test targets whose built products already passed (on main, or earlier in this pull request),
       # and adds test selection's arguments; WARMBUILD_ONLY_TESTING holds the result. `full-tests` or
       # "[warmbuild full tests]" in a commit message or the pull request runs every target.
-      - uses: warmbuild/action/test-cache@8a826471f015ffe58b81dcd5df831c012cc7e058 # v1.14.4
+      - uses: warmbuild/action/test-cache@d329c8143787b8da073a027417fa2548df0ead6c # v1.15.0
         id: tests
         if: steps.warmbuild.outputs.tests != 'none'
         with:
