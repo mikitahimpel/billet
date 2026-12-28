@@ -49,21 +49,21 @@ public final class MischiefModel {
   @ObservationIgnored private let now: () -> Date
   /// Sends events to the journal and returns the id each went under, nil where one could not be made.
   @ObservationIgnored private let record: ([CatEvent]) -> [IdempotencyKey?]
-  /// Where the cat's hints go: the room, once there is one.
-  @ObservationIgnored public var hint: (MischiefHint) -> Void
+  /// What the cat does as the seeker looks: the room, once there is one.
+  @ObservationIgnored public var cue: (MischiefCue) -> Void
   @ObservationIgnored public var played: (Played) -> Void
 
   public init(
     pair: @escaping () -> Pair?, storage: Storage = .none, now: @escaping () -> Date = { .now },
     record: @escaping ([CatEvent]) -> [IdempotencyKey?],
-    hint: @escaping (MischiefHint) -> Void = { _ in },
+    cue: @escaping (MischiefCue) -> Void = { _ in },
     played: @escaping (Played) -> Void = { _ in }
   ) {
     self.pair = pair
     self.storage = storage
     self.now = now
     self.record = record
-    self.hint = hint
+    self.cue = cue
     self.played = played
     ledger = storage.load() ?? MischiefLedger()
   }
@@ -88,12 +88,29 @@ public final class MischiefModel {
   /// Whether a hide was this phone's user's.
   public func isMine(_ hide: MischiefHide) -> Bool { pair()?.me == hide.by }
 
-  /// The spots to hide at, or to look at while hunting `target`: the room's, plus the one the mouse is at if a piece
-  /// has since gone.
-  public func spots(including target: MischiefSpot? = nil) -> [MischiefSpot] {
-    var spots = spotMap.spots
-    if let target, !spots.contains(target) { spots.append(target) }
+  /// The spots of `room` to hide at.
+  public func spots(in room: MischiefRoom) -> [MischiefSpot] {
+    spotMap.spots(in: room)
+  }
+
+  /// The spots to look at while hunting `target`: its room's, plus its own if a piece has since gone.
+  public func spots(around target: MischiefSpot) -> [MischiefSpot] {
+    var spots = spotMap.spots(in: target.room)
+    if !spots.contains(target) { spots.append(target) }
     return spots
+  }
+
+  /// The toy mouse the room draws on this phone: the hunted one once its tail shows or it is found, else this
+  /// user's own hidden one, its tail showing. The seeker never sees it earlier.
+  public var drawn: MischiefMouse? {
+    switch hunt {
+    case .found(let found):
+      return MischiefMouse(spot: found.hide.spot, pose: .out)
+    case .hunting(let current) where current.showsTail:
+      return MischiefMouse(spot: current.hide.spot, pose: .tail)
+    case .hunting, .idle:
+      return mine.map { MischiefMouse(spot: $0.spot, pose: .tail) }
+    }
   }
 
   public var isHunting: Bool {
@@ -143,7 +160,7 @@ public final class MischiefModel {
     hunt = next
     for output in outputs {
       switch output {
-      case .hint(let value): hint(value)
+      case .cue(let value): cue(value)
       case .report(let found): report(found)
       }
     }

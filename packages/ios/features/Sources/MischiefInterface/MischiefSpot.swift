@@ -1,5 +1,19 @@
-/// The places the toy mouse can be hidden: the cat's spots in the living room. The raw values are the ids on the wire
-/// and match the cat's own spot names.
+/// The two rooms a mouse can be hidden in.
+public enum MischiefRoom: String, CaseIterable, Sendable {
+  case living
+  case bedroom
+
+  public var title: String {
+    switch self {
+    case .living: "Living room"
+    case .bedroom: "Bedroom"
+    }
+  }
+}
+
+/// The places the toy mouse can be hidden. The raw values are the ids on the wire, unique across the rooms. The Living
+/// room's match the cat's own spot names; the Bedroom's are its own pieces of furniture. A build that does not know an
+/// id leaves that hide out.
 public enum MischiefSpot: String, CaseIterable, Codable, Hashable, Sendable {
   case home
   case tree
@@ -12,6 +26,23 @@ public enum MischiefSpot: String, CaseIterable, Codable, Hashable, Sendable {
   case post
   case catBed
   case crate
+  case bed
+  case nightstand
+  case dresser
+  case bedroomCatBed
+  case rug
+  case bowls
+  case slippers
+  case books
+
+  public var room: MischiefRoom {
+    switch self {
+    case .home, .tree, .sill, .ball, .basket, .bowl, .sofa, .windowSeat, .post, .catBed, .crate:
+      .living
+    case .bed, .nightstand, .dresser, .bedroomCatBed, .rug, .bowls, .slippers, .books:
+      .bedroom
+    }
+  }
 
   /// A chip's name.
   public var title: String {
@@ -27,6 +58,14 @@ public enum MischiefSpot: String, CaseIterable, Codable, Hashable, Sendable {
     case .post: "Scratching post"
     case .catBed: "Cat bed"
     case .crate: "Crate"
+    case .bed: "Big bed"
+    case .nightstand: "Nightstand"
+    case .dresser: "Dresser"
+    case .bedroomCatBed: "Cat bed"
+    case .rug: "Rug"
+    case .bowls: "Bowls"
+    case .slippers: "Slippers"
+    case .books: "Books"
     }
   }
 
@@ -44,6 +83,14 @@ public enum MischiefSpot: String, CaseIterable, Codable, Hashable, Sendable {
     case .post: "by the scratching post"
     case .catBed: "in the cat bed"
     case .crate: "in the crate"
+    case .bed: "under the big bed"
+    case .nightstand: "by the nightstand"
+    case .dresser: "behind the dresser"
+    case .bedroomCatBed: "in the cat bed"
+    case .rug: "under the rug"
+    case .bowls: "by the bowls"
+    case .slippers: "in a slipper"
+    case .books: "behind the books"
     }
   }
 
@@ -60,6 +107,14 @@ public enum MischiefSpot: String, CaseIterable, Codable, Hashable, Sendable {
     case .post: "pawprint.fill"
     case .catBed: "moon.zzz.fill"
     case .crate: "shippingbox.fill"
+    case .bed: "bed.double.fill"
+    case .nightstand: "lamp.table.fill"
+    case .dresser: "cabinet.fill"
+    case .bedroomCatBed: "moon.zzz.fill"
+    case .rug: "square.dashed"
+    case .bowls: "fork.knife"
+    case .slippers: "shoe.fill"
+    case .books: "books.vertical.fill"
     }
   }
 }

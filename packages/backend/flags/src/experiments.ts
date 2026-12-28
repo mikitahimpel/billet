@@ -312,6 +312,28 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     killed: false,
   },
   {
+    key: "checkers",
+    kind: "flag",
+    description:
+      "Whether a pair gets Checkers on the Us tab's Games shelf: off, or on (English draughts by turns, each on their own phone, a push when it is your move; docs/checkers.md).",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
+  {
+    key: "kitchen",
+    kind: "flag",
+    description:
+      "Whether a pair gets the kitchen: off, or on (cook dishes as minigames, appliances in the Shop, send a dish to the partner with a push; docs/kitchen-cooking.md).",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
+  {
     key: "home-layout",
     kind: "flag",
     description: "How Home is laid out around the room (Labs > Home).",

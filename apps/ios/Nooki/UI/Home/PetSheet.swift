@@ -18,6 +18,8 @@ struct PetButton: View {
     var needs: () -> PetNeedsSource?
     /// Starts one of the mini-games, once the sheet is down.
     var onPlay: (MiniGame) -> Void
+    /// Her sheet went up or came down.
+    var onSheet: (Bool) -> Void = { _ in }
     @State private var showsSheet = false
     /// Hide & seek opens once her sheet is down: a sheet cannot present over the one that is leaving.
     @State private var opensMischief = false
@@ -97,6 +99,7 @@ struct PetButton: View {
         .onChange(of: cue) { _, cue in
             if cue != nil, !reduceMotion { asks += 1 }
         }
+        .onChange(of: showsSheet) { _, shown in onSheet(shown) }
         .onChange(of: state.showsPetSheet) { _, asked in
             guard asked else { return }
             showsSheet = true
@@ -181,6 +184,7 @@ private struct PetSheet: View {
         .onChange(of: state.shop.coinsAsk) { _, ask in if ask != nil { dismiss() } }
         // A school the room did not answer for stays loading; each look at the sheet asks again.
         .task { if state.schoolOn, state.school.state.desk == nil { state.school.send(.refresh) } }
+        .task { await (FixedNeeds.fromLaunch ?? needs())?.followStatus() }
         // Her temperament's card is drawn once the room knows her `about`; counted once per look at the sheet.
         .onChange(of: source?.status.about?.temperament, initial: true) { _, temperament in
             countTemperament(temperament)

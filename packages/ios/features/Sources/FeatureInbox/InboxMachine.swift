@@ -79,8 +79,11 @@ public enum InboxMachine: Machine {
     case reachedEnd
     /// Only the count, for the badge while the Inbox is closed.
     case countRequested
-    /// The count the room socket reports, or the server after a read mark or a count.
+    /// The count the room socket reports, or the server after a read mark.
     case counted(Int)
+    /// The first page the badge's count came with. Kept while the Inbox has never loaded, so the
+    /// first open shows these rows in place while it loads them again.
+    case prefetched(ActivityResponse)
     case loaded(ActivityResponse, request: Int)
     case loadFailed(Failure, request: Int)
     case loadedMore(ActivityResponse, after: String)
@@ -122,12 +125,15 @@ public enum InboxMachine: Machine {
       next.unread = count
       return (next, [])
 
+    case .prefetched(let response):
+      next.unread = response.unread
+      guard state.sheet == .idle, !response.items.isEmpty else { return (next, []) }
+      next.sheet = .loaded(Page(response))
+      return (next, [])
+
     case .loaded(let response, let request):
       guard request == state.request, state.sheet.isLoadingFirst else { return (state, []) }
-      let page = Page(
-        items: response.items, next: response.next,
-        head: response.head ?? response.items.first?.cursor,
-        fresh: unreadIDs(in: response.items, count: response.unread))
+      let page = Page(response)
       next.sheet = .loaded(page)
       next.unread = response.unread
       guard response.unread > 0, let head = page.head else { return (next, []) }
@@ -169,6 +175,15 @@ public enum InboxMachine: Machine {
   /// and they are always the newest.
   public static func unreadIDs(in items: [ActivityItem], count: Int) -> Set<String> {
     Set(items.lazy.filter { $0.actor != .me }.prefix(count).map(\.id))
+  }
+}
+
+extension InboxMachine.Page {
+  init(_ response: ActivityResponse) {
+    self.init(
+      items: response.items, next: response.next,
+      head: response.head ?? response.items.first?.cursor,
+      fresh: InboxMachine.unreadIDs(in: response.items, count: response.unread))
   }
 }
 

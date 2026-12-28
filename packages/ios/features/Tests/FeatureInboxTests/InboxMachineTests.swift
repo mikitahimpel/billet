@@ -181,6 +181,36 @@ private func item(
     #expect(M.transition(state, .counted(4)).0.unread == 4)
   }
 
+  @Test func theBadgesPageIsKeptUntilTheFirstOpen() {
+    let response = ActivityResponse(items: [Self.a, Self.b], next: "older", unread: 1)
+    var (state, outputs) = M.transition(.initial, .prefetched(response))
+    #expect(state.unread == 1)
+    #expect(state.sheet.page?.items == [Self.a, Self.b])
+    #expect(state.sheet.page?.fresh == ["a"])
+    #expect(outputs.isEmpty)
+
+    (state, outputs) = M.transition(state, .opened)
+    #expect(state.sheet == .refreshing(M.Page(response)), "the first open lists them meanwhile")
+    #expect(outputs == [.loadFirst(request: 1)])
+  }
+
+  @Test(arguments: [
+    loaded([a], next: "older"), M.transition(.initial, .opened).0,
+    M.State(sheet: .failed, unread: 0, request: 1, loadingAfter: nil),
+  ])
+  func theBadgesPageNeverReplacesTheSheet(state: M.State) {
+    let response = ActivityResponse(items: [Self.b], unread: 2)
+    let (next, outputs) = M.transition(state, .prefetched(response))
+    #expect(next.sheet == state.sheet)
+    #expect(next.unread == 2)
+    #expect(outputs.isEmpty)
+  }
+
+  @Test func anEmptyBadgesPageLeavesTheInboxToItsFirstLoad() {
+    let (state, _) = M.transition(.initial, .prefetched(ActivityResponse(items: [], unread: 0)))
+    #expect(state.sheet == .idle)
+  }
+
   @Test func theNewestOthersItemsAreTheUnreadOnes() {
     let items = [
       item(.catFed(grams: 1), .me, id: "a"), item(.catPetted, id: "b"),

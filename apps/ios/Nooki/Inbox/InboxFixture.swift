@@ -4,8 +4,20 @@ import Foundation
 import Transport
 import Wire
 
-/// A day and a half of a pair's activity, for previews, tests and `-inboxFixture YES` screenshots.
+/// A day and a half of a pair's activity, for previews, tests and screenshots: `-inboxFixture YES` lists it,
+/// `-inboxFixture quiet` moves all but the newest item to yesterday, and `-inboxFixtureDelay 2` answers after
+/// two seconds.
 enum InboxFixture {
+    /// The model the launch arguments ask for, nil for the server's.
+    static func fromLaunch(_ defaults: UserDefaults = .standard) -> InboxModel? {
+        let delay = Duration.seconds(defaults.double(forKey: "inboxFixtureDelay"))
+        switch defaults.string(forKey: "inboxFixture") {
+        case "quiet": return model(.quiet, delay: delay)
+        case "YES", "1", "true": return model(.items, delay: delay)
+        default: return nil
+        }
+    }
+
     static func items(now: Date = .now) -> [ActivityItem] {
         func at(_ minutesAgo: Double) -> Int { Int((now.timeIntervalSince1970 - minutesAgo * 60) * 1000) }
         return [
@@ -30,21 +42,36 @@ enum InboxFixture {
         ]
     }
 
+    /// The items with only the newest left today, the way a quiet day starts.
+    static func quietItems(now: Date = .now) -> [ActivityItem] {
+        let day = 24 * 60 * 60 * 1000
+        let all = items(now: now)
+        return Array(all.prefix(1)) + all.dropFirst().map {
+            ActivityItem(id: $0.id, at: $0.at - day, actor: $0.actor, event: $0.event, target: $0.target)
+        }
+    }
+
     enum Scenario {
-        case items, empty, failed, loading
+        case items, quiet, empty, failed, loading
     }
 
     /// A model that answers from the fixture: the newest three are unread until marked.
-    static func model(_ scenario: Scenario = .items, now: Date = .now) -> InboxModel {
-        let items = scenario == .items ? items(now: now) : []
+    static func model(_ scenario: Scenario = .items, now: Date = .now, delay: Duration = .zero) -> InboxModel {
+        let items: [ActivityItem] =
+            switch scenario {
+            case .items: items(now: now)
+            case .quiet: quietItems(now: now)
+            case .empty, .failed, .loading: []
+            }
         return InboxModel(
             list: { (before) async throws(TransportError) in
+                try? await Task.sleep(for: delay)
                 switch scenario {
                 case .failed: throw TransportError.network("offline")
                 case .loading:
                     try? await Task.sleep(for: .seconds(3600))
                     throw TransportError.network("cancelled")
-                case .items, .empty: return ActivityResponse(items: before == nil ? items : [], unread: items.isEmpty ? 0 : 3)
+                case .items, .quiet, .empty: return ActivityResponse(items: before == nil ? items : [], unread: items.isEmpty ? 0 : 3)
                 }
             },
             markRead: { (_) async throws(TransportError) in ActivityUnreadResponse(unread: 0) },

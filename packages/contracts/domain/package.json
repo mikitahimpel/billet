@@ -21,6 +21,7 @@
     "./feature-modules": "./src/feature-modules.ts",
     "./note": "./src/note.ts",
     "./postage": "./src/postage.ts",
+    "./kitchen": "./src/kitchen.ts",
     "./pick-tonight": "./src/pick-tonight.ts",
     "./school": "./src/school.ts",
     "./story": "./src/story.ts",

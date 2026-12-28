@@ -4,12 +4,14 @@ public enum GameMode: String, CaseIterable, Sendable {
   case mischief
   case story
   case catSchool
+  case kitchen
 
   public var experiment: Experiment {
     switch self {
     case .mischief: Experiments.mischief
     case .story: Experiments.story
     case .catSchool: Experiments.catSchool
+    case .kitchen: Experiments.kitchen
     }
   }
 

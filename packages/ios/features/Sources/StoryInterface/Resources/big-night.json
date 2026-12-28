@@ -1,0 +1,128 @@
+{
+  "id": "big-night",
+  "title": "The big night",
+  "teaser": "Everything {cat} collected has gone from the basket.",
+  "opening": "The button, the reel, the map and the key were all in {cat}'s basket last night. This morning the basket is empty, and {cat} keeps walking past it, looking busy and not the least bit worried. Look around, each of you.",
+  "beats": [
+    {
+      "id": "empty-again",
+      "title": "The basket, again",
+      "place": "By the sofa",
+      "halves": [
+        {
+          "symbol": "tray",
+          "text": "The basket is empty. Folded at the bottom is the list, with one new word at the end: \"Tonight.\""
+        },
+        {
+          "symbol": "pawprint.fill",
+          "text": "Paw prints go from the basket up the armchair, onto the bookcase, and stop at the very top."
+        }
+      ],
+      "together": "Something happens tonight, and it starts up high."
+    },
+    {
+      "id": "top-shelf",
+      "title": "The top of the bookcase",
+      "place": "On top of the bookcase",
+      "halves": [
+        {
+          "symbol": "lock.fill",
+          "text": "On top of the bookcase, an old tin box with a tiny keyhole. It's locked."
+        },
+        {
+          "symbol": "key.fill",
+          "text": "The brass key lies right next to it, set down carefully, as if waiting for the right moment."
+        }
+      ],
+      "together": "The key from the parcel opens the tin, and it was left for you to open."
+    },
+    {
+      "id": "the-tin",
+      "title": "The tin",
+      "place": "Inside the tin",
+      "halves": [
+        {
+          "symbol": "circle.circle.fill",
+          "text": "Inside the tin, the shiny button, threaded on the red ribbon from the reel."
+        },
+        {
+          "symbol": "map.fill",
+          "text": "Under it, the moth's map, with one new cross right above the sofa, where the two of you sit."
+        }
+      ],
+      "together": "The button is on the ribbon, and the ribbon is meant to hang above the sofa."
+    },
+    {
+      "id": "the-hook",
+      "title": "The hook",
+      "place": "Above the sofa",
+      "halves": [
+        {
+          "symbol": "sofa.fill",
+          "text": "A small hook has appeared in the ceiling above the sofa. Nobody remembers a hook."
+        },
+        {
+          "symbol": "bird.fill",
+          "text": "On the sill, four of them in a row: the crow, the mouse, the moth and the pigeon. Waiting, as if for a show."
+        }
+      ],
+      "together": "Everyone who helped is here, and the hook is ready. It's tonight."
+    },
+    {
+      "id": "lost-things",
+      "title": "Two lost things",
+      "place": "On the cushions",
+      "halves": [
+        {
+          "symbol": "heart.fill",
+          "text": "On your side of the sofa, something small of yours that went missing weeks ago. You had stopped looking. {cat} hadn't."
+        },
+        {
+          "symbol": "sparkles",
+          "text": "On {partner}'s side, something small of {partner}'s, lost long ago. It has been polished."
+        }
+      ],
+      "together": "One small thing from each of you. Whatever {cat} has been making, it's for both of you."
+    }
+  ],
+  "ask": "Who planned all of it?",
+  "suspects": [
+    {
+      "id": "cat",
+      "name": "{cat}",
+      "blurb": "Has been suspiciously calm for five whole cases."
+    },
+    {
+      "id": "crow",
+      "name": "The crow",
+      "blurb": "Has been at the window every single time. Very sure of itself."
+    },
+    {
+      "id": "draft",
+      "name": "The draft",
+      "blurb": "Blamed in every case so far. Would like a word."
+    }
+  ],
+  "culprit": "cat",
+  "ending": {
+    "title": "For the two of you",
+    "lines": [
+      "That evening, when you're both home, the lamp clicks on by itself.",
+      "The crow hangs the ribbon from the hook. The mouse ties the knots. The moth checks it against the map. The pigeon, being punctual, says it's time.",
+      "{cat} jumps onto the sofa, right between the two of you, and looks up.",
+      "Above you turns a little mobile: the shiny button, the red ribbon, a corner of the map, the brass key, and one lost thing from each of you.",
+      "That was the whole secret. All along, {cat} had been collecting the two of you."
+    ],
+    "verdicts": {
+      "both": "You both said {cat}. You know exactly who you live with.",
+      "one": "One of you said {cat}. It was always going to be {cat}.",
+      "none": "It was {cat} all along. It usually is."
+    }
+  },
+  "souvenir": {
+    "id": "mobile",
+    "name": "The mobile",
+    "note": "Made by five friends, for the two of you.",
+    "symbol": "sparkles"
+  }
+}

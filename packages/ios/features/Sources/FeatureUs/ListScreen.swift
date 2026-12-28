@@ -97,6 +97,10 @@
             .padding(.top, Space.l)
             .padding(.bottom, Space.xl + Space.s)
           }
+          // An empty list's start sits in the middle of the sheet, not over an empty lower half;
+          // once the keyboard is up it goes back under the field.
+          .defaultScrollAnchor(centresStart(list) ? .center : .top, for: .alignment)
+          .animation(Motion.spring(Motion.quick), value: focused)
           .scrollIndicators(.hidden)
           .scrollDismissesKeyboard(.interactively)
           .onChange(of: focused) { _, focused in
@@ -193,6 +197,10 @@
         get: { if case .showing(let sheet) = store.state { value(sheet) } else { nil } },
         set: { if $0 == nil { store.send(.closed) } }
       )
+    }
+
+    private func centresStart(_ list: UsList) -> Bool {
+      list.items.isEmpty && !usesSheetToAdd(list) && !focused
     }
 
     private func usesSheetToAdd(_ list: UsList) -> Bool {

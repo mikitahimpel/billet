@@ -159,6 +159,7 @@ describe("PairRoom storage", () => {
       inks: [],
       items: [],
       postage: [],
+      appliances: [],
       wishlist: [],
       layout: [],
       stowed: [],
@@ -219,6 +220,7 @@ describe("PairRoom storage", () => {
       expect.stringContaining("_story_marks"),
       expect.stringContaining("_school"),
       expect.stringContaining("_pair_game_moves"),
+      expect.stringContaining("_owned_appliances"),
     ]);
   });
 
@@ -302,6 +304,7 @@ describe("PairRoom storage", () => {
       inks: [freeInk],
       items: ["lamp", "rug", tower],
       postage: ["seal-honey"],
+      appliances: [],
       wishlist: [yarn],
       bonuses: [],
       layout: [],

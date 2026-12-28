@@ -487,6 +487,7 @@ describe("tagged unions", () => {
     InksGranted: RoomOutput.cases.InksGranted.make({ inks: [rose] }),
     ItemsGranted: RoomOutput.cases.ItemsGranted.make({ items: [tower] }),
     PostageGranted: RoomOutput.cases.PostageGranted.make({ postage: ["seal-rose"] }),
+    AppliancesGranted: RoomOutput.cases.AppliancesGranted.make({ appliances: ["oven"] }),
     WishlistChanged: RoomOutput.cases.WishlistChanged.make({ wishlist: [tower] }),
     LayoutChanged: RoomOutput.cases.LayoutChanged.make({ layout: [] }),
     LayoutRepeated: RoomOutput.cases.LayoutRepeated.make({}),

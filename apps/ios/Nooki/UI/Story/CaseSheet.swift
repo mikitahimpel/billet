@@ -28,12 +28,17 @@ struct CaseSheet: View {
         }
     }
 
-    private var title: String { store.state.book?.episode.title ?? "" }
+    private var title: String {
+        guard let book = store.state.book else { return "" }
+        return book.shown == nil ? fill(book.casebook.title, cat, partner) : book.episode.title
+    }
 
+    /// A step inside a case, or a case read again, goes back to the file from the bar.
     private var isInsideFile: Bool {
         switch store.state {
         case .clue, .naming, .ending: true
-        case .file, .unavailable, .loading, .closed: false
+        case .file(let book): book.viewing != nil
+        case .unavailable, .loading, .closed: false
         }
     }
 
@@ -46,11 +51,12 @@ struct CaseSheet: View {
 
     @ViewBuilder private var page: some View {
         switch store.state {
+        case .file(let book) where book.shown == nil: Finale(book: book, store: store, cat: cat, partner: partner)
         case .file(let book): File(book: book, store: store, cat: cat, partner: partner)
         case .clue(let book, let beat, let sending):
             Clue(book: book, beat: beat, sending: sending, cat: cat, partner: partner, portrait: portrait)
         case .naming(let book, let choice, let sending):
-            Naming(book: book, choice: choice, sending: sending, store: store, partner: partner)
+            Naming(book: book, choice: choice, sending: sending, store: store, cat: cat, partner: partner)
         case .ending(let book, let sending):
             Ending(book: book, sending: sending, cat: cat, partner: partner)
         case .unavailable, .loading, .closed: EmptyView()
@@ -60,6 +66,8 @@ struct CaseSheet: View {
     /// The step's one action, at the bottom of the sheet.
     @ViewBuilder private var primary: some View {
         switch store.state {
+        case .file(let book) where book.shown == nil:
+            EmptyView()
         case .file(let book):
             switch book.progress.stage {
             case .clues, .named: EmptyView()
@@ -145,6 +153,13 @@ private struct File: View {
             }
         }
         footer(progress.stage)
+        if book.viewing == nil {
+            if case .between(let finished, _) = book.season.chapter,
+               book.casebook.episodes.indices.contains(finished + 1) {
+                NextCase(episode: book.casebook.episodes[finished + 1], cat: cat, partner: partner)
+            }
+            EarlierCases(book: book, store: store, cat: cat, partner: partner)
+        }
     }
 
     /// Every beat up to the first that is not open yet; the ones after it would only repeat "nothing yet".
@@ -170,7 +185,7 @@ private struct File: View {
                     .font(.ourioCallout).foregroundStyle(Ink.textSecondary)
             }
         case .named(let choice):
-            let name = book.episode.suspect(choice)?.name ?? ""
+            let name = fill(book.episode.suspect(choice)?.name ?? "", cat, partner)
             Text("You said \(name). \(partner.sentenceStartPossessive) answer isn't in yet, and there's no rush.")
                 .font(.ourioCallout).foregroundStyle(Ink.textSecondary)
         case .readyToTell:
@@ -189,6 +204,104 @@ private struct File: View {
     }
 }
 
+/// The case that opens next, while the pair waits for its day.
+private struct NextCase: View {
+    let episode: Episode
+    let cat: String
+    let partner: PartnerWords
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            SectionHeader("Next case")
+            HStack(alignment: .top, spacing: Space.m) {
+                RowIcon(symbol: "magnifyingglass", style: .clay)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(fill(episode.title, cat, partner)).font(.ourioHeadline).foregroundStyle(Ink.text)
+                    Text(fill(episode.teaser, cat, partner)).font(.ourioCallout).foregroundStyle(Ink.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("It opens tomorrow, or any day after.")
+                        .font(.ourioCaption).foregroundStyle(Ink.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(CardMetrics.padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
+        }
+    }
+}
+
+/// Finished cases other than the one on the screen, each opening its file to read again.
+private struct EarlierCases: View {
+    let book: CaseMachine.Book
+    let store: CaseStore
+    let cat: String
+    let partner: PartnerWords
+    var header = "Earlier cases"
+
+    var body: some View {
+        let earlier = book.season.told.filter { $0 != book.shown }
+        if !earlier.isEmpty {
+            VStack(alignment: .leading, spacing: Space.s) {
+                SectionHeader(header)
+                ForEach(earlier, id: \.self) { index in
+                    let episode = book.casebook.episodes[index]
+                    CaseLink(symbol: episode.souvenir.symbol, title: fill(episode.title, cat, partner),
+                             detail: episode.souvenir.name) {
+                        store.send(.reread(episode: index))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The page after the last ending: how the whole story closes, and every case to read again.
+private struct Finale: View {
+    let book: CaseMachine.Book
+    let store: CaseStore
+    let cat: String
+    let partner: PartnerWords
+
+    var body: some View {
+        let finale = book.casebook.finale
+        Text(fill(finale.title, cat, partner))
+            .font(.ourioTitle)
+            .foregroundStyle(Ink.text)
+            .accessibilityAddTraits(.isHeader)
+        ForEach(Array(finale.lines.enumerated()), id: \.offset) { _, line in
+            Text(fill(line, cat, partner)).font(.ourioBody).foregroundStyle(Ink.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        EarlierCases(book: book, store: store, cat: cat, partner: partner, header: "Every case")
+    }
+}
+
+private struct CaseLink: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: Space.m) {
+                RowIcon(symbol: symbol, style: .clay)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(title).font(.ourioHeadline).foregroundStyle(Ink.text)
+                    Text(detail).font(.ourioCaption).foregroundStyle(Ink.textSecondary)
+                }
+                Spacer(minLength: 0)
+                RowChevron()
+            }
+            .padding(CardMetrics.padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface(radius: Radius.inner)
+        }
+        .buttonStyle(PressScaleStyle())
+    }
+}
+
 private struct BeatRow: View {
     let cat: String
     let beat: Episode.Beat
@@ -202,7 +315,7 @@ private struct BeatRow: View {
         case .notYet:
             row(symbol: "ellipsis", title: "Nothing new yet", detail: opensOn == nil ? "This one waits for the clue before it." : "\(cat) is still working on it. Back tomorrow, or any day after.", enabled: false)
         case .waiting(let partnerLooked):
-            row(symbol: "magnifyingglass", title: beat.place, detail: partnerLooked ? "\(partner.sentenceStart) has already had a look." : "Something is different here.", enabled: true)
+            row(symbol: "magnifyingglass", title: fill(beat.place, cat, partner), detail: partnerLooked ? "\(partner.sentenceStart) has already had a look." : "Something is different here.", enabled: true)
         case .looked(let partnerLooked):
             row(symbol: "checkmark", title: beat.title, detail: partnerLooked ? "Both looked." : "You looked. Tell \(partner.subject) what you saw.", enabled: true)
         case .compared:
@@ -250,7 +363,7 @@ private struct Clue: View {
         case .notYet:
             EmptyView()
         case .waiting:
-            EmptyState(title: data.place, text: "Something is different here. Take a look.") {
+            EmptyState(title: fill(data.place, cat, partner), text: "Something is different here. Take a look.") {
                 if let portrait {
                     Image(uiImage: portrait)
                         .resizable()
@@ -262,7 +375,7 @@ private struct Clue: View {
                 SendingNote(sending: sending)
             }
         case .looked, .compared:
-            Text(data.place)
+            Text(fill(data.place, cat, partner))
                 .font(.ourioTitle)
                 .foregroundStyle(Ink.text)
                 .accessibilityAddTraits(.isHeader)
@@ -297,6 +410,7 @@ private struct Naming: View {
     let choice: String?
     let sending: CaseMachine.Sending
     let store: CaseStore
+    let cat: String
     let partner: PartnerWords
 
     var body: some View {
@@ -308,8 +422,8 @@ private struct Naming: View {
                         Image(systemName: choice == suspect.id ? "largecircle.fill.circle" : "circle")
                             .foregroundStyle(Ink.accentText)
                         VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(suspect.name).font(.ourioHeadline).foregroundStyle(Ink.text)
-                            Text(suspect.blurb).font(.ourioCaption).foregroundStyle(Ink.textSecondary)
+                            Text(fill(suspect.name, cat, partner)).font(.ourioHeadline).foregroundStyle(Ink.text)
+                            Text(fill(suspect.blurb, cat, partner)).font(.ourioCaption).foregroundStyle(Ink.textSecondary)
                         }
                         Spacer(minLength: 0)
                     }

@@ -43,7 +43,7 @@ private struct CardSurface: ViewModifier {
     case .disabled:
       shape.fill(Ink.disabledFill)
     case .rest, .selected:
-      CardShadow()
+      CardShadow(radius: radius)
       if warm {
         shape.fill(Ink.warmFill)
         shape.fill(
@@ -103,48 +103,67 @@ public struct CardShape: InsettableShape {
   }
 }
 
-/// The shadow under a card, stretched from one small picture drawn once for each appearance: a
-/// scroll moves a texture and never runs a blur.
+/// The shadow under a card, stretched from one small picture drawn once for each appearance and
+/// corner: a scroll moves a texture and never runs a blur. The picture has the card's fitted corners
+/// (`CardShape`): with the full ones, a short card's caps would overlap and draw a second outline
+/// inside it.
 struct CardShadow: View {
+  var radius: CGFloat = Radius.card
   @Environment(\.colorScheme) private var colorScheme
+  @State private var height: CGFloat?
 
   var body: some View {
-    if let image = Self.image(colorScheme) {
-      image
-        .resizable(
-          capInsets: EdgeInsets(
-            top: Self.cap, leading: Self.cap, bottom: Self.cap, trailing: Self.cap),
-          resizingMode: .stretch
-        )
-        .padding(-Self.outset)
-        // A placeholder turns images into solid blocks: this one would be a grey slab past the card's edges.
-        .unredacted()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    let corner = fittedCorner
+    Group {
+      if let image = Self.image(colorScheme, corner: corner) {
+        let cap = Self.outset + corner
+        image
+          .resizable(
+            capInsets: EdgeInsets(top: cap, leading: cap, bottom: cap, trailing: cap),
+            resizingMode: .stretch
+          )
+          .padding(-Self.outset)
+          // A placeholder turns images into solid blocks: this one would be a grey slab past the card's edges.
+          .unredacted()
+      }
     }
+    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  /// Whole points, so cards of nearly the same height share one picture.
+  private var fittedCorner: CGFloat {
+    guard let height else { return radius }
+    return min(radius, (height * CardShape.heightShare).rounded(.down))
   }
 
   /// How far the picture reaches past the card on every side.
   static let outset: CGFloat = 24
-  /// The corner kept unstretched.
-  static let cap: CGFloat = outset + Radius.card
   private static let scale: CGFloat = 3
 
-  @MainActor private static var drawn: [ColorScheme: Image] = [:]
+  private struct Key: Hashable {
+    let scheme: ColorScheme
+    let corner: CGFloat
+  }
 
-  @MainActor static func image(_ scheme: ColorScheme) -> Image? {
-    if let image = drawn[scheme] { return image }
-    let renderer = ImageRenderer(content: picture(scheme))
+  @MainActor private static var drawn: [Key: Image] = [:]
+
+  @MainActor static func image(_ scheme: ColorScheme, corner: CGFloat) -> Image? {
+    let key = Key(scheme: scheme, corner: corner)
+    if let image = drawn[key] { return image }
+    let renderer = ImageRenderer(content: picture(scheme, corner: corner))
     renderer.scale = scale
     guard let rendered = renderer.cgImage else { return nil }
     let image = Image(decorative: rendered, scale: scale)
-    drawn[scheme] = image
+    drawn[key] = image
     return image
   }
 
-  private static func picture(_ scheme: ColorScheme) -> some View {
-    let side = 2 * (cap - outset) + 1
-    let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+  /// The smallest card with these corners, a point of straight edge between them, and its shadow.
+  private static func picture(_ scheme: ColorScheme, corner: CGFloat) -> some View {
+    let side = 2 * corner + 1
+    let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
     let color = Palette.cardShadow.value(scheme == .dark ? .dark : .light).color
     return ZStack {
       shape.fill(color).padding(.horizontal, 4).blur(radius: 9).offset(y: 6)

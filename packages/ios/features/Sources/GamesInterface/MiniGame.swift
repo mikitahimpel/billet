@@ -2,9 +2,11 @@ import Foundation
 import Pet
 import Wire
 
-/// The four mini-games, each started from the need it fills.
+/// The four care games, each started from the need it fills, and the kitchen's two visits: cooking a recipe and
+/// tasting a dish the partner sent (docs/kitchen-cooking.md).
 public enum MiniGame: String, CaseIterable, Hashable, Sendable {
   case feed, water, laser, brush
+  case cook, taste
 
   public var title: String {
     switch self {
@@ -12,6 +14,8 @@ public enum MiniGame: String, CaseIterable, Hashable, Sendable {
     case .water: "Fresh water"
     case .laser: "Laser dot"
     case .brush: "Brush"
+    case .cook: "Cook"
+    case .taste: "Taste"
     }
   }
 
@@ -34,11 +38,14 @@ public struct GameResult: Equatable, Sendable {
   public let messy: Bool
   /// The cat's pounces on the dot, for `laser`.
   public let pounces: Int?
+  /// The toast's own line, for a kitchen visit, whose words name the dish.
+  public let note: String?
 
   public init(
     game: MiniGame, score: Int, grams: Int? = nil, tooMuch: Bool = false, spotless: Bool = false,
-    messy: Bool = false, pounces: Int? = nil
+    messy: Bool = false, pounces: Int? = nil, note: String? = nil
   ) {
+    self.note = note
     self.pounces = pounces.map { max($0, 0) }
     self.spotless = spotless
     self.messy = messy
@@ -75,6 +82,9 @@ public struct GameResult: Equatable, Sendable {
     case .water: return [played]
     case .laser: return [played]
     case .brush: return [.petted, played]
+    // A finished dish counts as a played game, inside the `games` cap; tasting one earns nothing.
+    case .cook: return [played]
+    case .taste: return []
     }
   }
 
@@ -107,6 +117,8 @@ public struct GameResult: Equatable, Sendable {
       return score >= 80 ? "Right on the line. Fresh water" : "Fresh water"
     case .laser: return "Played out"
     case .brush: return "Soft and shiny"
+    case .cook: return note ?? "Dinner is served"
+    case .taste: return note ?? "Tasted"
     }
   }
 }

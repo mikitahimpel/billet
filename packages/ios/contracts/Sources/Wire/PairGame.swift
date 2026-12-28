@@ -1,6 +1,6 @@
 /// Which puzzle. `PairGamesResponse` leaves out rounds of a kind this build does not know.
 public enum PairGameKind: String, Codable, Hashable, Sendable, CaseIterable {
-  case sudoku, shelf, keys
+  case sudoku, shelf, keys, checkers, kitchen
 }
 
 /// Lowercase letters, digits and hyphens, a letter or digit first, at most 40 characters.
@@ -136,15 +136,19 @@ public struct PairGameMoveRequest: Codable, Hashable, Sendable {
   public let id: PairGameMoveId
   public let kind: PairGameMoveKind
   public let args: [Int]
+  /// The move ends this phone's turn, so the room tells the partner it is their move. Left out
+  /// rather than false, so a game without turns sends what it always sent.
+  public let handsOver: Bool?
 
   public init(
     game: PairGameKind, round: PairGameRoundId, id: PairGameMoveId, kind: PairGameMoveKind,
-    args: [Int]
+    args: [Int], handsOver: Bool? = nil
   ) {
     self.game = game
     self.round = round
     self.id = id
     self.kind = kind
     self.args = args
+    self.handsOver = handsOver
   }
 }

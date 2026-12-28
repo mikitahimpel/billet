@@ -1,5 +1,6 @@
 import FeatureMischief
 import Foundation
+import MischiefInterface
 import ProfileInterface
 import Transport
 import Wire
@@ -14,7 +15,7 @@ extension MischiefModel.Storage {
 }
 
 extension MischiefModel {
-    /// Plays through the pair's journal in `catLife`. The room's hints are wired by Home once it has a room.
+    /// Plays through the pair's journal in `catLife`. The cat's cues are wired by Home once it has a room.
     static func live(profile: CoupleStore, events: EventReporter, catLife: CatLife = CatRoom.catLife) -> MischiefModel {
         let model = MischiefModel(
             pair: { profile.couple.catPair.map { .init(me: $0.me, partner: $0.partner) } },
@@ -29,5 +30,22 @@ extension MischiefModel {
         catLife.onEntry = { [weak model] entry in model?.receive(entry) }
         catLife.onReset = { [weak model] in model?.forget() }
         return model
+    }
+}
+
+extension RoomKind {
+    /// The hide and seek room this room is.
+    var mischief: MischiefRoom {
+        switch self {
+        case .home: .living
+        case .city: .bedroom
+        }
+    }
+
+    init(_ room: MischiefRoom) {
+        switch room {
+        case .living: self = .home
+        case .bedroom: self = .city
+        }
     }
 }

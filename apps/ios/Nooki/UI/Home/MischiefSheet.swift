@@ -4,8 +4,8 @@ import MischiefInterface
 import ProfileInterface
 import SwiftUI
 
-/// Hide and seek with the toy mouse: look for the one the partner hid, hide one for them, and see how the last ones
-/// went. Nothing here counts down; a mouse waits.
+/// Hide and seek with the toy mouse: look for the one the partner hid, hide one for them with a clue, and see how the
+/// last ones went. Nothing here counts down; a mouse waits.
 struct MischiefSheet: View {
     let state: HomeState
 
@@ -14,6 +14,7 @@ struct MischiefSheet: View {
 
     private var model: MischiefModel { state.mischief }
     private var partner: PartnerWords { state.partnerWords }
+    private var roomOnScreen: MischiefRoom { state.room.mischief }
 
     var body: some View {
         BilletSheet("Hide & seek", size: .fit) {
@@ -31,7 +32,7 @@ struct MischiefSheet: View {
         }
         .haptic(trigger: model.mine?.id) { old, new in new != nil && new != old ? .success : nil }
         .accessibilityIdentifier("mischiefSheet")
-        .onAppear { if model.mine == nil, model.hiding == .closed, model.theirs == nil { model.send(.opened) } }
+        .onAppear { if model.mine == nil, model.hiding == .closed, model.theirs == nil { model.send(.opened(roomOnScreen)) } }
         .onDisappear { model.send(.cancelled) }
     }
 
@@ -64,14 +65,14 @@ struct MischiefSheet: View {
 
     @ViewBuilder private var secondary: some View {
         if case .closed = model.hiding, model.theirs != nil, model.mine == nil {
-            SecondaryButton("Hide one for \(partner.subject)", style: .quiet) { model.send(.opened) }
+            SecondaryButton("Hide one for \(partner.subject)", style: .quiet) { model.send(.opened(roomOnScreen)) }
                 .accessibilityIdentifier("mischiefHide")
         }
     }
 
     private var hideButton: some View {
         PrimaryButton("Hide the mouse for \(partner.subject)", symbol: "sparkle.magnifyingglass") {
-            model.send(.opened)
+            model.send(.opened(roomOnScreen))
         }
         .accessibilityIdentifier("mischiefHide")
     }
@@ -80,8 +81,8 @@ struct MischiefSheet: View {
     private var isFirstTime: Bool { model.mine == nil && model.theirs == nil && model.over.isEmpty }
 
     private var intro: some View {
-        Text("Hide the toy mouse somewhere in the room. \(partner.sentenceStart) looks for it, and \(state.petName) gives the "
-            + "place away a little more with every look. A mouse waits as long as it takes.")
+        Text("Hide the toy mouse in one of your rooms and leave a clue. \(partner.sentenceStart) taps spots to look, and "
+            + "each look says warm or cold. A mouse waits as long as it takes.")
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -93,9 +94,15 @@ struct MischiefSheet: View {
                 Text("\(partner.sentenceStart) hid the mouse for you")
                     .font(.ourioValue)
                     .foregroundStyle(Ink.text)
-                Text("\(state.petName) knows where it is. Pick a spot and watch how \(state.petName) answers.")
+                Text("It is somewhere in the \(hide.spot.room.title). Tap spots to look; each look says warm or cold.")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.textSecondary)
+                if let line = hide.line {
+                    Text("Clue: “\(line)”")
+                        .font(.ourioCallout)
+                        .foregroundStyle(Ink.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -110,16 +117,16 @@ struct MischiefSheet: View {
                     SectionHeader("Your mouse", symbol: "sparkle.magnifyingglass")
                     Card {
                         VStack(alignment: .leading, spacing: Space.m) {
-                            Text("Hidden \(mine.spot.phrase). Waiting for \(partner.subject).")
+                            Text("Hidden \(mine.spot.phrase) in the \(mine.spot.room.title). Waiting for \(partner.subject).")
                                 .font(.ourioCallout)
                                 .foregroundStyle(Ink.text)
                             if let line = mine.line {
-                                Text("“\(line)”")
+                                Text("Your clue: “\(line)”")
                                     .font(.ourioCallout)
                                     .foregroundStyle(Ink.textSecondary)
                             }
                             SecondaryButton("Hide it somewhere else", symbol: "arrow.triangle.2.circlepath") {
-                                model.send(.opened)
+                                model.send(.opened(roomOnScreen))
                             }
                         }
                     }
@@ -129,18 +136,32 @@ struct MischiefSheet: View {
     }
 
     private func chooser(_ draft: MischiefHideMachine.Draft) -> some View {
+        VStack(alignment: .leading, spacing: Space.section) {
+            ForEach(roomsFirstOnScreen, id: \.self) { room in
+                let spots = model.spots(in: room)
+                if !spots.isEmpty { spotGrid(room, spots: spots, draft: draft) }
+            }
+            Field("A clue for \(partner.subject) (optional)", text: line(draft))
+                .accessibilityIdentifier("mischiefLine")
+        }
+    }
+
+    /// The room on screen, then the other.
+    private var roomsFirstOnScreen: [MischiefRoom] {
+        [roomOnScreen] + MischiefRoom.allCases.filter { $0 != roomOnScreen }
+    }
+
+    private func spotGrid(_ room: MischiefRoom, spots: [MischiefSpot], draft: MischiefHideMachine.Draft) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            SectionHeader("Where does it go?", symbol: "sparkle.magnifyingglass")
+            SectionHeader("In the \(room.title)", symbol: room == .living ? "sofa.fill" : "bed.double.fill")
             // Two spot names fit side by side only below the accessibility sizes.
             let columns = typeSize.isAccessibilitySize ? 1 : 2
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: columns),
                       spacing: Space.s) {
-                ForEach(model.spots(), id: \.self) { spot in
+                ForEach(spots, id: \.self) { spot in
                     SpotChip(spot: spot, picked: draft.spot == spot) { model.send(.picked(spot)) }
                 }
             }
-            Field("A few words to go with it (optional)", text: line(draft))
-                .accessibilityIdentifier("mischiefLine")
         }
     }
 
@@ -154,8 +175,7 @@ struct MischiefSheet: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 SectionHeader("Lately", symbol: "clock")
                 ForEach(over, id: \.hide.id) { item in
-                    Card { MischiefResultLine(hide: item.hide, status: item.status, model: model, partner: partner,
-                                              cat: state.petName) }
+                    Card { MischiefResultLine(hide: item.hide, status: item.status, model: model, partner: partner) }
                 }
             }
         }
@@ -168,7 +188,6 @@ private struct MischiefResultLine: View {
     let status: MischiefStatus
     let model: MischiefModel
     let partner: PartnerWords
-    let cat: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
@@ -190,7 +209,7 @@ private struct MischiefResultLine: View {
             let who = found.by == hide.by ? "" : (model.isMine(hide) ? partner.subject : "You")
             return "\(who) found \(hider) mouse \(hide.spot.phrase) in \(MischiefTime.spoken(seconds: found.seconds))"
                 .trimmingCharacters(in: .whitespaces).capitalizedFirst
-        case .turnedUp: return "\(cat) found \(hider) mouse \(hide.spot.phrase) and left it by the door"
+        case .turnedUp: return "\(hider.capitalizedFirst) mouse turned up by the door"
         case .hidden, .replaced: return ""
         }
     }

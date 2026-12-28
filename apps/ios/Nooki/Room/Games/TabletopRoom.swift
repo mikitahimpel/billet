@@ -1,4 +1,5 @@
 import FeatureGames
+import KitchenInterface
 import RealityKit
 import SwiftUI
 import UIKit
@@ -26,27 +27,42 @@ final class TabletopRoom: CatRoom {
     private let fill = Entity()
 
     override var framing: Framing {
-        Framing(target: [0, 0.07, 0.02], direction: simd_normalize([0.1, 0.24, 1]), far: 3.2, near: 3.2)
+        // Cooking is played on the island's top, so the camera looks down onto it; the floor games look along it.
+        if cooks {
+            return Framing(target: [0, 0.12, -0.06], direction: simd_normalize([0.06, 0.62, 1]), far: 2.6, near: 2.6)
+        }
+        return Framing(target: [0, 0.07, 0.02], direction: simd_normalize([0.1, 0.24, 1]), far: 3.2, near: 3.2)
     }
+    /// Dressed as the cooking kitchen.
+    private let cooks: Bool
     override var yawLimit: Float { 0 }
 
     /// Ready for a game once it is in a view and Mochi has loaded into it.
     var isReady: Bool { root.scene != nil && walker != nil }
 
-    init(scenery: GameScenery) {
+    /// `kitchen`: the appliances the pair owns, to build the cooking kitchen instead of the feed games' one.
+    init(scenery: GameScenery, kitchen: Set<Appliance>? = nil) {
         self.scenery = scenery
+        cooks = kitchen != nil
         super.init()
         camera.camera.fieldOfViewInDegrees = 22
         // The corner is a metre across seen from about three: a tight depth range keeps the 1 mm steps of rugs and
         // worktops from fighting.
         camera.camera.near = 1.2
         camera.camera.far = 7
+        // The cooking camera comes closer to the island's top; its props stand apart, not in 1 mm layers.
+        if cooks { camera.camera.near = 0.6 }
         root.addChild(camera)
         let framing = framing
         camera.look(at: framing.target, from: framing.target + framing.direction * framing.far, relativeTo: nil)
 
-        Self.dress(pivot, as: scenery)
-        buildCat(at: [0, Self.floorTop + 0.003, -0.1], rests: [.pi], scale: Self.catScale, wandering: false)
+        if let kitchen {
+            CookingKitchen.build(in: pivot, floorTop: Self.floorTop, owned: kitchen)
+        } else {
+            Self.dress(pivot, as: scenery)
+        }
+        let catAt: SIMD3<Float> = kitchen == nil ? [0, Self.floorTop + 0.003, -0.1] : CookingKitchen.catSeat
+        buildCat(at: catAt, rests: [.pi], scale: Self.catScale, wandering: false)
         buildLighting()
         buildMotes()
     }

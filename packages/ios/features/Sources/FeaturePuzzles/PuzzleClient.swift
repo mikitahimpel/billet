@@ -8,12 +8,14 @@ import Wire
 public struct PuzzleClient: Sendable {
   /// The game's current round; `.failure` when the room did not answer.
   public var fetch: @Sendable (PuzzleGame) async -> Result<PuzzleRound?, PuzzleUnreachable>
-  public var send: @Sendable (PuzzleGame, _ round: String, PuzzleMove) async -> PuzzleRound?
+  /// `handsOver`: the move ends this phone's turn in a game played by turns.
+  public var send:
+    @Sendable (PuzzleGame, _ round: String, PuzzleMove, _ handsOver: Bool) async -> PuzzleRound?
   public var cursor: @Sendable (PuzzleGame, _ round: String, PuzzleCursor) async -> Void
 
   public init(
     fetch: @escaping @Sendable (PuzzleGame) async -> Result<PuzzleRound?, PuzzleUnreachable>,
-    send: @escaping @Sendable (PuzzleGame, String, PuzzleMove) async -> PuzzleRound?,
+    send: @escaping @Sendable (PuzzleGame, String, PuzzleMove, Bool) async -> PuzzleRound?,
     cursor: @escaping @Sendable (PuzzleGame, String, PuzzleCursor) async -> Void
   ) {
     self.fetch = fetch
@@ -34,10 +36,10 @@ public struct PuzzleClient: Sendable {
           return .failure(PuzzleUnreachable())
         }
       },
-      send: { game, round, move in
-        guard let request = PairGameMoveRequest(game: game, round: round, move: move) else {
-          return nil
-        }
+      send: { game, round, move, handsOver in
+        let request = PairGameMoveRequest(
+          game: game, round: round, move: move, handsOver: handsOver)
+        guard let request else { return nil }
         return try? await api.movePairGame(request).puzzle
       },
       cursor: { game, round, cursor in
@@ -51,7 +53,7 @@ public struct PuzzleClient: Sendable {
   public static func local(_ rounds: LocalPuzzleRounds) -> PuzzleClient {
     PuzzleClient(
       fetch: { .success(await rounds.round(of: $0)) },
-      send: { game, round, move in await rounds.keep(move, in: round, of: game) },
+      send: { game, round, move, _ in await rounds.keep(move, in: round, of: game) },
       cursor: { _, _, _ in })
   }
 }
@@ -111,6 +113,8 @@ extension PuzzleGame {
     case .sudoku: .sudoku
     case .shelf: .shelf
     case .keys: .keys
+    case .checkers: .checkers
+    case .kitchen: .kitchen
     }
   }
 }
@@ -121,6 +125,8 @@ extension PairGameKind {
     case .sudoku: .sudoku
     case .shelf: .shelf
     case .keys: .keys
+    case .checkers: .checkers
+    case .kitchen: .kitchen
     }
   }
 }
@@ -166,10 +172,12 @@ extension PairGameRound {
 }
 
 extension PairGameMoveRequest {
-  init?(game: PuzzleGame, round: String, move: PuzzleMove) {
+  init?(game: PuzzleGame, round: String, move: PuzzleMove, handsOver: Bool) {
     guard let roundID = PairGameRoundId(rawValue: round),
       let moveID = PairGameMoveId(rawValue: move.id)
     else { return nil }
-    self.init(game: game.wire, round: roundID, id: moveID, kind: move.kind.wire, args: move.args)
+    self.init(
+      game: game.wire, round: roundID, id: moveID, kind: move.kind.wire, args: move.args,
+      handsOver: handsOver ? true : nil)
   }
 }

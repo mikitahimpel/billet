@@ -1,8 +1,11 @@
 import { Schema } from "effect";
 import { EpochMillis, UserId } from "./ids.ts";
 
-/** Which puzzle. A phone ignores rounds of a kind it does not know. */
-export const PairGameKind = Schema.Literals(["sudoku", "shelf", "keys"]);
+/**
+ * Which game. A phone ignores rounds of a kind it does not know. `kitchen` is the pair's table of
+ * dishes (docs/kitchen-cooking.md): one long round, `table-<k>`.
+ */
+export const PairGameKind = Schema.Literals(["sudoku", "shelf", "keys", "checkers", "kitchen"]);
 export type PairGameKind = typeof PairGameKind.Type;
 
 /**
@@ -24,7 +27,8 @@ export type PairGameMoveId = typeof PairGameMoveId.Type;
 
 /**
  * `start` opens a new round, which becomes the game's current one. `set`/`clear`: a digit in a
- * cell. `mark`/`unmark`: a pencil mark. `place`/`lift`: a piece on the shelf.
+ * cell. `mark`/`unmark`: a pencil mark. `place`/`lift`: a piece on the shelf; in checkers `place`
+ * is one step of a piece. In the kitchen `place` serves a dish and `set` tastes one.
  */
 export const PairGameMoveKind = Schema.Literals([
   "start",
@@ -38,7 +42,8 @@ export const PairGameMoveKind = Schema.Literals([
 export type PairGameMoveKind = typeof PairGameMoveKind.Type;
 
 /** Up to 4 small integers whose meaning is the game's: `set` is `[cell, digit]`, `place` is
- * `[piece, x, y, turns]`. */
+ * `[piece, x, y, turns]` on the shelf and `[from, to]` in checkers. In the kitchen `place` is
+ * `[recipe, stars, burnt, garnish]` and `set` is `[n, reaction]`. */
 export const PairGameArgs = Schema.Array(
   Schema.Int.check(Schema.isBetween({ minimum: -1, maximum: 9999 })),
 ).check(Schema.isMaxLength(4));

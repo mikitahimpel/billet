@@ -143,6 +143,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
                 InboxSheet(model: model, state: HomeState(stores: .live(events: .none, directory: scratchFolder())), open: { _ in }, opensModel: false,
                            now: { Self.now })
             }
+            // The delivery notice draws what this phone last found; a store of its own keeps it out on every run.
+            .defaultAppStorage(Self.freshStorage())
         case .whoKnows(let model):
             NavigationStack { WhoKnowsScreen(state: HomeState(stores: .live(events: .none, directory: scratchFolder())), model: model) }
                 // The intro shows until this phone has seen the round; a store of its own keeps it unseen on every run.

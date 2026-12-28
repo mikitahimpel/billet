@@ -1,0 +1,16 @@
+{
+  "appliances": [
+    "stove",
+    "oven"
+  ],
+  "balance": 40,
+  "bonuses": [],
+  "inks": [
+    "ink-graphite"
+  ],
+  "items": [
+    "lamp",
+    "rug"
+  ],
+  "wishlist": []
+}

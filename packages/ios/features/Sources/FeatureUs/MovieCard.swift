@@ -75,7 +75,7 @@
               case .unknown:
                 EmptyView()
               case nil:
-                ProgressView().frame(maxWidth: .infinity)
+                Placeholder(.lines(4))
               }
             }
             wants(item)

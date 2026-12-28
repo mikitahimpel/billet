@@ -9,15 +9,18 @@ import SwiftUI
 struct SudokuScreen: View {
     let state: HomeState
     let me: String
+    /// No partner to share the board with: nothing is said to be done together.
+    let alone: Bool
     let relay: PuzzleRelay?
 
     @State private var store: SudokuStore
     @State private var feel: PuzzleFeel<SudokuMachine.Feel>
     @State private var asksForNew = false
 
-    init(state: HomeState, client: PuzzleClient, me: String, relay: PuzzleRelay?) {
+    init(state: HomeState, client: PuzzleClient, me: String, alone: Bool, relay: PuzzleRelay?) {
         self.state = state
         self.me = me
+        self.alone = alone
         self.relay = relay
         let feel = PuzzleFeel<SudokuMachine.Feel>()
         _feel = State(initialValue: feel)
@@ -129,7 +132,7 @@ struct SudokuScreen: View {
             CatLine(state: state, line: choosing.last == nil
                 ? "One board for the two of you. Either can play it any time; when you're both on, you'll see "
                     + "where the other is."
-                : "Solved together. \(cat) has curled up on the finished board.", keepsRoom: false)
+                : "\(solved) \(cat) has curled up on the finished board.", keepsRoom: false)
             GroupedSection(header: "Pick a board", footer: choosing.offline
                 ? "The room is out of reach right now. A board started here goes over to \(partner.subject) once it's back."
                 : "Nothing is timed, and the board waits for you both.") {
@@ -155,7 +158,7 @@ struct SudokuScreen: View {
             CatLine(state: state, line: line(play))
             SudokuBoardCanvas(play: play) { store.send(.tapped($0)) }
                 .accessibilityIdentifier("sudokuBoard")
-            Legend(partner: partner, partnerHere: play.partnerIsHere)
+            Legend(partner: alone ? nil : partner, partnerHere: play.partnerIsHere)
             keypad(play)
             HStack(spacing: Space.s) {
                 Button {
@@ -235,32 +238,37 @@ struct SudokuScreen: View {
                 : "\(cat) sniffs the board and puts a paw on \(wrong) digit\(wrong == 1 ? "" : "s") that "
                     + "\(wrong == 1 ? "isn't" : "aren't") right yet."
         case .greeting: "\(partner.sentenceStart) just opened the board. \(cat) looks up."
-        case .proud: "Solved together."
+        case .proud: solved
         }
     }
 
     // MARK: Solved
 
+    private var solved: String { alone ? "Solved." : "Solved together." }
+
     private func solved(_ play: SudokuMachine.Play) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            CatLine(state: state, line: "Solved together. \(cat) curls up on the finished board.")
+            CatLine(state: state, line: "\(solved) \(cat) curls up on the finished board.")
             SudokuBoardCanvas(play: play) { _ in }
-            Legend(partner: partner, partnerHere: play.partnerIsHere)
+            Legend(partner: alone ? nil : partner, partnerHere: play.partnerIsHere)
         }
     }
 }
 
 /// Whose wash is whose, under the board.
 private struct Legend: View {
-    let partner: PartnerWords
+    /// Nil on a phone without a partner, which has only its own digits.
+    let partner: PartnerWords?
     let partnerHere: Bool
 
     var body: some View {
         HStack(spacing: Space.m) {
             swatch(SudokuBoardCanvas.mine, "Yours")
-            swatch(
-                SudokuBoardCanvas.theirs,
-                partnerHere ? "\(partner.sentenceStart), here now" : partner.sentenceStartPossessive)
+            if let partner {
+                swatch(
+                    SudokuBoardCanvas.theirs,
+                    partnerHere ? "\(partner.sentenceStart), here now" : partner.sentenceStartPossessive)
+            }
             Spacer(minLength: 0)
         }
         .font(.ourioCaption)

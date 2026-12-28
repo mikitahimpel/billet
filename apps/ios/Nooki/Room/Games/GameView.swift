@@ -362,8 +362,11 @@ struct ResultToast: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             PrimaryButton("Back to the room", action: done)
-            Button("Play again", action: again)
-                .buttonStyle(QuietButtonStyle())
+            // A dish is tasted once: there is nothing to play again.
+            if result.game != .taste {
+                Button(result.game == .cook ? "Cook again" : "Play again", action: again)
+                    .buttonStyle(QuietButtonStyle())
+            }
         }
     }
 
@@ -371,8 +374,11 @@ struct ResultToast: View {
         ResultStat(title: result.careLabel, id: "game.care") {
             Image(systemName: result.game.symbol)
         }
-        ResultStat(title: "+\(result.coins)", id: "game.coins") { CoinIcon(size: Space.l, relativeTo: .subheadline) }
-            .accessibilityLabel("\(result.coins) coins")
+        // Tasting a dish earns nothing, and says so by leaving the coins out.
+        if result.coins > 0 {
+            ResultStat(title: "+\(result.coins)", id: "game.coins") { CoinIcon(size: Space.l, relativeTo: .subheadline) }
+                .accessibilityLabel("\(result.coins) coins")
+        }
     }
 }
 
@@ -430,6 +436,8 @@ extension MiniGame {
         case .water: "drop.fill"
         case .laser: "tennisball.fill"
         case .brush: "paintbrush.fill"
+        case .cook: "frying.pan.fill"
+        case .taste: "fork.knife"
         }
     }
 
@@ -439,6 +447,8 @@ extension MiniGame {
         case .water: "Water"
         case .laser: "Play"
         case .brush: "Brush"
+        case .cook: "Cook"
+        case .taste: "Taste"
         }
     }
 }
@@ -451,6 +461,8 @@ extension GameResult {
         case .water: "Fresh water"
         case .laser: pounces.map { $0 == 1 ? "1 pounce" : "\($0) pounces" } ?? "Played"
         case .brush: "Brushed"
+        case .cook: "Cooked"
+        case .taste: "Tasted"
         }
     }
 }

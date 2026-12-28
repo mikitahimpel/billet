@@ -26,6 +26,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
     case callout
     case screen
     case streak
+    case loading
 
     @MainActor @ViewBuilder var view: some View {
         VStack(alignment: .leading, spacing: Space.l) {
@@ -46,6 +47,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
             case .callout: Self.calloutPage
             case .screen: Self.screenPage
             case .streak: Self.streakPage
+            case .loading: Self.loadingPage
             }
         }
         .padding(.horizontal, Space.gutter)
@@ -217,6 +219,18 @@ enum GalleryPage: String, CaseIterable, Sendable {
         }
     }
 
+    /// Content that hasn't arrived, at the size of what it becomes: a row with last launch's words, then each
+    /// `Placeholder` shape.
+    @MainActor @ViewBuilder private static var loadingPage: some View {
+        GroupedSection(header: "Partner") {
+            Row("Alex", detail: "Paired since March", symbol: "heart.fill")
+        }
+        .loadingPlaceholder()
+        Placeholder(.lines(3))
+        Placeholder(.rows(2, header: "Recently"))
+        Placeholder(.block(aspect: 3))
+    }
+
     @MainActor @ViewBuilder private static var gaugesPage: some View {
         HStack(spacing: Space.l) {
             Circle().fill(Ink.surfaceRaised)
@@ -354,6 +368,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
             LimitCounter(count: 40, limit: 40)
         }
         FormField("Invite code", placeholder: "Code", text: .constant("K7QM"), error: "That code isn't working.")
+        AddField("Add something to buy", text: .constant("Oat milk"), label: "Add Oat milk") {}
         ScalePicker("A quiet night in", points: 5, low: "Not much", high: "Very much", value: 2) { _ in }
     }
 

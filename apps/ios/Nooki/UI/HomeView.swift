@@ -53,6 +53,7 @@ struct HomeView: View {
     /// Nil without a server to buy packs through.
     @State private var coinPacks: CoinPacksModel?
     @State private var coinsShown: CoinsAsk?
+    @State private var petSheetShown = false
     /// Nil without a server: then Plus has no row anywhere.
     @State private var plus: PlusModel?
     @State private var claim: ClaimModel?
@@ -114,11 +115,11 @@ struct HomeView: View {
     private var showsRoom: Bool { state.tab == .world || showsBoard }
     private var roomScene: RoomScene { showsBoard ? .board : state.room.scene }
     /// Something hides the room whole, or near enough: the canvas, the Inbox, the composer, the profile with its
-    /// Settings, the Coins sheet, or the app not in front. The sheets that open at their content's height (the pet,
-    /// an item, the mood) leave the room showing, and live.
+    /// Settings, the Coins sheet, her sheet (full height with her name and pronouns), or the app not in front. The
+    /// sheets that open at their content's height (an item, the mood) leave the room showing, and live.
     private var roomCovered: Bool {
         state.drawing || state.showsInbox || state.composingNote != nil || state.showsProfile || coinsShown != nil
-            || scenePhase != .active
+            || petSheetShown || scenePhase != .active
     }
     private var roomOnScreen: Bool { showsRoom && !roomCovered }
     /// The World's room can be seen; when it can't, its last frame is kept to show on the way back.
@@ -138,6 +139,7 @@ struct HomeView: View {
         content
         .modifier(PlayPresenting(state: state, store: playPlace, opening: $playOpening))
         .modifier(PlayNewsFeed(state: state, store: playPlace, on: gamesInRoom))
+        .modifier(KitchenPresenting(state: state, room: room, session: session))
         .onChange(of: playShown, initial: true) { _, shown in playPlace.send(.shown(shown)) }
     }
 
@@ -170,6 +172,7 @@ struct HomeView: View {
         .modifier(StreakNudging(streak: state.streak))
         .task {
             LaunchSignposts.event("home first frame")
+            FrameTimings.installIfAsked()
             OurioPerf.start(state: state, hud: { hud = $0 }, sheetGround: { sheetGround = $0 }, selectRoom: select)
             await lift()
         }
@@ -193,7 +196,7 @@ struct HomeView: View {
         }
         .task {
             if let item = UserDefaults.standard.string(forKey: "decorate") { state.decor.send(.opened(item: item == "closet" ? nil : item)) }
-            state.mischief.hint = { [room] in room.mischief($0) }
+            state.mischief.cue = { [room] in room.mischief($0) }
             state.schoolLink.stage.perform = { [room] in room.school($0) }
             // After the launch: see `roomBuildDelay`.
             try? await Task.sleep(for: Self.roomBuildDelay)
@@ -561,36 +564,18 @@ struct HomeView: View {
     }
 
     private var petControls: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            if state.mischiefOn, state.mischief.isHunting, state.room.scene == .home {
-                HuntStrip(state: state)
+        let hunting = state.mischiefOn && state.mischief.isHunting
+        return VStack(alignment: .leading, spacing: Space.m) {
+            if hunting {
+                HuntStrip(state: state, room: state.room.mischief) { select(RoomKind($0)) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             if let homecoming {
                 HomecomingLabel(line: homecoming)
                     .transition(.opacity)
             }
-            if let offer = pushPrimer.state.offer {
-                PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
-                    pushPrimer.send(.turnOnTapped)
-                } notNow: {
-                    withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
-                }
-                .transition(.opacity)
-            }
-            if let offer = widgetOffers?.state.card {
-                widgetOfferCard(offer)
-                    .transition(.opacity)
-            }
-            if let plusInviteShown {
-                PlusWelcomeCard(invite: plusInviteShown) {
-                    self.plusInviteShown = nil
-                    showsPlus = true
-                } dismiss: {
-                    withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
-                }
-                .transition(.opacity)
-            }
+            // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
+            if !hunting { offerCards }
             if waitsForPartner {
                 PartnerWaitControls(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
                     .transition(.opacity)
@@ -599,6 +584,8 @@ struct HomeView: View {
                 PetButton(state: state, needs: { room }) { game in
                     state.care.played(game)
                     room.play(game)
+                } onSheet: { shown in
+                    petSheetShown = shown
                 }
                 Spacer(minLength: 0)
                 if let showcase = room.showcase { ShowcaseLabel(label: showcase) }
@@ -623,6 +610,30 @@ struct HomeView: View {
             guard homecoming != nil else { return }
             guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
             withAnimation(.easeOut(duration: 0.6)) { homecoming = nil }
+        }
+    }
+
+    @ViewBuilder private var offerCards: some View {
+        if let offer = pushPrimer.state.offer {
+            PushPrimerCard(offer: offer, cat: state.petName, avatar: state.coatAvatarName) {
+                pushPrimer.send(.turnOnTapped)
+            } notNow: {
+                withAnimation(Motion.fade(0.3)) { pushPrimer.send(.notNowTapped) }
+            }
+            .transition(.opacity)
+        }
+        if let offer = widgetOffers?.state.card {
+            widgetOfferCard(offer)
+                .transition(.opacity)
+        }
+        if let plusInviteShown {
+            PlusWelcomeCard(invite: plusInviteShown) {
+                self.plusInviteShown = nil
+                showsPlus = true
+            } dismiss: {
+                withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
+            }
+            .transition(.opacity)
         }
     }
 
@@ -923,7 +934,8 @@ struct HomeView: View {
                 activeRate: plan.activeRate, idleRate: plan.idleRate, scale: plan.scale, bloom: plan.bloom,
                 sunShadow: plan.sunShadow, widestLightOnly: plan.widestLightOnly, ambientLift: plan.ambientLift,
                 pulseSlowdown: plan.pulseSlowdown),
-            lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay)
+            lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay,
+            mouse: state.mischiefOn ? state.mischief.drawn : nil)
     }
 
     /// The two accounts of the pair while it has the mysteries; empty otherwise.
@@ -937,8 +949,8 @@ struct HomeView: View {
     private func followStory() {
         state.storyLink.client = session.map { .live($0.api) } ?? .offline
         state.story.send(.disabled)
-        guard let mine = storyKey.first, let theirs = storyKey.last, let episode = EpisodeCatalog.all.first else { return }
-        state.story.send(.enabled(episode, Side(viewer: mine, partner: theirs)))
+        guard let mine = storyKey.first, let theirs = storyKey.last, let casebook = EpisodeCatalog.casebook else { return }
+        state.story.send(.enabled(casebook, Side(viewer: mine, partner: theirs)))
     }
 
     /// Whether this pair has the school, and whose session reaches it.
@@ -997,6 +1009,7 @@ struct HomeView: View {
         case .spotsKnown(let map): state.mischief.roomSpots(map)
         case .playOpened: openPlay()
         case .drew: roomDrew = true
+        case .kitchen(let event): state.kitchen.handle(event)
         case .partnerCared(let care):
             let partner = state.profile.name(of: state.otherPartner)
             withAnimation(Motion.spring(0.3)) {

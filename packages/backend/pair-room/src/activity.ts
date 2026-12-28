@@ -266,6 +266,7 @@ export const activityOf = (
       case "InksGranted":
       case "ItemsGranted":
       case "PostageGranted":
+      case "AppliancesGranted":
       case "WishlistChanged":
       case "LayoutChanged":
       case "LayoutRepeated":

@@ -1,0 +1,128 @@
+{
+  "id": "night-lamp",
+  "title": "Who turns on the lamp?",
+  "teaser": "The desk lamp keeps switching itself on at night.",
+  "opening": "Three mornings in a row, the desk lamp has been on. Nobody left it on. {cat} looks well rested and also, somehow, like someone who was up very late. Look around, each of you.",
+  "beats": [
+    {
+      "id": "warm-lamp",
+      "title": "The warm lamp",
+      "place": "On the desk",
+      "halves": [
+        {
+          "symbol": "lamp.desk.fill",
+          "text": "The lamp is still warm at breakfast. Under it, a ring of fine silver dust, as if someone shook out a very small coat."
+        },
+        {
+          "symbol": "pawprint.fill",
+          "text": "One of {cat}'s hairs is stuck to the switch, right where a paw would press it."
+        }
+      ],
+      "together": "{cat} turns the lamp on at night, and someone dusty comes to sit under it."
+    },
+    {
+      "id": "curtain-dust",
+      "title": "Dust on the curtain",
+      "place": "At the curtain",
+      "halves": [
+        {
+          "symbol": "sparkles",
+          "text": "The same silver dust on the curtain, in two neat fans: the shape of wings at rest."
+        },
+        {
+          "symbol": "moon.stars.fill",
+          "text": "The window has been left open a crack, just wide enough for something soft that flutters."
+        }
+      ],
+      "together": "A moth comes in through the window at night. The lamp is the invitation."
+    },
+    {
+      "id": "dust-drawing",
+      "title": "The drawing",
+      "place": "Under the lamp",
+      "halves": [
+        {
+          "symbol": "map.fill",
+          "text": "A scrap of paper with your room drawn from above: the sofa, the bookcase, the window. Done in dust, and very accurate."
+        },
+        {
+          "symbol": "mappin.and.ellipse",
+          "text": "Three tiny crosses on the drawing: by the sofa, behind the bookcase, on the sill. A fourth place is circled and left empty."
+        }
+      ],
+      "together": "Someone is mapping where things were found. The circled place is still a question."
+    },
+    {
+      "id": "circled-place",
+      "title": "The circled place",
+      "place": "By the front door",
+      "halves": [
+        {
+          "symbol": "door.left.hand.closed",
+          "text": "The circled place is the front door. The doormat has been nudged an inch, as if someone looked underneath."
+        },
+        {
+          "symbol": "key.fill",
+          "text": "Under the mat, an outline pressed into the dust: a small, old key. The key itself isn't there."
+        }
+      ],
+      "together": "The last thing on the list is a key, and it hasn't arrived. Somebody is expecting it."
+    },
+    {
+      "id": "night-shift",
+      "title": "The night shift",
+      "place": "At the lamp, late",
+      "halves": [
+        {
+          "symbol": "eye.fill",
+          "text": "Very late, the lamp clicks on. A pale moth lands on the drawing and walks across it slowly, like someone reading."
+        },
+        {
+          "symbol": "checklist",
+          "text": "Next to the drawing, the list again: \"Button, yes. Ribbon, yes. A light, yes. A key, not yet.\""
+        }
+      ],
+      "together": "The moth needed a light to work by, and {cat} gave it one. Only the key is left."
+    }
+  ],
+  "ask": "Who has been using the lamp at night?",
+  "suspects": [
+    {
+      "id": "moth",
+      "name": "The moth",
+      "blurb": "Pale, dusty, keeps very late hours. Good at drawing."
+    },
+    {
+      "id": "fridge-light",
+      "name": "The fridge light",
+      "blurb": "Also comes on at night. Has never left the kitchen."
+    },
+    {
+      "id": "draft",
+      "name": "The draft",
+      "blurb": "Can open a window a crack. Cannot press a switch."
+    }
+  ],
+  "culprit": "moth",
+  "ending": {
+    "title": "Working late",
+    "lines": [
+      "Past midnight, {cat} stretches up and presses the switch. The lamp glows.",
+      "The moth drifts in through the gap in the window and settles on the paper.",
+      "For an hour the two of them sit there: one drawing in dust, one keeping watch.",
+      "When the map is done, the moth leaves it under the lamp, folded in four.",
+      "Somewhere across town, something with wings and a parcel is getting ready."
+    ],
+    "verdicts": {
+      "both": "You both said the moth. The night shift is solved.",
+      "one": "One of you said the moth. Put your halves together and the dust adds up.",
+      "none": "The moth, all along. Quiet ones are easy to overlook."
+    }
+  },
+  "souvenir": {
+    "id": "dust-map",
+    "name": "The dust map",
+    "note": "Your room from above, drawn by a moth.",
+    "symbol": "map.fill"
+  }
+}

@@ -55,6 +55,7 @@ private struct Catalog: View {
 
         SectionHeader("Buttons and fields")
         Field("A few words (optional)", text: $note, axis: .vertical, lines: 1...3)
+        AddField("Add something to buy", text: $note) {}
         PrimaryButton("Share with Alex") {}
         PrimaryButton("Pick how you feel") {}.disabled(true)
         HStack {

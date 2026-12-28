@@ -1,0 +1,128 @@
+{
+  "id": "red-ribbon",
+  "title": "The ribbon that went for a walk",
+  "teaser": "A long red ribbon has left the shelf without saying goodbye.",
+  "opening": "A long red ribbon, saved from a present, was curled up on the shelf. This morning there is only a clean curl in the dust where it was. {cat} is washing very thoroughly, the way someone does when they'd rather not be asked. Look around, each of you.",
+  "beats": [
+    {
+      "id": "shelf-gap",
+      "title": "The gap on the shelf",
+      "place": "On the bookshelf",
+      "halves": [
+        {
+          "symbol": "books.vertical.fill",
+          "text": "Between two books, a gap the width of a ribbon roll. The dust around it is full of tiny round footprints, much smaller than {cat}'s."
+        },
+        {
+          "symbol": "scissors",
+          "text": "A snipped-off end of red ribbon, cut very neatly, as if by teeth that take pride in their work."
+        }
+      ],
+      "together": "Someone small took the ribbon and cut it to size first. This was planned."
+    },
+    {
+      "id": "little-door",
+      "title": "The little door",
+      "place": "Behind the bookcase",
+      "halves": [
+        {
+          "symbol": "circle.dotted",
+          "text": "Low on the wall behind the bookcase, a hole no bigger than a coin. A red thread is caught on its edge."
+        },
+        {
+          "symbol": "fork.knife",
+          "text": "Next to the hole, a crumb of cheese set out on a bottle cap, like a tiny plate. Someone is being paid."
+        }
+      ],
+      "together": "The ribbon went into the wall, and somebody left a payment at the door."
+    },
+    {
+      "id": "two-trails",
+      "title": "Two trails",
+      "place": "Across the floor",
+      "halves": [
+        {
+          "symbol": "pawprint.fill",
+          "text": "{cat}'s paw prints go from the kitchen to the bookcase and back. Several times. Very casually."
+        },
+        {
+          "symbol": "arrow.up.right",
+          "text": "The tiny round prints go the other way, from the hole to the window, next to a thin line where something was dragged."
+        }
+      ],
+      "together": "{cat} brought the cheese. Someone tiny carried the ribbon to the window. They're working together."
+    },
+    {
+      "id": "window-box",
+      "title": "The window box",
+      "place": "In the window box",
+      "halves": [
+        {
+          "symbol": "leaf.fill",
+          "text": "The soil in the window box is dug in a neat ring. The ribbon is wound tight around the basil stem, like thread on a reel."
+        },
+        {
+          "symbol": "bird.fill",
+          "text": "On the sill outside, a black feather. Glossy, smug and very familiar."
+        }
+      ],
+      "together": "The ribbon is being made into something, and the crow is in on it."
+    },
+    {
+      "id": "signed-note",
+      "title": "The signed note",
+      "place": "Tucked in the basil",
+      "halves": [
+        {
+          "symbol": "envelope.fill",
+          "text": "A note in very small handwriting: \"Ribbon wound, as agreed. One cheese received. Pleasure doing business. M.\""
+        },
+        {
+          "symbol": "checklist",
+          "text": "On the back, a list scratched with a claw: \"Button, yes. Ribbon, yes. A light, not yet. A key, not yet.\""
+        }
+      ],
+      "together": "M. wound the ribbon for cheese. And somebody is working through a list: a button, a ribbon, a light, a key."
+    }
+  ],
+  "ask": "Who took the ribbon?",
+  "suspects": [
+    {
+      "id": "draft",
+      "name": "The draft",
+      "blurb": "Back again. Still has no hands. Still gets blamed."
+    },
+    {
+      "id": "mouse",
+      "name": "The mouse behind the bookcase",
+      "blurb": "Tiny round footprints, excellent with knots. Signs notes with an M."
+    },
+    {
+      "id": "crow",
+      "name": "The crow",
+      "blurb": "Seen at the sill again. Has never tied a knot in its life."
+    }
+  ],
+  "culprit": "mouse",
+  "ending": {
+    "title": "Wound as agreed",
+    "lines": [
+      "That night a mouse no bigger than a thumb comes out from behind the bookcase.",
+      "{cat} sits very still and looks the other way, which is how a cat says thank you to a mouse.",
+      "The mouse winds the last of the ribbon onto an old cotton reel, bites off the end and bows.",
+      "{cat} nudges the cheese across the floor. Business is business.",
+      "Outside, the crow taps the glass twice. Two things on the list are done."
+    ],
+    "verdicts": {
+      "both": "You both said the mouse. Small, but very good at knots.",
+      "one": "One of you said the mouse. Two halves make one answer; that's the whole trick.",
+      "none": "It was the mouse. Easy to miss, which is rather the point of a mouse."
+    }
+  },
+  "souvenir": {
+    "id": "cotton-reel",
+    "name": "The cotton reel",
+    "note": "Red ribbon, wound by a professional.",
+    "symbol": "scissors"
+  }
+}

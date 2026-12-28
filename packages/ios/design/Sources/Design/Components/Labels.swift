@@ -225,6 +225,8 @@ public struct FilterChip: View {
   let symbol: String?
   let isSelected: Bool
   let fullWidth: Bool
+  /// The symbol's colour while not selected, for chips that say whose a thing is.
+  let tint: Color?
   let action: () -> Void
 
   /// A title too long for a full-width chip's cell shrinks this far before it is cut.
@@ -233,19 +235,24 @@ public struct FilterChip: View {
   /// `fullWidth` fills its cell, so chips in a grid come out the same width.
   public init(
     _ title: String, symbol: String? = nil, isSelected: Bool, fullWidth: Bool = false,
-    action: @escaping () -> Void
+    tint: Color? = nil, action: @escaping () -> Void
   ) {
     self.title = title
     self.symbol = symbol
     self.isSelected = isSelected
     self.fullWidth = fullWidth
+    self.tint = tint
     self.action = action
   }
 
   public var body: some View {
     Button(action: action) {
       HStack(spacing: Space.xs + 1) {
-        if let symbol { Image(systemName: symbol).imageScale(.small) }
+        if let symbol {
+          Image(systemName: symbol)
+            .imageScale(.small)
+            .foregroundStyle(isSelected ? Ink.heroInk : tint ?? Ink.textSecondary)
+        }
         Text(title)
           .lineLimit(fullWidth ? 1 : nil)
           .minimumScaleFactor(fullWidth ? Self.shrinkFloor : 1)
@@ -273,6 +280,7 @@ public struct FilterChip: View {
       Chip("Owned", symbol: "checkmark")
       FilterChip("Today", isSelected: true) {}
       FilterChip("Cats", isSelected: false) {}
+      FilterChip("Lamp", symbol: "lamp.table.fill", isSelected: false, tint: .lilac) {}
     }
     HStack(spacing: Space.s) {
       Chip("Brushed", symbol: "paintbrush.fill", fills: true)
