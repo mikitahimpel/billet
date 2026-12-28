@@ -36,6 +36,20 @@ import Wire
         let image = try #require(Snapshot.render(screen.view(model), variant: variant, fits: false), "\(name) drew nothing")
         try Snapshot.match(image, name: name)
     }
+
+    @Test(arguments: GallerySheetScreen.allCases, Snapshot.Variant.allCases)
+    func sheetScreen(_ screen: GallerySheetScreen, _ variant: Snapshot.Variant) async throws {
+        guard screen.draws(variant) else { return }
+        let name = "screen-\(screen.rawValue)-\(variant.rawValue)"
+        let view = await screen.view()
+        let image: CGImage?
+        switch screen.drawing {
+        case .fits: image = Snapshot.render(view, variant: variant, fits: true)
+        case .window: image = await Snapshot.renderWindow(view, variant: variant, presents: false)
+        case .sheet: image = await Snapshot.renderWindow(view, variant: variant, presents: true)
+        }
+        try Snapshot.match(try #require(image, "\(name) drew nothing"), name: name)
+    }
 }
 
 /// The screens a change to the design package reaches most, each with fixed content, and each phase of the two Us
