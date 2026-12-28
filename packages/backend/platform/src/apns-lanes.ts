@@ -6,6 +6,8 @@ import type { NoteReaction } from "@billet/contracts-domain/reaction";
 import type { LoveStreak } from "@billet/contracts-domain/streak";
 import type { ApnsEnvironment, ApnsPush, ApnsPushType, ApnsResult } from "./apns-client.ts";
 import type { NudgeCare } from "@billet/backend-pair-room/cat-nudge";
+import type { PairGameTurn } from "@billet/backend-pair-room/pair-games";
+import { PairGameKind } from "@billet/contracts-domain/pair-game";
 import {
   alertBody,
   byteLength,
@@ -15,6 +17,7 @@ import {
   liveActivityBody,
   matchAlertBody,
   maxPushBytes,
+  pairGameTurnAlertBody,
   riddleAlertBody,
   riddleEndedAlertBody,
   reactionAlertBody,
@@ -94,6 +97,8 @@ export interface PushLaneDependencies {
     to: string,
     at: number,
   ) => Promise<{ readonly catName: string; readonly care: NudgeCare } | undefined>;
+  /** The member who now has the move, while the turn handed over is still theirs. */
+  readonly gameTurn: (turn: GameTurnDelivery) => Promise<string | undefined>;
   readonly tokens: (user: string, kind: string) => Promise<ReadonlyArray<DeviceToken>>;
   readonly dropToken: (token: string, kind: string) => Promise<void>;
   readonly send: (push: ApnsPush) => Promise<ApnsResult>;
@@ -206,6 +211,27 @@ const catNudgeOfDelivery = (
   const colon = rest.indexOf(":");
   const at = Number(rest.slice(0, colon));
   return colon > 0 && Number.isInteger(at) ? { to: rest.slice(colon + 1), at } : undefined;
+};
+
+const gameTurnPrefix = "game-turn:";
+
+/** A turn handed over in a pair game: the game, its round and the move's `n`, as the room said. */
+export type GameTurnDelivery = Omit<PairGameTurn, "round"> & { readonly round: string };
+
+/** Round ids are letters, digits and hyphens, so the colons stay separators. */
+export const gameTurnDeliveryId = (turn: PairGameTurn): string =>
+  `${gameTurnPrefix}${turn.game}:${turn.round}:${turn.n}`;
+
+const isGameKind = (game: string): game is PairGameKind =>
+  (PairGameKind.literals as ReadonlyArray<string>).includes(game);
+
+const gameTurnOfDelivery = (deliveryId: string): GameTurnDelivery | undefined => {
+  if (!deliveryId.startsWith(gameTurnPrefix)) return undefined;
+  const [game, round, nText, ...rest] = deliveryId.slice(gameTurnPrefix.length).split(":");
+  const n = Number(nText);
+  if (game === undefined || round === undefined || rest.length > 0) return undefined;
+  if (!isGameKind(game) || round === "" || !Number.isInteger(n)) return undefined;
+  return { game, round, n };
 };
 
 const sendToAll = async (
@@ -337,6 +363,19 @@ const sendCatNudgeLane = async (
   return sendToAll(nudge.to, lane, body, catNudgeThread, deps);
 };
 
+/** Alert lane only; dropped once the partner moved or a new game replaced the round. */
+const sendGameTurnLane = async (
+  lane: PushLane,
+  turn: GameTurnDelivery,
+  deps: PushLaneDependencies,
+): Promise<DeliveryOutcome> => {
+  if (lane !== "AlertPush") return "Delivered";
+  const recipient = await deps.gameTurn(turn);
+  if (recipient === undefined) return "Abandon";
+  const body = pairGameTurnAlertBody(turn.game);
+  return sendToAll(recipient, lane, body, `t-${turn.game}-${turn.round}`, deps);
+};
+
 /** Abandon when there is no one to send to or nothing will be accepted; n/a lanes count as done. */
 export const sendPushLane = async (
   entry: Pick<DeliveryEntry, "noteId" | "lane">,
@@ -355,6 +394,8 @@ export const sendPushLane = async (
   if (streak !== undefined) return sendStreakLane(entry.lane, streak, deps);
   const nudge = catNudgeOfDelivery(entry.noteId);
   if (nudge !== undefined) return sendCatNudgeLane(entry.lane, nudge, deps);
+  const turn = gameTurnOfDelivery(entry.noteId);
+  if (turn !== undefined) return sendGameTurnLane(entry.lane, turn, deps);
   const note = await deps.note(entry.noteId);
   if (note === undefined) return "Abandon";
   const body = bodyFor(entry.lane, note, deps.nowSeconds());

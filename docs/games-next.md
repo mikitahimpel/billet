@@ -39,6 +39,7 @@ Read from `main` at `d69104c5`. "Labs build" is a TestFlight build made with `la
 | Fold and draw | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; bottom lines miss the fold by a few points; Twogether ships "Fold" |
 | Pack for two | two, one phone | Labs prototype, no server | Labs › Games | nothing kept; "Send it back" tested, not walked |
 | Games in the room | the place, not a game | Labs switch `labs.gamesInRoom`, off | Labs › Games; no remote flag, so it cannot reach Release | glow and sheet seen only in Debug |
+| Checkers ([checkers.md](checkers.md)) | two, by turns | built; `checkers` off | start the flag; Labs › Games › Puzzles | added after this survey (1.2, #1191) |
 | Games cabinet (#1043) | the place | open draft, "do not merge" | owner's word | cubby glows not driven by game state; not seen (no motion check, Mac disk) |
 
 **Fastest to ship to real pairs:** Puzzles for two (walked, #1192; two events, a large-text look,

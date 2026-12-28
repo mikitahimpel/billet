@@ -236,6 +236,40 @@ describe("PairGamesRoom", () => {
     });
   });
 
+  it("names the turn a move hands over, on a retry too, and never stores the word", async () => {
+    const games = roomWith(active);
+    const board = roundId("c-00000000000000ab");
+    const step = (id: string, args: ReadonlyArray<number>, handsOver?: boolean) =>
+      ({
+        _tag: "Move",
+        ...request(args.length === 0 ? "start" : "place", id, board, args, "checkers"),
+        ...(handsOver === undefined ? {} : { handsOver }),
+      }) as const;
+    const start = await at(1, games.run(alice, step("c-1", [], false)));
+    expect(start.turn).toBeUndefined();
+    const jump = await at(2, games.run(alice, step("c-2", [40, 33])));
+    expect(jump.turn).toBeUndefined();
+    const ends = await at(3, games.run(alice, step("c-3", [33, 26], true)));
+    expect(ends.turn).toEqual({ game: "checkers", round: board, n: 3 });
+    expect(ends.moved?.move).not.toHaveProperty("handsOver");
+    const retry = await at(4, games.run(alice, step("c-3", [33, 26], true)));
+    expect(retry).toEqual({ result: ends.result, turn: ends.turn });
+    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 }))).toBe(bob);
+    // Alice's own later step leaves the turn Bob's; Bob's answer ends it.
+    await at(5, games.run(alice, step("c-4", [26, 19])));
+    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 }))).toBe(bob);
+    await at(6, games.run(bob, step("c-5", [17, 24], true)));
+    expect(
+      Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 3 })),
+    ).toBeUndefined();
+    expect(Effect.runSync(games.turnRecipient({ game: "checkers", round: board, n: 5 }))).toBe(
+      alice,
+    );
+    expect(
+      Effect.runSync(games.turnRecipient({ game: "checkers", round: first, n: 5 })),
+    ).toBeUndefined();
+  });
+
   it("refuses strangers and a vacant room, and forgets every move", async () => {
     const games = roomWith(active);
     await at(1, games.run(alice, move("start", "m-1")));
