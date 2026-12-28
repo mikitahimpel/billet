@@ -82,7 +82,7 @@ extension InboxMachine {
         return .loadMoreFailed(after: after)
       }
     case .count:
-      return (try? await list(nil)).map { .counted($0.unread) }
+      return (try? await list(nil)).map { .prefetched($0) }
     case .markRead(let head):
       return (try? await markRead(MarkActivityReadRequest(upTo: head))).map { .counted($0.unread) }
     }
