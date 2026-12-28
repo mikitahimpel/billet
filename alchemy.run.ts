@@ -82,12 +82,28 @@ const eventColumns: Cloudflare.Basin.StreamFieldsSchema = {
 // shows in the admin. Short, since the event rate is low and compaction merges the small files.
 const eventRollSeconds = 60;
 
+// The catalog's maintenance, hourly. The sink commits a file a minute and each commit adds a manifest;
+// without compaction and snapshot expiration they pile up until Basin SQL refuses every query (it
+// reads at most 5,000 manifests; prod reached 9,009 by 2026-12-28). Both jobs run only once the
+// catalog holds a maintenance credential: an R2 Admin Read & Write token, set once per bucket outside
+// the deploy (docs/analytics.md#maintenance), so no deploy needs that token.
+const maxSnapshotAge = "7d";
+const minSnapshotsToKeep = 100;
+
 // The bucket, its catalog, the stream, and the pipeline into the table. `catalogToken` is the
 // sink's own token (R2 Storage and R2 Data Catalog, Edit), kept by Cloudflare in the sink.
 const eventsLake = (catalogToken: Redacted.Redacted<string>) =>
   Effect.gen(function* () {
     const bucket = yield* Cloudflare.R2.Bucket("Analytics");
-    const catalog = yield* Cloudflare.Basin.Catalog("AnalyticsCatalog", { bucket });
+    const catalog = yield* Cloudflare.Basin.Catalog("AnalyticsCatalog", {
+      bucket,
+      compaction: { state: "enabled", targetSizeMb: "128" },
+      snapshotExpiration: {
+        state: "enabled",
+        maxSnapshotAge,
+        minSnapshotsToKeep,
+      },
+    });
     const stream = yield* Cloudflare.Basin.Stream("EventStream", {
       schema: eventColumns,
     });

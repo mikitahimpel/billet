@@ -218,6 +218,22 @@ Worker has the read token and the copy below is done, and D1 before that
 Under "Most chosen" it shows the five most chosen things per name over the same range, with the
 coins spent for purchases.
 
+## Maintenance
+
+The sink commits a file to `analytics.events` every minute, and each commit adds an Iceberg manifest.
+Basin SQL refuses a query that would read more than 5,000 manifests (`40020 scan limit exceeded`),
+so the catalog runs two jobs every hour, declared on `AnalyticsCatalog` in `alchemy.run.ts`:
+compaction into 128 MB files, and snapshot expiration (older than 7 days, keeping at least 100).
+
+- **The credential**: the jobs run with a token kept by the catalog, an account token with Workers
+  R2 Data Catalog Write and Workers R2 Storage Write ("billet R2 catalog maintenance", made
+  2026-12-28 for both stages). Cloudflare shows only whether it is there (`credential_status`).
+  Without it the jobs stay enabled on paper and never run, which is how prod reached 9,009
+  manifests by 2026-12-28. A new stage, or a revoked token, needs it set again:
+  `wrangler r2 bucket catalog compaction enable <bucket> --token <token>`.
+- **Checking**: `GET /accounts/<account>/r2-catalog/<bucket>` returns the maintenance config and
+  the credential's status.
+
 ## Backfill
 
 The days before Basin are copied once from `pair_events` and `event_details` into Basin as
