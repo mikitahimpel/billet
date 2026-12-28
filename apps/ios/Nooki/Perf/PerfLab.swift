@@ -1,4 +1,5 @@
 import BilletKit
+import Design
 import Foundation
 import Observation
 import OSLog
@@ -437,7 +438,13 @@ final class TabSwitchClock {
         // A main thread held up past a frame calls the link late, with the target of the frame it missed.
         let milliseconds = (max(link.targetTimestamp, CACurrentMediaTime()) - started.at) * 1000
         signposter.endInterval("tab switch", started.interval)
-        log.info("tab switch \(started.tab, privacy: .public) \(milliseconds, format: .fixed(precision: 0)) ms")
+        // The tab bar switches as the finger lands.
+        let touched = FrameTimings.sinceTouchDown(at: started.at)
+        let tapped = touched.map { ", the switch \($0) ms after the touch" } ?? ""
+        log.info("""
+            tab switch \(started.tab, privacy: .public) \(milliseconds, format: .fixed(precision: 0)) ms\
+            \(tapped, privacy: .public)
+            """)
         times.add(milliseconds)
     }
 }

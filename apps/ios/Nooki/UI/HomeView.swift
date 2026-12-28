@@ -53,6 +53,7 @@ struct HomeView: View {
     /// Nil without a server to buy packs through.
     @State private var coinPacks: CoinPacksModel?
     @State private var coinsShown: CoinsAsk?
+    @State private var petSheetShown = false
     /// Nil without a server: then Plus has no row anywhere.
     @State private var plus: PlusModel?
     @State private var claim: ClaimModel?
@@ -114,11 +115,11 @@ struct HomeView: View {
     private var showsRoom: Bool { state.tab == .world || showsBoard }
     private var roomScene: RoomScene { showsBoard ? .board : state.room.scene }
     /// Something hides the room whole, or near enough: the canvas, the Inbox, the composer, the profile with its
-    /// Settings, the Coins sheet, or the app not in front. The sheets that open at their content's height (the pet,
-    /// an item, the mood) leave the room showing, and live.
+    /// Settings, the Coins sheet, her sheet (full height with her name and pronouns), or the app not in front. The
+    /// sheets that open at their content's height (an item, the mood) leave the room showing, and live.
     private var roomCovered: Bool {
         state.drawing || state.showsInbox || state.composingNote != nil || state.showsProfile || coinsShown != nil
-            || scenePhase != .active
+            || petSheetShown || scenePhase != .active
     }
     private var roomOnScreen: Bool { showsRoom && !roomCovered }
     /// The World's room can be seen; when it can't, its last frame is kept to show on the way back.
@@ -170,6 +171,7 @@ struct HomeView: View {
         .modifier(StreakNudging(streak: state.streak))
         .task {
             LaunchSignposts.event("home first frame")
+            FrameTimings.installIfAsked()
             OurioPerf.start(state: state, hud: { hud = $0 }, sheetGround: { sheetGround = $0 }, selectRoom: select)
             await lift()
         }
@@ -599,6 +601,8 @@ struct HomeView: View {
                 PetButton(state: state, needs: { room }) { game in
                     state.care.played(game)
                     room.play(game)
+                } onSheet: { shown in
+                    petSheetShown = shown
                 }
                 Spacer(minLength: 0)
                 if let showcase = room.showcase { ShowcaseLabel(label: showcase) }

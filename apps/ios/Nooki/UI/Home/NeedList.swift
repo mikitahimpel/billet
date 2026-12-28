@@ -9,13 +9,21 @@ import Design
 protocol PetNeedsSource: AnyObject {
     var status: CatStatus { get }
     func feed()
+    /// Keeps `status` current while the sheet is open, until cancelled: the sheet covers the room, which reads her
+    /// status only while it can be seen.
+    func followStatus() async
 }
 
 extension PetNeedsSource {
     var needs: PetNeeds? { status.needs }
 }
 
-extension RoomController: PetNeedsSource {}
+extension RoomController: PetNeedsSource {
+    func followStatus() async {
+        guard hasHome else { return }
+        await watchStatus()
+    }
+}
 
 /// Mochi's four needs, a gauge each in two columns: how full it is as a ring and a number, how she feels in a word,
 /// when it next runs low, and the care a tap on the tile gives. Only the lowest need, and only while it wants
@@ -80,6 +88,8 @@ final class FixedNeeds: PetNeedsSource {
     }
 
     func feed() {}
+
+    func followStatus() async {}
 
     static let fromLaunch: FixedNeeds? = UserDefaults.standard.string(forKey: "uitestNeeds")
         .flatMap(Double.init)
