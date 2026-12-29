@@ -1,0 +1,4 @@
+seat_wood = cyl(0.5, 0.12, segs=40, at=(0, 0, 1.14)) | bevel(top_rim, 0.025)
+cushion_coral = cyl(0.45, 0.08, segs=40, at=(0, 0, 1.24)) | bevel(top_rim, 0.03)
+legs_walnut = union([tube([(0.24 * cos(i * pi / 2 + pi / 4), 0.24 * sin(i * pi / 2 + pi / 4), 1.1), (0.36 * cos(i * pi / 2 + pi / 4), 0.36 * sin(i * pi / 2 + pi / 4), 0.0)], r=0.04) for i in range(4)])
+ring_walnut = torus(0.33, 0.03, segs=32) | move(0, 0, 0.4)

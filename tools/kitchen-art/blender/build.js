@@ -7,6 +7,7 @@ import { FOODS } from "./foods.js";
 import { TOOLS } from "./tools.js";
 import { DISHES, dishParts, garnish } from "./dishes.js";
 import { APPLIANCES } from "./appliances.js";
+import { FURNITURE } from "./furniture.js";
 
 const KEEP = new Set(["Floor", "Key", "Fill", "Rim", "Cam"]);
 
@@ -54,6 +55,12 @@ const KINDS = {
     icon: (id) => ({ name: id, parts: null }),
   },
   garnish: { ids: ["garnish"], size: 256, file: () => "garnish", build: (id, p) => garnish(p) },
+  furniture: {
+    ids: Object.keys(FURNITURE),
+    size: 768,
+    file: (id) => `furniture-${id}`,
+    build: (id) => FURNITURE[id](params.sculta),
+  },
 };
 
 // A picture on a clear background, the piece alone, from the counter's three-quarter view.

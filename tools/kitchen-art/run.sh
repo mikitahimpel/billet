@@ -21,9 +21,10 @@ while [ $# -gt 0 ]; do
     *) kinds+=("$1"); shift ;;
   esac
 done
-if [ ${#kinds[@]} -eq 0 ]; then kinds=(appliances tools foods dishes garnish); fi
+if [ ${#kinds[@]} -eq 0 ]; then kinds=(appliances furniture tools foods dishes garnish); fi
 mkdir -p "$work/usd/textures" "$work/look" "$work/sculta" "$work/icons"
-for part in oven blender mixer hob; do
+for part in oven blender mixer hob \
+  furniture-island furniture-table furniture-chair furniture-stool furniture-shelf; do
   sculta eval --strict --scene --out "$work/sculta/$part.glb" \
     < "$here/sculta/$part.sculta" > /dev/null
 done

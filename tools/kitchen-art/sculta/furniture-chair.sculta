@@ -1,0 +1,5 @@
+seat_wood = box(0.7, 0.66, 0.1, at=(0, 0, 0.76)) | bevel(all, 0.02)
+cushion_coral = box(0.64, 0.6, 0.06, at=(0, 0, 0.84)) | bevel(all, 0.025)
+legs_walnut = union([box(0.07, 0.07, 0.72, at=(-0.28 + 0.56 * (i % 2), -0.26 + 0.52 * floor(i / 2), 0.36)) for i in range(4)])
+posts_walnut = union([box(0.07, 0.07, 0.7, at=(-0.28 + 0.56 * i, 0.3, 1.15), rot=(-5, 0, 0)) for i in range(2)])
+back_wood = box(0.66, 0.08, 0.24, at=(0, 0.33, 1.38), rot=(-5, 0, 0)) | bevel(all, 0.02)

@@ -7,7 +7,7 @@ import { hex, mix, smooth, fbm, clay, setMaterial } from "./kit.js";
 
 const D = bpy.data;
 
-const tone = {
+export const tone = {
   sage: hex(0x9db88a),
   sageDeep: hex(0x7e9c6c),
   cream: hex(0xfff3e2),
@@ -67,7 +67,7 @@ function soften(ob, width) {
 }
 
 // Imports one appliance's parts, renames them `${id}_${part}` and paints each by `paints[part]`.
-async function appliance(id, glb, paints, { bevel = 0.025 } = {}) {
+export async function appliance(id, glb, paints, { bevel = 0.025 } = {}) {
   const obs = importParts(glb);
   const parts = [];
   for (const ob of obs) {
@@ -92,7 +92,7 @@ async function appliance(id, glb, paints, { bevel = 0.025 } = {}) {
   return parts;
 }
 
-const mottle = (c, p, k = 0.12) => mix(c, mix(c, [0, 0, 0], 0.25), fbm(p, 10) * k);
+export const mottle = (c, p, k = 0.12) => mix(c, mix(c, [0, 0, 0], 0.25), fbm(p, 10) * k);
 
 export function oven(dir) {
   return appliance("oven", `${dir}/oven.glb`, {
