@@ -2,13 +2,24 @@ import {
   type featureContracts,
   registeredContracts,
 } from "@billet/contracts-domain/feature-modules";
-import type { ClientEventName } from "@billet/contracts-domain/metrics";
+import type { MetricEventName } from "@billet/contracts-domain/metrics";
 import { addDays, type EventRow, type FlagRow, wilson } from "@billet/backend-metrics/funnel";
 import { minimumGroup } from "./admin-retention.ts";
 
 /** "Of pairs" means pairs active in that window, so one that left long ago doesn't count. */
 
-type CoreArea = "cat" | "room" | "shop" | "streak" | "widget" | "notifications" | "plus";
+type CoreArea =
+  | "cat"
+  | "room"
+  | "shop"
+  | "streak"
+  | "pick-tonight"
+  | "games"
+  | "mischief"
+  | "story"
+  | "widget"
+  | "notifications"
+  | "plus";
 
 /** A core area, or a feature module's key. */
 export type FeatureArea = CoreArea | (typeof featureContracts)[number]["key"];
@@ -16,7 +27,8 @@ export type FeatureArea = CoreArea | (typeof featureContracts)[number]["key"];
 interface AreaEvents {
   readonly area: FeatureArea;
   readonly label: string;
-  readonly events: ReadonlyArray<ClientEventName>;
+  /** The app's events, and the server's that count what a pair did in the room. */
+  readonly events: ReadonlyArray<MetricEventName>;
 }
 
 const coreAreas: ReadonlyArray<AreaEvents> = [
@@ -50,6 +62,14 @@ const coreAreas: ReadonlyArray<AreaEvents> = [
     ],
   },
   { area: "streak", label: "Streak", events: ["StreakOpened", "StreakMilestoneSeen"] },
+  {
+    area: "pick-tonight",
+    label: "Pick tonight",
+    events: ["PickTonightOpened", "PickTonightMatched", "PickTonightPlanned"],
+  },
+  { area: "games", label: "Games", events: ["GameStarted", "GameFinished"] },
+  { area: "mischief", label: "Hide and seek", events: ["MouseHidden", "MouseFound"] },
+  { area: "story", label: "Story", events: ["ClueFound", "CaseSolved"] },
   {
     area: "widget",
     label: "Widget",
@@ -85,7 +105,7 @@ export const featureAreas: ReadonlyArray<AreaEvents> = [
   ...registeredContracts.map(({ key, label, events }): AreaEvents => ({
     area: key as FeatureArea,
     label,
-    events: Object.keys(events) as ReadonlyArray<ClientEventName>,
+    events: Object.keys(events) as ReadonlyArray<MetricEventName>,
   })),
 ];
 
@@ -109,7 +129,7 @@ export interface UsageCell {
 export interface FeatureRow {
   readonly area: FeatureArea;
   /** The event, or null for the area's "any of these" row. */
-  readonly event: ClientEventName | null;
+  readonly event: MetricEventName | null;
   /** One per group, in the order of `groups`. */
   readonly cells: ReadonlyArray<UsageCell>;
 }

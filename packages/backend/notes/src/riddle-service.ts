@@ -4,6 +4,7 @@ import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { Riddle } from "@billet/contracts-domain/riddle";
 import type { RiddlesResponse } from "@billet/contracts-http-api/riddle";
 import type { RiddleCommand, RiddleResult } from "@billet/backend-pair-room/riddle";
+import { Metrics } from "@billet/backend-metrics/metrics";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
 import { InvalidNote, NotesNotFound, NotesUnavailable, RiddleRefused } from "./notes-error.ts";
@@ -34,13 +35,14 @@ export class RiddleService extends Context.Service<
   static readonly layer: Layer.Layer<
     RiddleService,
     never,
-    PairingRepository | PairRooms | MediaStore
+    PairingRepository | PairRooms | MediaStore | Metrics
   > = Layer.effect(
     RiddleService,
     Effect.gen(function* () {
       const pairing = yield* PairingRepository;
       const rooms = yield* PairRooms;
       const media = yield* MediaStore;
+      const metrics = yield* Metrics;
 
       const pairOf = (userId: UserId) =>
         pairing.findPair(userId).pipe(
@@ -77,6 +79,28 @@ export class RiddleService extends Context.Service<
         }
       };
 
+      // A sent drawing starts a round and a solve or a give-up ends it. A retry answers with the
+      // same riddle, under the same key, so it counts once.
+      const recordRound = (
+        userId: UserId,
+        pairId: PairId,
+        command: RiddleCommand,
+        answer: RiddleAnswer,
+      ) => {
+        if (answer._tag !== "Changed") return Effect.void;
+        const { id, state } = answer.riddle;
+        const ended = state._tag !== "Open";
+        if (command._tag !== "Send" && !ended) return Effect.void;
+        const name = ended ? "GameFinished" : "GameStarted";
+        return metrics.record({
+          userId,
+          pairId,
+          name,
+          detail: "draw-guess",
+          onceKey: `draw-guess:${name}:${pairId}:${id}`,
+        });
+      };
+
       const run = Effect.fn("RiddleService.run")(function* (
         userId: UserId,
         command: RiddleCommand,
@@ -91,11 +115,13 @@ export class RiddleService extends Context.Service<
           }
         }
         const first = yield* rooms.riddle(pairId, userId, command);
-        if (first._tag === "Refused" && first.reason === "NotOpen") {
-          yield* openRoom(pairId);
-          return yield* answer(yield* rooms.riddle(pairId, userId, command));
-        }
-        return yield* answer(first);
+        const result =
+          first._tag === "Refused" && first.reason === "NotOpen"
+            ? yield* openRoom(pairId).pipe(Effect.andThen(rooms.riddle(pairId, userId, command)))
+            : first;
+        const riddle = yield* answer(result);
+        yield* recordRound(userId, pairId, command, riddle);
+        return riddle;
       });
 
       return RiddleService.of({ run });

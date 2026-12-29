@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect";
 import { Digest } from "effect/crypto";
-import { pairHashOf } from "@billet/backend-metrics/analytics";
+import { onceIdOf, pairHashOf } from "@billet/backend-metrics/analytics";
 import {
   type EventRecord,
   eventRecordOf,
@@ -45,6 +45,13 @@ const pairRefsOf = (pairIds: ReadonlyArray<PairId>) =>
     pairHashOf(pairId).pipe(Effect.map((hash) => [pairId, hash] as const)),
   ).pipe(Effect.map((entries) => new Map<string, string>(entries)));
 
+/** The app's id, one derived from the event's `onceKey`, or a new one. */
+const idOf = (event: PendingEvent): Effect.Effect<string, never, Digest.Digest> => {
+  if (event.eventId !== undefined) return Effect.succeed(event.eventId);
+  if (event.onceKey !== undefined) return onceIdOf(event.onceKey);
+  return Effect.sync(() => crypto.randomUUID());
+};
+
 const recordsOf = (
   db: D1Database,
   events: ReadonlyArray<PendingEvent>,
@@ -54,12 +61,16 @@ const recordsOf = (
     const pairIds = [...new Set(events.flatMap(({ pairId }) => (pairId ? [pairId] : [])))];
     const people = yield* analyticsIdsOf(db, userIds);
     const pairs = yield* pairRefsOf(pairIds);
-    return events.map((event) =>
-      eventRecordOf(event, {
-        id: event.eventId ?? crypto.randomUUID(),
-        analyticsId: event.userId === undefined ? null : (people.get(event.userId) ?? null),
-        pairRef: event.pairId === undefined ? null : (pairs.get(event.pairId) ?? null),
-      }),
+    return yield* Effect.forEach(events, (event) =>
+      idOf(event).pipe(
+        Effect.map((id) =>
+          eventRecordOf(event, {
+            id,
+            analyticsId: event.userId === undefined ? null : (people.get(event.userId) ?? null),
+            pairRef: event.pairId === undefined ? null : (pairs.get(event.pairId) ?? null),
+          }),
+        ),
+      ),
     );
   });
 

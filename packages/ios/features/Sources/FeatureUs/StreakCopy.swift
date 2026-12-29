@@ -31,6 +31,11 @@ public nonisolated struct StreakCopy: Equatable, Sendable {
 
   var isPaired: Bool { daysTogether != nil }
 
+  /// The badge's day when today is lit on it: the card then says "Day 7 is in."
+  var badgeReached: Int? {
+    status == .done && LoveStreak.milestones.contains(days) ? days : nil
+  }
+
   /// What today needs. While unpaired the invitation says it, until a streak of one's own is going.
   var line: (lead: String, rest: String)? {
     guard isPaired || status != .cold else { return nil }

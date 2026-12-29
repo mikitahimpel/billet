@@ -1455,6 +1455,23 @@ describe("Basin", () => {
     expect(new Set(opened.map(({ id }) => id)).size).toBe(1);
     expect(opened).toHaveLength(2);
   });
+
+  it("records a Pick tonight match itself, and drops an app's own report of it", async () => {
+    const { owner, claimer } = await pairOf("subject-pick-a", "subject-pick-b");
+    const want = { title: { _tag: "Title", kind: "movie", tmdb: 603 }, choice: "want", name: "Up" };
+    const swipe = (token: string) => call(routes.swipePickTonight.path, json(want, "POST", token));
+    expect((await swipe(owner)).status).toBe(200);
+    expect((await swipe(claimer)).status).toBe(200);
+    expect((await swipe(claimer)).status).toBe(200);
+    const older = await call("/v1/events", json({ events: ["PickTonightMatched"] }, "POST", owner));
+    expect(older.status).toBe(204);
+
+    const matched = recordedEvents.filter(({ name }) => name === "PickTonightMatched");
+    expect(matched.map(({ source }) => source)).toEqual(["server"]);
+    expect(matched[0]?.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+  });
 });
 
 describe("routes from the contracts", () => {

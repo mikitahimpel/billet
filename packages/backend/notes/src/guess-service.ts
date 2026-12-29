@@ -3,6 +3,7 @@ import type { UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { GuessResponse } from "@billet/contracts-http-api/guess";
 import type { GuessCommand, GuessResult } from "@billet/backend-pair-room/guess";
+import { Metrics } from "@billet/backend-metrics/metrics";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
 import { GuessRefused, NotesNotFound, NotesUnavailable } from "./notes-error.ts";
@@ -20,12 +21,13 @@ export class GuessService extends Context.Service<
     ) => Effect.Effect<GuessResponse, NotesNotFound | NotesUnavailable | GuessRefused>;
   }
 >()("@billet/backend-notes/GuessService") {
-  static readonly layer: Layer.Layer<GuessService, never, PairingRepository | PairRooms> =
+  static readonly layer: Layer.Layer<GuessService, never, PairingRepository | PairRooms | Metrics> =
     Layer.effect(
       GuessService,
       Effect.gen(function* () {
         const pairing = yield* PairingRepository;
         const rooms = yield* PairRooms;
+        const metrics = yield* Metrics;
 
         const pairOf = (userId: UserId) =>
           pairing.findPair(userId).pipe(
@@ -62,17 +64,38 @@ export class GuessService extends Context.Service<
           }
         };
 
+        // Each partner's first answer starts the round and the answer that brings the reveal ends
+        // it. Both partners, and a retry, record under the same keys, so each counts once.
+        const recordRound = (userId: UserId, pairId: PairId, view: GuessResponse) => {
+          const round = view.round.id;
+          const names = [
+            ...(view.answers.length === 1 ? (["GameStarted"] as const) : []),
+            ...(view.reveal === undefined ? [] : (["GameFinished"] as const)),
+          ];
+          return metrics.recordMany(
+            names.map((name) => ({
+              userId,
+              pairId,
+              name,
+              detail: "who-knows",
+              onceKey: `who-knows:${name}:${pairId}:${round}`,
+            })),
+          );
+        };
+
         const run = Effect.fn("GuessService.run")(function* (
           userId: UserId,
           command: GuessCommand,
         ) {
           const pairId = yield* pairOf(userId);
           const first = yield* rooms.guess(pairId, userId, command);
-          if (first._tag === "Refused" && first.reason === "NotOpen") {
-            yield* openRoom(pairId);
-            return yield* answer(yield* rooms.guess(pairId, userId, command));
-          }
-          return yield* answer(first);
+          const result =
+            first._tag === "Refused" && first.reason === "NotOpen"
+              ? yield* openRoom(pairId).pipe(Effect.andThen(rooms.guess(pairId, userId, command)))
+              : first;
+          const view = yield* answer(result);
+          if (command._tag === "Answer") yield* recordRound(userId, pairId, view);
+          return view;
         });
 
         return GuessService.of({ run });
