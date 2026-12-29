@@ -615,6 +615,8 @@ final class MixStation: KitchenStation {
 final class BlendStation: KitchenStation {
     /// The lid's middle, in the blender's frame, for its wobble.
     private static let lidPivot = SIMD3<Float>(0, 0.141, 0)
+    /// The smoothie rising in the jar: a unit cylinder scaled to the jar's inside.
+    private static let fillRadius: Float = 0.026
     private let kit: StationKit
     private let root: Entity
     private let base: SIMD3<Float>
@@ -651,13 +653,13 @@ final class BlendStation: KitchenStation {
         chunks = root.group(at: floor)
         for (i, food) in foods.enumerated() {
             let cut = FoodLook.make(food, .chopped)
-            cut.scale = .init(repeating: 0.42)
+            cut.scale = .init(repeating: 0.55)
             cut.position = [Float(i) * 0.012 - 0.006, Float(i) * 0.012, 0]
             chunks.addChild(cut)
         }
         let tone: UInt32 = foods.contains(.strawberry) ? 0xF29AA8 : 0xF2DFA0
-        fill = root.cylinder(1, 0.026, Clay.matte(tone, roughness: 0.3), at: floor)
-        fill.scale = [1, 0.0001, 1]
+        fill = root.cylinder(1, 1, Clay.matte(tone, roughness: 0.3), at: floor)
+        fill.scale = [Self.fillRadius, 0.0001, Self.fillRadius]
         puffs = Puffs(under: root)
         kit.deck.say("Press and hold to blend, in short bursts")
     }
@@ -722,8 +724,8 @@ final class BlendStation: KitchenStation {
         // The vortex: the chunks swirl round and shrink; the smoothie rises.
         chunks.orientation = simd_quatf(angle: spin * 0.3, axis: [0, 1, 0])
         let size = Float(0.4 + 0.6 * jarState.chunks)
-        for child in chunks.children { child.scale = .init(repeating: 0.42 * size) }
-        fill.scale = [1, max(Float(1 - jarState.chunks) * 0.055, 0.0001), 1]
+        for child in chunks.children { child.scale = .init(repeating: 0.55 * size) }
+        fill.scale = [Self.fillRadius, max(Float(1 - jarState.chunks) * 0.055, 0.0001), Self.fillRadius]
         fill.position.y = base.y + KitchenSizes.blenderJarBase + 0.008 + fill.scale.y / 2
         let shake: Float = running ? 0.0012 : 0
         let jitter = SIMD3<Float>(sin(clock * 90) * shake, 0, cos(clock * 77) * shake)
@@ -734,7 +736,7 @@ final class BlendStation: KitchenStation {
         lid?.position = Self.lidPivot + [0, pop, 0]
         lid?.orientation = simd_quatf(angle: sin(clock * 40) * wobble + lidPop * 0.4, axis: [0, 0, 1])
         kit.feel.hum(running ? Float(0.35 + jarState.pressure * 0.6) : 0, sharpness: 0.85)
-        let label = jarState.wobbling ? "Let go!" : (running ? "Blending" : "Hold to blend")
+        let label = jarState.wobbling ? "Let go!" : (running ? "Blending" : "Hold")
         kit.deck.show(1 - jarState.chunks, label)
     }
 
