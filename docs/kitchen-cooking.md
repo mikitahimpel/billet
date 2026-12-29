@@ -194,9 +194,9 @@ from the same models, in the appliances and dishes runs.
 | --- | --- | --- | --- |
 | ![](images/kitchen-cooking/foods.webp) | ![](images/kitchen-cooking/dishes.webp) | ![](images/kitchen-cooking/tools.webp) | ![](images/kitchen-cooking/props.webp) |
 
-| Old clay and the new models | Plating | The mixer | The result |
-| --- | --- | --- | --- |
-| ![](images/kitchen-cooking/before-after.webp) | ![](images/kitchen-cooking/kitchen-plate.webp) | ![](images/kitchen-cooking/kitchen-mix.webp) | ![](images/kitchen-cooking/kitchen-result.webp) |
+| Old clay and the new models | Chopping | Plating | The mixer | The result |
+| --- | --- | --- | --- | --- |
+| ![](images/kitchen-cooking/before-after.webp) | ![](images/kitchen-cooking/kitchen-chop.webp) | ![](images/kitchen-cooking/kitchen-plate.webp) | ![](images/kitchen-cooking/kitchen-mix.webp) | ![](images/kitchen-cooking/kitchen-result.webp) |
 
 ## The flag
 
