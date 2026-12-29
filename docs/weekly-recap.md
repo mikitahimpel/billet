@@ -91,7 +91,7 @@ Final English. `[Cat]` is the cat's name.
 | Button | Open |
 | Failed | "Couldn't load your week." · Try again |
 
-**Sheet** (`BilletSheet`, `.medium`, informational: `xmark` only):
+**Sheet** (`BilletSheet`, `.large`, informational: `xmark` only):
 
 | Part | Copy |
 | --- | --- |
