@@ -35,7 +35,7 @@
               if state.kitchenOn { KitchenShelf(state: state) }
             case .furniture, .decor, .mochi, .room:
               grid(Catalog.items(in: state.shopCategory, cat: state.petName))
-                .padding(.horizontal, Space.l)
+                .padding(.horizontal, Space.gutter)
             }
           }
           .tabContentInsets()
@@ -48,7 +48,7 @@
           }
         }
         .environment(scrolling)
-        .ourioScrollEdges()
+        .scrollGround()
         .onChange(of: state.shopFocus, initial: true) { _, focus in
           guard let focus else { return }
           switch focus {
@@ -113,7 +113,7 @@
         GroupedSection {
           PlusRow(entry: plus.entry) { showsPlus = true }
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.gutter)
         .sheet(isPresented: $showsPlus) {
           PlusSheet(
             model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
@@ -123,7 +123,7 @@
       FeaturedCard(state: state, offer: state.shop.offers.featured(on: now)) {
         sheetSet = SetChoice(pieces: $0)
       }
-      .padding(.horizontal, Space.l)
+      .padding(.horizontal, Space.gutter)
       .shopAppear()
 
       VStack(alignment: .leading, spacing: Space.m) {
@@ -137,7 +137,7 @@
           }
           .accessibilityLabel("New deals at midnight")
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.gutter)
         dealsRow(
           state.shop.offers.deals(on: now).compactMap {
             Catalog.item($0.itemID, cat: state.petName)
@@ -146,7 +146,7 @@
       .id("deals")
 
       DailyGiftCard(state: state)
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.gutter)
         .shopAppear()
 
       VStack(alignment: .leading, spacing: Space.m) {
@@ -160,7 +160,7 @@
           .shopAppear()
         }
       }
-      .padding(.horizontal, Space.l)
+      .padding(.horizontal, Space.gutter)
       .id("bundles")
 
       VStack(alignment: .leading, spacing: Space.m) {
@@ -171,7 +171,7 @@
           CollectionCard(state: state, collection: collection) { sheetItem = $0 }
         }
       }
-      .padding(.horizontal, Space.l)
+      .padding(.horizontal, Space.gutter)
       .id("collections")
 
       Text(
@@ -179,7 +179,7 @@
       )
       .font(.ourioCaption)
       .foregroundStyle(Ink.textSecondary)
-      .padding(.horizontal, Space.l)
+      .padding(.horizontal, Space.gutter)
     }
 
     /// The day's deals side by side in one row that scrolls sideways, each tile as wide as a grid tile on an iPhone.
@@ -191,7 +191,7 @@
               .modifier(DealWidth())
           }
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.gutter)
       }
       .scrollIndicators(.hidden)
       // The tiles' shadows reach past the row's own height.

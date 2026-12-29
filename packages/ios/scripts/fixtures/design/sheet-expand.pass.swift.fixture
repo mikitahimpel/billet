@@ -1,0 +1,9 @@
+struct Good: View {
+  var body: some View {
+    BilletSheet("Profile", size: .large) {
+      NavigationLink { Page("Edit") { Editor() } } label: { Text("Edit") }
+      // .expandsSheet() grows the sheet after the push.
+      Text(".expandsSheet()")
+    }
+  }
+}

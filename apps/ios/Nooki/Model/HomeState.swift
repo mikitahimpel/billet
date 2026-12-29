@@ -85,7 +85,9 @@ struct HomeStores {
     let schoolLink: SchoolLink
 
     /// `directory` is the App Group in the app; every file-backed store below keeps its files there.
-    static func live(events: EventReporter, haptics: Haptics = .setting, directory: URL) -> HomeStores {
+    static func live(
+        events: EventReporter, haptics: Haptics = .setting, directory: URL, now: @escaping () -> Date = { .now }
+    ) -> HomeStores {
         #if DEBUG
         LandingDemo.prepare()
         #endif
@@ -95,7 +97,9 @@ struct HomeStores {
         let moments = MomentStore(directory: directory)
         let notes = NoteStore(directory: directory)
         let care = CatCare(wallet: wallet, streak: streak, events: events)
-        let shop = ShopModel(wallet: wallet, couple: profile, care: care, events: events) { CatProfile.name() }
+        let shop = ShopModel(wallet: wallet, couple: profile, care: care, events: events, now: now) {
+            CatProfile.name()
+        }
         let us = UsStore(directory: directory) { shop.earn($0) }
         let mischief = MischiefModel.live(profile: profile, events: events)
         let members: GiftsModel.Members = { profile.couple.pair.map { (profile.couple.viewer, $0.users) } }

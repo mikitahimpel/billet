@@ -20,18 +20,16 @@ public enum SheetSize: Sendable {
   case mediumLarge
 }
 
-/// Where a `BilletSheet` puts content shorter than the sheet.
-public enum SheetAlignment: Sendable {
-  case top
-  /// Centred in the space left over: a waiting, empty or finished state.
-  case center
-}
-
+/// The one sheet template. The title sits in the bar at the same height on every sheet; chips, a
+/// subtitle line or a search field go in `header:`, pinned under it at one height too. The content
+/// starts at the top under them, and an `EmptyState` that is the whole content is centred between
+/// the bar and the actions. `primary:` and `secondary:` pin the actions at the bottom edge, where the
+/// content scrolls under them.
+///
 /// Close sits trailing; with `onConfirm` a honey checkmark takes that edge and close moves leading.
 /// A sheet's own toolbar items go on the content: a `.toolbar` on the `BilletSheet` itself sits
-/// outside its navigation stack and is never drawn. `primary:` and `secondary:` pin the sheet's
-/// actions at its bottom edge, where the content scrolls under them.
-public struct BilletSheet<Content: View, Actions: View>: View {
+/// outside its navigation stack and is never drawn.
+public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
   enum ClosePlacement: Equatable {
     case leading
     case trailing
@@ -44,17 +42,19 @@ public struct BilletSheet<Content: View, Actions: View>: View {
   let hasChanges: Bool?
   let size: SheetSize
   let scrolls: Bool
-  let alignment: SheetAlignment
   let confirm: (action: () -> Void, isEnabled: Bool)?
   let content: Content
+  let header: Header
   let actions: Actions
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.sheetGround) private var ground
+  /// The content with its padding, the header, the actions and the bar over them: what a fitted
+  /// detent adds up.
   @State private var fitHeight: CGFloat = 0
+  @State private var headerHeight: CGFloat = 0
   @State private var actionsHeight: CGFloat = 0
-  /// The scroll view's height inside its bars, which centred content fills.
-  @State private var viewport: CGFloat = 0
+  @State private var barHeight: CGFloat = 0
   /// The tallest this sheet has been: its large height, which the first layout (large alone) reaches.
   @State private var tallest: CGFloat = 0
   @State private var askingToDiscard = false
@@ -64,18 +64,17 @@ public struct BilletSheet<Content: View, Actions: View>: View {
   @State private var opened = CACurrentMediaTime()
 
   init(
-    _ title: String, subtitle: String?, size: SheetSize, scrolls: Bool, alignment: SheetAlignment,
-    hasChanges: Bool?, onConfirm: (() -> Void)?, canConfirm: Bool, content: Content,
-    actions: Actions
+    _ title: String, subtitle: String?, size: SheetSize, scrolls: Bool, hasChanges: Bool?,
+    onConfirm: (() -> Void)?, canConfirm: Bool, content: Content, header: Header, actions: Actions
   ) {
     self.title = title
     self.subtitle = subtitle
     self.hasChanges = hasChanges
     self.size = size
     self.scrolls = scrolls
-    self.alignment = alignment
     self.confirm = onConfirm.map { ($0, canConfirm) }
     self.content = content
+    self.header = header
     self.actions = actions
   }
 
@@ -86,6 +85,11 @@ public struct BilletSheet<Content: View, Actions: View>: View {
     #endif
     NavigationStack {
       body(of: content)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.safeAreaInsets.top
+        } action: {
+          barHeight = ceil($0)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(ground == .glass ? Color.clear : Ink.screen)
         .navigationTitle(subtitle == nil ? title : "")
@@ -144,30 +148,20 @@ public struct BilletSheet<Content: View, Actions: View>: View {
   @ViewBuilder private func body(of content: Content) -> some View {
     if scrolls {
       ScrollView {
-        content
+        SheetContent(content: content, centresEmptyState: size != .fit)
           .padding(.horizontal, Space.gutter)
-          .padding(.vertical, Space.l)
+          .padding(.vertical, Space.pageEdge)
           .onGeometryChange(for: CGFloat.self) {
             $0.size.height
           } action: {
             fitHeight = ceil($0)
           }
-          .frame(
-            maxWidth: .infinity, minHeight: alignment == .center ? viewport : nil,
-            alignment: alignment == .center ? .center : .top)
+          .frame(maxWidth: .infinity, alignment: .top)
       }
-      .onScrollGeometryChange(for: CGFloat.self) {
-        $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom
-      } action: { _, height in
-        viewport = max(0, height)
-      }
-      // The viewport above is only measured once the scroll geometry changes, which a page shown
-      // fresh in a new sheet may never do; this centres short content from the first frame.
-      .defaultScrollAnchor(alignment == .center ? .center : .top, for: .alignment)
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
-      .ourioScrollEdges()
+      .modifier(SheetHeaderSlot(header: header, height: $headerHeight))
       .modifier(ActionsBar(actions: actions, height: $actionsHeight))
     } else {
       content
@@ -198,13 +192,11 @@ public struct BilletSheet<Content: View, Actions: View>: View {
     }
   }
 
-  private var fitted: CGFloat { fitHeight + actionsHeight + Self.chrome }
+  /// A custom detent's height leaves out the home indicator's inset, which the system adds under it.
+  private var fitted: CGFloat { barHeight + headerHeight + fitHeight + actionsHeight }
 
-  /// A fit detent closer to large than this is no step worth having, and reads as large to the system.
-  private static var nearLarge: CGFloat { 120 }
-
-  /// The navigation bar and the home indicator around the content of a fitted sheet.
-  private static var chrome: CGFloat { 56 + 34 }
+  /// A fitted detent this close to large reads as large: the system would keep it an inset card.
+  private static var nearLarge: CGFloat { Size.control }
 
   private func close() {
     if hasChanges == true { askingToDiscard = true } else { dismiss() }
@@ -228,45 +220,123 @@ public struct BilletSheet<Content: View, Actions: View>: View {
   }
 }
 
-extension BilletSheet where Actions == EmptyView {
+extension BilletSheet where Header == EmptyView, Actions == EmptyView {
   /// - Parameters:
-  ///   - scrolls: Pass false for content that is a `List` or a scroll view itself.
+  ///   - scrolls: Pass false for content that is a `List` or a scroll view itself; it then lays out
+  ///     its own header with `.sheetHeader { }`.
   ///   - hasChanges: False disables confirm; true makes close ask first and blocks swipe-down.
   public init(
     _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
-    alignment: SheetAlignment = .top, hasChanges: Bool? = nil, onConfirm: (() -> Void)? = nil,
-    canConfirm: Bool = true, @ViewBuilder content: () -> Content
+    hasChanges: Bool? = nil, onConfirm: (() -> Void)? = nil, canConfirm: Bool = true,
+    @ViewBuilder content: () -> Content
   ) {
     self.init(
-      title, subtitle: subtitle, size: size, scrolls: scrolls, alignment: alignment,
-      hasChanges: hasChanges, onConfirm: onConfirm, canConfirm: canConfirm, content: content(),
+      title, subtitle: subtitle, size: size, scrolls: scrolls, hasChanges: hasChanges,
+      onConfirm: onConfirm, canConfirm: canConfirm, content: content(), header: EmptyView(),
       actions: EmptyView())
   }
 }
 
-extension BilletSheet {
+extension BilletSheet where Actions == EmptyView {
+  /// A sheet with chips, a line or a search field pinned under its title: `header` sits at the
+  /// gutter, one height on every sheet, and the content scrolls away under it.
+  public init(
+    _ title: String, subtitle: String? = nil, size: SheetSize = .large,
+    hasChanges: Bool? = nil, onConfirm: (() -> Void)? = nil, canConfirm: Bool = true,
+    @ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header
+  ) {
+    self.init(
+      title, subtitle: subtitle, size: size, scrolls: true, hasChanges: hasChanges,
+      onConfirm: onConfirm, canConfirm: canConfirm, content: content(), header: header(),
+      actions: EmptyView())
+  }
+}
+
+extension BilletSheet where Header == EmptyView {
   /// A sheet whose actions sit at its bottom edge: `primary` last, `secondary` above it and quieter
   /// (`SecondaryButton(style: .quiet)` beside a primary). Such a sheet never confirms in the bar.
   public init<Primary: View, Secondary: View>(
     _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
-    alignment: SheetAlignment = .top, @ViewBuilder content: () -> Content,
-    @ViewBuilder primary: () -> Primary, @ViewBuilder secondary: () -> Secondary
+    @ViewBuilder content: () -> Content, @ViewBuilder primary: () -> Primary,
+    @ViewBuilder secondary: () -> Secondary
   ) where Actions == ActionSlot<Primary, Secondary> {
     self.init(
-      title, subtitle: subtitle, size: size, scrolls: scrolls, alignment: alignment,
-      hasChanges: nil, onConfirm: nil, canConfirm: true, content: content(),
+      title, subtitle: subtitle, size: size, scrolls: scrolls, hasChanges: nil, onConfirm: nil,
+      canConfirm: true, content: content(), header: EmptyView(),
       actions: ActionSlot(primary: primary, secondary: secondary))
   }
 
   public init<Primary: View>(
     _ title: String, subtitle: String? = nil, size: SheetSize = .large, scrolls: Bool = true,
-    alignment: SheetAlignment = .top, @ViewBuilder content: () -> Content,
-    @ViewBuilder primary: () -> Primary
+    @ViewBuilder content: () -> Content, @ViewBuilder primary: () -> Primary
   ) where Actions == ActionSlot<Primary, EmptyView> {
     self.init(
-      title, subtitle: subtitle, size: size, scrolls: scrolls, alignment: alignment,
-      content: content, primary: primary
+      title, subtitle: subtitle, size: size, scrolls: scrolls, content: content, primary: primary
     ) { EmptyView() }
+  }
+}
+
+extension BilletSheet {
+  /// A pinned header and actions at the bottom edge.
+  public init<Primary: View, Secondary: View>(
+    _ title: String, subtitle: String? = nil, size: SheetSize = .large,
+    @ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header,
+    @ViewBuilder primary: () -> Primary, @ViewBuilder secondary: () -> Secondary
+  ) where Actions == ActionSlot<Primary, Secondary> {
+    self.init(
+      title, subtitle: subtitle, size: size, scrolls: true, hasChanges: nil, onConfirm: nil,
+      canConfirm: true, content: content(), header: header(),
+      actions: ActionSlot(primary: primary, secondary: secondary))
+  }
+}
+
+extension ContainerValues {
+  /// Set by `EmptyState`, so a sheet can tell when the empty state is all it shows.
+  @Entry var isEmptyState = false
+}
+
+/// A sheet's content, pinned to the top. An `EmptyState` that is the whole content fills the
+/// scroll view's visible height inside the padding, so it sits centred between the bar and the
+/// actions from the first frame, at any length of its text.
+private struct SheetContent<Content: View>: View {
+  let content: Content
+  /// False in a fitted sheet, which hugs its content and so centres it already.
+  let centresEmptyState: Bool
+
+  var body: some View {
+    Group(subviews: content) { subviews in
+      if centresEmptyState, subviews.count == 1, let only = subviews.first,
+        only.containerValues.isEmptyState
+      {
+        only.containerRelativeFrame(.vertical) { length, _ in
+          max(0, length - 2 * Space.pageEdge)
+        }
+      } else {
+        VStack { subviews }
+      }
+    }
+  }
+}
+
+/// The header slot of a sheet that scrolls: the sheet's ground behind the bar either way, and the
+/// header, when there is one, pinned at the gutter and measured for a fitted detent.
+private struct SheetHeaderSlot<Header: View>: ViewModifier {
+  let header: Header
+  @Binding var height: CGFloat
+
+  func body(content: Content) -> some View {
+    if Header.self == EmptyView.self {
+      content.scrollGround()
+    } else {
+      content.sheetHeader {
+        VStack(alignment: .leading, spacing: SheetHeaderMetrics.spacing) { header }
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            height = ceil($0) + SheetHeaderMetrics.bottom
+          }
+      }
+    }
   }
 }
 
@@ -352,13 +422,13 @@ public struct Page<Content: View>: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Space.section) { content }
         .padding(.horizontal, Space.gutter)
-        .padding(.vertical, Space.l)
+        .padding(.vertical, Space.pageEdge)
     }
     .scrollIndicators(.hidden)
     .scrollDismissesKeyboard(.interactively)
+    .scrollGround()
     .background(Ink.screen.ignoresSafeArea())
     .tint(.honey)
-    .ourioScrollEdges()
   }
 }
 
@@ -416,12 +486,42 @@ extension View {
   /// content starts below it and, scrolled up, fades out under it on the sheet's own ground instead
   /// of meeting its text. Applies `ourioScrollEdges()`.
   public func scrollHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
-    modifier(ScrollHeader(header: header()))
+    modifier(ScrollHeader(header: header(), clearAtRest: false))
   }
+
+  /// The header slot of a sheet that lays out its own scroll view (`BilletSheet(scrolls: false)`):
+  /// chips, a subtitle line or a search field at the gutter, stacked `Space.s` apart, at the same
+  /// height under the title as `BilletSheet`'s `header:` on every other sheet. A row that scrolls
+  /// sideways is a `ChipRow`, which runs to the screen's edges.
+  public func sheetHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
+    scrollHeader {
+      VStack(alignment: .leading, spacing: SheetHeaderMetrics.spacing) { header() }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.gutter)
+        .padding(.bottom, SheetHeaderMetrics.bottom)
+    }
+  }
+
+  /// The screen's ground behind the bars over this scroll view (a sheet's title bar, the tabs'
+  /// shared header), drawn only once content scrolls under them, so a row never reads through the
+  /// title. At rest nothing shows. `Page`, `TabPage` and `BilletSheet` apply it; a tab root with a
+  /// scroll view of its own applies it there. Applies `ourioScrollEdges()`.
+  public func scrollGround() -> some View {
+    modifier(ScrollHeader(header: Color.clear.frame(height: 0), clearAtRest: true))
+  }
+}
+
+enum SheetHeaderMetrics {
+  static let spacing: CGFloat = Space.s
+  /// Between the header and where the content starts, which adds `Space.pageEdge` of its own.
+  static let bottom: CGFloat = Space.s
 }
 
 private struct ScrollHeader<Header: View>: ViewModifier {
   let header: Header
+  /// The ground draws nothing until the content scrolls: over a backdrop that isn't the sheet's
+  /// colour (the tabs' room-lit ground) it would show as a band at rest.
+  let clearAtRest: Bool
   @Environment(\.sheetGround) private var ground
   /// How far the content has scrolled up under the header, 0 at rest.
   @State private var scrolled: CGFloat = 0
@@ -441,15 +541,19 @@ private struct ScrollHeader<Header: View>: ViewModifier {
         .scrollEdgeEffectHidden(true, for: .top)
         .trackingScrolled($scrolled)
         .safeAreaBar(edge: .top, spacing: 0) {
-          header.background { HeaderGround(ground: ground, fade: fade) }
+          header.background { groundView }
         }
     } else {
       content
         .trackingScrolled($scrolled)
         .safeAreaInset(edge: .top, spacing: 0) {
-          header.background { HeaderGround(ground: ground, fade: fade) }
+          header.background { groundView }
         }
     }
+  }
+
+  private var groundView: some View {
+    HeaderGround(ground: ground, fade: fade).opacity(clearAtRest ? fade : 1)
   }
 }
 
