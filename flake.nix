@@ -16,10 +16,18 @@
       warmbuildCli = warmbuild.packages.aarch64-darwin.warmbuild;
       linuxPkgs = nixpkgs.legacyPackages.x86_64-linux;
 
-      # pnpm switches itself to package.json's packageManager version.
+      # The one Node and pnpm, on the Mac, the pc and in CI (.github/actions/nix-toolchain): the
+      # nixpkgs builds at the locked revision, so `nix flake update` moves them. pnpm switches itself to
+      # package.json's packageManager version. nixpkgs builds pnpm on its default Node; this one runs
+      # on ours, so `engines.node` sees the Node the scripts get.
+      toolchainFor = pkgs: {
+        node = pkgs.nodejs_26;
+        pnpm = pkgs.pnpm_10.override { nodejs-slim = pkgs.nodejs-slim_26; };
+      };
+
       commonTools = pkgs: with pkgs; [
-        nodejs_24
-        pnpm_10
+        (toolchainFor pkgs).node
+        (toolchainFor pkgs).pnpm
         jq
         libwebp
         # `pnpm admin` signs a person in to Cloudflare Access with it.
@@ -151,6 +159,9 @@
         x86_64-linux.default = (pcEnvFor linuxPkgs).env;
       };
 
-      packages.x86_64-linux.pc-env = pcEnvFor linuxPkgs;
+      packages = {
+        x86_64-linux = toolchainFor linuxPkgs // { pc-env = pcEnvFor linuxPkgs; };
+        aarch64-darwin = toolchainFor darwinPkgs;
+      };
     };
 }

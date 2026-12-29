@@ -14,7 +14,6 @@
   "apps/ios/OurioWidgets/DrawingWidget.swift": 1,
   "apps/ios/OurioWidgets/Modules.swift": 18,
   "apps/ios/OurioWidgets/NoteWidget.swift": 3,
-  "packages/ios/features/Sources/FeatureShop/CoinStore.swift": 2,
   "packages/ios/features/Sources/FeatureShop/CoinsSheet.swift": 1,
   "packages/ios/features/Sources/FeatureShop/DailyGiftCard.swift": 1,
   "packages/ios/features/Sources/FeatureShop/ItemSheet.swift": 1,

@@ -30,21 +30,19 @@ struct CheckersScreen: View {
     private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("Checkers", subtitle: subtitle, alignment: alignment) {
-            VStack(alignment: .leading, spacing: Space.l) {
-                content
-            }
-            .sheetMenu(isVisible: isPlaying) {
-                Button("New game", systemImage: "arrow.clockwise", role: .destructive) { asksForNew = true }
-                    .accessibilityIdentifier("checkersNew")
-            }
-            .destructiveConfirmation(
-                "Start a new game?",
-                message: together ? "The game on the board ends." : "The game you're on ends for both of you.",
-                action: "Start new game", isPresented: $asksForNew
-            ) {
-                store.send(.again)
-            }
+        BilletSheet("Checkers", subtitle: subtitle) {
+            content
+                .sheetMenu(isVisible: isPlaying) {
+                    Button("New game", systemImage: "arrow.clockwise", role: .destructive) { asksForNew = true }
+                        .accessibilityIdentifier("checkersNew")
+                }
+                .destructiveConfirmation(
+                    "Start a new game?",
+                    message: together ? "The game on the board ends." : "The game you're on ends for both of you.",
+                    action: "Start new game", isPresented: $asksForNew
+                ) {
+                    store.send(.again)
+                }
         } primary: {
             primary
         } secondary: {
@@ -71,13 +69,6 @@ struct CheckersScreen: View {
 
     private var isPlaying: Bool {
         if case .playing = store.state { true } else { false }
-    }
-
-    private var alignment: SheetAlignment {
-        switch store.state {
-        case .closed, .loading, .intro: .center
-        case .playing, .over: .top
-        }
     }
 
     @ViewBuilder private var primary: some View {

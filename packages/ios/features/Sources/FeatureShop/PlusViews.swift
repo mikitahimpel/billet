@@ -593,8 +593,7 @@
 
     public var body: some View {
       BilletSheet(
-        "Choose one thing", subtitle: "It's a gift: no coins needed.", size: .large,
-        alignment: isOpened ? .center : .top
+        "Choose one thing", subtitle: "It's a gift: no coins needed.", size: .large
       ) {
         content
       } primary: {

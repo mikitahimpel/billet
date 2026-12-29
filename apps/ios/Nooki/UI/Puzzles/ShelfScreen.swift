@@ -41,10 +41,8 @@ struct ShelfScreen: View {
     private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("A way up", subtitle: subtitle, alignment: alignment) {
-            VStack(alignment: .leading, spacing: Space.l) {
-                content
-            }
+        BilletSheet("A way up", subtitle: subtitle) {
+            content
         } primary: {
             primary
         } secondary: {
@@ -74,13 +72,6 @@ struct ShelfScreen: View {
         guard case .playing(let before) = old, case .playing(let after) = new else { return nil }
         guard let held = after.held, held != before.held else { return nil }
         return .selection
-    }
-
-    private var alignment: SheetAlignment {
-        switch store.state {
-        case .closed, .loading, .intro: .center
-        case .playing, .done: .top
-        }
     }
 
     @ViewBuilder private var primary: some View {

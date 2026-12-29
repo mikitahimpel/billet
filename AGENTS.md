@@ -15,10 +15,14 @@ work: GitHub issues, tracker #46.
 | `packages/contracts/<name>` | Effect Schema, source of truth for TS and Swift. |
 
 App look: [docs/design-system.md](docs/design-system.md), the `design` package (`packages/ios/design`). Read it
-before any UI work; no raw colours or fonts in feature code.
+before any UI work; no raw colours or fonts in feature code. New screens are built from its templates
+(`BilletSheet`, `GameIntro`, `EmptyState`, `TabPage`, `Page`, `Screen`), and a UI PR carries before/after shots.
 Images for docs and mockups live in `docs/images/<topic>/` as WebP; app images stay in their bundle.
 
 ## Commands
+
+Node and pnpm come from the flake: run these in `nix develop`. CI gets the same builds through
+`.github/actions/nix-toolchain`, and `engines.node` stops a pnpm command on another major.
 
 ```sh
 pnpm install

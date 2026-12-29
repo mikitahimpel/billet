@@ -1,0 +1,16 @@
+struct Bad: View {
+  var body: some View {
+    NavigationStack {
+      List { Text("Row") }
+        .navigationTitle("Settings")
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") {} } }
+    }
+  }
+}
+
+struct AlsoBad: View {
+  @State private var path = NavigationPath()
+  var body: some View {
+    NavigationStack(path: $path) { Text("Root") }
+  }
+}

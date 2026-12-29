@@ -30,8 +30,7 @@
     @ViewBuilder private var sheet: some View {
       if let pinned {
         BilletSheet(
-          pinned.barTitle, subtitle: pinned.barSubtitle, scrolls: pinned.scrolls,
-          alignment: pinned.alignment
+          pinned.barTitle, subtitle: pinned.barSubtitle, scrolls: pinned.scrolls
         ) {
           chromed
         } primary: {
@@ -99,7 +98,6 @@
           ) { model.send(.togetherSaveTapped) })
       case .guessing:
         return .page(
-          alignment: .center,
           primary: SheetAction(
             sending ? TiersCopy.saving : TiersCopy.done, "tiersGuessDone", isEnabled: !sending
           ) { model.send(.guessesDone) },
@@ -112,7 +110,6 @@
           ? SheetAction(TiersCopy.changeList, "tiersChangeList") { model.send(.changeListTapped) }
           : nil
         return .page(
-          alignment: .center,
           primary: SheetAction(TiersCopy.done, "tiersWaitingDone") { dismiss() },
           secondary: change)
       case .sideBySide:
@@ -201,22 +198,18 @@
     let barTitle: String
     let barSubtitle: String?
     let scrolls: Bool
-    let alignment: SheetAlignment
     let primary: SheetAction
     let secondary: SheetAction?
 
     static func board(title: String, subtitle: String, primary: SheetAction) -> PinnedActions {
       PinnedActions(
-        barTitle: title, barSubtitle: subtitle, scrolls: false, alignment: .top, primary: primary,
-        secondary: nil)
+        barTitle: title, barSubtitle: subtitle, scrolls: false, primary: primary, secondary: nil)
     }
 
-    static func page(
-      alignment: SheetAlignment = .top, primary: SheetAction, secondary: SheetAction?
-    ) -> PinnedActions {
+    static func page(primary: SheetAction, secondary: SheetAction?) -> PinnedActions {
       PinnedActions(
-        barTitle: TiersCopy.title, barSubtitle: nil, scrolls: true, alignment: alignment,
-        primary: primary, secondary: secondary)
+        barTitle: TiersCopy.title, barSubtitle: nil, scrolls: true, primary: primary,
+        secondary: secondary)
     }
   }
 

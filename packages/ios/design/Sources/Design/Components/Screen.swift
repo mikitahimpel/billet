@@ -22,7 +22,7 @@ public struct Screen<Content: View, Primary: View, Secondary: View>: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Space.section) { content }
         .padding(.horizontal, Space.gutter)
-        .padding(.vertical, Space.l)
+        .padding(.vertical, Space.pageEdge)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     .scrollIndicators(.hidden)

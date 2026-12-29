@@ -30,6 +30,13 @@ enum Snapshot {
             case .largestText: .accessibility5
             }
         }
+
+        var contentSize: UIContentSizeCategory {
+            switch self {
+            case .se, .proMax: .large
+            case .largestText: .accessibilityExtraExtraExtraLarge
+            }
+        }
     }
 
     /// A pixel counts as changed when a channel moves by more than this, out of 255.
@@ -77,6 +84,57 @@ enum Snapshot {
             last = sketch
         } while Date.now < deadline
         return draw(controller.view, size: size, scale: scale).cgImage
+    }
+
+    /// The longest a window drawing waits for its sheet to come up and for its content to stop changing.
+    static let windowDeadline: Duration = .seconds(6)
+    /// The pause between two looks at a window; the test awaits it, so the views' `.task`s and the
+    /// presentation run meanwhile.
+    static let windowLook: Duration = .milliseconds(150)
+    /// Looks in a row that must agree before the window counts as settled: a fitted sheet measures its content
+    /// and then moves to its detent, a frame or two after it first appears.
+    static let calmLooks = 3
+
+    /// The whole window, a sheet presented over the view included. Unlike `render`, it awaits between looks
+    /// instead of turning the run loop, so a view's `.task` runs and a `.sheet` comes up. `presents` waits for
+    /// a sheet before the first look counts. Animations are off, so a sheet is drawn at its detent at rest.
+    static func renderWindow(_ view: some View, variant: Variant, presents: Bool) async -> CGImage? {
+        let root = view
+            .environment(\.dynamicTypeSize, variant.dynamicType)
+            .environment(\.colorScheme, .light)
+        let controller = UIHostingController(rootView: root)
+        let size = variant.size
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+        // A presented sheet takes its traits from the window, not from the SwiftUI environment of the root.
+        window.overrideUserInterfaceStyle = .light
+        window.traitOverrides.preferredContentSizeCategory = variant.contentSize
+        window.frame = CGRect(origin: .zero, size: size)
+        window.rootViewController = controller
+        UIView.setAnimationsEnabled(false)
+        window.isHidden = false
+        defer { close(window, controller) }
+        controller.view.frame = window.bounds
+        controller.view.layoutIfNeeded()
+        let deadline = ContinuousClock.now + windowDeadline
+        var last: Data?
+        var calm = 0
+        while ContinuousClock.now < deadline, calm < calmLooks {
+            try? await Task.sleep(for: windowLook)
+            if presents, controller.presentedViewController == nil { continue }
+            window.layoutIfNeeded()
+            let sketch = draw(window, size: size, scale: 0.25).cgImage.flatMap(rgba).map { Data($0) }
+            calm = sketch != nil && sketch == last ? calm + 1 : 0
+            last = sketch
+        }
+        return draw(window, size: size, scale: scale).cgImage
+    }
+
+    private static func close(_ window: UIWindow, _ controller: UIViewController) {
+        controller.presentedViewController?.dismiss(animated: false)
+        window.isHidden = true
+        window.rootViewController = nil
+        UIView.setAnimationsEnabled(true)
     }
 
     private static func draw(_ view: UIView, size: CGSize, scale: CGFloat) -> UIImage {

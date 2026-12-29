@@ -15,6 +15,10 @@ on:
       - .github/scripts/metal-toolchain.sh
       - .github/scripts/install-xcodegen.sh
       - .github/scripts/pick-simulator.sh
+      # The Node and pnpm the job runs.
+      - .github/actions/nix-toolchain/**
+      - flake.nix
+      - flake.lock
       # The steps themselves, shared with `nix run .#test-ios`.
       - scripts/checks.sh
       # Read by the app's bundle or the Swift tests.
@@ -87,12 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
+      - uses: ./.github/actions/nix-toolchain
 
       - name: Select Xcode from .xcode-version
         run: .github/scripts/select-xcode.sh .xcode-version

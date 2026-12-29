@@ -21,25 +21,15 @@
     private var owner: String { mine ? viewer : other }
 
     var body: some View {
-      BilletSheet("Wishlists", scrolls: false) {
-        ScrollView {
-          VStack(alignment: .leading, spacing: Space.gutter) {
-            chips
-            if mine { mineTab } else { partnerTab }
-            giftedSection
-            lovesSection
-          }
-          .padding(.horizontal, Space.gutter)
-          .padding(.top, Space.l)
-          .padding(.bottom, Space.xl + Space.s)
+      BilletSheet("Wishlists") {
+        VStack(alignment: .leading, spacing: Space.section) {
+          if mine { mineTab } else { partnerTab }
+          giftedSection
+          lovesSection
         }
-        .scrollIndicators(.hidden)
-        .scrollHeader {
-          VStack(spacing: 0) {
-            SheetSubtitle(text: "Little hints for each other")
-              .padding(.horizontal, Space.gutter)
-          }
-        }
+      } header: {
+        SheetSubtitle(text: "Little hints for each other")
+        chips
       }
       .task { await state.refreshGifts() }
       .sheet(isPresented: $adding) {
