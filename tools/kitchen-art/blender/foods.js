@@ -4,9 +4,9 @@
 // - looks of their own where cooking changes the shape: `cracked`, `fried`, `pancake`, ...
 // Cooking a cut food only browns it, which the app does with a tint.
 // Units as kit.js (1 = 10 cm of the room); x across the board, -y toward the player, z up.
-import { surface, lathe, hex, mix, smooth, fbm, TAU, clay, setMaterial, subdivide } from './kit.js';
-import { slab, tube, capped, leafShape } from './shapes.js';
-import { sectionBody, cutsAt, pieces } from './body.js';
+import { surface, lathe, hex, mix, smooth, fbm, TAU, clay, setMaterial, subdivide } from "./kit.js";
+import { slab, tube, capped, leafShape } from "./shapes.js";
+import { sectionBody, cutsAt, pieces } from "./body.js";
 
 const leaf = hex(0x6f8a4e);
 const leafDeep = hex(0x4f6a36);
@@ -23,8 +23,10 @@ const spow = (x, p) => Math.sign(x) * Math.pow(Math.abs(x), p);
 
 // A cut food: its body, where the knife cuts it, and what comes off the top.
 function cutFood(prefix, body, fractions, top) {
-  const parts = [{ name: 'whole', objects: [finish(sectionBody(`${prefix}_whole`, body))], tris: 1000 }];
-  if (top) parts.push({ name: 'top', objects: top.map((ob) => finish(ob)), tris: 260 });
+  const parts = [
+    { name: "whole", objects: [finish(sectionBody(`${prefix}_whole`, body))], tris: 1000 },
+  ];
+  if (top) parts.push({ name: "top", objects: top.map((ob) => finish(ob)), tris: 260 });
   const cuts = cutsAt(body.x0, body.x1, fractions);
   pieces(prefix, body, cuts).forEach((ob, i) => {
     parts.push({ name: `piece${i}`, objects: [finish(ob)], tris: 420 });
@@ -33,24 +35,40 @@ function cutFood(prefix, body, fractions, top) {
 }
 
 // Leaves round an axis: a calyx (tomato, strawberry) on the stalk end.
-function calyx(prefix, at, { scale = 1, axis = 'z', count = 5 } = {}) {
+function calyx(prefix, at, { scale = 1, axis = "z", count = 5 } = {}) {
   const obs = [];
   for (let i = 0; i < count; i++) {
-    const shape = leafShape({ length: 0.16 * scale, width: 0.04 * scale, droop: -0.05 * scale, thick: 0.014 * scale });
-    const ob = surface(`${prefix}_leaf${i}`, { rings: 10, segs: 8, shape, paint: (p, u, v) => mix(leafDeep, leaf, v) });
+    const shape = leafShape({
+      length: 0.16 * scale,
+      width: 0.04 * scale,
+      droop: -0.05 * scale,
+      thick: 0.014 * scale,
+    });
+    const ob = surface(`${prefix}_leaf${i}`, {
+      rings: 10,
+      segs: 8,
+      shape,
+      paint: (p, u, v) => mix(leafDeep, leaf, v),
+    });
     ob.location = at;
     const spin = (i * TAU) / count + 0.3;
-    if (axis === 'x') ob.rotation_mode = 'YXZ';
-    ob.rotation_euler = axis === 'z' ? [0, 0, spin] : [spin, Math.PI / 2, 0];
+    if (axis === "x") ob.rotation_mode = "YXZ";
+    ob.rotation_euler = axis === "z" ? [0, 0, spin] : [spin, Math.PI / 2, 0];
     obs.push(ob);
   }
   const stem = lathe(`${prefix}_stem`, {
-    profile: [[0, 0], [0.014 * scale, 0], [0.012 * scale, 0.05 * scale], [0.016 * scale, 0.062 * scale], [0, 0.066 * scale]],
+    profile: [
+      [0, 0],
+      [0.014 * scale, 0],
+      [0.012 * scale, 0.05 * scale],
+      [0.016 * scale, 0.062 * scale],
+      [0, 0.066 * scale],
+    ],
     segs: 10,
     paint: () => leafDeep,
   });
   stem.location = at;
-  stem.rotation_euler = axis === 'z' ? [0.25, 0, 0] : [0, -Math.PI / 2 + 0.2, 0];
+  stem.rotation_euler = axis === "z" ? [0.25, 0, 0] : [0, -Math.PI / 2 + 0.2, 0];
   obs.push(stem);
   return obs;
 }
@@ -88,7 +106,11 @@ function tomatoBody() {
       const mott = fbm(p, 9);
       let c = mix(deep, red, smooth(0.05, 0.55, v));
       c = mix(c, shoulder, smooth(0.62, 0.9, v) * 0.55 * mott);
-      return mix(c, hex(0xa7a04a), smooth(0.95, 1, v) * smooth(0.06, 0, Math.hypot(p[0], p[1])) * 0.6);
+      return mix(
+        c,
+        hex(0xa7a04a),
+        smooth(0.95, 1, v) * smooth(0.06, 0, Math.hypot(p[0], p[1])) * 0.6,
+      );
     },
     inside: (p, r, a) => {
       if (r > 0.9) return mix(skin, hex(0xc23426), fbm(p, 12) * 0.4);
@@ -177,7 +199,11 @@ export function carrot(prefix) {
     segs: 28,
     section: (x, a) => {
       const t = (x + L) / (2 * L);
-      const r = R * Math.pow(Math.min(t * 1.02, 1), 0.75) * capped(t, 6) * (1 + 0.03 * Math.sin(a * 3 + t * 9));
+      const r =
+        R *
+        Math.pow(Math.min(t * 1.02, 1), 0.75) *
+        capped(t, 6) *
+        (1 + 0.03 * Math.sin(a * 3 + t * 9));
       return [Math.cos(a) * r, R + Math.sin(a) * r - 0.02 * (1 - t)];
     },
     paint: (p, u, v) => {
@@ -240,14 +266,22 @@ export function strawberry(prefix) {
     segs: 36,
     section: (x, a) => {
       const t = (x - x0) / (x1 - x0);
-      const r = R * Math.pow(Math.max(1 - Math.pow(t, 2.2), 0), 0.62) * Math.pow(smooth(0, 0.18, t), 0.35);
+      const r =
+        R * Math.pow(Math.max(1 - Math.pow(t, 2.2), 0), 0.62) * Math.pow(smooth(0, 0.18, t), 0.35);
       return [Math.cos(a) * r, R * 0.92 + Math.sin(a) * r];
     },
     paint: (p, u, v) => {
-      let c = mix(deep, red, smooth(0.0, 0.5, (p[2] / (2 * R)) + 0.2) * (0.8 + 0.2 * fbm(p, 9)));
+      let c = mix(deep, red, smooth(0.0, 0.5, p[2] / (2 * R) + 0.2) * (0.8 + 0.2 * fbm(p, 9)));
       const cell = (p[0] * 26) % 1;
-      const ring = ((Math.atan2(p[2] - R, p[1]) / TAU) * 14 + (Math.floor(p[0] * 26) % 2) * 0.5) % 1;
-      if (Math.abs(cell) > 0.35 && Math.abs(cell) < 0.65 && Math.abs(ring) > 0.38 && Math.abs(ring) < 0.62 && v > 0.08) {
+      const ring =
+        ((Math.atan2(p[2] - R, p[1]) / TAU) * 14 + (Math.floor(p[0] * 26) % 2) * 0.5) % 1;
+      if (
+        Math.abs(cell) > 0.35 &&
+        Math.abs(cell) < 0.65 &&
+        Math.abs(ring) > 0.38 &&
+        Math.abs(ring) < 0.62 &&
+        v > 0.08
+      ) {
         c = hex(0xf7d27a);
       }
       return mix(c, hex(0xf2e2a0), smooth(0.93, 1, v) * 0.5);
@@ -258,7 +292,12 @@ export function strawberry(prefix) {
       return mix(hex(0xf59a9a), hex(0xe8505a), smooth(0.4, 0.9, r));
     },
   };
-  return cutFood(prefix, body, [0.3, 0.52, 0.74], calyx(`${prefix}_top`, [x0 + 0.01, 0, R * 0.92], { scale: 0.85, axis: 'x' }));
+  return cutFood(
+    prefix,
+    body,
+    [0.3, 0.52, 0.74],
+    calyx(`${prefix}_top`, [x0 + 0.01, 0, R * 0.92], { scale: 0.85, axis: "x" }),
+  );
 }
 
 // MARK: Banana
@@ -306,7 +345,13 @@ export function cheese(prefix) {
   const gold = hex(0xf2c94c);
   const rind = hex(0xe0ae34);
   const hole = hex(0xd8a42e);
-  const holes = [[-0.1, 0.05, 0.03], [0.06, -0.04, 0.025], [-0.02, 0.09, 0.02], [0.14, 0.0, 0.018], [-0.16, -0.08, 0.026]];
+  const holes = [
+    [-0.1, 0.05, 0.03],
+    [0.06, -0.04, 0.025],
+    [-0.02, 0.09, 0.02],
+    [0.14, 0.0, 0.018],
+    [-0.16, -0.08, 0.026],
+  ];
   const body = {
     x0,
     x1,
@@ -314,7 +359,8 @@ export function cheese(prefix) {
     segs: 36,
     section: (x, a) => {
       const t = (x - x0) / (x1 - x0);
-      const w = W * (1 - t * 0.92) * Math.pow(smooth(0, 0.04, t), 0.5) * Math.pow(smooth(1, 0.97, t), 0.3);
+      const w =
+        W * (1 - t * 0.92) * Math.pow(smooth(0, 0.04, t), 0.5) * Math.pow(smooth(1, 0.97, t), 0.3);
       const h = H * Math.pow(smooth(0, 0.04, t), 0.5) * Math.pow(smooth(1, 0.97, t), 0.3);
       const c = Math.cos(a);
       const s = Math.sin(a);
@@ -327,7 +373,7 @@ export function cheese(prefix) {
       }
       return c;
     },
-    inside: (p, r, a) => {
+    inside: (p, r) => {
       const pit = fbm([p[0] * 3, p[1] * 3, p[2] * 3], 6);
       return pit > 0.7 ? hole : mix(hex(0xf7d870), gold, r * 0.6);
     },
@@ -386,7 +432,7 @@ function toastSlice(name, at, { toast = 0, burnt = 0 }) {
   });
 }
 
-export function toast(prefix, at = [0, 0, 0], { burnt = 0, name = 'toast' } = {}) {
+export function toast(prefix, at = [0, 0, 0], { burnt = 0, name = "toast" } = {}) {
   return finish(toastSlice(`${prefix}_${name}`, at, { toast: 1, burnt }));
 }
 
@@ -421,8 +467,12 @@ export function bread(prefix) {
     },
   };
   const parts = cutFood(prefix, body, [0.25, 0.5, 0.75]);
-  parts.push({ name: 'toast', objects: [toast(prefix)], tris: 500 });
-  parts.push({ name: 'toastBurnt', objects: [toast(prefix, [0, 0, 0], { burnt: 1, name: 'toastBurnt' })], tris: 500 });
+  parts.push({ name: "toast", objects: [toast(prefix)], tris: 500 });
+  parts.push({
+    name: "toastBurnt",
+    objects: [toast(prefix, [0, 0, 0], { burnt: 1, name: "toastBurnt" })],
+    tris: 500,
+  });
   return parts;
 }
 
@@ -457,7 +507,9 @@ function eggOnPan(prefix, name, { fried = 0, burnt = 0 }) {
   const char = hex(0x3a2618);
   const R = 0.27;
   const outline = (a) => {
-    const r = R * (1 + 0.1 * Math.sin(3 * a + 0.5) + 0.06 * Math.sin(7 * a + 1.3) + 0.03 * Math.sin(13 * a));
+    const r =
+      R *
+      (1 + 0.1 * Math.sin(3 * a + 0.5) + 0.06 * Math.sin(7 * a + 1.3) + 0.03 * Math.sin(13 * a));
     return [Math.cos(a) * r, Math.sin(a) * r * 0.92];
   };
   const whiteOb = slab(`${prefix}_${name}White`, {
@@ -495,10 +547,14 @@ function eggOnPan(prefix, name, { fried = 0, burnt = 0 }) {
 
 export function egg(prefix) {
   return [
-    { name: 'whole', objects: [finish(eggShell(`${prefix}_whole`, [0, 0, 0]))], tris: 600 },
-    { name: 'cracked', objects: eggOnPan(prefix, 'cracked', {}), tris: 700 },
-    { name: 'fried', objects: eggOnPan(prefix, 'fried', { fried: 1 }), tris: 800 },
-    { name: 'friedBurnt', objects: eggOnPan(prefix, 'friedBurnt', { fried: 1, burnt: 1 }), tris: 800 },
+    { name: "whole", objects: [finish(eggShell(`${prefix}_whole`, [0, 0, 0]))], tris: 600 },
+    { name: "cracked", objects: eggOnPan(prefix, "cracked", {}), tris: 700 },
+    { name: "fried", objects: eggOnPan(prefix, "fried", { fried: 1 }), tris: 800 },
+    {
+      name: "friedBurnt",
+      objects: eggOnPan(prefix, "friedBurnt", { fried: 1, burnt: 1 }),
+      tris: 800,
+    },
   ];
 }
 
@@ -516,7 +572,8 @@ export function fish(prefix) {
     rings: 40,
     segs: 28,
     radius: (v) => {
-      const k = Math.pow(Math.sin(Math.PI * Math.min(v * 1.08, 1)), 0.7) * (1 - 0.35 * Math.pow(1 - v, 3));
+      const k =
+        Math.pow(Math.sin(Math.PI * Math.min(v * 1.08, 1)), 0.7) * (1 - 0.35 * Math.pow(1 - v, 3));
       return [0.07 * k, 0.12 * k];
     },
     at: [0, 0, 0.07],
@@ -555,9 +612,9 @@ export function fish(prefix) {
     paint: () => back,
   });
   return [
-    { name: 'whole', objects: [finish(body), finish(tail), finish(fin)], tris: 1000 },
-    { name: 'fillet', objects: [fillet(prefix, 'fillet', 0)], tris: 600 },
-    { name: 'filletBurnt', objects: [fillet(prefix, 'filletBurnt', 1)], tris: 600 },
+    { name: "whole", objects: [finish(body), finish(tail), finish(fin)], tris: 1000 },
+    { name: "fillet", objects: [fillet(prefix, "fillet", 0)], tris: 600 },
+    { name: "filletBurnt", objects: [fillet(prefix, "filletBurnt", 1)], tris: 600 },
   ];
 }
 
@@ -670,13 +727,13 @@ export function batter(prefix) {
       },
     });
   return [
-    { name: 'lumpy', objects: [finish(lumpy)], tris: 500 },
-    { name: 'smooth', objects: [finish(smoothTop)], tris: 400 },
-    { name: 'pour', objects: [finish(pour)], tris: 400 },
-    { name: 'pancake', objects: [finish(pancake('pancake', 0))], tris: 500 },
-    { name: 'pancakeBurnt', objects: [finish(pancake('pancakeBurnt', 1))], tris: 500 },
-    { name: 'cake', objects: [finish(cake('cake', 0))], tris: 500 },
-    { name: 'cakeBurnt', objects: [finish(cake('cakeBurnt', 1))], tris: 500 },
+    { name: "lumpy", objects: [finish(lumpy)], tris: 500 },
+    { name: "smooth", objects: [finish(smoothTop)], tris: 400 },
+    { name: "pour", objects: [finish(pour)], tris: 400 },
+    { name: "pancake", objects: [finish(pancake("pancake", 0))], tris: 500 },
+    { name: "pancakeBurnt", objects: [finish(pancake("pancakeBurnt", 1))], tris: 500 },
+    { name: "cake", objects: [finish(cake("cake", 0))], tris: 500 },
+    { name: "cakeBurnt", objects: [finish(cake("cakeBurnt", 1))], tris: 500 },
   ];
 }
 
@@ -689,7 +746,11 @@ function chips(prefix, spots, z, size = 0.03) {
       shape: (u, v) => {
         const a = u * TAU;
         const r = size * Math.sin(Math.PI * v) * (1 - 0.3 * v);
-        return [x + Math.cos(a) * r, y + Math.sin(a) * r, z(x, y) - size * 0.4 + size * 1.1 * (1 - Math.cos(Math.PI * v)) / 2];
+        return [
+          x + Math.cos(a) * r,
+          y + Math.sin(a) * r,
+          z(x, y) - size * 0.4 + (size * 1.1 * (1 - Math.cos(Math.PI * v))) / 2,
+        ];
       },
       paint: () => chocolate,
     });
@@ -697,7 +758,14 @@ function chips(prefix, spots, z, size = 0.03) {
   });
 }
 
-const grid6 = [[-0.4, -0.24], [0, -0.24], [0.4, -0.24], [-0.4, 0.24], [0, 0.24], [0.4, 0.24]];
+const grid6 = [
+  [-0.4, -0.24],
+  [0, -0.24],
+  [0.4, -0.24],
+  [-0.4, 0.24],
+  [0, 0.24],
+  [0.4, 0.24],
+];
 
 function doughBall(name, at, r) {
   return surface(name, {
@@ -707,15 +775,19 @@ function doughBall(name, at, r) {
       const a = u * TAU;
       const s = Math.sin(Math.PI * v);
       const lump = 1 + 0.06 * (fbm([Math.cos(a) * 3, Math.sin(a) * 3, v * 3], 1) - 0.5);
-      return [at[0] + Math.cos(a) * r * s * lump, at[1] + Math.sin(a) * r * s * lump,
-        at[2] + r * 0.62 * (1 - Math.cos(Math.PI * v))];
+      return [
+        at[0] + Math.cos(a) * r * s * lump,
+        at[1] + Math.sin(a) * r * s * lump,
+        at[2] + r * 0.62 * (1 - Math.cos(Math.PI * v)),
+      ];
     },
     paint: (p) => mix(hex(0xebcb98), hex(0xd8b27a), fbm(p, 14) * 0.5),
   });
 }
 
 function cookie(name, at, burnt) {
-  const top = (x, y) => at[2] + 0.05 + 0.012 * Math.max(0, 1 - Math.hypot(x - at[0], y - at[1]) / 0.15);
+  const top = (x, y) =>
+    at[2] + 0.05 + 0.012 * Math.max(0, 1 - Math.hypot(x - at[0], y - at[1]) / 0.15);
   const ob = disc(name, {
     radius: 0.15,
     thickness: 0.05,
@@ -729,27 +801,68 @@ function cookie(name, at, burnt) {
       return mix(c, hex(0x2a1c14), burnt * (0.7 + 0.3 * fbm(p, 12)));
     },
   });
-  const spots = [[0.05, 0.03], [-0.06, 0.04], [0.0, -0.07], [-0.04, -0.02], [0.08, -0.05]].map(([x, y]) => [at[0] + x, at[1] + y]);
+  const spots = [
+    [0.05, 0.03],
+    [-0.06, 0.04],
+    [0.0, -0.07],
+    [-0.04, -0.02],
+    [0.08, -0.05],
+  ].map(([x, y]) => [at[0] + x, at[1] + y]);
   return [ob, ...chips(name, spots, top, 0.026)];
 }
 
 export function dough(prefix) {
   const ball = doughBall(`${prefix}_ball`, [0, 0, 0], 0.3);
   const ballTop = (x, y) => 0.372 * Math.sqrt(Math.max(1 - (x * x + y * y) / 0.09, 0)) + 0.0;
-  const ballChips = chips(`${prefix}_ball`, [[0.1, 0.05], [-0.12, 0.1], [0.02, -0.14], [-0.08, -0.06], [0.16, -0.1], [0.0, 0.17]],
-    (x, y) => 0.186 + ballTop(x, y) * 0.5, 0.035);
+  const ballChips = chips(
+    `${prefix}_ball`,
+    [
+      [0.1, 0.05],
+      [-0.12, 0.1],
+      [0.02, -0.14],
+      [-0.08, -0.06],
+      [0.16, -0.1],
+      [0.0, 0.17],
+    ],
+    (x, y) => 0.186 + ballTop(x, y) * 0.5,
+    0.035,
+  );
   const balls = [];
   grid6.forEach(([x, y], i) => {
     balls.push(doughBall(`${prefix}_balls${i}`, [x, y, 0], 0.12));
-    balls.push(...chips(`${prefix}_balls${i}`, [[x + 0.04, y + 0.02], [x - 0.04, y - 0.03]], () => 0.14, 0.022));
+    balls.push(
+      ...chips(
+        `${prefix}_balls${i}`,
+        [
+          [x + 0.04, y + 0.02],
+          [x - 0.04, y - 0.03],
+        ],
+        () => 0.14,
+        0.022,
+      ),
+    );
   });
-  const cookies = (name, burnt) => grid6.flatMap(([x, y], i) => cookie(`${prefix}_${name}${i}`, [x, y, 0], burnt));
+  const cookies = (name, burnt) =>
+    grid6.flatMap(([x, y], i) => cookie(`${prefix}_${name}${i}`, [x, y, 0], burnt));
   return [
-    { name: 'ball', objects: [ball, ...ballChips].map((o) => finish(o)), tris: 800 },
-    { name: 'balls', objects: balls.map((o) => finish(o)), tris: 900 },
-    { name: 'cookies', objects: cookies('cookies', 0).map((o) => finish(o)), tris: 1000 },
-    { name: 'cookiesBurnt', objects: cookies('cookiesBurnt', 1).map((o) => finish(o)), tris: 1000 },
+    { name: "ball", objects: [ball, ...ballChips].map((o) => finish(o)), tris: 800 },
+    { name: "balls", objects: balls.map((o) => finish(o)), tris: 900 },
+    { name: "cookies", objects: cookies("cookies", 0).map((o) => finish(o)), tris: 1000 },
+    { name: "cookiesBurnt", objects: cookies("cookiesBurnt", 1).map((o) => finish(o)), tris: 1000 },
   ];
 }
 
-export const FOODS = { tomato, cucumber, carrot, potato, strawberry, banana, bread, cheese, egg, fish, batter, dough };
+export const FOODS = {
+  tomato,
+  cucumber,
+  carrot,
+  potato,
+  strawberry,
+  banana,
+  bread,
+  cheese,
+  egg,
+  fish,
+  batter,
+  dough,
+};

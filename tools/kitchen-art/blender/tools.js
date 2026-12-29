@@ -1,9 +1,9 @@
 // The cooking tools, each the parts its USDZ ships (`Kitchen_tool-<tool>.usdz`), sized from
 // KitchenProps (room metres times ten). A part the app moves on its own (the pot's lid) is its own
 // part. Units as kit.js.
-import { surface, lathe, hex, mix, smooth, fbm, TAU } from './kit.js';
-import { slab, roundRect, tube, capped, bladeShape } from './shapes.js';
-import { finish } from './foods.js';
+import { surface, lathe, hex, mix, smooth, fbm, TAU } from "./kit.js";
+import { slab, roundRect, tube, capped, bladeShape } from "./shapes.js";
+import { finish } from "./foods.js";
 
 const cream = hex(0xf4e7d4);
 const coral = hex(0xe8826a);
@@ -27,7 +27,11 @@ export function sweep(name, { path, radius, rings = 32, segs = 10, paint }) {
     const n = Math.hypot(...d) || 1;
     return d.map((x) => x / n);
   };
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
   const norm = (a) => {
     const n = Math.hypot(...a) || 1;
     return a.map((x) => x / n);
@@ -64,7 +68,7 @@ function vessel(name, { outer, inner, segs = 40, paint }) {
 
 export function board() {
   const top = 0.12;
-  const ob = slab('board', {
+  const ob = slab("board", {
     outline: (a) => {
       const [x, y] = roundRect(0.85, 0.55, 8)(a);
       // A handle tab with its hole on the right.
@@ -82,14 +86,14 @@ export function board() {
       return c;
     },
   });
-  return [{ name: 'board', objects: [finish(ob)], tris: 700 }];
+  return [{ name: "board", objects: [finish(ob)], tris: 700 }];
 }
 
 // Standing on its edge, blade toward -x: the chop game holds it this way; the app lays it down.
 export function knife() {
   const length = 0.72;
   const height = 0.19;
-  const blade = surface('knife_blade', {
+  const blade = surface("knife_blade", {
     rings: 40,
     segs: 24,
     shape: (u, v) => bladeShape({ length, height, thick: 0.012 })(u, v),
@@ -100,7 +104,7 @@ export function knife() {
       return mix(c, steelShade, fbm(p, 30) * 0.15);
     },
   });
-  const bolster = tube('knife_bolster', {
+  const bolster = tube("knife_bolster", {
     x0: -0.01,
     x1: 0.05,
     rings: 10,
@@ -112,7 +116,7 @@ export function knife() {
     at: [0, 0, 0.095],
     paint: () => steelShade,
   });
-  const handle = tube('knife_handle', {
+  const handle = tube("knife_handle", {
     x0: 0.04,
     x1: 0.5,
     rings: 26,
@@ -133,23 +137,34 @@ export function knife() {
       return c;
     },
   });
-  return [{ name: 'knife', objects: [finish(blade), finish(bolster), finish(handle)], tris: 900 }];
+  return [{ name: "knife", objects: [finish(blade), finish(bolster), finish(handle)], tris: 900 }];
 }
 
 export function bowl() {
   const r = 0.45;
   const h = 0.34;
-  const ob = vessel('bowl', {
-    outer: [[r * 0.5, 0], [r * 0.56, 0.03], [r * 0.85, h * 0.45], [r, h], [r * 1.04, h + 0.02]],
-    inner: [[r * 0.95, h + 0.025], [r * 0.9, h * 0.8], [r * 0.7, h * 0.35], [r * 0.4, 0.06]],
+  const ob = vessel("bowl", {
+    outer: [
+      [r * 0.5, 0],
+      [r * 0.56, 0.03],
+      [r * 0.85, h * 0.45],
+      [r, h],
+      [r * 1.04, h + 0.02],
+    ],
+    inner: [
+      [r * 0.95, h + 0.025],
+      [r * 0.9, h * 0.8],
+      [r * 0.7, h * 0.35],
+      [r * 0.4, 0.06],
+    ],
     paint: (p, inner) => (inner && p[2] < h ? coral : mix(cream, hex(0xead9c0), fbm(p, 12) * 0.4)),
   });
-  return [{ name: 'bowl', objects: [finish(ob)], tris: 900 }];
+  return [{ name: "bowl", objects: [finish(ob)], tris: 900 }];
 }
 
 export function whisk() {
   // Standing in a bowl, handle up and leaning back a little: as KitchenProps did.
-  const handle = sweep('whisk_handle', {
+  const handle = sweep("whisk_handle", {
     path: (t) => [0, 0.06 * t, 0.56 + 0.6 * t],
     radius: () => 0.05,
     rings: 16,
@@ -173,14 +188,23 @@ export function whisk() {
     });
     wires.push(ob);
   }
-  return [{ name: 'whisk', objects: [handle, ...wires].map((o) => finish(o)), tris: 1200 }];
+  return [{ name: "whisk", objects: [handle, ...wires].map((o) => finish(o)), tris: 1200 }];
 }
 
 export function plate() {
   const r = 0.55;
-  const ob = vessel('plate', {
-    outer: [[r * 0.6, 0.01], [r * 0.66, 0.035], [r * 0.95, 0.075], [r, 0.09]],
-    inner: [[r * 0.97, 0.092], [r * 0.7, 0.052], [r * 0.62, 0.028]],
+  const ob = vessel("plate", {
+    outer: [
+      [r * 0.6, 0.01],
+      [r * 0.66, 0.035],
+      [r * 0.95, 0.075],
+      [r, 0.09],
+    ],
+    inner: [
+      [r * 0.97, 0.092],
+      [r * 0.7, 0.052],
+      [r * 0.62, 0.028],
+    ],
     segs: 48,
     paint: (p) => {
       const rr = Math.hypot(p[0], p[1]) / r;
@@ -188,29 +212,47 @@ export function plate() {
       return mix(hex(0xfbf5ea), cream, smooth(0.6, 1, rr) * 0.6);
     },
   });
-  return [{ name: 'plate', objects: [finish(ob)], tris: 700 }];
+  return [{ name: "plate", objects: [finish(ob)], tris: 700 }];
 }
 
 export function glass() {
   const h = 0.7;
-  const ob = vessel('glass', {
-    outer: [[0.19, 0], [0.2, 0.04], [0.22, h * 0.5], [0.25, h]],
-    inner: [[0.23, h], [0.2, h * 0.5], [0.18, 0.06]],
+  const ob = vessel("glass", {
+    outer: [
+      [0.19, 0],
+      [0.2, 0.04],
+      [0.22, h * 0.5],
+      [0.25, h],
+    ],
+    inner: [
+      [0.23, h],
+      [0.2, h * 0.5],
+      [0.18, 0.06],
+    ],
     segs: 40,
     paint: (p) => mix(glassTone, hex(0xffffff), smooth(0.4, 0.7, p[2] / h) * 0.3),
   });
-  return [{ name: 'glass', objects: [finish(ob)], tris: 600 }];
+  return [{ name: "glass", objects: [finish(ob)], tris: 600 }];
 }
 
 export function pan() {
   const r = 0.5;
-  const body = vessel('pan_body', {
-    outer: [[r * 0.82, 0], [r * 0.92, 0.04], [r, 0.14], [r * 1.02, 0.15]],
-    inner: [[r * 0.96, 0.15], [r * 0.88, 0.05], [r * 0.5, 0.04]],
+  const body = vessel("pan_body", {
+    outer: [
+      [r * 0.82, 0],
+      [r * 0.92, 0.04],
+      [r, 0.14],
+      [r * 1.02, 0.15],
+    ],
+    inner: [
+      [r * 0.96, 0.15],
+      [r * 0.88, 0.05],
+      [r * 0.5, 0.04],
+    ],
     segs: 48,
     paint: (p, inner) => (inner ? slate : charcoal),
   });
-  const handle = tube('pan_handle', {
+  const handle = tube("pan_handle", {
     x0: r * 0.95,
     x1: r + 0.72,
     rings: 20,
@@ -223,15 +265,24 @@ export function pan() {
     at: [0, 0, 0.11],
     paint: (p) => (p[0] < r + 0.12 ? charcoal : grain(p, walnut, walnutLight)),
   });
-  return [{ name: 'pan', objects: [finish(body), finish(handle)], tris: 1000 }];
+  return [{ name: "pan", objects: [finish(body), finish(handle)], tris: 1000 }];
 }
 
 export function pot() {
   const r = 0.4;
   const h = 0.5;
-  const body = vessel('pot_body', {
-    outer: [[r * 0.9, 0], [r, 0.04], [r, h], [r * 1.04, h + 0.02]],
-    inner: [[r * 0.94, h + 0.02], [r * 0.94, 0.08], [r * 0.6, 0.06]],
+  const body = vessel("pot_body", {
+    outer: [
+      [r * 0.9, 0],
+      [r, 0.04],
+      [r, h],
+      [r * 1.04, h + 0.02],
+    ],
+    inner: [
+      [r * 0.94, h + 0.02],
+      [r * 0.94, 0.08],
+      [r * 0.6, 0.06],
+    ],
     segs: 44,
     paint: (p, inner) => (inner ? hex(0x7a4a3a) : coral),
   });
@@ -246,58 +297,72 @@ export function pot() {
       paint: (p) => grain(p, walnut, walnutLight),
     }),
   );
-  const lid = lathe('pot_lid', {
-    profile: [[0, -0.02], [r * 1.05, -0.02], [r * 1.05, 0], [r * 0.95, 0.03], [r * 0.5, 0.1], [0.07, 0.12], [0.07, 0.17], [0, 0.18]],
+  const lid = lathe("pot_lid", {
+    profile: [
+      [0, -0.02],
+      [r * 1.05, -0.02],
+      [r * 1.05, 0],
+      [r * 0.95, 0.03],
+      [r * 0.5, 0.1],
+      [0.07, 0.12],
+      [0.07, 0.17],
+      [0, 0.18],
+    ],
     segs: 40,
     at: [0, 0, h + 0.04],
     paint: (p) => (p[2] > h + 0.14 ? cream : hex(0xd26a4a)),
   });
   return [
-    { name: 'pot', objects: [body, ...handles].map((o) => finish(o)), tris: 1000 },
-    { name: 'lid', objects: [finish(lid)], tris: 400 },
+    { name: "pot", objects: [body, ...handles].map((o) => finish(o)), tris: 1000 },
+    { name: "lid", objects: [finish(lid)], tris: 400 },
   ];
 }
 
 export function spoon() {
-  const bowlPart = surface('spoon_bowl', {
+  const bowlPart = surface("spoon_bowl", {
     rings: 14,
     segs: 20,
     shape: (u, v) => {
       const a = u * TAU;
       const s = Math.sin(Math.PI * v);
-      return [Math.cos(a) * 0.08 * s, Math.sin(a) * 0.11 * s - 0.0, 0.03 * (1 - Math.cos(Math.PI * v)) - 0.03];
+      return [
+        Math.cos(a) * 0.08 * s,
+        Math.sin(a) * 0.11 * s - 0.0,
+        0.03 * (1 - Math.cos(Math.PI * v)) - 0.03,
+      ];
     },
     paint: (p) => grain(p, wood, woodLight),
   });
   bowlPart.location = [0, 0, 0.03];
-  const stick = sweep('spoon_stick', {
+  const stick = sweep("spoon_stick", {
     path: (t) => [0, 0.08 + 0.9 * t, 0.03 + 0.12 * t],
     radius: () => 0.028,
     rings: 18,
     segs: 10,
     paint: (p) => grain(p, wood, woodLight),
   });
-  return [{ name: 'spoon', objects: [finish(bowlPart), finish(stick)], tris: 500 }];
+  return [{ name: "spoon", objects: [finish(bowlPart), finish(stick)], tris: 500 }];
 }
 
 export function spatula() {
-  const head = slab('spatula_head', {
+  const head = slab("spatula_head", {
     outline: roundRect(0.18, 0.16, 6),
     thickness: 0.02,
     segs: 40,
     capRings: 5,
     rimRings: 4,
     at: [-0.16, 0, 0],
-    paint: (p) => (Math.abs(Math.sin(p[1] * 40)) < 0.25 && Math.abs(p[0] + 0.16) < 0.12 ? hex(0xc96f4a) : coral),
+    paint: (p) =>
+      Math.abs(Math.sin(p[1] * 40)) < 0.25 && Math.abs(p[0] + 0.16) < 0.12 ? hex(0xc96f4a) : coral,
   });
-  const stick = sweep('spatula_stick', {
+  const stick = sweep("spatula_stick", {
     path: (t) => [0.02 + 0.6 * t, 0, 0.02 + 0.06 * t],
     radius: () => 0.035,
     rings: 16,
     segs: 10,
     paint: (p) => grain(p, walnut, walnutLight),
   });
-  return [{ name: 'spatula', objects: [finish(head), finish(stick)], tris: 500 }];
+  return [{ name: "spatula", objects: [finish(head), finish(stick)], tris: 500 }];
 }
 
 export function cloche() {
@@ -307,31 +372,41 @@ export function cloche() {
     const a = (i / 12) * (Math.PI / 2);
     prof.push([r * Math.cos(a), 0.04 + r * 0.82 * Math.sin(a)]);
   }
-  const dome = vessel('cloche_dome', {
+  const dome = vessel("cloche_dome", {
     outer: [[r + 0.03, 0], ...prof.slice(0, -1)],
-    inner: [[0.05, 0.04 + r * 0.82 - 0.02], [r - 0.03, 0.04]],
+    inner: [
+      [0.05, 0.04 + r * 0.82 - 0.02],
+      [r - 0.03, 0.04],
+    ],
     segs: 48,
     paint: (p) => mix(steel, steelShade, smooth(0.3, 0.0, p[2]) * 0.5 + fbm(p, 12) * 0.1),
   });
-  const knob = lathe('cloche_knob', {
-    profile: [[0, 0], [0.04, 0], [0.04, 0.08], [0.08, 0.1], [0.08, 0.16], [0, 0.18]],
+  const knob = lathe("cloche_knob", {
+    profile: [
+      [0, 0],
+      [0.04, 0],
+      [0.04, 0.08],
+      [0.08, 0.1],
+      [0.08, 0.16],
+      [0, 0.18],
+    ],
     segs: 20,
     at: [0, 0, 0.04 + r * 0.82 - 0.01],
     paint: (p) => (p[2] > 0.04 + r * 0.82 + 0.08 ? coral : steelShade),
   });
-  return [{ name: 'cloche', objects: [finish(dome), finish(knob)], tris: 900 }];
+  return [{ name: "cloche", objects: [finish(dome), finish(knob)], tris: 900 }];
 }
 
 export function tray() {
-  const ob = slab('tray', {
+  const ob = slab("tray", {
     outline: roundRect(0.75, 0.5, 10),
     thickness: 0.03,
     segs: 56,
     capRings: 6,
     rimRings: 4,
-    paint: (p) => slate,
+    paint: () => slate,
   });
-  const rim = sweep('tray_rim', {
+  const rim = sweep("tray_rim", {
     path: (t) => {
       const [x, y] = roundRect(0.74, 0.49, 10)(t * TAU);
       return [x, y, 0.05];
@@ -341,7 +416,7 @@ export function tray() {
     segs: 8,
     paint: () => charcoal,
   });
-  const paper = slab('tray_paper', {
+  const paper = slab("tray_paper", {
     outline: roundRect(0.68, 0.44, 10),
     thickness: 0.006,
     segs: 40,
@@ -350,13 +425,20 @@ export function tray() {
     at: [0, 0, 0.03],
     paint: (p) => mix(hex(0xf3e6d2), hex(0xe6d4b8), fbm(p, 8) * 0.5),
   });
-  return [{ name: 'tray', objects: [ob, rim, paper].map((o) => finish(o)), tris: 600 }];
+  return [{ name: "tray", objects: [ob, rim, paper].map((o) => finish(o)), tris: 600 }];
 }
 
 // The garnish jar the plate game shakes: glass with sprinkles inside, a perforated lid.
 export function shaker() {
-  const jar = lathe('shaker_jar', {
-    profile: [[0, 0], [0.09, 0], [0.1, 0.02], [0.1, 0.24], [0.09, 0.26], [0, 0.26]],
+  const jar = lathe("shaker_jar", {
+    profile: [
+      [0, 0],
+      [0.09, 0],
+      [0.1, 0.02],
+      [0.1, 0.24],
+      [0.09, 0.26],
+      [0, 0.26],
+    ],
     segs: 28,
     paint: (p) => {
       const tones = [0xe5484d, 0xf2c94c, 0x9db88a, 0x7fa7d9, 0xfff3e2];
@@ -364,12 +446,32 @@ export function shaker() {
       return glassTone;
     },
   });
-  const lid = lathe('shaker_lid', {
-    profile: [[0, 0.25], [0.105, 0.25], [0.105, 0.31], [0.09, 0.32], [0, 0.32]],
+  const lid = lathe("shaker_lid", {
+    profile: [
+      [0, 0.25],
+      [0.105, 0.25],
+      [0.105, 0.31],
+      [0.09, 0.32],
+      [0, 0.32],
+    ],
     segs: 28,
     paint: (p) => (p[2] > 0.315 && fbm(p, 60) > 0.6 ? hex(0x9a3a2a) : coral),
   });
-  return [{ name: 'shaker', objects: [finish(jar), finish(lid)], tris: 500 }];
+  return [{ name: "shaker", objects: [finish(jar), finish(lid)], tris: 500 }];
 }
 
-export const TOOLS = { board, knife, bowl, whisk, plate, glass, pan, pot, spoon, spatula, cloche, tray, shaker };
+export const TOOLS = {
+  board,
+  knife,
+  bowl,
+  whisk,
+  plate,
+  glass,
+  pan,
+  pot,
+  spoon,
+  spatula,
+  cloche,
+  tray,
+  shaker,
+};

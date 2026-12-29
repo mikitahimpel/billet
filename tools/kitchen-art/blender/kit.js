@@ -1,7 +1,7 @@
 // Shared builders for the kitchen's food and tools, run in Baku (Psychoscript, bpy-style JS).
 // Units: one Blender unit is 10 cm of the room (a tomato is 0.4 wide). Export scales by 0.1.
-import bpy from 'bpy';
-import { Vector } from 'mathutils';
+import bpy from "bpy";
+import { Vector } from "mathutils";
 
 const D = bpy.data;
 const C = bpy.context;
@@ -130,9 +130,9 @@ export function meshObject(name, positions, faces, sizes, colors) {
   C.scene.collection.objects.link(ob);
   const vcount = positions.length / 3;
   me.vertices.add(vcount);
-  me.vertices.foreach_set('co', new Float32Array(positions));
+  me.vertices.foreach_set("co", new Float32Array(positions));
   me.loops.add(faces.length);
-  me.loops.foreach_set('vertex_index', new Int32Array(faces));
+  me.loops.foreach_set("vertex_index", new Int32Array(faces));
   me.polygons.add(sizes.length);
   const starts = [];
   let acc = 0;
@@ -140,12 +140,12 @@ export function meshObject(name, positions, faces, sizes, colors) {
     starts.push(acc);
     acc += n;
   }
-  me.polygons.foreach_set('loop_start', new Int32Array(starts));
+  me.polygons.foreach_set("loop_start", new Int32Array(starts));
   me.update();
   me.validate();
   if (colors) {
-    const attr = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT');
-    attr.data.foreach_set('color', new Float32Array(colors));
+    const attr = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT");
+    attr.data.foreach_set("color", new Float32Array(colors));
   }
   me.shade_smooth();
   return ob;
@@ -154,13 +154,13 @@ export function meshObject(name, positions, faces, sizes, colors) {
 // Repaints an object's vertex colours from a function of its world position and normal.
 export function repaint(ob, paint) {
   const me = ob.data;
-  let attr = me.color_attributes.get('Col');
-  if (!attr) attr = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT');
+  let attr = me.color_attributes.get("Col");
+  if (!attr) attr = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT");
   const n = me.vertices.length;
   const co = new Float32Array(n * 3);
   const no = new Float32Array(n * 3);
-  me.vertices.foreach_get('co', co);
-  me.vertices.foreach_get('normal', no);
+  me.vertices.foreach_get("co", co);
+  me.vertices.foreach_get("normal", no);
   const mw = ob.matrix_world;
   const out = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -168,32 +168,32 @@ export function repaint(ob, paint) {
     const c = paint([w.x, w.y, w.z], [no[i * 3], no[i * 3 + 1], no[i * 3 + 2]], i);
     out.set([c[0], c[1], c[2], 1], i * 4);
   }
-  attr.data.foreach_set('color', out);
+  attr.data.foreach_set("color", out);
 }
 
 // The clay material every piece shares: vertex colour, soft roughness, a breath of subsurface and
 // a fine bump so the surface reads as hand-made, not plastic.
-export function clay(name = 'Clay', { roughness = 0.62, sheen = 0.0, bump = 0.25 } = {}) {
+export function clay(name = "Clay", { roughness = 0.62, sheen = 0.0, bump = 0.25 } = {}) {
   const existing = D.materials.get(name);
   if (existing) return existing;
   const m = D.materials.new(name);
   const nt = m.node_tree;
-  const bsdf = nt.nodes.get('Principled BSDF');
-  const col = nt.nodes.new('ShaderNodeVertexColor');
-  col.layer_name = 'Col';
-  nt.links.new(col.outputs.get('Color'), bsdf.inputs.get('Base Color'));
-  bsdf.inputs.get('Roughness').default_value = roughness;
-  bsdf.inputs.get('Subsurface Weight').default_value = 0.08;
-  bsdf.inputs.get('Subsurface Radius').default_value = [0.06, 0.03, 0.02];
-  bsdf.inputs.get('Sheen Weight').default_value = sheen;
-  const tex = nt.nodes.new('ShaderNodeTexNoise');
-  tex.inputs.get('Scale').default_value = 60;
-  tex.inputs.get('Detail').default_value = 3;
-  const bp = nt.nodes.new('ShaderNodeBump');
-  bp.inputs.get('Strength').default_value = bump;
-  bp.inputs.get('Distance').default_value = 0.004;
-  nt.links.new(tex.outputs.get('Fac'), bp.inputs.get('Height'));
-  nt.links.new(bp.outputs.get('Normal'), bsdf.inputs.get('Normal'));
+  const bsdf = nt.nodes.get("Principled BSDF");
+  const col = nt.nodes.new("ShaderNodeVertexColor");
+  col.layer_name = "Col";
+  nt.links.new(col.outputs.get("Color"), bsdf.inputs.get("Base Color"));
+  bsdf.inputs.get("Roughness").default_value = roughness;
+  bsdf.inputs.get("Subsurface Weight").default_value = 0.08;
+  bsdf.inputs.get("Subsurface Radius").default_value = [0.06, 0.03, 0.02];
+  bsdf.inputs.get("Sheen Weight").default_value = sheen;
+  const tex = nt.nodes.new("ShaderNodeTexNoise");
+  tex.inputs.get("Scale").default_value = 60;
+  tex.inputs.get("Detail").default_value = 3;
+  const bp = nt.nodes.new("ShaderNodeBump");
+  bp.inputs.get("Strength").default_value = bump;
+  bp.inputs.get("Distance").default_value = 0.004;
+  nt.links.new(tex.outputs.get("Fac"), bp.inputs.get("Height"));
+  nt.links.new(bp.outputs.get("Normal"), bsdf.inputs.get("Normal"));
   return m;
 }
 
@@ -203,7 +203,7 @@ export function setMaterial(ob, mat) {
 }
 
 export function subdivide(ob, levels = 1) {
-  const mod = ob.modifiers.new('Subd', 'SUBSURF');
+  const mod = ob.modifiers.new("Subd", "SUBSURF");
   mod.levels = levels;
   mod.render_levels = levels;
   return mod;
@@ -222,29 +222,32 @@ export function stage({ size = 768 } = {}) {
   const sc = C.scene;
   sc.render.resolution_x = size;
   sc.render.resolution_y = size;
-  sc.render.engine = 'BLENDER_EEVEE';
+  sc.render.engine = "BLENDER_EEVEE";
   sc.eevee.taa_render_samples = 64;
-  sc.view_settings.view_transform = 'AgX';
-  sc.view_settings.look = 'AgX - Punchy';
-  let world = D.worlds.get('Kitchen');
-  if (!world) world = D.worlds.new('Kitchen');
+  sc.view_settings.view_transform = "AgX";
+  sc.view_settings.look = "AgX - Punchy";
+  let world = D.worlds.get("Kitchen");
+  if (!world) world = D.worlds.new("Kitchen");
   sc.world = world;
-  const bg = world.node_tree.nodes.get('Background');
-  bg.inputs.get('Color').default_value = [...hex(0xf3e9dc), 1];
-  bg.inputs.get('Strength').default_value = 0.35;
-  if (!D.objects.get('Floor')) {
+  const bg = world.node_tree.nodes.get("Background");
+  bg.inputs.get("Color").default_value = [...hex(0xf3e9dc), 1];
+  bg.inputs.get("Strength").default_value = 0.35;
+  if (!D.objects.get("Floor")) {
     bpy.ops.mesh.primitive_plane_add({ size: 40, location: [0, 0, 0] });
     const floor = C.active_object;
-    floor.name = 'Floor';
-    const fm = D.materials.new('FloorMat');
-    fm.node_tree.nodes.get('Principled BSDF').inputs.get('Base Color').default_value = [...hex(0xefe3d3), 1];
-    fm.node_tree.nodes.get('Principled BSDF').inputs.get('Roughness').default_value = 0.9;
+    floor.name = "Floor";
+    const fm = D.materials.new("FloorMat");
+    fm.node_tree.nodes.get("Principled BSDF").inputs.get("Base Color").default_value = [
+      ...hex(0xefe3d3),
+      1,
+    ];
+    fm.node_tree.nodes.get("Principled BSDF").inputs.get("Roughness").default_value = 0.9;
     floor.data.materials.append(fm);
   }
   const light = (name, loc, energy, size, color) => {
     let ob = D.objects.get(name);
     if (!ob) {
-      const ld = D.lights.new(name, 'AREA');
+      const ld = D.lights.new(name, "AREA");
       ob = D.objects.new(name, ld);
       sc.collection.objects.link(ob);
     }
@@ -252,15 +255,15 @@ export function stage({ size = 768 } = {}) {
     ob.data.energy = energy;
     ob.data.size = size;
     ob.data.color = color;
-    ob.rotation_euler = Vector([0, 0, 0]).sub(Vector(loc)).to_track_quat('-Z', 'Y').to_euler();
+    ob.rotation_euler = Vector([0, 0, 0]).sub(Vector(loc)).to_track_quat("-Z", "Y").to_euler();
     return ob;
   };
-  light('Key', [-3, -3, 5], 650, 3, [1, 0.95, 0.88]);
-  light('Fill', [4, -2, 2.5], 160, 4, [0.92, 0.95, 1]);
-  light('Rim', [1, 5, 4], 400, 2, [1, 0.93, 0.85]);
-  let cam = D.objects.get('Cam');
+  light("Key", [-3, -3, 5], 650, 3, [1, 0.95, 0.88]);
+  light("Fill", [4, -2, 2.5], 160, 4, [0.92, 0.95, 1]);
+  light("Rim", [1, 5, 4], 400, 2, [1, 0.93, 0.85]);
+  let cam = D.objects.get("Cam");
   if (!cam) {
-    cam = D.objects.new('Cam', D.cameras.new('Cam'));
+    cam = D.objects.new("Cam", D.cameras.new("Cam"));
     sc.collection.objects.link(cam);
   }
   cam.data.lens = 85;
@@ -271,19 +274,22 @@ export function stage({ size = 768 } = {}) {
 
 // Aims the camera from the shop tiles' 3/4 direction and frames the subjects.
 export async function frame(names, { fill = 0.72, elevation = 0.62, yaw = -0.62 } = {}) {
-  const cam = D.objects.get('Cam');
+  const cam = D.objects.get("Cam");
   const dist = 12;
-  const loc = [Math.sin(yaw) * dist * Math.cos(elevation), -Math.cos(yaw) * dist * Math.cos(elevation),
-    Math.sin(elevation) * dist];
+  const loc = [
+    Math.sin(yaw) * dist * Math.cos(elevation),
+    -Math.cos(yaw) * dist * Math.cos(elevation),
+    Math.sin(elevation) * dist,
+  ];
   cam.location = loc;
-  cam.rotation_euler = Vector([0, 0, 0.1]).sub(Vector(loc)).to_track_quat('-Z', 'Y').to_euler();
+  cam.rotation_euler = Vector([0, 0, 0.1]).sub(Vector(loc)).to_track_quat("-Z", "Y").to_euler();
   C.view_layer.update();
   await ba.camera.fit({ objects: names, fill, apply: true });
 }
 
 // Hides every object but `keep` (and the stage) from the render.
 export function solo(keep) {
-  const stageNames = new Set(['Floor', 'Key', 'Fill', 'Rim', 'Cam']);
+  const stageNames = new Set(["Floor", "Key", "Fill", "Rim", "Cam"]);
   for (const ob of D.objects) {
     const on = stageNames.has(ob.name) || keep.includes(ob.name);
     ob.hide_render = !on;

@@ -1,9 +1,11 @@
 #!/bin/bash
 # Builds the kitchen's art in Blender through Baku and packs it into the app:
-#   nix develop -c tools/kitchen-art/run.sh [foods|tools|dishes|appliances|garnish ...] [--only <id,id>] [--no-pack]
-# Sculta writes the appliances' hard parts first; Blender builds, bakes (Cycles, Metal) and exports
-# every piece; pack.sh turns the layers into apps/ios/Nooki/Resources/Kitchen/Kitchen_*.usdz, and the
-# appliances' and dishes' pictures become the Shop's and the recipe book's Kitchen_<id>.webp (cwebp from the flake).
+#   nix develop -c tools/kitchen-art/run.sh [foods|tools|dishes|appliances|garnish ...]
+#     [--only <id,id>] [--no-pack]
+# Sculta writes the appliances' hard parts first; Blender builds, bakes (Cycles, Metal) and
+# exports every piece; pack.sh turns the layers into Resources/Kitchen/Kitchen_*.usdz, and the
+# appliances' and dishes' pictures become the Shop's and the recipe book's Kitchen_<id>.webp
+# (cwebp comes from the flake).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
@@ -22,7 +24,8 @@ done
 if [ ${#kinds[@]} -eq 0 ]; then kinds=(appliances tools foods dishes garnish); fi
 mkdir -p "$work/usd/textures" "$work/look" "$work/sculta" "$work/icons"
 for part in oven blender mixer hob; do
-  sculta eval --strict --scene --out "$work/sculta/$part.glb" < "$here/sculta/$part.sculta" > /dev/null
+  sculta eval --strict --scene --out "$work/sculta/$part.glb" \
+    < "$here/sculta/$part.sculta" > /dev/null
 done
 session="kitchen-art-$$"
 trap 'ba --session "$session" session.shutdown > /dev/null 2>&1 || true' EXIT
@@ -30,8 +33,8 @@ for kind in "${kinds[@]}"; do
   params="{\"out\":\"$work\",\"sculta\":\"$work/sculta\",\"kind\":\"$kind\""
   if [ -n "$only" ]; then params="$params,\"only\":\"$only\""; fi
   params="$params}"
-  ba --session "$session" script --timeout_ms 3600000 --root "$here/blender" --module_paths "$here/blender" \
-    --params "$params" "$here/blender/build.js" | python3 -c '
+  ba --session "$session" script --timeout_ms 3600000 --root "$here/blender" \
+    --module_paths "$here/blender" --params "$params" "$here/blender/build.js" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 if "error" in d:

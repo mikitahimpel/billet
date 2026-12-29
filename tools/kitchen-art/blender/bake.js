@@ -1,8 +1,8 @@
 // Turns a look-dev piece (vertex-painted, subdivided objects) into what ships: one decimated mesh
 // per part, smart UVs packed into one atlas, the colour baked from the high-poly with a little
 // ambient occlusion, one material, written as USDZ (y up, metres, room scale).
-import bpy from 'bpy';
-import { Matrix, Vector } from 'mathutils';
+import bpy from "bpy";
+import { Matrix, Vector } from "mathutils";
 
 const D = bpy.data;
 const C = bpy.context;
@@ -54,10 +54,10 @@ function triangles(ob) {
 function decimate(ob, target) {
   const tris = triangles(ob);
   if (tris <= target) return ob;
-  const mod = ob.modifiers.new('Dec', 'DECIMATE');
+  const mod = ob.modifiers.new("Dec", "DECIMATE");
   mod.ratio = target / tris;
   mod.use_collapse_triangulate = true;
-  const low = evaluatedCopy(ob, ob.name + '_dec');
+  const low = evaluatedCopy(ob, ob.name + "_dec");
   D.objects.remove(ob);
   return low;
 }
@@ -67,25 +67,25 @@ function unwrap(objects) {
   deselectAll();
   for (const ob of objects) {
     ob.select_set(true);
-    if (ob.data.uv_layers.length === 0) ob.data.uv_layers.new({ name: 'UVMap' });
+    if (ob.data.uv_layers.length === 0) ob.data.uv_layers.new({ name: "UVMap" });
   }
   C.view_layer.objects.active = objects[0];
-  bpy.ops.object.mode_set({ mode: 'EDIT' });
-  bpy.ops.mesh.select_all({ action: 'SELECT' });
+  bpy.ops.object.mode_set({ mode: "EDIT" });
+  bpy.ops.mesh.select_all({ action: "SELECT" });
   bpy.ops.uv.smart_project({ angle_limit: 1.15, island_margin: 0.015, area_weight: 0.6 });
   bpy.ops.uv.pack_islands({ margin: 0.012, rotate: true });
-  bpy.ops.object.mode_set({ mode: 'OBJECT' });
+  bpy.ops.object.mode_set({ mode: "OBJECT" });
 }
 
 function bakeMaterial(name, image, roughness) {
   const m = D.materials.new(name);
   const nt = m.node_tree;
-  const bsdf = nt.nodes.get('Principled BSDF');
-  const tex = nt.nodes.new('ShaderNodeTexImage');
+  const bsdf = nt.nodes.get("Principled BSDF");
+  const tex = nt.nodes.new("ShaderNodeTexImage");
   tex.image = image;
-  tex.interpolation = 'Linear';
-  nt.links.new(tex.outputs.get('Color'), bsdf.inputs.get('Base Color'));
-  bsdf.inputs.get('Roughness').default_value = roughness;
+  tex.interpolation = "Linear";
+  nt.links.new(tex.outputs.get("Color"), bsdf.inputs.get("Base Color"));
+  bsdf.inputs.get("Roughness").default_value = roughness;
   nt.nodes.active = tex;
   return m;
 }
@@ -113,7 +113,7 @@ function bakePass(type, lows, highs, passFilter) {
 
 // Drops what an earlier bake of the same piece left, so a rerun starts clean.
 function forget(id, parts) {
-  for (const suffix of ['_col', '_ao', '_tex']) {
+  for (const suffix of ["_col", "_ao", "_tex"]) {
     const img = D.images.get(id + suffix);
     if (img) D.images.remove(img);
   }
@@ -130,8 +130,8 @@ export async function bakePiece(id, parts, { tris = 1200, size = 512, roughness 
   const sc = C.scene;
   C.view_layer.update();
   const engine = sc.render.engine;
-  sc.render.engine = 'CYCLES';
-  sc.cycles.device = 'GPU';
+  sc.render.engine = "CYCLES";
+  sc.cycles.device = "GPU";
   sc.cycles.samples = 16;
   forget(id, parts);
   const color = D.images.new(`${id}_col`, size, size, { alpha: false });
@@ -140,7 +140,9 @@ export async function bakePiece(id, parts, { tris = 1200, size = 512, roughness 
   const lows = [];
   const share = tris / parts.length;
   for (const part of parts) {
-    const copies = part.objects.map((n, i) => evaluatedCopy(D.objects.get(n), `${id}_${part.name}_hi${i}`));
+    const copies = part.objects.map((n, i) =>
+      evaluatedCopy(D.objects.get(n), `${id}_${part.name}_hi${i}`),
+    );
     for (const n of part.objects) D.objects.get(n).hide_render = true;
     const hi = copies.length > 1 ? join(copies, `${id}_${part.name}_hi`) : copies[0];
     highs.push(hi);
@@ -164,7 +166,7 @@ export async function bakePiece(id, parts, { tris = 1200, size = 512, roughness 
   for (const hi of highs) {
     const src = D.objects.get(hi.name);
     src.data.materials.clear();
-    src.data.materials.append(D.materials.get('Clay'));
+    src.data.materials.append(D.materials.get("Clay"));
   }
   // The parts of one file overlap (a whole food and its pieces, a dish and its burnt look): each is
   // baked apart from the others, so no part takes another's colour or shadow.
@@ -177,10 +179,10 @@ export async function bakePiece(id, parts, { tris = 1200, size = 512, roughness 
     lo.data.materials.clear();
     lo.data.materials.append(colMat);
   }
-  bakePass('DIFFUSE', lows, highs, ['COLOR']);
+  bakePass("DIFFUSE", lows, highs, ["COLOR"]);
   colMat.node_tree.nodes.active.image = ao;
   sc.cycles.samples = 64;
-  bakePass('AO', lows, highs, []);
+  bakePass("AO", lows, highs, []);
   colMat.node_tree.nodes.active.image = color;
   // Colour times a softened occlusion, in place.
   const n = size * size * 4;
@@ -211,8 +213,8 @@ async function saveJpeg(image, path) {
   const vs = C.scene.view_settings;
   const view = vs.view_transform;
   const look = vs.look;
-  vs.view_transform = 'Standard';
-  vs.look = 'None';
+  vs.view_transform = "Standard";
+  vs.look = "None";
   C.scene.render.image_settings.quality = JPEG_QUALITY;
   await ba.image.save({ image: image.name, path });
   vs.view_transform = view;
@@ -223,7 +225,7 @@ async function saveJpeg(image, path) {
 // Blender's z-up, front -y, model units to the app's y-up, front +z, metres:
 // (x, y, z) -> (x, z, -y) * ROOM_SCALE. pack.sh then marks the stage y-up.
 function toRoom() {
-  const turn = Matrix.Rotation(-Math.PI / 2, 4, 'X');
+  const turn = Matrix.Rotation(-Math.PI / 2, 4, "X");
   return Matrix.Scale(ROOM_SCALE, 4).matmul(turn);
 }
 

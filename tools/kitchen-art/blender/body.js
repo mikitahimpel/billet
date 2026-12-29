@@ -2,7 +2,7 @@
 // food is the body from end to end; a piece is the body between two cut planes, closed by flat
 // caps painted with the food's inside. The pieces put together are the whole food, so the knife
 // can cut it where the app's lines are and the pieces fall from where they were.
-import { surface, TAU } from './kit.js';
+import { surface, TAU } from "./kit.js";
 
 // The middle of a section, for the cap's rings and the inside's radius.
 function sectionCentre(section, x) {
@@ -19,7 +19,10 @@ function sectionCentre(section, x) {
 
 // `section(x, a)` gives [y, z] for an angle a round the body's axis; it must close to a point at
 // x0 and x1. `paint(p, u, v)` colours the skin, `inside(p, r, a)` the caps (r 0 middle, 1 rim).
-export function sectionBody(name, { x0, x1, section, rings = 40, segs = 40, capRings = 10, paint, inside, from, to }) {
+export function sectionBody(
+  name,
+  { x0, x1, section, rings = 40, segs = 40, capRings = 10, paint, inside, from, to },
+) {
   const whole = from === undefined && to === undefined;
   if (whole) {
     return surface(name, {
@@ -37,7 +40,7 @@ export function sectionBody(name, { x0, x1, section, rings = 40, segs = 40, capR
   const b = to ?? x1;
   const capA = from !== undefined;
   const capB = to !== undefined;
-  const bodyRings = Math.max(4, Math.round(rings * (b - a) / (x1 - x0)));
+  const bodyRings = Math.max(4, Math.round((rings * (b - a)) / (x1 - x0)));
   const ra = capA ? capRings : 0;
   const rb = capB ? capRings : 0;
   const total = ra + bodyRings + rb;
@@ -50,12 +53,18 @@ export function sectionBody(name, { x0, x1, section, rings = 40, segs = 40, capR
     if (capA && ring <= ra) {
       const k = ring / ra;
       const [y, z] = section(a, angle);
-      return { p: [a, centreA[0] + (y - centreA[0]) * k, centreA[1] + (z - centreA[1]) * k], cap: k };
+      return {
+        p: [a, centreA[0] + (y - centreA[0]) * k, centreA[1] + (z - centreA[1]) * k],
+        cap: k,
+      };
     }
     if (capB && ring >= ra + bodyRings) {
       const k = (total - ring) / rb;
       const [y, z] = section(b, angle);
-      return { p: [b, centreB[0] + (y - centreB[0]) * k, centreB[1] + (z - centreB[1]) * k], cap: k };
+      return {
+        p: [b, centreB[0] + (y - centreB[0]) * k, centreB[1] + (z - centreB[1]) * k],
+        cap: k,
+      };
     }
     const t = (ring - ra) / bodyRings;
     const x = a + (b - a) * t;

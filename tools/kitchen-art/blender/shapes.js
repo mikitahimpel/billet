@@ -1,10 +1,13 @@
 // Shape families the foods and tools are made from: slabs with a rounded rim (toast, cheese,
 // boards, fried egg), blades, handles and leaves. Units as kit.js: 1 = 10 cm of the room.
-import { surface, TAU, smooth } from './kit.js';
+import { surface, TAU, smooth } from "./kit.js";
 
 // A flat piece cut from an outline: flat bottom and top, a rim rounded by half the thickness.
 // `outline(a)` gives [x, y] for an angle a in 0..TAU; `lift(x, y)` bends the top (domes, sags).
-export function slab(name, { outline, thickness, segs = 48, capRings = 6, rimRings = 8, lift, paint, at = [0, 0, 0] }) {
+export function slab(
+  name,
+  { outline, thickness, segs = 48, capRings = 6, rimRings = 8, lift, paint, at = [0, 0, 0] },
+) {
   const rr = thickness / 2;
   const rings = capRings * 2 + rimRings;
   const normalAt = (a) => {
@@ -39,7 +42,7 @@ export function slab(name, { outline, thickness, segs = 48, capRings = 6, rimRin
         y = inner[1] * k;
         z = thickness;
       } else {
-        const th = -Math.PI / 2 + Math.PI * (ring - capRings) / rimRings;
+        const th = -Math.PI / 2 + (Math.PI * (ring - capRings)) / rimRings;
         x = inner[0] + n[0] * rr * Math.cos(th);
         y = inner[1] + n[1] * rr * Math.cos(th);
         z = rr + rr * Math.sin(th);
@@ -56,7 +59,10 @@ export function roundRect(w, h, n = 5) {
   return (a) => {
     const c = Math.cos(a);
     const s = Math.sin(a);
-    return [w * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), h * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)];
+    return [
+      w * Math.sign(c) * Math.pow(Math.abs(c), 2 / n),
+      h * Math.sign(s) * Math.pow(Math.abs(s), 2 / n),
+    ];
   };
 }
 
