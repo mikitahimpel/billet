@@ -73,7 +73,7 @@ nonisolated struct RoomsHint: HintTip {
     static let hintId = "rooms"
 
     var title: Text { Text("\(CatProfile.name()) has a bedroom too") }
-    var message: Text? { Text("Switch here between the living room and the bedroom.") }
+    var message: Text? { Text("Tap the room's name to go to the bedroom.") }
     var image: Image? { Image(systemName: "building.2.fill") }
     var rules: [Rule] { [#Rule(HintStage.$current) { $0 == "rooms" }] }
 }

@@ -12,7 +12,7 @@ is the component reference, [cards-v2.md](cards-v2.md) the clay's exact drawing,
 | --- | --- | --- |
 | What it is | our volumetric look: an opaque slab lit from above, a hairline of lamplight on its upper edge, one pre-rendered shadow | Apple's iOS 26 Liquid Glass, drawn by the system |
 | What it holds | **content**: what the couple reads, owns, made or will do | **chrome**: what moves you around or acts on the screen |
-| Where | cards, sections of rows, tiles, posters, a sheet's grouped sections, empty and failed states | the tab bar, the header's controls, the room switch, a sheet's close and confirm and its grabber, a canvas toolbar, the scroll edge |
+| Where | cards, sections of rows, tiles, posters, a sheet's grouped sections, empty and failed states | the tab bar, the header's controls, the room menu, a sheet's close and confirm and its grabber, a canvas toolbar, the scroll edge |
 | Moves with | the scroll | the screen; content passes under it |
 | Costs | a gradient and a stretched texture; no blur, ever | the system's blur, the only blur in the app |
 | Kit | `cardSurface()` and what is built on it | `glass(_:role:)` in a `GlassGroup`, `GlassSegmented`, `GlassIconButton`, the system toolbar |
@@ -69,7 +69,7 @@ get a card each. A calendar's upcoming dates are rows of one list, so they are o
 | --- | --- | --- |
 | the tabs and the "+" | the tab bar's `GlassGroup`; `accentGlass()` for the "+" | |
 | a header's round control, the coin pill, the avatars | `GlassIconButton`, `glass(.control)`, in the header's `GlassGroup`, all `Size.control` | two sizes of control |
-| a switch between two views of one tab (Living room \| Bedroom, Photos \| Board), or the Shop's shelves | `GlassSegmented` in the header's `below` slot | a segmented control in content |
+| a switch between two views of one tab (Photos \| Board), or the Shop's shelves | `GlassSegmented` in the header's `below` slot | a segmented control in content |
 | a sheet's close and confirm | `BilletSheet`: the system toolbar draws them | an `xmark` of your own, "Done" |
 | a pushed screen's back | the system's chevron | |
 | a filter or category over a list | `FilterChip`s in `.scrollHeader { }` | chips stacked over a `ScrollView` |

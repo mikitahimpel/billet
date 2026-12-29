@@ -38,8 +38,10 @@ enum RoomKind: CaseIterable {
     /// The two rooms of the home: the one with the cat tree and the rug, and the one with the bed and the big window.
     var title: String { self == .home ? "Living room" : "Bedroom" }
 
-    /// Stable suffix of the switch's accessibility identifier, whatever the room is called.
+    /// Stable suffix of the menu item's accessibility identifier, whatever the room is called.
     var identifier: String { self == .home ? "Room" : "City" }
+
+    var symbol: String { self == .home ? "sofa.fill" : "bed.double.fill" }
 
     var scene: RoomScene { self == .home ? .home : .city }
 }

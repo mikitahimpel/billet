@@ -429,7 +429,7 @@ struct HomeView: View {
                 case .us:
                     UsView(state: state)
                 case .world:
-                    // The room switch is in the header's bar, so it shares the header's glass container.
+                    // The room menu is in the header's bar, so it shares the header's glass container.
                     Color.clear
                 }
             }
@@ -459,7 +459,7 @@ struct HomeView: View {
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {
-                            RoomSwitch(state: state, select: select).transition(.opacity)
+                            RoomMenu(state: state, select: select).transition(.opacity)
                         } else if state.tab == .moments {
                             MomentsSwitch(state: state).transition(.opacity)
                         } else if state.tab == .shop {

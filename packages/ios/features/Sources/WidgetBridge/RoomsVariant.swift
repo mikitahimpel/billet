@@ -21,7 +21,7 @@ public enum RoomsVariant: String, CaseIterable, Sendable, RemoteChoice {
     }
   }
 
-  /// Whether Home shows the living room/bedroom switch, and the tip that explains it.
+  /// Whether Home shows the room menu, and the tip that explains it.
   public var hasRoomChoice: Bool { rooms.count > 1 }
 
   /// The room Home opens on.

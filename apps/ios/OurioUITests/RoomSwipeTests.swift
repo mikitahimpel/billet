@@ -1,6 +1,6 @@
 import XCTest
 
-/// A horizontal drag across Home belongs to the room, never to the room switch.
+/// A horizontal drag across Home belongs to the room, never to the room menu.
 final class RoomSwipeTests: XCTestCase {
     @MainActor
     func testHorizontalDragAcrossHomeLeavesTheRoomUnchanged() throws {
@@ -9,12 +9,11 @@ final class RoomSwipeTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoHints", "YES"]
         app.launch()
 
-        let room = app.buttons["roomSwitch.Room"]
-        let city = app.buttons["roomSwitch.City"]
-        XCTAssertTrue(room.waitForExistence(timeout: 60))
+        let menu = app.buttons["roomMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 60))
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.otherElements["launch-splash"])
         wait(for: [gone], timeout: 60)
-        XCTAssertTrue(room.isSelected)
+        XCTAssertEqual(menu.value as? String, "Living room")
 
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
@@ -23,7 +22,6 @@ final class RoomSwipeTests: XCTestCase {
             end.press(forDuration: 0.05, thenDragTo: start)
         }
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertTrue(room.isSelected, "a horizontal drag changed the room")
-        XCTAssertFalse(city.isSelected)
+        XCTAssertEqual(menu.value as? String, "Living room", "a horizontal drag changed the room")
     }
 }
