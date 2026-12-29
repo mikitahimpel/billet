@@ -126,10 +126,10 @@ turn alert the checkers PR (#1198) adds.
   2 Haha. No push for it.
 - **Keep it** is local only (the phone's own counter, the last three dishes).
 - **Offline.** A dish served or tasted before the table has loaded, or while the room cannot be
-  reached, waits on the phone and goes as soon as the table opens. The cook's plate says "Sending
-  to {Name}…" and turns to sent only when the room has kept the move; until then it shows "Not
-  sent yet" with Try sending again, which resends the waiting dish rather than serving a second.
-  A dish that waits can no longer be kept instead.
+  reached, waits on the phone and goes as soon as the table opens. Send brings up the result at
+  once, "{Dish}, on its way to {Name}", its card and buttons in one entrance: the player is never
+  left on a "Sending…" line while the buttons arrive later. A dish that waits can no longer be
+  kept instead.
 - **Fetched, not relayed.** Home opens the table while the kitchen is on and fetches it again
   whenever the app comes to the front (a push opened, too) and when the sheet opens. The room
   socket's relay goes to the one game screen open (`PuzzleRelay`), so the kitchen does not take it.

@@ -55,9 +55,11 @@ final class CookStage: GameStage {
             pending = (step, index)
             pause = index == 0 ? 0 : 0.8
         case .serve(let dish):
-            // On its way only once the table says the room kept it (`answer`).
+            // The result comes up at once, card and buttons in one entrance: the dish is queued on the table and
+            // goes as soon as the room can be reached (`TableMachine`), so the player is not left watching a
+            // "Sending…" line before the buttons arrive.
             tell(.served(dish))
-            deck.say(partner.map { "Sending to \($0)…" })
+            finish(note: partner.map { "\(recipe.title), on its way to \($0)" } ?? recipe.title)
         case .resend:
             tell(.resend)
             deck.say(partner.map { "Sending to \($0)…" })
