@@ -213,13 +213,14 @@ final class PlateStation: KitchenStation {
 
     private func offerGarnishes() {
         kit.deck.say("A last touch? Tap one, or shake the sprinkles")
-        let row = KitchenPlaces.board + [0.07, 0, 0.05]
+        // In front of the plate, on the island's free strip: the hob and its pan stand to the right.
+        let row = KitchenPlaces.board + [-0.045, 0, 0.072]
         let models: [(Garnish, Entity)] = [
             (.herb, KitchenArt.part(.garnish, "herb")), (.heart, KitchenArt.part(.garnish, "heart")),
             (.sprinkles, KitchenArt.part(.tool(.shaker), "shaker")),
         ]
         for (i, (garnish, model)) in models.enumerated() {
-            let home = row + [Float(i) * 0.04, 0, 0]
+            let home = row + [Float(i) * 0.045, 0, 0]
             let token = root.group(at: home)
             token.addChild(model)
             if garnish != .sprinkles { token.scale = .init(repeating: 1.6) }
