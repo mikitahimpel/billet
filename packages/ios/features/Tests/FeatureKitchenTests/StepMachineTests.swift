@@ -136,7 +136,8 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
     let (_, outputs) = run(
       HeatMachine.self, HeatMachine.start(.fry(sides: 1)),
       [.tick(0.725 / 0.12), .turned, .landed(off: 1)])
-    #expect(outputs == [.tossed(score: 100), .flipped(score: 80), .finished(StepResult(score: 80))])
+    #expect(
+      outputs == [.tossed(score: 100), .flipped(score: 80), .finished(StepResult(score: 80))])
   }
 
   @Test func inTheAirItBrownsNoFurtherAndCannotBeTossedAgain() {
@@ -246,7 +247,8 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
   }
 
   @Test func aDropBeforeThePartIsReadyIsIgnored() {
-    let (state, outputs) = run(MixMachine.self, MixMachine.start(parts: 2, seed: 0), [.drop, .drop])
+    let (state, outputs) = run(
+      MixMachine.self, MixMachine.start(parts: 2, seed: 0), [.drop, .drop])
     #expect(outputs == [.added(0)])
     guard case .mixing(let mixer) = state else {
       Issue.record("finished")

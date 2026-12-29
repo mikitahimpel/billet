@@ -211,7 +211,7 @@ final class FryStation: KitchenStation {
     }
 
     private func ringGlow(_ on: Bool) {
-        let ember = UIColor(red: 1, green: 0.55, blue: 0.35, alpha: 1)
+        let ember = UIColor(hex: 0xFF8C59)
         kit.fixture("stove")?.kitchenPart("ring1")?.kitchenTint(on ? ember : .white)
     }
 
@@ -364,7 +364,7 @@ final class BakeStation: KitchenStation {
         if case .cooking(let pan) = state {
             for look in looks { look.show(brown: pan.brown, flipped: false) }
             let glow = Float(min(pan.brown / GoldenWindow.start, 1))
-            let warm = UIColor(red: 1, green: CGFloat(1 - 0.2 * glow), blue: CGFloat(1 - 0.45 * glow), alpha: 1)
+            let warm = Browning.color([1, 1 - 0.2 * glow, 1 - 0.45 * glow])
             window?.kitchenTint(warm)
             let label = pan.inWindow ? "Golden! Open it" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Baking")
             kit.deck.show(min(pan.brown, 1), label)

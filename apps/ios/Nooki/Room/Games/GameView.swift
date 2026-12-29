@@ -92,8 +92,8 @@ struct GameView: View {
         .animation(reduceMotion ? nil : .spring(duration: 0.45), value: session.finished)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: session.shownHint)
         // The tray's buttons come and go with one spring, so a line and its buttons arrive together.
-        .animation(reduceMotion ? nil : .spring(duration: 0.35), value: session.action)
-        .animation(reduceMotion ? nil : .spring(duration: 0.35), value: session.assist)
+        .animation(reduceMotion ? nil : Motion.spring(), value: session.action)
+        .animation(reduceMotion ? nil : Motion.spring(), value: session.assist)
         .animation(.easeInOut(duration: 0.2), value: session.pointer == nil)
     }
 

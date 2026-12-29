@@ -278,7 +278,13 @@ enum Browning {
         let char = SIMD3<Float>(0.24, 0.17, 0.13)
         let t = min(max(amount, 0), 1)
         let c = t < cooked ? mix(raw, golden, t / cooked) : mix(golden, char, (t - cooked) / (1 - cooked))
-        return UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1)
+        return color(c)
+    }
+
+    /// A tint as the room's other tones are written: a hex colour, from 0...1 channels.
+    static func color(_ rgb: SIMD3<Float>) -> UIColor {
+        let c = simd_clamp(rgb, .zero, .one) * 255
+        return UIColor(hex: (UInt32(c.x.rounded()) << 16) | (UInt32(c.y.rounded()) << 8) | UInt32(c.z.rounded()))
     }
 
     private static func mix(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> { a + (b - a) * t }
