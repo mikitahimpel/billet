@@ -168,6 +168,10 @@ it("pins the routes that clients call", () => {
         "method": "GET",
         "path": "/v1/quiz/packs/*",
       },
+      "getRecap": {
+        "method": "GET",
+        "path": "/v1/recap",
+      },
       "getRiddles": {
         "method": "GET",
         "path": "/v1/riddles",

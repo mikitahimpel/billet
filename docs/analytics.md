@@ -79,6 +79,8 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `TiersTogetherMade` | none | | Is "make one together" used? Sent on a shared list's first save. (Plus) |
 | `TiersThemeMade` | `template` or `library` | | How do people make their own themes? Never its name or cards. (Plus) |
 | `ReportOpened` | `side-by-side` or `reading` | | Do pairs look at their results, and with Plus at the reading? Once each time the results come on screen. |
+| `RecapShown` | none | | Do pairs get a weekly recap? Once per week per phone, the first time the Us tab's card draws that week ([weekly-recap.md](weekly-recap.md)). Never a count from the card. |
+| `RecapOpened` | none | | Is the recap opened? Each time its sheet comes up. The Plus sheet opened from it is `PaywallShown` with `recap`. |
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
 | `PartnerLeft` (server) | the same | | The same moment, for the partner left behind: what do they do next? |

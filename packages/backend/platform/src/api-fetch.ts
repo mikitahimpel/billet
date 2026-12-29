@@ -59,6 +59,8 @@ import { PaymentsRoutes } from "@billet/backend-payments/payments-routes";
 import { PlusRoutes } from "@billet/backend-payments/plus-routes";
 import { QuizRoutes } from "@billet/backend-quiz/quiz-routes";
 import { QuizService } from "@billet/backend-quiz/quiz-service";
+import { RecapRoutes } from "@billet/backend-recap/recap-routes";
+import { RecapService } from "@billet/backend-recap/recap-service";
 import { PlusService } from "@billet/backend-payments/plus-service";
 import { PaymentsService } from "@billet/backend-payments/payments-service";
 import { ReviewRoutes } from "@billet/backend-review/review-routes";
@@ -102,6 +104,7 @@ import { PaymentsRepositoryLive } from "./payments-repository-live.ts";
 import { PaymentsSwitchLive } from "./payments-switch-live.ts";
 import { PlusGateLive } from "./plus-gate-live.ts";
 import { QuizAccessLive } from "./quiz-access-live.ts";
+import { RecapAccessLive } from "./recap-access-live.ts";
 import { allExperiments, FeatureHooksLive, moduleRoutes } from "./feature-modules.ts";
 import { PartnerPushLive } from "./partner-push-live.ts";
 import { QuizRepositoryLive } from "./quiz-repository-live.ts";
@@ -176,6 +179,7 @@ const apiRoutes = (
     OnboardingRoutes,
     FlowsRoutes,
     QuizRoutes,
+    RecapRoutes,
     moduleRoutes(env),
   ).pipe(
     Layer.provide(
@@ -234,6 +238,21 @@ const apiRoutes = (
         QuizService.layer.pipe(
           Layer.provide(
             QuizAccessLive.pipe(
+              Layer.provide(
+                Layer.mergeAll(
+                  FlagsService.layer,
+                  PlusGateLive.pipe(Layer.provide(FlagsService.layer)),
+                  plusServices,
+                ),
+              ),
+            ),
+          ),
+        ),
+        // The weekly recap answers 404 until `weekly-recap` is on for the pair, except on dev;
+        // its insights need the pair's Plus.
+        RecapService.layer.pipe(
+          Layer.provide(
+            RecapAccessLive(env.PAIR_ROOM).pipe(
               Layer.provide(
                 Layer.mergeAll(
                   FlagsService.layer,
