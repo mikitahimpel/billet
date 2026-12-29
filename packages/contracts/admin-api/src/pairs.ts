@@ -41,7 +41,7 @@ export type PairEventCount = typeof PairEventCount.Type;
 
 export const PairDetail = Schema.Struct({
   pairId: PairId,
-  /** The hash Analytics Engine stores the pair's events under. */
+  /** The hash Basin stores the pair's events under (`pair_ref`). */
   pairHash: Schema.String,
   members: Schema.Number,
   pairedAt: Schema.NullOr(Schema.Number),

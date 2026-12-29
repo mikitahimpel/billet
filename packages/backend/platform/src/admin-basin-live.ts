@@ -1,6 +1,6 @@
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { Digest } from "effect/crypto";
-import { AdminData, type AdminUnavailable } from "@billet/backend-admin/admin-data";
+import { type AdminData, AdminUnavailable } from "@billet/backend-admin/admin-data";
 import {
   type BasinDetailRow,
   type BasinPersonRow,
@@ -12,8 +12,6 @@ import {
 } from "@billet/backend-admin/basin-events";
 import { pairHashOf } from "@billet/backend-metrics/analytics";
 import type { PairId } from "@billet/contracts-domain/pair-id";
-import { AdminDataLive } from "./admin-data-live.ts";
-import { backfillDone } from "./analytics-backfill.ts";
 import type { WorkerEnv } from "./worker-env.ts";
 
 interface BasinSource {
@@ -85,39 +83,26 @@ const pairIdsByRef = (db: D1Database) =>
     return new Map(entries);
   }).pipe(Effect.provide(Digest.layerWebCrypto));
 
-/**
- * While D1 still counts (until the tables are dropped), a Basin failure falls back to D1's rows
- * with one fixed log line: an error can quote the query.
- */
-const fallBack = <A>(what: string, d1: Effect.Effect<A, AdminUnavailable>) =>
-  Effect.logWarning("admin: basin sql unavailable, reading d1", what).pipe(Effect.andThen(d1));
+const unavailable = (reason: string) => (cause: unknown) => new AdminUnavailable({ reason, cause });
 
-/**
- * `AdminData` with its events and details read from Basin SQL, once the copy of D1 into Basin is
- * done (before that Basin lacks the old days). Without the token, or before then, D1 answers.
- */
-export const AdminDataBasinLive = (env: WorkerEnv): Layer.Layer<AdminData> =>
-  Layer.effect(
-    AdminData,
-    Effect.gen(function* () {
-      const d1 = yield* AdminData;
-      const source = sourceOf(env);
-      if (source === undefined) return d1;
-      const ready = yield* Effect.tryPromise(() => backfillDone(env.DB)).pipe(
-        Effect.orElseSucceed(() => false),
-      );
-      if (!ready) return d1;
-      return AdminData.of({
-        ...d1,
-        events: Effect.gen(function* () {
-          const pairs = yield* pairIdsByRef(env.DB);
-          const rows = yield* allPages<BasinPersonRow>(source, personRowsSql);
-          return personRowsOf(rows, (ref) => pairs.get(ref) ?? ref);
-        }).pipe(Effect.catch(() => fallBack("events", d1.events))),
-        details: allPages<BasinDetailRow>(source, detailRowsSql).pipe(
-          Effect.map(detailRowsOf),
-          Effect.catch(() => fallBack("details", d1.details)),
-        ),
-      });
-    }),
-  ).pipe(Layer.provide(AdminDataLive(env.DB)));
+/** Where the admin's event rows come from: Basin SQL, or a fixed failure without its token. */
+export type EventReads = Pick<AdminData["Service"], "events" | "details">;
+
+export const basinEventReads = (env: WorkerEnv): EventReads => {
+  const source = sourceOf(env);
+  if (source === undefined) {
+    const missing = Effect.fail(new AdminUnavailable({ reason: "basin-not-configured" }));
+    return { events: missing, details: missing };
+  }
+  return {
+    events: Effect.gen(function* () {
+      const pairs = yield* pairIdsByRef(env.DB);
+      const rows = yield* allPages<BasinPersonRow>(source, personRowsSql);
+      return personRowsOf(rows, (ref) => pairs.get(ref) ?? ref);
+    }).pipe(Effect.mapError(unavailable("basin-unavailable"))),
+    details: allPages<BasinDetailRow>(source, detailRowsSql).pipe(
+      Effect.map(detailRowsOf),
+      Effect.mapError(unavailable("basin-unavailable")),
+    ),
+  };
+};

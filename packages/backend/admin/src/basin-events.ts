@@ -81,7 +81,7 @@ export interface BasinDetailRow {
 const orNull = (text: string) => (text === "" ? null : text);
 
 /**
- * One row per pair, person, name and day, as `pair_events` kept them: counts summed, the build and
+ * One row per pair, person, name and day: counts summed, the build and
  * system of the day's latest report. `pairIdOf` turns a pair hash back into the pair id the
  * panel joins on (variants, the pair page); a hash with no live pair stays as it is.
  */

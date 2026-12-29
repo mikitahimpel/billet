@@ -14,7 +14,6 @@ const { values } = parseArgs({
     seed: { type: "string", default: "20261104" },
     out: { type: "string", default: "admin-seed.sql" },
     local: { type: "string" },
-    "no-build-columns": { type: "boolean", default: false },
   },
 });
 
@@ -26,12 +25,12 @@ const seed = makeSeed({
   scale: Number(values.scale),
   seed: Number(values.seed),
 });
-const sql = seedSql(seed, { eventBuild: !values["no-build-columns"] });
+const sql = seedSql(seed);
 writeFileSync(values.out, `${sql}\n`);
 
 const pairs = new Set(seed.members.map(({ pairId }) => pairId)).size;
 console.log(
-  `${seed.users.length} people, ${pairs} pairs, ${seed.events.length} pair_events rows, ${seed.details.length} event_details rows -> ${values.out}`,
+  `${seed.users.length} people, ${pairs} pairs -> ${values.out} (events live in Basin: none seeded)`,
 );
 
 if (values.local !== undefined) {
