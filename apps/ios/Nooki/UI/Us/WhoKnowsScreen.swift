@@ -23,21 +23,54 @@ struct WhoKnowsScreen: View {
     private var subject: String { model.isSubject ? state.viewer : state.otherPartner }
 
     var body: some View {
-        BilletSheet("Who knows who", scrolls: false) {
-            VStack(spacing: 0) {
-                SheetSubtitle(text: subtitle, loading: model.phase == .loading)
-                    .padding(.horizontal, Space.gutter)
-                content
-                    .frame(maxHeight: .infinity)
+        sheet
+            .haptic(.confirm, trigger: tapped)
+            .task { await refresh() }
+    }
+
+    /// One sheet shape per page: a state alone in the sheet is centred, the intro is the game template with Play at
+    /// the bottom, a question scrolls on its own.
+    @ViewBuilder private var sheet: some View {
+        if let round = introducing {
+            BilletSheet(Self.title, subtitle: subtitle) {
+                intro(round)
+            } primary: {
+                PrimaryButton("Play", symbol: "play.fill") {
+                    withAnimation(reduceMotion ? Motion.fade() : Motion.spring(0.3)) { introRound = round.id }
+                }
+            }
+        } else if let question = asking {
+            BilletSheet(Self.title, subtitle: subtitle, scrolls: false) {
+                ask(question)
+            }
+        } else if model.phase == .revealed {
+            BilletSheet(Self.title, subtitle: subtitle, scrolls: false) {
+                revealed
+            }
+        } else {
+            BilletSheet(Self.title, subtitle: subtitle) {
+                lone
             }
         }
-        .haptic(.confirm, trigger: tapped)
-        .task { await refresh() }
     }
+
+    private static let title = "Who knows who"
 
     private func refresh() async {
         await model.load()
         if model.lacksQuestions { await session?.refreshGuessCatalog() }
+    }
+
+    /// Today's round, while its intro hasn't been shown on this phone.
+    private var introducing: GuessRound? {
+        guard model.phase == .answerAboutYou || model.phase == .guessAboutPartner else { return nil }
+        guard let round = model.response?.round, model.answers.isEmpty, introRound != round.id else { return nil }
+        return round
+    }
+
+    private var asking: GuessQuestion? {
+        guard model.phase == .answerAboutYou || model.phase == .guessAboutPartner else { return nil }
+        return model.current
     }
 
     /// The partner's progress while the round is still hidden. Waiting shows it under its own bar instead.
@@ -51,73 +84,64 @@ struct WhoKnowsScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
+    /// Everything that is one state alone in the sheet, which centres it.
+    @ViewBuilder private var lone: some View {
         switch model.phase {
         case .loading:
-            ProgressView()
+            LoadingState("Opening today's round")
         case .unpaired:
-            EmptyState(icon: UsGlyph(symbol: "person.2.fill", tint: .honey), title: "Pair up to play",
-                    text: "Who knows who takes two: one of you answers five questions about yourself, the other guesses.") {
+            EmptyState(title: "Pair up to play", text: "It's a game for two phones.") {
+                GameIntroPoster(state: state, game: .whoKnows)
+            } actions: {
                 PairToPlayButton()
             }
         case .offline:
-            VStack(spacing: Space.l) {
-                EmptyState(icon: UsGlyph(symbol: "wifi.slash", tint: .sky), title: "Can't reach today's round",
-                        text: "Answers stay hidden in your room on the server, so the game needs a connection.")
+            EmptyState(icon: UsGlyph(symbol: "wifi.slash", tint: .sky), title: "Can't reach today's round",
+                       text: "The answers wait in your room on the server.") {
                 RetryButton { Task { await model.load() } }
             }
         case .answerAboutYou, .guessAboutPartner:
-            if let round = model.response?.round, model.answers.isEmpty, introRound != round.id {
-                intro(round)
-            } else if let question = model.current {
-                ask(question)
-            } else if model.lacksQuestions {
+            if model.lacksQuestions {
                 // The catalog refresh failed or came back without today's questions.
-                VStack(spacing: Space.l) {
-                    EmptyState(icon: UsGlyph(symbol: "questionmark.bubble.fill", tint: .honey),
-                            title: "Can't load today's questions",
-                            text: "Check your connection and try again.")
+                EmptyState(icon: UsGlyph(symbol: "questionmark.bubble.fill", tint: .honey),
+                           title: "Can't load today's questions", text: "Check your connection and try again.") {
                     RetryButton { Task { await refresh() } }
                 }
             } else {
-                ProgressView()
+                LoadingState("Opening today's round")
             }
         case .waitingForPartner:
             waiting
         case .revealed:
-            VStack(spacing: Space.m) {
-                if model.lacksQuestions {
-                    VStack(spacing: Space.s) {
-                        ErrorLine("Some questions didn't load.")
-                        RetryButton(compact: true) { Task { await refresh() } }
-                    }
-                    .padding(.top, Space.s)
+            EmptyView()
+        }
+    }
+
+    private var revealed: some View {
+        VStack(spacing: Space.m) {
+            if model.lacksQuestions {
+                VStack(spacing: Space.s) {
+                    ErrorLine("Some questions didn't load.")
+                    RetryButton(compact: true) { Task { await refresh() } }
                 }
-                WhoKnowsReveal(state: state, model: model, openDates: openDates)
+                .padding(.top, Space.s)
             }
+            WhoKnowsReveal(state: state, model: model, openDates: openDates)
         }
     }
 
     // MARK: Intro
 
     private func intro(_ round: GuessRound) -> some View {
-        FillingScroll {
-            WhoKnowsArt(name: "WhoKnows-host", size: 200)
-            Text(model.isSubject ? "Today's round is about you" : "Today's round is about \(partner.subject)")
-                .font(.ourioTitle)
-                .foregroundStyle(Ink.text)
-                .multilineTextAlignment(.center)
-            Text(model.isSubject
-                 ? "Answer \(model.total) questions about yourself. \(partner.sentenceStart) guesses, and neither of you sees a thing until you're both done."
-                 : "Guess how \(partner.subject) answers \(model.total) questions. Nobody sees a thing until you're both done.")
-                .font(.ourioCallout)
+        GameIntro(model.isSubject
+                  ? "Today's round is about you: answer \(model.total) questions, \(partner.subject) guesses."
+                  : "Today's round is about \(partner.subject): guess how they answer \(model.total) questions.") {
+            WhoKnowsArt(name: "WhoKnows-host", size: GameIntroMetrics.art)
+        } detail: {
+            Text("Nobody sees a thing until you're both done.")
+                .font(.ourioCaption)
                 .foregroundStyle(Ink.textSecondary)
                 .multilineTextAlignment(.center)
-        } bottom: {
-            PrimaryButton("Let's go") {
-                withAnimation(reduceMotion ? Motion.fade() : Motion.spring(0.3)) { introRound = round.id }
-            }
         }
     }
 
@@ -174,26 +198,19 @@ struct WhoKnowsScreen: View {
     // MARK: Waiting
 
     private var waiting: some View {
-        FillingScroll {
-            WhoKnowsArt(name: "WhoKnows-waiting", size: 200)
-            Text("Waiting for \(partner.subject)")
-                .font(.ourioTitle)
-                .foregroundStyle(Ink.text)
-            Text("You're done. The answers open for you both once \(partner.subject) has answered all \(model.total).")
-                .font(.ourioCallout)
-                .foregroundStyle(Ink.textSecondary)
-                .multilineTextAlignment(.center)
-            WhoKnowsProgress(done: model.partnerAnswered, total: model.total)
-                .frame(maxWidth: 220)
-                .padding(.top, Space.s)
-                .accessibilityHidden(true)
-            Text("\(partner.sentenceStart) answered \(model.partnerAnswered) of \(model.total)")
-                .font(.ourioCaption.monospacedDigit())
-                .foregroundStyle(Ink.textSecondary)
-                .contentTransition(.numericText())
-                .animation(Motion.spring(), value: model.partnerAnswered)
-        } bottom: {
-            EmptyView()
+        EmptyState(title: "Waiting for \(partner.subject)",
+                   text: "The answers open for you both once \(partner.subject) has answered all \(model.total).") {
+            WhoKnowsArt(name: "WhoKnows-waiting", size: EmptyStateArt.size)
+        } actions: {
+            VStack(spacing: Space.s) {
+                WhoKnowsProgress(done: model.partnerAnswered, total: model.total)
+                    .accessibilityHidden(true)
+                Text("\(partner.sentenceStart) answered \(model.partnerAnswered) of \(model.total)")
+                    .font(.ourioCaption.monospacedDigit())
+                    .foregroundStyle(Ink.textSecondary)
+                    .contentTransition(.numericText())
+                    .animation(Motion.spring(), value: model.partnerAnswered)
+            }
         }
     }
 
@@ -451,30 +468,6 @@ private struct WhoKnowsOption: View {
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .cardSurface(radius: Radius.control)
         .contentShape(.rect(cornerRadius: Radius.control))
-    }
-}
-
-/// Centred in the sheet while it fits, scrolling when the words outgrow it, as at the largest text sizes; `bottom`
-/// stays under the scroll.
-private struct FillingScroll<Content: View, Bottom: View>: View {
-    @ViewBuilder var content: Content
-    @ViewBuilder var bottom: Bottom
-    @State private var height: CGFloat = 0
-
-    var body: some View {
-        VStack(spacing: Space.m) {
-            ScrollView {
-                VStack(spacing: Space.m) { content }
-                    .padding(.horizontal, Space.gutter)
-                    .frame(maxWidth: .infinity, minHeight: height)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .ourioScrollEdges()
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            bottom
-                .padding(.horizontal, Space.gutter)
-        }
-        .padding(.bottom, Space.l)
     }
 }
 
