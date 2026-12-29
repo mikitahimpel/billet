@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks a Release archive before TestFlight: bundle IDs (the app and its three extensions), version 1.2.0, build number, team 2666YPBJTB signing;
-# API_HOST is the app's BilletAPIHost; the store as EXPECT_PAYMENTS says (none unless the run asked for storekit), never
+# API_HOST is the app's BilletAPIHost; the store as EXPECT_PAYMENTS says (storekit unless the run asked for none), never
 # the mock store; Labs as EXPECT_LABS says (NO unless the run asked for a Labs build); no -perf.script hooks (OurioPerf,
 # ScenePerf).
 #   check-archive.sh <path.xcarchive> <build-number>
@@ -11,7 +11,7 @@ build=${2:?usage: check-archive.sh <path.xcarchive> <build-number>}
 version=1.2.0
 team=2666YPBJTB
 expect_labs=${EXPECT_LABS:-NO}
-expect_payments=${EXPECT_PAYMENTS:-none}
+expect_payments=${EXPECT_PAYMENTS:-storekit}
 app="$archive/Products/Applications/Billet.app"
 failed=0
 fail() {
