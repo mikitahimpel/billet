@@ -11,9 +11,9 @@ phone whatever the server says. With neither, nothing changes.
   opens through its own way in: Sudoku for two, A way up and Draw & guess as their Us screens, Hide &
   seek as its sheet, the mystery as its case file. A game is listed only when its own flag allows it
   (`PuzzlesGate`, `mischiefOn`, the mystery's book).
-- **The Us tab's shelf.** While the place is on, the games that are part of Plus ([Ourio
-  Plus](#ourio-plus)) are listed in the chest only; the shelf keeps the games that are free for good.
-  With the place off, the shelf is as it was.
+- **The Us tab's shelf** keeps its games. A game's Plus access is the same wherever it is opened (the
+  chest, the Us tab, the cat's sheet): the app reads one gate (`PlayGate`), so a new game past the free
+  one meets the locked page from any of them.
 - **The news** is the chest itself: a warm point light low on its side facing the room, up for the first
   look at something new (`PlayPlaceMachine.firstLook`), then low until the sheet is opened, which marks
   everything it shows as seen. Reduce Motion holds it at one level. No text, badge or tag over the room.
@@ -63,7 +63,10 @@ Each Plus game has one access for the pair, from the caller's side:
 | `locked` | Plus is offered, the pair has no Plus, the free game is used | the line, and a `Chip` "Plus" at the trailing edge instead of the chevron |
 
 A game going on is always in "Going on" and always opens, whatever its access: `locked` stops only a
-new one. A `locked` row opens the game's locked page, not the game.
+new one. A `locked` Hide & seek or mystery with nothing under way opens its locked page, not the game.
+A pair game (Sudoku for two, A way up, Two keys, Checkers) always opens its screen, which shows the
+round under way or the last one; its own start ("Start", "Another board", "New game") opens the
+locked page.
 
 ### The locked page
 
@@ -79,9 +82,11 @@ blur, no hidden or greyed board, no countdown, no "only today", no line about th
 | Main button | See Ourio Plus |
 | Secondary | Not now |
 
-"See Ourio Plus" opens the Plus sheet with the place `games-chest` (`PaywallShown`). Inside a game, the
-button that starts the next round ("New puzzle", "Play again", the next case) opens the same page when
-the game is `locked`, and the server refuses the start anyway ([Server](#server)).
+"See Ourio Plus" opens the Plus sheet with the place `games-chest` (`PaywallShown`), its benefits led
+by "Every game in Play together". Inside a game, the button that starts the next round opens the same
+page when the game is `locked`, and so does a new hide; the server refuses the start anyway
+([Server](#server)). A new case of the mystery is stopped at the chest; from inside the case file the
+server's refusal leaves the mark unsent.
 
 ### The partner
 
