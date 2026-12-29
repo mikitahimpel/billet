@@ -27,7 +27,7 @@ struct PairingSheet: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        BilletSheet("Pair with your partner", alignment: alignment) {
+        BilletSheet("Pair with your partner") {
             VStack(spacing: Space.l + 2) {
                 content
             }
@@ -226,14 +226,6 @@ struct PairingSheet: View {
             .padding(CardMetrics.padding)
             .frame(maxWidth: .infinity)
             .cardSurface()
-    }
-
-    /// The two cards to choose from start at the top; a single card, waiting or done, sits centred.
-    private var alignment: SheetAlignment {
-        switch model.state {
-        case .choosing: .top
-        case .creating, .claiming, .waiting, .paired: .center
-        }
     }
 
     private var isPaired: Bool {

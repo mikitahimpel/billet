@@ -1,0 +1,13 @@
+struct Bad: View {
+  var body: some View {
+    BilletSheet("Profile", size: .fit) {
+      NavigationLink { Editor().expandsSheet() } label: { Text("Edit") }
+      NavigationLink {
+        Settings()
+          .expandsSheet()
+      } label: {
+        Text("Settings")
+      }
+    }
+  }
+}

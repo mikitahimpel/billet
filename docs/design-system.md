@@ -9,6 +9,55 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 
 `docs/design.md` is the old Little House design and does not describe the app.
 
+## Layout and motion
+
+The package governs where things sit and how they arrive, not only their colours. Six rules, accepted by the
+owner (2026-12-28 audit); a new screen is built from a template below, and a UI pull request carries before and
+after shots of the screens it touches.
+
+1. **One gutter.** `Space.gutter` (20) at the sides of every tab, sheet, page and action slot. Gaps come from the
+   scale 4 / 8 / 12 / 16 / 24 / 32 by role (see [Spacing by role](#spacing-by-role)), never a step plus a number.
+2. **The sheet template.** The title sits in the bar at a fixed height; chips, a subtitle line or a search field
+   sit in the sheet's header slot (`header:` or `.sheetHeader`), at one height on every sheet; the content is
+   pinned to the top under them; the primary action is at the bottom and the secondary is quieter. Only the empty
+   state is centred.
+3. **The game template.** `GameIntro`: art of a constant size at the top, one line of what to do, a big Play as the
+   sheet's primary at the bottom. The length of the line never moves the art. Rules are taught by a highlighted
+   first move, not a paragraph.
+4. **One empty state.** `EmptyState`: a picture or an icon, one line, an action. Alone in a sheet it is centred
+   between the header and the actions; inside a list it is one of its items.
+5. **One entrance.** A sheet, its buttons and its chips arrive in one animation, at the height they keep; a page's
+   content is ready before the push. No surface is swapped for another by an `if`/`else` with two transitions:
+   one surface stays and animates its contents.
+6. **Buttons by role.** One honey `PrimaryButton` per screen; the secondary is a glass or outlined capsule, or
+   quiet beside a primary; close and delete are the system's. Neighbours share one size and one radius.
+
+### Templates
+
+| Screen | Template |
+| --- | --- |
+| A sheet | `BilletSheet("Title", size:) { content }`, chips in `header: { }`, actions in `primary:` / `secondary:` |
+| A sheet whose content is its own scroll view (a deck, a list that pages) | `BilletSheet(scrolls: false) { ScrollView { … }.sheetHeader { chips } }` |
+| A game's, a quiz's or a tier list's first page | `BilletSheet { GameIntro("One line") { art } } primary: { PrimaryButton("Play") }` |
+| Nothing here, waiting, failed | `EmptyState` (or `ErrorState`) as the whole content of the sheet |
+| A tab's root | `TabPage { sections }` |
+| A pushed page | `Page { sections }` |
+| A full screen with a main action | `Screen { content } primary: { }` |
+
+### Spacing by role
+
+| Role | Token | Value |
+| --- | --- | --- |
+| Screen gutter: tabs, sheets, pages, action slots, the shared header | `Space.gutter` (`TabMetrics.side`) | 20 |
+| From the bar or header to the first section, and after the last | `Space.pageEdge` | 16 |
+| Between sections (a section header and its cards make one section) | `Space.section` | 24 |
+| Between the items of a section: cards in a list, a header and its first card | `Space.item` | 12 |
+| Inside a card | `CardMetrics.padding` | 16 |
+| A sheet's header slot: between its rows, and under it | `Space.s` | 8 |
+
+The steps `xs`…`xl` are for gaps inside a component (an icon and its label, a title and its line). `xxs` (2)
+sits only between a title and the line under it.
+
 ## Rules
 
 1. **No raw colours or fonts in feature code.** Colours are `Ink.*` and `Color.honey`; type is the
@@ -52,15 +101,18 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 13. **Switches, not tabs.** Toggles are `.toggleStyle(.switch)` with the honey tint. No segmented control in
     content; `GlassSegmented` is only the header's control under its buttons: the Living room | Bedroom and Photos |
     Board switches, and the Shop's shelves, one glass bar with an icon on each that scrolls sideways inside its
-    capsule (`symbols:`). Chips of their own over the page would let it show between and behind them.
+    capsule (`symbols:`), the segments fading out at its ends rather than cut by its rim. Chips of their own over the page would let it show between and behind them.
 14. **Scroll edges are soft.** Every scroll view fades out under bars, the header and the tab bar with
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
     below the bar, so only what has scrolled under it softens. Before iOS 26 Home's bars draw the fade themselves.
-    Never a hard edge, and never a gradient or ground of your own laid under a bar: it shows as a band. Chips, a
-    search field or a subtitle pinned over a sheet's list go in `.scrollHeader { }`: the system draws no edge
-    effect under such a bar in a sheet, so it lays the sheet's ground behind the header and the title bar and
-    fades it out over `Space.xl` below, and the rows sink away under it. `check-design.mjs` fails on a scroll view without either in a file on the design package,
+    Never a hard edge, and never a gradient or ground of your own laid under a bar: it shows as a band. In a
+    sheet and under the tabs' shared header the system draws no edge effect, so the package lays a **scroll
+    ground**: `.scrollGround()` draws the screen's colour behind the bars once content scrolls under them, fading
+    out over `Space.xl` below, and nothing at rest. `BilletSheet`, `Page`, `TabPage` and the Shop apply it; a tab
+    root with a scroll view of its own adds it there. Chips, a search field or a subtitle pinned over a sheet's
+    list go in the header slot (`header:`, or `.sheetHeader { }` on a sheet's own scroll view), which carries the
+    same ground; `.scrollHeader { }` is the bare slot for a header that lays out its own insets. `check-design.mjs` fails on a scroll view without either in a file on the design package,
     and on `.scrollEdgeEffectStyle` or `.scrollEdgeEffectHidden` outside the design package.
 15. **A horizontal drag on the scene never switches rooms.** The room is changed only by the explicit control;
     drags belong to the cat, the camera and the laser.
@@ -70,8 +122,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
     the bar (`.sheetBack` or a real push), never a "Back …" button in the content. The main action is pinned at
     the bottom (`BilletSheet { } primary: { } secondary: { }`); the way out beside it (skip, later) is
     `SecondaryButton(style: .quiet)`. Rare actions (a new board, start over) go in the bar's `.sheetMenu`, not
-    next to the play controls. Waiting, empty and finished states are centred (`alignment: .center`) with the
-    app's own art (`EmptyState(title:text:art:)`), not a giant symbol at the top of an empty sheet. Asking
+    next to the play controls. The first page is a `GameIntro`. Waiting, empty and finished states are an
+    `EmptyState` with the app's own art (`EmptyState(title:text:art:)`) as the sheet's whole content, which the
+    sheet centres; never a giant symbol at the top of an empty sheet, and never `Spacer`s to centre. Asking
     before something is thrown away is `.destructiveConfirmation`: the system alert, Cancel and a red verb;
     never a `confirmationDialog`, which iOS 26 draws as a popover without Cancel.
 18. **Haptics have five names** (see [Haptics](#haptics)), injected, and silent when Settings turns them off.
@@ -94,11 +147,13 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | Need | Use |
 | --- | --- |
 | A sheet | `BilletSheet("Title", size:, onConfirm:) { content }` |
-| A sheet with a main action (a game, a quiz step, a tier list) | `BilletSheet("Title", subtitle:, alignment:) { content } primary: { PrimaryButton } secondary: { SecondaryButton(style: .quiet) }` |
+| A sheet with a main action (a game, a quiz step, a tier list) | `BilletSheet("Title", subtitle:) { content } primary: { PrimaryButton } secondary: { SecondaryButton(style: .quiet) }` |
 | Back to an earlier step inside a sheet | `.sheetBack("the case file") { send(.back) }` on the content; a `NavigationLink` push gets the chevron by itself |
 | A sheet's rare actions (new board, start over) | `.sheetMenu { Button(title, systemImage:, role:) { } }`: "More", trailing in the bar beside close |
 | Ask before throwing something away | `.destructiveConfirmation(title, message:, action:, isPresented:) { }`: system alert, Cancel and a red verb |
-| A waiting, empty or finished state with our art | `EmptyState(title:, text:) { art } actions: { }` in `BilletSheet(alignment: .center)` |
+| A waiting, empty or finished state with our art | `EmptyState(title:, text:) { art } actions: { }` as the whole content of a `BilletSheet`, which centres it between the header and the actions |
+| A game's first page | `GameIntro("One line of what to do") { art } detail: { }` (art `GameIntroMetrics.art` square, the line keeps two lines' room), Play in the sheet's `primary:` |
+| Chips or filters that scroll sideways | `ChipRow { FilterChip … }`: rests at the gutter, slides to the screen's edges |
 | The way out next to a primary (skip, later) | `SecondaryButton(title, style: .quiet)`: honey text, no capsule |
 | A bar drawn over the pages, where the pages keep clear of it | `BarPlace(height:softens:)` in the safe area bar |
 | A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Living room \| Bedroom, Photos \| Board, the Shop's shelves) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab; segments that don't fit scroll inside it |
@@ -136,10 +191,10 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 | A round control in a header | `GlassIconButton(symbol:label:badge:action:)` |
 | Any other surface that floats | `glass(_:role:)` inside the bar's `GlassGroup`; the main action `accentGlass()` |
 | A badge on glass | `glassBadge(_:)` |
-| Nothing here yet | `EmptyState`, sized to its content |
+| Nothing here yet | `EmptyState`, sized to its content; `EmptyState(symbol:title:text:action:perform:)` for the one thing to do about it |
 | Content still loading | `.loadingPlaceholder()` on the view with stand-in or last-known words; with none, `Placeholder(.rows(n, header:))`, `.lines(n)` or `.block(aspect:)` at the size of what arrives. Never `LoadingState` or a `ProgressView` where content will be |
 | A load that failed, in place of the content | `ErrorState(title, text:) { retry }`, with the one `RetryButton` |
-| Chips or a search field over a sheet's list | `.scrollHeader { ... }` on the list's `ScrollView` (`BilletSheet(scrolls: false)`) |
+| Chips, a subtitle line or a search field over a sheet's content | `BilletSheet { } header: { }`; on a sheet's own `ScrollView` (`BilletSheet(scrolls: false)`) `.sheetHeader { }` |
 | The title of a block | `SectionHeader` |
 | A tag: rarity, discount, count | `Chip(style: .tinted / .honey / .quiet)` |
 | A filter or category | `FilterChip` |
@@ -157,10 +212,13 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 
 ### Do and don't
 
-- Do give a sheet exactly one size: `.fit` for a few controls, `.medium` or `.large` for lists.
-- Do put an empty state in `.fit`, not in a large sheet. A sheet that opens as a list and may load into an empty
-  or failed state (the Inbox) keeps the list's height and centres it in the free space, so nothing jumps.
-- Do mark a page pushed from a `.fit` sheet with `.expandsSheet()`, so the sheet rises to full height for it.
+- Do give a sheet exactly one size: `.fit` for a few controls, `.medium` or `.large` for lists. A `.fit` sheet is
+  as tall as its bar, header, content and actions, measured, with nothing under them.
+- Do open a sheet at the height its pushed pages need: a sheet that pushes a long page (Profile → Settings) is
+  `.large`. `.expandsSheet()` grows the sheet on the push and draws the page's lower rows late; it is counted by
+  `check-design.mjs` (`sheet-expand`) and only for rare pages.
+- Do let a sheet that opens as a list and may load into an empty or failed state (the Inbox) keep the list's
+  height and centre the state in it, so nothing jumps.
 - Do keep the toolbar to close or confirm.
 - Don't draw an `xmark` yourself, or add a `Button("Done")`.
 - Don't put `ContentUnavailableView` in a large sheet; it fills the space.
@@ -171,8 +229,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
   them (`flat-surface`), and a stroke of your own (`raw-stroke`).
 - Don't draw a field with `TextField` + `.background(...)`; use `Field` or `.fieldSurface()`.
 - Don't make a "Try again" `Button` of your own; `check-design.mjs` fails on one (`retry-baseline.json`).
-- Don't stack chips or a field above a sheet's `ScrollView` in a `VStack`; the rows cut hard under them. Use
-  `.scrollHeader`.
+- Don't stack chips or a field above a sheet's `ScrollView` in a `VStack`, or put them in the content; the rows
+  cut hard under them and the chips sit at another height than on the other sheets. Use the header slot.
+- Don't centre with `Spacer`s, and don't swap two surfaces with an `if`/`else` and two transitions.
 - Don't make two sizes of header control; the avatars, the glass buttons and the coin pill are all 44 pt.
 - Don't label a button with a bare symbol outside a toolbar: its tap area is the glyph. Frame the label
   `Size.control` square with `.contentShape(.rect)`, or use `GlassIconButton` (check-design fails otherwise).
@@ -186,57 +245,35 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 ## How to build a screen
 
 Feature code (`apps/ios/Nooki`, `packages/ios/features`) is assembled from the package; it never draws its own
-corners, gaps, heights, shadows or type. Start from one of these three and fill the slots.
+corners, gaps, heights, shadows or type, and never places a screen's parts itself. Pick the template for the
+screen, fill its slots, and let it decide where they sit: the gutter, the gaps by role, the header's height, where
+the content starts, where the empty state goes and where the actions are. If a screen needs a place the templates
+don't have, add it to the package with a `#Preview` and a gallery page, then use it.
 
-**1. A full screen with a main action** (onboarding pages, a pairing step, a paywall-like explainer):
+**1. A sheet** (most of the app: lists, editors, the Us screens, the games):
 
 ```swift
-Screen {
-    SectionHeader("Name your cat")
-    FormField("Name", placeholder: "Mochi", text: $name, error: nameError)
-} primary: {
-    PrimaryButton("Continue", action: next)
-} secondary: {
-    SecondaryButton("Skip for now", action: skip)
+BilletSheet("Calendar", size: .large) {
+    NextUp(item: next)                         // the content, pinned to the top
+    GroupedSection { rows }
+} header: {
+    SheetSubtitle(text: dayLine)               // a line, chips, a search field: one height on every sheet
+    HStack(spacing: Space.s) { FilterChip(…); FilterChip(…) }
 }
 ```
 
-The primary is always last, `Space.s` over the safe area, at the same height on every page; the content scrolls
-under it at any text size. A page whose content is art or a camera keeps its own layout and adds
-`.bottomActions(primary:secondary:)` for the same slot.
+- The bar holds the title (with `subtitle:` for a count), close, confirm (`onConfirm:`), back (`.sheetBack`) and
+  More (`.sheetMenu`). Nothing else.
+- `header:` sits `Space.s` under the bar at the gutter; a row that scrolls sideways in it is a `ChipRow`. Content
+  starts `Space.pageEdge` below and scrolls away under the header on the scroll ground.
+- `size:` is one of `.fit` (a few controls: as tall as the bar, header, content and actions, measured), `.medium`,
+  `.large` (lists, and any sheet that pushes a long page), `.mediumLarge`. `presentationDetents` is the package's.
+- When the content is an `EmptyState` (or `ErrorState`) and nothing else, the sheet centres it between the header
+  and the actions. Never centre anything else, and never with `Spacer`s.
+- A sheet whose content is a scroll view of its own passes `scrolls: false` and puts its header on that scroll
+  view with `.sheetHeader { }`.
 
-**2. A list of cards** (Us, the Shop's Today, a settings-like page): `Page { ... }` or `BilletSheet`, then
-
-```swift
-ContentCard("Weekend in Lisbon", subtitle: "Saved by both of you", chip: Chip("Plan", style: .honey)) {
-    SecondaryButton("Edit", fullWidth: false, action: edit)
-    PrimaryButton("Book it", fullWidth: false, action: book)
-}
-Card { CardActions { title } trail: { PriceButton(price, action: buy) } }
-GroupedSection(header: "Notifications") { ToggleRow(...); Row(...) { RowChevron() } }
-```
-
-`ActionRow` (inside `ContentCard`) puts buttons side by side while they fit and stacks them, full width,
-when they don't; `CardActions` keeps one trailing action at its own size beside text that wraps.
-
-**3. A grid of things** (shop shelves, a collection):
-
-```swift
-ItemGrid {
-    ForEach(items) { item in
-        ItemCard(item.name, subtitle: item.blurb, open: { open(item) }) {
-            art(item)
-        } leadingBadge: { item.rarity.chip } trailingBadge: { dealChip(item) } footer: {
-            BuyButton(...)
-        }
-    }
-}
-```
-
-Columns are equal and `Space.m` apart, every tile in a row has the row's height so the footers line up, badges
-stack instead of covering each other, and at accessibility sizes the grid is one column.
-
-**4. A game, a quiz or a tier list** (Sudoku, the case file, Who knows who, a quiz question):
+**2. A sheet with a main action** (a game step, a quiz question, a tier list, a confirmation):
 
 ```swift
 BilletSheet("Sudoku for two", subtitle: level) {
@@ -256,10 +293,8 @@ BilletSheet("Sudoku for two", subtitle: level) {
                          action: "Start new board", isPresented: $asking) { send(.newPuzzle) }
 ```
 
-- The bar holds back and More (leading), the title with its subtitle (centred), and close (trailing, in the outer
-  corner). Nothing else.
-- The content reads top to bottom: what is going on (the cat's line, the question, the place), then the thing
-  to play with. A step that is only words and one action is centred, not left floating at the top.
+- The content reads top to bottom: what is going on (the cat's line, the question, the place), then the thing to
+  play with. It starts at the top even when it is short; the actions stay at the bottom.
 - Text that changes in play never moves the board or a control. The cat's line is `CatLine`, which keeps
   room for three lines (five at accessibility sizes) and shrinks a longer one into it; any other line over
   controls keeps its room with `.lineLimit(n, reservesSpace: true)`, and a note that comes and goes sits
@@ -267,20 +302,112 @@ BilletSheet("Sudoku for two", subtitle: level) {
   `CatLineRoomTests` checks the shelf under its shortest and longest lines.
 - One primary at the bottom. A secondary is quieter: `.quiet` beside a primary; `.outlined` only when two
   choices weigh the same.
-- Waiting for the partner, loading, nothing yet, solved: `EmptyState` with the cat or the scene, centred.
 - Haptics: a pick is `.selection`, a commit (a digit, a guess, a drop) `.confirm`, a match or a reveal
   `.success`, a miss `.wrong`, a reset `.destructive` (the confirmation plays it).
 
-Loading, empty and failed states are `EmptyState` and `ErrorState` (with the one `RetryButton`); a message that
-floats is `Toast`; a hint is `.hint(tip, arrowEdge:, target:)`, whose card `HintLayer` draws in Home, never as a popover;
-the same card elsewhere is `Callout` on `.calloutBubble(pointer:)`.
+**3. A game's first page** (Sudoku, A way up, Checkers, a quiz, a tier list):
+
+```swift
+BilletSheet("Checkers") {
+    GameIntro("Each of you plays from your own phone.") {
+        PuzzleIntroArt(state: state)
+    } detail: {
+        Chip("Your turn", style: .honey)
+    }
+} primary: {
+    PrimaryButton("Play", symbol: "play.fill", action: start)
+}
+```
+
+The art is `GameIntroMetrics.art` square at the same spot in every game, the line keeps two lines' room so a
+shorter one moves nothing, and Play is the sheet's primary. The rules are not a paragraph here: the first move is
+highlighted on the board.
+
+**4. Nothing here, waiting, failed:**
+
+```swift
+BilletSheet("Who knows who") {
+    EmptyState(symbol: "person.2.fill", title: "Pair up to play", text: "It's a game for two phones.",
+               action: "Invite", perform: invite)
+}
+```
+
+The mark is a fixed size, the text keeps two lines' room, and an action sits `Space.section` under it; with a
+bottom action slot the action is the sheet's `primary:` instead. Loading is the same place: `EmptyState` or
+`ErrorState` (with the one `RetryButton`), never a spinner at the top.
+
+**5. A tab's root** (Moments, Shop, Us): `TabPage { sections }` under the shared header; its own scroll view takes
+`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.scrollGround()`. A tab's switch is the
+`GlassSegmented` in the header's `below` slot. No title of its own.
+
+**6. A pushed page or a list of cards** (Settings, Us, the Shop's Today): `Page { ... }`, then
+
+```swift
+ContentCard("Weekend in Lisbon", subtitle: "Saved by both of you", chip: Chip("Plan", style: .honey)) {
+    SecondaryButton("Edit", fullWidth: false, action: edit)
+    PrimaryButton("Book it", fullWidth: false, action: book)
+}
+Card { CardActions { title } trail: { PriceButton(price, action: buy) } }
+GroupedSection(header: "Notifications") { ToggleRow(...); Row(...) { RowChevron() } }
+```
+
+`Page` stacks sections `Space.section` apart at the gutter. `ActionRow` (inside `ContentCard`) puts buttons side
+by side while they fit and stacks them, full width, when they don't; `CardActions` keeps one trailing action at
+its own size beside text that wraps. A page pushed inside a sheet is ready when it lands: the sheet is already at
+the height the page needs.
+
+**7. A full screen with a main action** (onboarding pages, a pairing step, a paywall-like explainer):
+
+```swift
+Screen {
+    SectionHeader("Name your cat")
+    FormField("Name", placeholder: "Mochi", text: $name, error: nameError)
+} primary: {
+    PrimaryButton("Continue", action: next)
+} secondary: {
+    SecondaryButton("Skip for now", action: skip)
+}
+```
+
+The primary is always last, `Space.s` over the safe area, at the same height on every page; the content scrolls
+under it at any text size. A page whose content is art or a camera keeps its own layout and adds
+`.bottomActions(primary:secondary:)` for the same slot.
+
+**8. A grid of things** (shop shelves, a collection):
+
+```swift
+ItemGrid {
+    ForEach(items) { item in
+        ItemCard(item.name, subtitle: item.blurb, open: { open(item) }) {
+            art(item)
+        } leadingBadge: { item.rarity.chip } trailingBadge: { dealChip(item) } footer: {
+            BuyButton(...)
+        }
+    }
+}
+```
+
+Columns are equal and `Space.item` apart, every tile in a row has the row's height so the footers line up, badges
+stack instead of covering each other, and at accessibility sizes the grid is one column.
+
+**Motion.** A surface arrives once: a sheet comes up with its header, chips and actions already in it, at its
+final height; nothing in it fades or slides in after. A change inside a surface animates inside it (a card's
+contents cross-fade, a chip's selection slides); a surface is never replaced by another through an `if`/`else`
+with a transition on each branch.
+
+A message that floats is `Toast`; a hint is `.hint(tip, arrowEdge:, target:)`, whose card `HintLayer` draws in
+Home, never as a popover; the same card elsewhere is `Callout` on `.calloutBubble(pointer:)`.
 
 ## Enforcement
 
 - `packages/ios/scripts/check-design.mjs` (CI, `ios:format:check`) runs the rules in `design-rules.mjs` over
   feature code: raw colours, non-`.ourio` fonts, numeric paddings and heights, hand-made corners, shadows,
   flat fills, strokes, blurs and materials, `GeometryReader`, system or plain button styles, TipKit without the Hint style, and Text
-  without a text style. Each file may keep at most its count in `packages/ios/design/lint/baseline.json`, which
+  without a text style; and the composition rules: a sheet's detents, grabber or ground set outside the package
+  (`sheet-presentation`), a `NavigationStack` of a hand-built sheet (`sheet-template`), `.expandsSheet()`
+  (`sheet-expand`), a stack centred by a `Spacer` at each end (`spacer-centring`), two surfaces swapped by an
+  `if`/`else` with a transition on each branch (`surface-swap`), and a gap off the scale such as `Space.s + 2`
+  (`space-arithmetic`). Each file may keep at most its count in `packages/ios/design/lint/baseline.json`, which
   only shrinks (`node packages/ios/scripts/check-design.mjs --update` lowers it after a cleanup, never raises it).
   `lint/allow.json` exempts a path from one rule and grows only together with a change to the design package.
   Every rule has a failing and a passing fixture (`packages/ios/scripts/fixtures/design`).

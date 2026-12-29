@@ -6,51 +6,40 @@
 #   scripts/gallery.sh            compare
 #   scripts/gallery.sh --record   draw the pages again and keep them as the new references
 #
-# Runs under ~/.billet-manager/build.lock, taken through the lockq-wait queue, with its own Simulator,
-# which it shuts down after.
+# Runs on a Simulator held from maitred, this Mac's lock daemon, for the whole run and given back on exit;
+# `xcodebuild` on PATH is maitred's shim, which queues each build on maitred's xcodebuild lock.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 gallery=packages/ios/design/Tests/Gallery
-derived=${GALLERY_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/billet-gallery}
-device_name=billet-gallery
-runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2
-lock=~/.billet-manager/build.lock
-
-udid=$(xcrun simctl list devices available -j |
-  jq -r --arg name "$device_name" --arg runtime "$runtime" '.devices[$runtime][]? | select(.name == $name) | .udid' |
-  head -1)
-if [[ -z $udid ]]; then
-  udid=$(xcrun simctl create "$device_name" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime")
-fi
+# One DerivedData per worktree (AGENTS.md), so its Swift keys match the other builds of this checkout.
+derived=${GALLERY_DERIVED_DATA:-$HOME/Library/Caches/billet-dd/$(basename "$PWD")}
+task="gallery-$(basename "$PWD")"
 
 if [[ ${1:-} == --record ]]; then
   rm -rf "$gallery/Recorded"
 fi
 
-# The Simulator is shared by every worktree's gallery run, so it is shut down only by the run that
-# holds the lock, and the lock file is removed only when it still names this script.
 holding=0
 release() {
   ((holding)) || return 0
-  xcrun simctl shutdown "$udid" 2>/dev/null || true
-  [[ $(tr -dc 0-9 <"$lock" 2>/dev/null) == "$$" ]] && rm -f "$lock"
+  maitred release ios-sim >/dev/null || true
 }
 trap release EXIT
 trap 'exit 130' INT TERM
 
-# The machine's build queue: first come, first served, once the 1-minute load is under 40. It takes
-# the lock for this script's pid and prints the queue position while it waits.
-lockq=~/.billet-manager/bin/lockq-wait
-[[ -x $lockq ]] || { echo "gallery: $lockq is missing; see ~/.billet-manager/bin/README-lockq.md" >&2; exit 1; }
-"$lockq" $$ "gallery $(basename "$PWD")"
+# Waits while the Mac's heavy slots are taken, then boots the slot's Simulator and names it in `handle`.
+lease=$(maitred acquire ios-sim --task "$task" --json)
 holding=1
+udid=$(jq -r '.handle // empty' <<<"$lease")
+[[ -n $udid ]] || { echo "gallery: maitred handed out no Simulator: $lease" >&2; exit 1; }
+xcrun simctl bootstatus "$udid" -b >/dev/null
 
 (cd apps/ios && xcodegen generate --quiet)
 # The tests find the references through BILLET_REPO: with the shared compilation cache their
 # `#filePath` can name another checkout, and drawings would be recorded there.
 xcode() {
-  TEST_RUNNER_BILLET_REPO=$PWD perl -e 'alarm shift; exec @ARGV' 900 xcodebuild "$@" -quiet \
+  TEST_RUNNER_BILLET_REPO=$PWD perl -e 'alarm shift; exec @ARGV' 1800 xcodebuild "$@" -quiet \
     -project apps/ios/Billet.xcodeproj \
     -scheme Billet -destination "id=$udid" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO
 }

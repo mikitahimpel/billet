@@ -36,4 +36,10 @@ test("comments and string text are not code, interpolations are", () => {
 test("the failing fixtures report every hit", () => {
   assert.equal(scan(read("padding-literal.fail.swift.fixture")).counts["padding-literal"], 3);
   assert.equal(scan(read("text-role.fail.swift.fixture"), { components }).counts["text-role"], 2);
+  assert.equal(scan(read("spacer-centring.fail.swift.fixture")).counts["spacer-centring"], 3);
+  assert.equal(scan(read("surface-swap.fail.swift.fixture")).counts["surface-swap"], 2);
+  assert.equal(scan(read("space-arithmetic.fail.swift.fixture")).counts["space-arithmetic"], 5);
+  assert.equal(scan(read("sheet-presentation.fail.swift.fixture")).counts["sheet-presentation"], 5);
+  assert.equal(scan(read("sheet-template.fail.swift.fixture")).counts["sheet-template"], 2);
+  assert.equal(scan(read("sheet-expand.fail.swift.fixture")).counts["sheet-expand"], 2);
 });

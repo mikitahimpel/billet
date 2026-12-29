@@ -8,25 +8,21 @@ export interface EventStream {
 
 // The bindings of the `Api` Worker. Keep in step with `env` in the root alchemy.run.ts.
 export interface WorkerEnv {
-  /** Basin's `events` stream (docs/analytics.md#basin). Absent: events are counted in D1 only. */
+  /** Basin's `events` stream (docs/analytics.md#basin). Absent (tests, local): none recorded. */
   readonly EVENT_STREAM?: EventStream;
   /** The R2 bucket that holds the Basin catalog, for Basin SQL's query path. */
   readonly BASIN_BUCKET?: string;
-  /** A Basin SQL read token. Absent: the admin reads events from D1. */
+  /** A Basin SQL read token. Absent: the admin's event pages answer 503. */
   readonly BASIN_SQL_TOKEN?: string;
   /** D1 directory: users, devices, invites and the pair lookup. */
   readonly DB: D1Database;
   /** Private R2 bucket for note images. Never served without an authorisation check. */
   readonly MEDIA: R2Bucket;
   /**
-   * Accepted app events, no content or ids but a pair hash. Absent: events are counted in D1 only.
-   */
-  readonly EVENTS?: AnalyticsEngineDataset;
-  /**
    * `dev` or `prod`. Picks credited App Store environments; only `dev` serves the payment extras.
    */
   readonly STAGE?: string;
-  /** The stack name (`billet`, `ourio`): the service on `/` and the events dataset's prefix. */
+  /** The stack name (`billet`, `ourio`): the service on `/`. */
   readonly STACK?: string;
   readonly PAIR_ROOM: DurableObjectNamespace<PairRoom>;
   /**

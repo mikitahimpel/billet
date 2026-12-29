@@ -12,6 +12,15 @@ import Testing
     #expect(Set(steps).count == steps.count)
   }
 
+  @Test func rolesAreOnTheScale() {
+    let scale: Set<CGFloat> = [Space.xs, Space.s, Space.m, Space.l, Space.section, Space.xl]
+    #expect(scale.contains(Space.item))
+    #expect(scale.contains(Space.pageEdge))
+    #expect(scale.contains(Space.section))
+    #expect(scale.contains(CardMetrics.padding))
+    #expect(TabMetrics.side == Space.gutter)
+  }
+
   @Test func controlsMeetTheTapTarget() {
     #expect(Size.control >= 44)
     #expect(Size.button >= Size.control)

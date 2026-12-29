@@ -99,8 +99,9 @@ import Testing
 
 @Suite struct SheetChromeTests {
   @Test func closeIsLeadingWhenTheSheetConfirmsAndTrailingWhenItOnlyInforms() {
-    #expect(BilletSheet<EmptyView, EmptyView>.ClosePlacement(confirms: true) == .leading)
-    #expect(BilletSheet<EmptyView, EmptyView>.ClosePlacement(confirms: false) == .trailing)
+    #expect(BilletSheet<EmptyView, EmptyView, EmptyView>.ClosePlacement(confirms: true) == .leading)
+    #expect(
+      BilletSheet<EmptyView, EmptyView, EmptyView>.ClosePlacement(confirms: false) == .trailing)
   }
 
   @Test func oneInsetMakesThumbAndTrackConcentric() {

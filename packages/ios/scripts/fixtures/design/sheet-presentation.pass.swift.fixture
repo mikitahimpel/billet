@@ -1,0 +1,13 @@
+struct Good: View {
+  @State private var shown = false
+  var body: some View {
+    Button("Open") { shown = true }
+      .sheet(isPresented: $shown) {
+        BilletSheet("Sheet", size: .medium) {
+          Text("Sheet")
+        }
+        // .presentationDetents([.medium]) belongs to the design package.
+      }
+      .accessibilityLabel(".presentationDetents(")
+  }
+}

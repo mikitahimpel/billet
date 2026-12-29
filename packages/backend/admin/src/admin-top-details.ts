@@ -1,7 +1,7 @@
 import { addDays } from "@billet/backend-metrics/funnel";
 import { type AdminEventName, installEventName } from "./admin-event-labels.ts";
 
-/** An `event_details` row, as the panel reads it. */
+/** Events per name, detail and day, as the panel reads them. */
 export interface DetailRow {
   readonly name: string;
   readonly detail: string;

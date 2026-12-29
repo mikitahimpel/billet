@@ -1,0 +1,18 @@
+struct Bad: View {
+  var body: some View {
+    VStack {
+      Spacer()
+      Text("Nothing yet").font(.ourioBody)
+      Spacer()
+    }
+    VStack(spacing: 0) {
+      Spacer(minLength: 0)
+      EmptyState(title: "Empty", text: "Add one")
+        .padding(.horizontal, Space.xl)
+      Spacer(minLength: 0)
+        .frame(height: 40)
+    }
+    .frame(maxHeight: .infinity)
+    HStack { Spacer(); Text("Mid").font(.ourioBody); Spacer() }
+  }
+}

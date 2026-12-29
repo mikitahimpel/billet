@@ -459,7 +459,7 @@ struct HomeView: View {
                             ShopChips(state: state).transition(.opacity)
                         }
                     }
-                    .padding(.horizontal, Space.l)
+                    .padding(.horizontal, TabMetrics.side)
                     .padding(.top, Space.xs)
                     .environment(\.glassRendering, barGlass)
                 }

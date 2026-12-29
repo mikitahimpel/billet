@@ -30,10 +30,8 @@ struct KeysScreen: View {
     private var partner: PartnerWords { state.partnerWords }
 
     var body: some View {
-        BilletSheet("Two keys", subtitle: subtitle, alignment: alignment) {
-            VStack(alignment: .leading, spacing: Space.l) {
-                content
-            }
+        BilletSheet("Two keys", subtitle: subtitle) {
+            content
         } primary: {
             primary
         } secondary: {
@@ -52,13 +50,6 @@ struct KeysScreen: View {
         switch felt {
         case .turned: .selection
         case .opened: .success
-        }
-    }
-
-    private var alignment: SheetAlignment {
-        switch store.state {
-        case .closed, .loading, .intro: .center
-        case .playing, .open: .top
         }
     }
 

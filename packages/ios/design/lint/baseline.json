@@ -31,7 +31,6 @@
     "packages/ios/features/Sources/FeatureUs/PlaceSheets.swift": 1,
     "packages/ios/features/Sources/FeatureUs/StreakCard.swift": 6,
     "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 3,
-    "packages/ios/features/Sources/FeatureUs/WatchList.swift": 3,
     "packages/ios/features/Sources/WidgetUI/Monogram.swift": 8,
     "packages/ios/features/Sources/WidgetUI/UsTint+Color.swift": 1
   },
@@ -43,21 +42,19 @@
     "apps/ios/Nooki/UI/Draw/LockCanvasView.swift": 4,
     "apps/ios/Nooki/UI/Home/HeaderControls.swift": 1,
     "apps/ios/Nooki/UI/Home/PetSheet.swift": 1,
-    "apps/ios/Nooki/UI/MomentViewer.swift": 1,
     "apps/ios/Nooki/UI/Moments/Polaroid.swift": 3,
-    "apps/ios/Nooki/UI/MomentsView.swift": 4,
+    "apps/ios/Nooki/UI/MomentsView.swift": 3,
+    "apps/ios/Nooki/UI/MomentViewer.swift": 1,
     "apps/ios/Nooki/UI/NoteSheet.swift": 1,
     "apps/ios/Nooki/UI/NotesHistory.swift": 2,
     "apps/ios/Nooki/UI/PairingSheet.swift": 1,
-    "packages/ios/features/Sources/FeatureOnboarding/OnboardingView+Pieces.swift": 2,
     "packages/ios/features/Sources/FeatureOnboarding/OnboardingView.swift": 3,
-    "packages/ios/features/Sources/FeatureShop/CoinStore.swift": 2,
+    "packages/ios/features/Sources/FeatureOnboarding/OnboardingView+Pieces.swift": 2,
     "packages/ios/features/Sources/FeatureShop/DailyGiftCard.swift": 1,
     "packages/ios/features/Sources/FeatureShop/FeaturedCard.swift": 1,
     "packages/ios/features/Sources/FeatureShop/PurchaseMoment.swift": 1,
     "packages/ios/features/Sources/FeatureShop/ShopItemCard.swift": 1,
     "packages/ios/features/Sources/FeatureUs/AddTitleSheet.swift": 1,
-    "packages/ios/features/Sources/FeatureUs/CalendarScreen.swift": 1,
     "packages/ios/features/Sources/FeatureUs/DatePlannerSheet.swift": 2,
     "packages/ios/features/Sources/FeatureUs/GrocerySuggestions.swift": 1,
     "packages/ios/features/Sources/FeatureUs/PickTonightScreen.swift": 2,
@@ -73,8 +70,7 @@
     "apps/ios/Nooki/UI/HomeView.swift": 3,
     "apps/ios/Nooki/UI/MomentsView.swift": 1,
     "apps/ios/Nooki/UI/Settings/DeliveryNotice.swift": 1,
-    "packages/ios/features/Sources/FeatureInbox/InboxView.swift": 2,
-    "packages/ios/features/Sources/FeatureShop/CoinStore.swift": 1,
+    "packages/ios/features/Sources/FeatureInbox/InboxView.swift": 1,
     "packages/ios/features/Sources/FeatureUs/AddTitleSheet.swift": 1,
     "packages/ios/features/Sources/FeatureUs/GroceryList.swift": 2,
     "packages/ios/features/Sources/FeatureUs/GrocerySuggestions.swift": 1,
@@ -82,8 +78,7 @@
     "packages/ios/features/Sources/FeatureUs/MovieCard.swift": 2,
     "packages/ios/features/Sources/FeatureUs/PickTonightScreen.swift": 1,
     "packages/ios/features/Sources/FeatureUs/PlacesList.swift": 2,
-    "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 1,
-    "packages/ios/features/Sources/FeatureUs/UsKit.swift": 1
+    "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 1
   },
   "frame-literal": {
     "apps/ios/Nooki/Inbox/InboxSheet.swift": 2,
@@ -114,7 +109,6 @@
     "packages/ios/features/Sources/FeatureInbox/InboxView.swift": 3,
     "packages/ios/features/Sources/FeatureOnboarding/CoatPicker.swift": 1,
     "packages/ios/features/Sources/FeatureOnboarding/OnboardingView.swift": 1,
-    "packages/ios/features/Sources/FeatureShop/CoinStore.swift": 1,
     "packages/ios/features/Sources/FeatureShop/DailyGiftCard.swift": 6,
     "packages/ios/features/Sources/FeatureShop/InkShelf.swift": 1,
     "packages/ios/features/Sources/FeatureShop/ItemSheet.swift": 1,
@@ -166,8 +160,6 @@
     "apps/ios/Nooki/Room/BrainCard.swift": 2,
     "apps/ios/Nooki/UI/Composer/ComposerPens.swift": 1,
     "apps/ios/Nooki/UI/Composer/ComposerPostage.swift": 1,
-    "apps/ios/Nooki/UI/Decor/DecorPanel.swift": 1,
-    "apps/ios/Nooki/UI/Hints/HintStyle.swift": 1,
     "apps/ios/Nooki/UI/Home/HeaderControls.swift": 1,
     "apps/ios/Nooki/UI/Kit/CatHeroStage.swift": 1,
     "apps/ios/Nooki/UI/MomentsView.swift": 1,
@@ -193,7 +185,7 @@
     "packages/ios/features/Sources/FeatureShop/DailyGiftCard.swift": 2,
     "packages/ios/features/Sources/FeatureShop/InkShelf.swift": 2,
     "packages/ios/features/Sources/FeatureUs/PlacesList.swift": 1,
-    "packages/ios/features/Sources/FeatureUs/UsKit.swift": 2,
+    "packages/ios/features/Sources/FeatureUs/UsKit.swift": 1,
     "packages/ios/features/Sources/FeatureUs/WorldMap.swift": 2,
     "packages/ios/features/Sources/WidgetUI/Monogram.swift": 2
   },
@@ -202,7 +194,7 @@
     "apps/ios/Nooki/Room/Games/GameView.swift": 5,
     "apps/ios/Nooki/Room/Games/TabletopRoom.swift": 1,
     "apps/ios/Nooki/Room/HeartBubble.swift": 2,
-    "apps/ios/Nooki/Room/RoomController.swift": 4,
+    "apps/ios/Nooki/Room/RoomController.swift": 3,
     "apps/ios/Nooki/Scene/DioramaView.swift": 1,
     "apps/ios/Nooki/UI/Composer/ComposerPens.swift": 1,
     "apps/ios/Nooki/UI/Home/QuietRoom.swift": 1,
@@ -249,12 +241,11 @@
   },
   "tip": {},
   "text-role": {
+    "apps/ios/Nooki/UI/MomentsView.swift": 1,
     "apps/ios/Nooki/UI/MomentViewer.swift": 1,
-    "apps/ios/Nooki/UI/MomentsView.swift": 2,
     "apps/ios/Nooki/UI/NoteSheet.swift": 1,
     "apps/ios/Nooki/UI/Settings/PartnerAndAccountSections.swift": 3,
     "apps/ios/Nooki/UI/SettingsView.swift": 1,
-    "apps/ios/Nooki/UI/Us/DrawGuessScreen.swift": 1,
     "packages/ios/features/Sources/FeatureCanvas/CanvasView.swift": 1,
     "packages/ios/features/Sources/FeatureCanvas/LivePartnerView.swift": 1,
     "packages/ios/features/Sources/FeatureOnboarding/CoatPicker.swift": 2,
@@ -267,5 +258,31 @@
     "packages/ios/features/Sources/FeatureUs/ListScreen.swift": 1,
     "packages/ios/features/Sources/FeatureUs/MovieCard.swift": 1,
     "packages/ios/features/Sources/FeatureUs/PlaceSheets.swift": 2
+  },
+  "sheet-presentation": {},
+  "sheet-template": {
+    "apps/ios/Nooki/Demo/WidgetsDemo.swift": 1,
+    "packages/ios/features/Sources/FeatureWhatsNew/WhatsNewSheet.swift": 1
+  },
+  "sheet-expand": {
+    "apps/ios/Nooki/UI/Settings/PartnerAndAccountSections.swift": 2
+  },
+  "spacer-centring": {
+    "apps/ios/Nooki/UI/MomentsView.swift": 1
+  },
+  "surface-swap": {
+    "apps/ios/Nooki/Room/Games/GameView.swift": 1,
+    "apps/ios/Nooki/UI/Home/PartnerWait.swift": 1,
+    "apps/ios/Nooki/UI/HomeView.swift": 1,
+    "packages/ios/features/Sources/FeatureCanvas/CanvasView.swift": 1,
+    "packages/ios/features/Sources/FeatureShop/PurchaseMoment.swift": 1
+  },
+  "space-arithmetic": {
+    "apps/ios/Nooki/UI/Hints/HintLayer.swift": 1,
+    "apps/ios/Nooki/UI/Home/HeaderControls.swift": 1,
+    "apps/ios/Nooki/UI/HomeView.swift": 1,
+    "apps/ios/Nooki/UI/MomentsView.swift": 1,
+    "apps/ios/Nooki/UI/PairingSheet.swift": 1,
+    "packages/ios/features/Sources/FeatureShop/DailyGiftCard.swift": 1
   }
 }

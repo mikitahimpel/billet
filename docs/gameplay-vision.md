@@ -108,7 +108,7 @@ pays):
 - Collection cards show 150 and 100 (`FeatureShop/Shop.swift`); the server pays 40 and 25
   (`shop.ts`).
 
-**What cannot be measured today.** `pair_events` has no event for a Who knows who or draw-guess
+**What cannot be measured today.** There is no event for a Who knows who or draw-guess
 round, a moment, a mood, a reaction, a lit streak day, session length or both partners present.
 `CatPlayed` carries a game id and no score. The room's SQLite holds all of it and no admin route
 reads a room, and nothing measures how long a session lasts. Any gameplay work starts by adding a

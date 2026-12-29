@@ -14,7 +14,7 @@ hover.
 | Page | Shows | Changes |
 | --- | --- | --- |
 | Overview | for the last 7, 30 or 90 days against the same span before it: daily active (mean per day), weekly active (on the last day), new pairs, pair completion (inviters whose first invite fell in the range and are now in a pair), notes per pair per day (notes over the days each pair existed), D1/D7 retention (pairs formed in the range, both partners active on day N), each with its change and a sparkline or its 95% interval; active people and notes per day; the funnel installed → signed in → paired → first note → second day (all time; a person counts in a step only after the one before it, so "second day" is people who sent a first note and were seen on two days) with each step's conversion from the one before | nothing |
-| In the app | every event in the contract (sent by the app or counted by the server): its count in the range against the range before, a daily sparkline, the pairs that had it in the last 7 days, people, and the first and latest day it landed; one event per day on its detail page. An event never reported shows "not seen yet". "Hints against the holdout": per hint, shown to acted for the pairs that saw it against the `hints` holdout, the lift in points and how many closed it (from `event_details`; under 5 shown, no rate). "Most chosen": the top cats, shop items, room pieces, toys and tricks over the range, with stamps spent on bought items (from `event_details`, which holds no person or pair; see [analytics.md](analytics.md)) | nothing |
+| In the app | every event in the contract (sent by the app or counted by the server): its count in the range against the range before, a daily sparkline, the pairs that had it in the last 7 days, people, and the first and latest day it landed; one event per day on its detail page. An event never reported shows "not seen yet". "Hints against the holdout": per hint, shown to acted for the pairs that saw it against the `hints` holdout, the lift in points and how many closed it (per detail, apart from anyone; under 5 shown, no rate). "Most chosen": the top cats, shop items, room pieces, toys and tricks over the range, with stamps spent on bought items (per detail, with no person or pair; see [analytics.md](analytics.md)) | nothing |
 | Retention | pairs by the week they formed (UTC, from Monday), one row per week and one for all weeks, and columns for day 1, 3, 7, 14, 30 and 60 after forming. Three modes: **both active** (both partners opened the app or a room, or sent a note, on day N), **either active**, and **both sent a note** (the north star at day 7). Filters: an experiment's variant (from `pair_flags`) and the build the pair formed on. Each cell is a share of the week's pairs that have reached that day, coloured from faint to strong within the view; hover shows the count and its 95% Wilson interval. A day no pair of the week has reached is hatched grey, and a share resting on only some of the week's pairs (the others are too young) is in italics. See [below](#retention-grid) | nothing |
 | Funnels | a funnel built from 2 to 6 steps picked from the closed event list, a window (the same UTC day as step 1, within 1 day, within 7 days), counted per pair or per person, for step 1 in the last 7, 30 or 90 days or all time; per step the count, the share of the step before (95% interval on hover), and the median time from the step before; split by an experiment's variants. Saved funnels as chips. See [below](#funnel-builder) | save a funnel under a name, delete one after a confirmation |
 | Trends | any event over time, by day or week: its count, unique people, unique pairs or count per pair, over 30, 90, 180 or 365 days, against the same span before (a dashed line, and the change on each total); split by app version, system or an experiment's variant (up to eight groups, the rest as "other"); every value as a table. See [below](#trends-explorer) | nothing |
@@ -115,15 +115,14 @@ Overview, Retention, Funnels, Trends, In the app, Features and the experiment me
 same rows: per pair, person, name and UTC day, a count, the day's first and last moment, and the
 build and system of the day's latest report; and per name, detail and day, a count and a sum.
 
-- **Basin SQL** answers them once the Worker has `BASIN_SQL_TOKEN` and the copy of D1 into Basin
-  is done (`analytics_backfill`, [analytics.md](analytics.md#backfill)). The queries are built by
+- **Basin SQL** answers them with the Worker's `BASIN_SQL_TOKEN`
+  ([analytics.md](analytics.md#basin)). The queries are built by
   `personRowsSql` and `detailRowsSql` (`packages/backend/admin/src/basin-events.ts`) and sent by
   `packages/backend/platform/src/admin-basin-live.ts` to `/basin-sql/query/<bucket>`, 10,000 rows
   a page. Each event id counts once. A person is their `analytics_id`, never a user id; a pair hash
   is turned back into the pair id for every pair still in `pair_members` or `pair_flags`.
-- **D1** (`pair_events`, `event_details`) answers before that, and on a Worker without the token.
-- A failed Basin read answers 503 (`basin-unavailable`); the reason is a status code, never the
-  answer's body.
+- Without the token these pages answer 503 (`basin-not-configured`); a failed Basin read answers
+  503 (`basin-unavailable`), whose reason is a status code, never the answer's body.
 
 ## Retention grid
 
@@ -176,7 +175,7 @@ Overview.
 built by `buildTrends` (`packages/backend/admin/src/admin-trends.ts`).
 
 - **One source**: the event rows ([above](#where-the-event-rows-come-from)), for every day and
-  every measure. Analytics Engine is not read.
+  every measure.
 - **Build and system** are the ones the app sent (Basin's `app_version`, `os`); a name the
   server records takes the person's build from their other rows that day; rows from before
   2026-11-04 are `unknown`.
@@ -362,8 +361,10 @@ the limit the route answers 429; nothing else about reporting changes.
 flag split `classic`/`immersive` (immersive holds on a little better), and what each person did
 each day. Pairs drift off at their own pace, and about one in seven never does. It is deterministic
 (`--seed`, `--today`, `--weeks`, `--scale`). Every user and pair id starts with `seed-`, and the
-file begins by deleting earlier seed rows, so it can be run again. `event_details` has no owner, so
-those rows add up on each run.
+file begins by deleting earlier seed rows, so it can be run again. It seeds people, pairs and
+variants only: the events live in Basin, which the seed never writes, so the event pages stay empty
+on a seeded local directory. The platform tests check each builder against SQL over the seed's
+events in a copy of their own (`packages/backend/platform/test/event-oracle.ts`).
 
 ```sh
 pnpm alchemy dev                               # once, so the local D1 exists
@@ -566,9 +567,3 @@ host and vault `Ourio`, then prod's host and vault `Ourio Release`.
      workflow, stage `prod`, and approve the run ([alchemy.md](alchemy.md#deploy-workflow)).
 5. **Check it.** `pnpm -s admin experiments flags` opens the browser once, then prints JSON. A 403
    after signing in means the Worker's `ACCESS_AGENT_AUD` doesn't match step 3.
-
-## Analytics Engine
-
-The Worker still writes each event to Analytics Engine (`EVENTS`) while D1 and Basin are both
-written; nothing reads it, and it goes with the D1 event tables. The columns are in
-[experiments.md](experiments.md#analytics-engine).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildReport } from "@billet/backend-metrics/funnel";
-import { makeSeed, seedCleanupSql, seedSql } from "../src/seed-data.ts";
+import { makeSeed, seedCleanupSql, seedEventStatements, seedSql } from "../src/seed-data.ts";
 
 const today = "2026-11-04";
 
@@ -35,10 +35,15 @@ describe("makeSeed", () => {
     }
   });
 
-  it("writes SQL that starts by removing earlier seed rows", () => {
-    const sql = seedSql(seed, { eventBuild: true });
+  it("writes SQL that starts by removing earlier seed rows, and no events", () => {
+    const sql = seedSql(seed);
     expect(sql.startsWith(seedCleanupSql.join("\n"))).toBe(true);
-    expect(sql).toContain(
+    expect(sql).toContain("INSERT INTO pair_members (user_id, pair_id, created_at)");
+    expect(sql).not.toContain("pair_events");
+  });
+
+  it("gives the tests' oracle every event row with its build and system", () => {
+    expect(seedEventStatements(seed).join("\n")).toContain(
       "INSERT INTO pair_events (pair_id, user_id, name, day, count, first_at, last_at, app_version, os)",
     );
   });

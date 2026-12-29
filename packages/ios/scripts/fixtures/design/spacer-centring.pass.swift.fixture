@@ -1,0 +1,28 @@
+struct Good: View {
+  var body: some View {
+    VStack {
+      Text("Pinned to the top").font(.ourioBody)
+      Spacer()
+    }
+    VStack(spacing: Space.m) {
+      Spacer(minLength: 0)
+      PrimaryButton("Go") {}
+    }
+    HStack {
+      Text("Title").font(.ourioBody)
+      Spacer()
+      Text("Trailing").font(.ourioBody)
+    }
+    VStack {
+      Spacer()
+      HStack { Text("Inner").font(.ourioBody); Spacer() }
+      Text("Last").font(.ourioBody)
+    }
+    VStack {
+      Spacer()
+      Text("Last").font(.ourioBody)
+      HStack { Spacer() }
+    }
+    EmptyState(title: "Empty", text: "Add one")
+  }
+}
