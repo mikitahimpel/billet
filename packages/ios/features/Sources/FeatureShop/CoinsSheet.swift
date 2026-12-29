@@ -62,7 +62,7 @@
       Card(warm: true) {
         HStack(spacing: Space.l) {
           CoinIcon(size: 56)
-          VStack(alignment: .leading, spacing: 2) {
+          VStack(alignment: .leading, spacing: Space.xxs) {
             Text(state.shop.debt > 0 ? "−\(state.shop.debt)" : "\(state.shop.coins)")
               .font(.ourioLargeTitleDigits)
               .foregroundStyle(Ink.text)
@@ -82,9 +82,12 @@
     // MARK: Earning
 
     private var waysCard: some View {
-      GroupedSection(header: "How to earn") {
-        ForEach(ways, id: \.text) { way in
-          Row(way.text, symbol: way.symbol, tint: way.tint.color)
+      VStack(alignment: .leading, spacing: Space.item) {
+        SectionHeader("How to earn")
+        GroupedSection {
+          ForEach(ways, id: \.text) { way in
+            Row(way.text, symbol: way.symbol, tint: way.tint.color)
+          }
         }
       }
     }
@@ -103,14 +106,20 @@
 
     @ViewBuilder private var recent: some View {
       if !state.shop.history.isEmpty {
-        GroupedSection(header: "Recently") {
-          ForEach(state.shop.history, id: \.id) { entry in
-            HistoryRow(line: CoinLine(entry, offers: state.shop.offers))
+        VStack(alignment: .leading, spacing: Space.item) {
+          SectionHeader("Recently")
+          GroupedSection {
+            ForEach(state.shop.history, id: \.id) { entry in
+              HistoryRow(line: CoinLine(entry, offers: state.shop.offers))
+            }
           }
         }
         .accessibilityIdentifier("coinHistory")
       } else if state.shop.historyLoading {
-        Placeholder(.rows(3, header: "Recently"))
+        VStack(alignment: .leading, spacing: Space.item) {
+          SectionHeader("Recently")
+          Placeholder(.rows(3))
+        }
       }
     }
   }
