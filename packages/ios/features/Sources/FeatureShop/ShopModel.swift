@@ -26,6 +26,8 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
   @ObservationIgnored private let couple: CoupleStore
   @ObservationIgnored private let catName: () -> String
   @ObservationIgnored private let events: EventReporter
+  /// The day's deals and prices are read against it.
+  @ObservationIgnored private let now: () -> Date
   /// Nil until this phone follows a pair on the server, and with it nothing can be bought or earned.
   @ObservationIgnored private var sync: ShopClient?
   @ObservationIgnored var undoWindow: Duration = .seconds(Purchase.undoWindow)
@@ -40,9 +42,10 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
 
   public init(
     wallet: WalletStore, couple: CoupleStore, care: any CatTending, events: EventReporter = .none,
-    catName: @escaping () -> String
+    now: @escaping () -> Date = { .now }, catName: @escaping () -> String
   ) {
     self.wallet = wallet
+    self.now = now
     self.couple = couple
     self.catName = catName
     self.events = events
@@ -157,7 +160,9 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
   }
 
   /// Today's price: the deal price when the item is one of today's deals, as the server charges it.
-  func price(of item: ShopItem, on date: Date = .now) -> Int {
+  func price(of item: ShopItem) -> Int { price(of: item, on: now()) }
+
+  func price(of item: ShopItem, on date: Date) -> Int {
     let offers = offers
     let key = "\(offers.pairSeed)|\(offers.dayKey(date))"
     let deals: [DailyDeal]

@@ -189,6 +189,8 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
             return Self.sheet(Self.catSheet)
         case .pairing:
             let model = PairingModel(api: .offline, now: Self.now)
+            // The system Paste button is lit only while the pasteboard holds text: drawn with it empty.
+            UIPasteboard.general.items = []
             return Self.sheet(PairingSheet(model: model, server: Self.server) {})
         }
     }
@@ -242,7 +244,8 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     // MARK: Fixtures
 
     @MainActor private static func home() -> HomeState {
-        HomeState(stores: .live(events: .none, directory: scratchFolder()))
+        // The Shop's daily deals change with the day; drawn on a fixed one, its shelves keep their prices.
+        HomeState(stores: .live(events: .none, directory: scratchFolder(), now: { now }))
     }
 
     /// A Debug build's tier lists without a server, at one of its stages, its sheet's first page open.
