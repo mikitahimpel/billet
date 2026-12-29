@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 /** Canonical: the app's `coin-packs.json` and StoreKit configuration must match (tested in
- * `contracts-fixtures`). Prices: US tier in USD. Placeholders until the owner sets them. */
+ * `contracts-fixtures`). Prices: US tier in USD, as in App Store Connect. */
 export const coinPacks = [
   { id: "com.ourio.app.coins.100", coins: 100, price: "0.99" },
   { id: "com.ourio.app.coins.550", coins: 550, price: "4.99" },

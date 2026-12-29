@@ -182,4 +182,5 @@ How to read them: minted much above spent for weeks, with a growing hoarding sha
    waits in the pricing anchor hold and the hoarding share is stable.
 4. **Then turn `payments` on**, for a test pair first (an override in the admin's Flags), then for
    everyone, with the packs set up in App Store Connect ([payments.md](payments.md#coin-packs)).
+   The steps are the runbook in [payments.md](payments.md#turning-sales-on).
 5. Keep reading the same numbers after: a pack should move the minted line, not the pricing.
