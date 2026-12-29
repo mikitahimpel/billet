@@ -46,7 +46,7 @@ SH_C0 = 0.28209479177387814
 # The pipeline's clips by file stem, as ways between the app's rest poses: its sphinx is the app's loaf, standing the
 # rig's rest. They are keyed at 30 frames a second.
 CLIPS = {"stand_to_sit": "stand_to_sit", "sit_to_stand": "sit_to_stand", "sit_to_sphinx": "sit_to_loaf",
-         "sphinx_to_stand": "loaf_to_stand"}
+         "sphinx_to_stand": "loaf_to_stand", "sphinx_to_sleep": "loaf_to_sleep", "sleep_to_sphinx": "sleep_to_loaf"}
 CLIP_FPS = 30
 # The walk: an in-place loop at 60 frames a second, made for this forward speed (m/s; mochi-base walk_fix.py).
 WALK = "walk"
