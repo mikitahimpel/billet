@@ -71,6 +71,11 @@ Tried and not worth it: lossless re-encoding of the Hero patches (44 KB of 1.79 
 texture (`MochiFur.png` is already minimal, the rest save 1 to 3 %), re-writing `Base_donutbed.usdc` (same size; the
 geometry is 6.8 MB of unindexed floats, a model change and not a repack).
 
+**Added: the kitchen's baked models** (2026-12-29, `tools/kitchen-art`). 40 USDZ in `Resources/Kitchen` (foods with
+all their looks, dishes, tools, appliances, garnishes): 7.9 MB in the app, 5.2 MB of the IPA zipped (about 3.7 % of
+139 MB); the Shop's and the recipe book's pictures, rendered again from them, are 14 KB smaller. Each look keeps a
+room prop's budget: one material, 500 to 1,000 triangles, a 768 px JPEG atlas per food or dish (512 px per tool).
+
 ## 3. Cold launch
 
 `LaunchSignposts` already logs the intervals (`log stream --predicate 'subsystem == "com.ourio.app"'`). Five cold
