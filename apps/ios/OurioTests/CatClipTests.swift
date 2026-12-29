@@ -177,6 +177,25 @@ struct CatClipTests {
         #expect(!both.isPlaying)
     }
 
+    @Test func sheIsOnHerFeetFromTheMomentSheRisesUntilSheHasSatBackDown() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf"), try Self.raw("sit", "stand", a: 0, b: 0.5)])
+        #expect(!body.isOnFeet)
+        body.go(to: CatOneBody.stand)
+        #expect(body.isOnFeet)
+        body.update(2, look: Self.still, skinning: false)
+        #expect(body.isOnFeet)
+        body.go(to: CatOneBody.home)
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(body.isOnFeet)
+        body.update(2, look: Self.still, skinning: false)
+        #expect(!body.isOnFeet)
+        // Lying down from sitting her seat carries her throughout.
+        body.go(to: "loaf")
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(body.isPlaying)
+        #expect(!body.isOnFeet)
+    }
+
     @Test func theShippedOneBodySitsStandsWalksAndLiesByItsOwnClipsPlayedForward() throws {
         let rig = try CatRig.Files(named: "MochiOne", drawn: false, in: .main)
         let body = try CatOneBody(CatOneBody.Files(body: rig, clips: try CatClip.all(of: "MochiOne", in: .main)))

@@ -254,6 +254,13 @@ final class CatOneBody {
     /// Whether a clip or a blend is under way; her breathing loop in her loaf doesn't count, being her rest.
     var isPlaying: Bool { player.isPlaying && !isBreathing }
 
+    /// Whether she stands, or a clip takes her up to standing or down from it: her paws carry her, not her seat.
+    var isOnFeet: Bool {
+        if shown == Self.stand { return true }
+        guard let segment = player.segment else { return false }
+        return segment.start == Self.stand || segment.end == Self.stand
+    }
+
     /// Seconds until the clips under way have brought her into `shown`, 0 once there.
     var remaining: Float { player.remaining }
 
