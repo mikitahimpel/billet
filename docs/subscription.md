@@ -26,8 +26,10 @@ Later documents changed parts of this one; where they disagree, the later one wi
   built and not planned soon.
 - **In App Store Connect** (read 2026-12-29): the three coin packs are in `MISSING_METADATA`, and
   there is no subscription group. The age-rating questions "Dating and Relationships" and "Shared
-  location" are unanswered on 1.1.0 and on 1.1.1 (waiting for review). They are due by
-  2027-01-12.
+  location" were answered "no" on 2026-12-29, in 1.1.1's declaration (still 13+;
+  [age-rating.md](legal/age-rating.md)).
+- **App Review is told in the notes, not in a consultation** (the owner, 2026-12-29). The notes
+  text that explains the shared subscription is in [app-review.md](app-review.md#when-coin-packs-and-ourio-plus-are-on-sale).
 - **Usage numbers exist** (`pnpm admin analytics`, [admin.md](admin.md#agent-api)). Over the 30
   days to 2026-12-29: 387 active pairs, 92% of them opened the Shop, 30% bought a piece, and 26%
   finished the couple quiz. Gate 2 below (1,000 pairs) is not met.
@@ -87,7 +89,8 @@ Why this and not a list of premium features:
   question in May 2026 answered only "sign up for a session with App Review". Ask before building.
 - **The age rating may become 18+.** Apple's new "Dating and Relationships" descriptor gives a
   minimum of 18+, and it must be answered by 2027-01-12. If Ourio falls under it, the 13 to 17
-  rules below still hold but apply to nobody. On 2026-12-29 it was still unanswered.
+  rules below still hold but apply to nobody. Answered "no" on 2026-12-29: Ourio forms no new
+  connections.
 - Facts dated after mid-2026 were read from Apple's and regulators' pages on 2026-11-25 by a
   research pass, not checked a second time. Each is in [Evidence](#evidence) with how it was read.
 
@@ -915,12 +918,12 @@ Only the owner can do the ones marked **owner**; agents never touch the account.
 
 | Step | Who |
 | --- | --- |
-| Ask App Review (a consultation session) whether one subscription may cover a linked partner's account | **owner** |
+| Ask App Review (a consultation session) whether one subscription may cover a linked partner's account | **dropped** 2026-12-29: explained in the review notes instead ([app-review.md](app-review.md#when-coin-packs-and-ourio-plus-are-on-sale)) |
 | Sign the Paid Apps Agreement; add bank details; file the US tax form (W-8BEN for a person outside the US) | **done** 2026-12-13: agreement 2026-12-03 to 2027-03-02, USD bank account, W-8BEN |
 | Declare trader status for the EU Digital Services Act (an address, phone and email shown on the product page) | **done** 2026-12-13, with DAC7 |
 | Ask an accountant whether App Store income fits unregistered activity in Poland or needs a registered business | **done**: the seller is a JDG (flat-rate tax, VAT-exempt, registered for intra-EU VAT) |
 | Enrol in the Small Business Program (it takes effect 15 days after the fiscal month in which it is approved) | **done**: approved 2026-12-15, commission 15% |
-| Answer the new age-rating questions, "Dating and Relationships" among them, by 2027-01-12; change "In-app purchases" to yes | **owner**; "Dating and Relationships" and "Shared location" still unanswered on 2026-12-29 |
+| Answer the new age-rating questions, "Dating and Relationships" among them, by 2027-01-12; change "In-app purchases" to yes | **done** 2026-12-29: "Dating and Relationships" and "Shared location" answered "no" on 1.1.1. "In-app purchases" changes with the build that sells |
 | Create the In-App Purchase key; put it in Proton Pass, vault Agents | **owner** |
 | Create the subscription group and both products; names, descriptions and a review screenshot for each; prices by storefront | **owner**, from a list an agent prepares |
 | Leave Family Sharing off; opt out of multiseat purchases; set the grace period to 16 days | **owner** |
