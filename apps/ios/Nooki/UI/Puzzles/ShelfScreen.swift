@@ -15,6 +15,8 @@ struct ShelfScreen: View {
 
     @State private var store: ShelfStore
     @State private var feel: PuzzleFeel<ShelfMachine.Feel>
+    @Environment(\.playGate) private var playGate
+    @State private var locked: LockedPlay?
 
     init(state: HomeState, client: PuzzleClient, me: String, together: Bool, relay: PuzzleRelay?) {
         self.state = state
@@ -50,6 +52,7 @@ struct ShelfScreen: View {
         }
         .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
         .haptic(trigger: store.state) { old, new in Self.haptic(from: old, to: new) }
+        .playLockedPage($locked, state: state)
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -78,6 +81,10 @@ struct ShelfScreen: View {
         switch store.state {
         case .intro(let intro):
             PrimaryButton(intro.last == nil ? "Start a shelf" : "Another shelf", symbol: "books.vertical.fill") {
+                guard playGate.allowsNew(.shelf) else {
+                    locked = LockedPlay(game: .shelf)
+                    return
+                }
                 store.send(.began(seed: UInt64.random(in: .min ... .max)))
             }
             .accessibilityIdentifier("shelfBegin")

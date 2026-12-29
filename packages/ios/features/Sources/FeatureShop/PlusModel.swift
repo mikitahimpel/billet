@@ -32,6 +32,8 @@ public enum PlusPlacement: String, Sendable {
   case report
   /// A feature module's sheet, from the Us tab or the play place (docs/modules.md).
   case games
+  /// A locked game's page in the chest "Play together" (docs/games-in-room.md#the-locked-page).
+  case gamesChest = "games-chest"
 }
 
 /// What the Shop and Settings rows show.

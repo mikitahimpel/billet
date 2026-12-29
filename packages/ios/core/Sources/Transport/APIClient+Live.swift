@@ -305,6 +305,10 @@ extension APIClient {
         try await http.perform(
           try await json(Routes.movePairGame, signed: true, body: body), as: PairGameRound.self)
       },
+      play: { () async throws(TransportError) in
+        try await http.perform(
+          try await request(Routes.getPlay, signed: true), as: PlayResponse.self)
+      },
       guess: { () async throws(TransportError) in
         try await http.perform(
           try await request(Routes.getGuess, signed: true), as: GuessResponse.self)

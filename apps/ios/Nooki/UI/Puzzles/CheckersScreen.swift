@@ -16,6 +16,8 @@ struct CheckersScreen: View {
     @State private var store: CheckersStore
     @State private var feel: PuzzleFeel<CheckersMachine.Feel>
     @State private var asksForNew = false
+    @Environment(\.playGate) private var playGate
+    @State private var locked: LockedPlay?
 
     init(state: HomeState, client: PuzzleClient, me: String, together: Bool, relay: PuzzleRelay?) {
         self.state = state
@@ -49,6 +51,7 @@ struct CheckersScreen: View {
             EmptyView()
         }
         .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
+        .playLockedPage($locked, state: state)
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -75,6 +78,10 @@ struct CheckersScreen: View {
         switch store.state {
         case .intro(let intro):
             PrimaryButton(intro.last == nil ? "Start" : "New game") {
+                guard playGate.allowsNew(.checkers) else {
+                    locked = LockedPlay(game: .checkers)
+                    return
+                }
                 store.send(.began(seed: UInt64.random(in: .min ... .max)))
             }
             .accessibilityIdentifier("checkersBegin")

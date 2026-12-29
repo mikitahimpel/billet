@@ -16,6 +16,8 @@ struct SudokuScreen: View {
     @State private var store: SudokuStore
     @State private var feel: PuzzleFeel<SudokuMachine.Feel>
     @State private var asksForNew = false
+    @Environment(\.playGate) private var playGate
+    @State private var locked: LockedPlay?
 
     init(state: HomeState, client: PuzzleClient, me: String, alone: Bool, relay: PuzzleRelay?) {
         self.state = state
@@ -54,6 +56,7 @@ struct SudokuScreen: View {
         }
         .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
         .haptic(trigger: store.state) { old, new in Self.haptic(from: old, to: new) }
+        .playLockedPage($locked, state: state)
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -129,6 +132,10 @@ struct SudokuScreen: View {
                 : "Nothing is timed, and the board waits for you both.") {
                 ForEach(SudokuLevel.allCases, id: \.self) { level in
                     Button {
+                        guard playGate.allowsNew(.sudoku) else {
+                            locked = LockedPlay(game: .sudoku)
+                            return
+                        }
                         store.send(.chose(level, seed: UInt64.random(in: .min ... .max)))
                     } label: {
                         Row(level.title, detail: level.blurb, symbol: level.symbol, tint: level.tint) {

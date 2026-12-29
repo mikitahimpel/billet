@@ -16,6 +16,8 @@ struct KeysScreen: View {
     @State private var store: KeysStore
     @State private var feel: PuzzleFeel<KeysMachine.Feel>
     @State private var level = KeysLevel.gentle
+    @Environment(\.playGate) private var playGate
+    @State private var locked: LockedPlay?
 
     init(state: HomeState, client: PuzzleClient, me: String, together: Bool, relay: PuzzleRelay?) {
         self.state = state
@@ -39,6 +41,7 @@ struct KeysScreen: View {
         }
         .haptic(trigger: feel.count) { _, _ in feel.last.map(Self.haptic) }
         .haptic(.selection, trigger: level)
+        .playLockedPage($locked, state: state)
         .task { open() }
         .onDisappear {
             store.send(.left)
@@ -57,6 +60,10 @@ struct KeysScreen: View {
         switch store.state {
         case .intro(let intro):
             PrimaryButton(intro.last == nil ? "Start" : "New lock") {
+                guard playGate.allowsNew(.keys) else {
+                    locked = LockedPlay(game: .keys)
+                    return
+                }
                 store.send(.began(seed: UInt64.random(in: .min ... .max), level: level))
             }
             .accessibilityIdentifier("keysBegin")

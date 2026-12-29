@@ -71,7 +71,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("WidgetInterfaceTests", ["WidgetInterface", "MoodInterface"]),
   ("WidgetBridgeTests", ["Delivery", "Persistence", "Pet", "WidgetBridge"]),
   ("FeatureGamesTests", ["FeatureGames", "GamesInterface", "Pet", "Transport", "Wire"]),
-  ("RoomInterfaceTests", ["RoomInterface", "Pet"]),
+  ("RoomInterfaceTests", ["RoomInterface", "Pet", "Wire"]),
   ("FeatureInboxTests", ["Design", "FeatureInbox", "ProfileInterface", "Transport", "Wire"]),
   ("FeatureMoodTests", ["FeatureMood", "MoodInterface", "Transport", "Wire"]),
   ("FeatureMischiefTests", ["FeatureMischief", "MischiefInterface", "Wire"]),
@@ -237,7 +237,7 @@ let roomInterface: Target = .target(
   name: "RoomInterface",
   dependencies: dependencies([
     "GamesInterface", "DecorInterface", "MischiefInterface", "SchoolInterface", "KitchenInterface",
-    "Pet", "BilletKit",
+    "Pet", "BilletKit", "Wire",
   ]))
 
 let raidInterface: Target = .target(name: "RaidInterface")

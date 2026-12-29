@@ -11,6 +11,8 @@ struct MischiefSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.playGate) private var playGate
+    @State private var locked: LockedPlay?
 
     private var model: MischiefModel { state.mischief }
     private var partner: PartnerWords { state.partnerWords }
@@ -32,8 +34,23 @@ struct MischiefSheet: View {
         }
         .haptic(trigger: model.mine?.id) { old, new in new != nil && new != old ? .success : nil }
         .accessibilityIdentifier("mischiefSheet")
-        .onAppear { if model.mine == nil, model.hiding == .closed, model.theirs == nil { model.send(.opened(roomOnScreen)) } }
+        .playLockedPage($locked, state: state)
+        .onAppear { if opensOnHiding { model.send(.opened(roomOnScreen)) } }
         .onDisappear { model.send(.cancelled) }
+    }
+
+    /// Nothing to look for and nothing hidden: the sheet opens on hiding, unless a new game needs Plus.
+    private var opensOnHiding: Bool {
+        model.mine == nil && model.hiding == .closed && model.theirs == nil && playGate.allowsNew(.mischief)
+    }
+
+    /// A hide is a new game of Hide & seek, so past the pair's free one it opens the locked page instead.
+    private func startHiding() {
+        guard playGate.allowsNew(.mischief) else {
+            locked = LockedPlay(game: .mischief)
+            return
+        }
+        model.send(.opened(roomOnScreen))
     }
 
     private var isChoosing: Bool {
@@ -65,14 +82,14 @@ struct MischiefSheet: View {
 
     @ViewBuilder private var secondary: some View {
         if case .closed = model.hiding, model.theirs != nil, model.mine == nil {
-            SecondaryButton("Hide one for \(partner.subject)", style: .quiet) { model.send(.opened(roomOnScreen)) }
+            SecondaryButton("Hide one for \(partner.subject)", style: .quiet) { startHiding() }
                 .accessibilityIdentifier("mischiefHide")
         }
     }
 
     private var hideButton: some View {
         PrimaryButton("Hide the mouse for \(partner.subject)", symbol: "sparkle.magnifyingglass") {
-            model.send(.opened(roomOnScreen))
+            startHiding()
         }
         .accessibilityIdentifier("mischiefHide")
     }
@@ -126,7 +143,7 @@ struct MischiefSheet: View {
                                     .foregroundStyle(Ink.textSecondary)
                             }
                             SecondaryButton("Hide it somewhere else", symbol: "arrow.triangle.2.circlepath") {
-                                model.send(.opened(roomOnScreen))
+                                startHiding()
                             }
                         }
                     }
