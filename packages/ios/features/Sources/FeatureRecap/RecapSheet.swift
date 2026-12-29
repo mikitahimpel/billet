@@ -25,7 +25,7 @@
     }
 
     public var body: some View {
-      BilletSheet(RecapCopy.title, subtitle: subtitle, size: .medium) {
+      BilletSheet(RecapCopy.title, subtitle: subtitle) {
         content
       }
       .onAppear { model.opened() }
