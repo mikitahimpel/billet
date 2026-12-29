@@ -187,8 +187,10 @@ struct CatClipTests {
         #expect(forward("loaf", CatOneBody.stand) == [false])
         #expect(forward("loaf", CatOneBody.home) == [false, false])
         #expect(forward(CatOneBody.stand, "loaf") == [false, false])
-        // No clip curls her up: her sleep stays with the old splat.
-        #expect(!body.canGo(to: "sleep"))
+        // She sleeps from her loaf, and wakes back into it.
+        #expect(forward("loaf", "sleep") == [false])
+        #expect(forward(CatOneBody.home, "sleep") == [false, false])
+        #expect(forward("sleep", CatOneBody.stand) == [false, false])
         // Standing she is in the rig's rest, the stance the standing body walks in.
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
