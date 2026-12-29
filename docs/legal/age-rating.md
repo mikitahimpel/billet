@@ -2,8 +2,8 @@
 
 Suggested answers for App Store Connect > App Information > Age Rating, read from the code and the
 terms (13+, under-13 stop in onboarding). The declaration in App Store Connect matches this table
-(read 2026-12-29); the owner confirms a row before it changes. Apple's questionnaire changes by year: if a question below is missing or new,
-answer by the same facts.
+(read 2026-12-29); the owner confirms a row before it changes. Apple's questionnaire changes by
+year: if a question below is missing or new, answer by the same facts.
 
 | Question | Answer | Why |
 | --- | --- | --- |
