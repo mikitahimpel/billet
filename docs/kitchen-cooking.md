@@ -190,9 +190,13 @@ tools/kitchen-props/run.sh <out-dir> [props|kitchen] [--tile <px>]
 The Shop's and the recipe book's pictures (`Resources/Kitchen/Kitchen_<id>.webp`) are rendered
 from the same models, in the appliances and dishes runs.
 
-| Props | Foods | Dishes | The kitchen |
+| Foods, every part | Dishes, served and burnt | Tools and appliances | Furniture (Swift clay) |
 | --- | --- | --- | --- |
-| ![](images/kitchen-cooking/props.webp) | ![](images/kitchen-cooking/foods.webp) | ![](images/kitchen-cooking/dishes.webp) | ![](images/kitchen-cooking/kitchen.webp) |
+| ![](images/kitchen-cooking/foods.webp) | ![](images/kitchen-cooking/dishes.webp) | ![](images/kitchen-cooking/tools.webp) | ![](images/kitchen-cooking/props.webp) |
+
+| Old clay and the new models | Plating | The mixer | The result |
+| --- | --- | --- | --- |
+| ![](images/kitchen-cooking/before-after.webp) | ![](images/kitchen-cooking/kitchen-plate.webp) | ![](images/kitchen-cooking/kitchen-mix.webp) | ![](images/kitchen-cooking/kitchen-result.webp) |
 
 ## The flag
 
