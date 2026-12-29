@@ -7,6 +7,31 @@ below, and Plus v2 wins where the two disagree. It sits beside
 [payments.md](payments.md) (the coin packs, built, flag off) and [economy.md](economy.md) (the
 policy for coins).
 
+## Where this stands (2026-12-29)
+
+Later documents changed parts of this one; where they disagree, the later one wins.
+
+- **[plus-pair.md](plus-pair.md) (approved 2026-12-04)** puts more in Plus than the parcel: the
+  reading of the couple quiz and every quiz pack after the first. It allows a paywall at the end of
+  onboarding on a paired phone, and offers Plus to 13 to 17 behind `plus-teens`. So "nothing else
+  is locked", "never in onboarding" and "not offered to 13 to 17" below no longer hold.
+- **[tier-lists.md](tier-lists.md)** has one free game per pair. New games, theme packs after the
+  starter, own themes and photos on cards need Plus. The limit applies only while Plus can be
+  bought.
+- **[room-atmosphere.md](room-atmosphere.md)** proposes moving house (a new view) as Plus. It is
+  not decided.
+- **Apple's side is done.** The Paid Apps Agreement runs 2026-12-03 to 2027-03-02, with a USD bank
+  account, W-8BEN, DSA trader status and DAC7. The Small Business Program was approved 2026-12-15,
+  so the commission is 15%. The seller is a sole proprietorship (JDG) in Poland. Web checkout is not
+  built and not planned soon.
+- **In App Store Connect** (read 2026-12-29): the three coin packs are in `MISSING_METADATA`, and
+  there is no subscription group. The age-rating questions "Dating and Relationships" and "Shared
+  location" are unanswered on 1.1.0 and on 1.1.1 (waiting for review). They are due by
+  2027-01-12.
+- **Usage numbers exist** (`pnpm admin analytics`, [admin.md](admin.md#agent-api)). Over the 30
+  days to 2026-12-29: 387 active pairs, 92% of them opened the Shop, 30% bought a piece, and 26%
+  finished the couple quiz. Gate 2 below (1,000 pairs) is not met.
+
 ## Recommendation
 
 **Sell one thing: Ourio Plus, a parcel every month for the two of you.** One subscription covers
@@ -43,8 +68,9 @@ Why this and not a list of premium features:
 
 **Do not build it yet.** Three gates first, in this order:
 
-1. The coin packs go on sale as [economy.md](economy.md) plans. They need the same owner steps
-   (Paid Apps Agreement, bank, tax) and say within weeks whether any pair pays at all.
+1. The coin packs go on sale as [economy.md](economy.md) plans, and say within weeks whether any
+   pair pays at all. The owner's steps they shared with Plus (Paid Apps Agreement, bank, tax) are
+   done; the packs still need their App Store metadata.
 2. There are at least **1,000 paired pairs active in a month**. Below that the income does not pay
    for the weeks of work: at the benchmark payer rates about 1.5% of pairs subscribe, which is 15
    pairs and roughly $300 a year ([Expected numbers](#expected-numbers)).
@@ -53,15 +79,15 @@ Why this and not a list of premium features:
 
 **Caveats, the ones that matter most.**
 
-- **No usage numbers exist.** `SessionEnded` and the retention reads come only after the next
-  TestFlight build. Every rate below is carried over from other apps. The places where this
-  changes the answer are marked **(needs numbers)**.
+- **Usage numbers came after this was written** ([Where this stands](#where-this-stands-2026-12-29)).
+  Payer rates below are still carried over from other apps. Of the **(needs numbers)** marks, the
+  Shop's reach is answered: 92% of active pairs open it in a month.
 - **Apple has never said in writing that one purchase may unlock a second, linked account.**
   Paired, Cupla and TwoGether do it on the App Store today; an App Review engineer asked the exact
   question in May 2026 answered only "sign up for a session with App Review". Ask before building.
 - **The age rating may become 18+.** Apple's new "Dating and Relationships" descriptor gives a
   minimum of 18+, and it must be answered by 2027-01-12. If Ourio falls under it, the 13 to 17
-  rules below still hold but apply to nobody.
+  rules below still hold but apply to nobody. On 2026-12-29 it was still unanswered.
 - Facts dated after mid-2026 were read from Apple's and regulators' pages on 2026-11-25 by a
   research pass, not checked a second time. Each is in [Evidence](#evidence) with how it was read.
 
@@ -241,10 +267,11 @@ The owner will also sell Plus from the landing site. What it takes:
 Shipped in one review with the coin packs, both behind flags that stay `off` until the owner turns
 them on ([release-flags.md](release-flags.md)). Server and routes: [payments.md](payments.md#ourio-plus).
 
-- **Products:** `com.ourio.app.plus.monthly` $3.99 a month and `com.ourio.app.plus.yearly` $29.99
-  a year, group "Ourio Plus", no trial or introductory offer, Family Sharing off
-  (`@billet/contracts-domain/plus`, `apps/ios/Ourio.storekit`, `coin-packs.json`; a sync test fails
-  when they disagree).
+- **Products:** `com.ourio.app.plus.monthly` and `com.ourio.app.plus.yearly`, group "Ourio Plus",
+  Family Sharing off (`@billet/contracts-domain/plus`, `apps/ios/Ourio.storekit`,
+  `coin-packs.json`; a sync test fails when they disagree). The first build had $3.99 and $29.99
+  and no trial. Plus v2 replaced them with $4.99, $39.99 and a free week on the yearly plan, so
+  the $3.99 and $29.99 figures further down are from the first proposal.
 - **Parcel ceiling: 320 coins, inclusive** (`parcelPriceCeiling`, tested on both sides). The Shop's
   room pieces cost 45 to 540; the two dearest, the Donut Bed (380) and the Cat Tower (540), are
   out, so a parcel is never a way round the pieces a pair saves up for longest, and everything up
@@ -889,11 +916,11 @@ Only the owner can do the ones marked **owner**; agents never touch the account.
 | Step | Who |
 | --- | --- |
 | Ask App Review (a consultation session) whether one subscription may cover a linked partner's account | **owner** |
-| Sign the Paid Apps Agreement; add bank details; file the US tax form (W-8BEN for a person outside the US) | **owner** |
-| Declare trader status for the EU Digital Services Act (an address, phone and email shown on the product page) | **owner** |
-| Ask an accountant whether App Store income fits unregistered activity in Poland or needs a registered business | **owner** |
-| Enrol in the Small Business Program (it takes effect 15 days after the fiscal month in which it is approved) | **owner** |
-| Answer the new age-rating questions, "Dating and Relationships" among them, by 2027-01-12; change "In-app purchases" to yes | **owner** |
+| Sign the Paid Apps Agreement; add bank details; file the US tax form (W-8BEN for a person outside the US) | **done** 2026-12-13: agreement 2026-12-03 to 2027-03-02, USD bank account, W-8BEN |
+| Declare trader status for the EU Digital Services Act (an address, phone and email shown on the product page) | **done** 2026-12-13, with DAC7 |
+| Ask an accountant whether App Store income fits unregistered activity in Poland or needs a registered business | **done**: the seller is a JDG (flat-rate tax, VAT-exempt, registered for intra-EU VAT) |
+| Enrol in the Small Business Program (it takes effect 15 days after the fiscal month in which it is approved) | **done**: approved 2026-12-15, commission 15% |
+| Answer the new age-rating questions, "Dating and Relationships" among them, by 2027-01-12; change "In-app purchases" to yes | **owner**; "Dating and Relationships" and "Shared location" still unanswered on 2026-12-29 |
 | Create the In-App Purchase key; put it in Proton Pass, vault Agents | **owner** |
 | Create the subscription group and both products; names, descriptions and a review screenshot for each; prices by storefront | **owner**, from a list an agent prepares |
 | Leave Family Sharing off; opt out of multiseat purchases; set the grace period to 16 days | **owner** |
@@ -919,7 +946,7 @@ do not load `.storekit` files from `xcodebuild`.
 | Payment fails | `shouldEnterBillingRetryOnRenewal`, `billingGracePeriodIsEnabled` | `grace`, parcels continue; after grace, `ended` |
 | Cancel | `expireSubscription` | `ending`, then `ended`; all pieces and unopened parcels stay |
 | Refund | `refundTransaction` | unopened parcel gone; opened one owed in coins; the partner told nothing |
-| Both buy | two accounts in one pair | two parcels a month; the "one is enough" line |
+| Both buy | two accounts in one pair | one parcel a month (Plus v2's overlap rule); the "one is enough" line |
 | Restore on a second account | `AppStore.sync()` | stays with the first account |
 | Unpair, pair again | | Plus and unopened parcels follow the payer; pieces follow the kept rule |
 | A pair that has Plus | open the Shop on both phones | no offer, no price anywhere |
