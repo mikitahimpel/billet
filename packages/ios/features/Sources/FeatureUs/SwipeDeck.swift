@@ -26,7 +26,7 @@
     var body: some View {
       VStack(spacing: Space.xl) {
         deckStack
-        HStack(spacing: 28) {
+        HStack(spacing: Space.xl) {
           passButton
           likeButton
         }
@@ -84,11 +84,13 @@
     }
 
     private var passButton: some View {
-      RoundButton(symbol: "xmark", label: "Pass") { fling(liked: false) }
+      RoundButton(symbol: "xmark", label: "Pass", scale: .large) { fling(liked: false) }
     }
 
     private var likeButton: some View {
-      RoundButton(symbol: "heart.fill", label: "Love", style: .honey) { fling(liked: true) }
+      RoundButton(symbol: "heart.fill", label: "Love", style: .honey, scale: .large) {
+        fling(liked: true)
+      }
     }
 
     private var cardDrag: some Gesture {
@@ -147,34 +149,37 @@
     let idea: DateIdea
     var height: CGFloat = Self.height
 
+    /// The picture takes what the words leave of the card's height, so a longer title never moves
+    /// the card's edges; the words sit on the card in its own ink, legible over any picture.
     var body: some View {
-      let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-      DateScenePicture(art: idea.art)
-        .overlay(alignment: .bottomLeading) {
-          VStack(alignment: .leading, spacing: Space.s) {
-            Text(idea.title)
-              .font(.ourioTitle)
-              .foregroundStyle(.white)
-              .fixedSize(horizontal: false, vertical: true)
-            Text(idea.pitch)
-              .font(.ourioCallout)
-              .foregroundStyle(.white.opacity(0.82))
-              .lineLimit(2)
-              .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Space.s) {
-              tag(idea.place.title, symbol: idea.place.icon.symbol)
-              tag(idea.cost.title, symbol: idea.cost.symbol)
-              tag(idea.time.title, symbol: idea.time.symbol)
-            }
-            .padding(.top, Space.xs)
-          }
-          .padding(Space.gutter)
+      VStack(alignment: .leading, spacing: Space.m) {
+        DateScenePicture(art: idea.art, scrim: false)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .corners(.inner)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Space.xs) {
+          Text(idea.title)
+            .font(.ourioTitle)
+            .foregroundStyle(Ink.text)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(idea.pitch)
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
+            .lineLimit(2, reservesSpace: true)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .clipShape(shape)
-        .cardSurface()
-        .accessibilityElement(children: .combine)
+        HStack(spacing: Space.s) {
+          tag(idea.place.title, symbol: idea.place.icon.symbol)
+          tag(idea.cost.title, symbol: idea.cost.symbol)
+          tag(idea.time.title, symbol: idea.time.symbol)
+        }
+      }
+      .padding(CardMetrics.padding)
+      .frame(maxWidth: .infinity)
+      .frame(height: height)
+      .cardSurface()
+      .accessibilityElement(children: .combine)
     }
 
     private func tag(_ text: String, symbol: String) -> some View {
@@ -185,13 +190,16 @@
   struct DateScenePicture: View {
     /// An idea's picture, fetched from the server; nil for the Plans backdrop, which ships with the app.
     var art: DateIdea.Art?
+    /// For words laid over the picture: its foot darkened, and its own colour while it loads. Off where
+    /// the words sit beside it, which then stands in a quiet well until the picture arrives.
+    var scrim = true
 
     /// The pictures are immutable, so `URLCache` keeps them across launches. A build without a server shows only
-    /// each picture's colour.
+    /// each picture's colour, or the well.
     @Environment(\.usServer) private var server
 
     var body: some View {
-      Color(hex: art.flatMap { UInt32($0.color.dropFirst(), radix: 16) } ?? 0x6B4A35)
+      ground
         .overlay {
           if let art {
             AsyncImage(
@@ -207,14 +215,24 @@
           }
         }
         .overlay {
-          LinearGradient(
-            stops: [
-              .init(color: .clear, location: 0.35),
-              .init(color: Ink.screen.opacity(0.88), location: 1),
-            ],
-            startPoint: .top, endPoint: .bottom)
+          if scrim {
+            LinearGradient(
+              stops: [
+                .init(color: .clear, location: 0.35),
+                .init(color: Ink.screen.opacity(0.88), location: 1),
+              ],
+              startPoint: .top, endPoint: .bottom)
+          }
         }
         .clipped()
+    }
+
+    @ViewBuilder private var ground: some View {
+      if scrim {
+        Color(hex: art.flatMap { UInt32($0.color.dropFirst(), radix: 16) } ?? 0x6B4A35)
+      } else {
+        Color.clear.wellSurface()
+      }
     }
   }
 #endif

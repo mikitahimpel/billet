@@ -215,6 +215,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
                 RoundButton(symbol: "plus", label: "Add", style: .honey) {}
                 RoundButton(symbol: "arrow.uturn.backward", label: "Undo") {}
                 RoundButton(symbol: "checkmark", label: "Added") {}.disabled(true)
+                RoundButton(symbol: "heart.fill", label: "Love", style: .honey, scale: .large) {}
             }
         }
     }

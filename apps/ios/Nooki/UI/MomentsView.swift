@@ -148,11 +148,15 @@ struct MomentsView: View {
             }
             Spacer(minLength: 0)
             if notes.isEmpty, store.pinned.isEmpty {
+                // On the bar's glass, a label over the scene: the room's light parts sit right behind it.
                 Text("The board is empty. Leave the first note.")
-                    .font(.ourioCallout)
+                    .font(.ourioCaption.weight(.semibold))
                     .foregroundStyle(Ink.glassGlyph)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, Space.l)
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, Space.s)
+                    .glass(.capsule, role: .bar)
+                    .padding(.horizontal, Space.gutter)
             }
             // Stacked once the pair is wider than the screen; side by side they would break mid-word.
             ViewThatFits(in: .horizontal) {

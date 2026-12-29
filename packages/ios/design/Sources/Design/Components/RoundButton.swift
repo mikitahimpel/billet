@@ -9,28 +9,52 @@ public struct RoundButton: View {
     case honey
   }
 
+  public enum Scale: Hashable, Sendable {
+    /// A header control's size, beside a row or in a card.
+    case regular
+    /// The pair of choices under a deck of cards (pass and love), the screen's main controls.
+    case large
+
+    var side: CGFloat {
+      switch self {
+      case .regular: Size.control
+      case .large: Size.roundLarge
+      }
+    }
+
+    var font: Font {
+      switch self {
+      case .regular: .ourioHeadline
+      case .large: .ourioTitle
+      }
+    }
+  }
+
   let symbol: String
   let label: String
   let style: Style
+  let scale: Scale
   let action: () -> Void
   @Environment(\.isEnabled) private var isEnabled
 
   public init(
-    symbol: String, label: String, style: Style = .quiet, action: @escaping () -> Void
+    symbol: String, label: String, style: Style = .quiet, scale: Scale = .regular,
+    action: @escaping () -> Void
   ) {
     self.symbol = symbol
     self.label = label
     self.style = style
+    self.scale = scale
     self.action = action
   }
 
   public var body: some View {
     Button(action: action) {
       Image(systemName: symbol)
-        .font(.ourioHeadline)
+        .font(scale.font)
         .foregroundStyle(glyph)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(width: Size.control, height: Size.control)
+        .frame(width: scale.side, height: scale.side)
         .background { Circle().fill(fill) }
         .contentShape(.circle)
     }
@@ -57,11 +81,17 @@ public struct RoundButton: View {
 
 #Preview("Round button") {
   BothSchemes {
-    Card {
-      HStack(spacing: Space.m) {
-        RoundButton(symbol: "plus", label: "Add", style: .honey) {}
-        RoundButton(symbol: "arrow.uturn.backward", label: "Undo") {}
-        RoundButton(symbol: "checkmark", label: "Added") {}.disabled(true)
+    VStack(spacing: Space.section) {
+      Card {
+        HStack(spacing: Space.m) {
+          RoundButton(symbol: "plus", label: "Add", style: .honey) {}
+          RoundButton(symbol: "arrow.uturn.backward", label: "Undo") {}
+          RoundButton(symbol: "checkmark", label: "Added") {}.disabled(true)
+        }
+      }
+      HStack(spacing: Space.xl) {
+        RoundButton(symbol: "xmark", label: "Pass", scale: .large) {}
+        RoundButton(symbol: "heart.fill", label: "Love", style: .honey, scale: .large) {}
       }
     }
     .padding(Space.gutter)

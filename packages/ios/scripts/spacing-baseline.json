@@ -29,6 +29,6 @@
   "packages/ios/features/Sources/FeatureUs/PickTonightScreen.swift": 2,
   "packages/ios/features/Sources/FeatureUs/PlaceSheets.swift": 2,
   "packages/ios/features/Sources/FeatureUs/PlacesList.swift": 3,
-  "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 2,
+  "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 1,
   "packages/ios/features/Sources/FeatureUs/WishlistScreen.swift": 1
 }

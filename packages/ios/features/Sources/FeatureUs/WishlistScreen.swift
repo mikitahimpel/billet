@@ -30,6 +30,13 @@
       } header: {
         SheetSubtitle(text: "Little hints for each other")
         chips
+      } primary: {
+        // Only your own list takes wishes; on your partner's the slot is empty and takes no room.
+        if mine {
+          PrimaryButton(String(localized: "Add a wish"), symbol: "plus") { adding = true }
+        }
+      } secondary: {
+        EmptyView()
       }
       .task { await state.refreshGifts() }
       .sheet(isPresented: $adding) {
@@ -69,13 +76,8 @@
             text: String(
               localized:
                 "Paste a link or type a wish. \(otherName) can secretly pick one to gift you.")
-          ) {
-            PrimaryButton(String(localized: "Add a wish")) { adding = true }
-              .padding(.top, Space.s)
-          }
+          )
         } else {
-          AddRow(title: String(localized: "Add a wish")) { adding = true }
-            .cardSurface()
           ForEach(wishes) { wish in
             Button {
               editing = wish
@@ -169,10 +171,10 @@
     private var giftedSection: some View {
       let items = us.gifted(to: owner)
       if !items.isEmpty {
-        VStack(alignment: .leading, spacing: Space.m) {
-          Text(mine ? "Got it ♥" : "Gifted to \(otherName)")
-            .font(.ourioHeadline)
-            .foregroundStyle(Ink.text)
+        VStack(alignment: .leading, spacing: Space.item) {
+          SectionHeader(
+            mine ? "Got it" : "Gifted to \(otherName)", symbol: "gift.fill",
+            tint: UsTint.coral.color)
           ForEach(items) { wish in
             giftedRow(wish)
           }
@@ -220,17 +222,13 @@
     private var lovesSection: some View {
       let loves = us.loves(of: owner)
       let rows = LovesRow.all.filter { mine || !loves[keyPath: $0.keyPath].isEmpty }
-      return VStack(alignment: .leading, spacing: Space.m) {
-        HStack {
-          Text(mine ? "What I love" : "\(otherName)'s cheat sheet")
-            .font(.ourioHeadline)
-            .foregroundStyle(Ink.text)
-          Spacer(minLength: 0)
+      return VStack(alignment: .leading, spacing: Space.item) {
+        SectionHeader(
+          mine ? "What I love" : "\(otherName)'s cheat sheet", symbol: "heart.text.square.fill",
+          tint: UsTint.blush.color
+        ) {
           if mine {
-            Button("Edit") { editingLoves = true }
-              .font(.ourioCallout.weight(.semibold))
-              .foregroundStyle(Ink.accentText)
-              .buttonStyle(PressScaleStyle())
+            PillButton("Edit", symbol: "pencil") { editingLoves = true }
           }
         }
         if rows.isEmpty {

@@ -45,4 +45,6 @@ public enum Size {
   public static let row: CGFloat = 54
   /// A price tag or pill button: shorter than `control`, which stays its tap area.
   public static let pill: CGFloat = 36
+  /// A large round control: the choices under a deck, a step past the buttons' height.
+  public static let roundLarge: CGFloat = button + Space.m
 }

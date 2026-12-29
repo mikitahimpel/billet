@@ -30,7 +30,7 @@
     "packages/ios/features/Sources/FeatureUs/PickTonightScreen.swift": 4,
     "packages/ios/features/Sources/FeatureUs/PlaceSheets.swift": 1,
     "packages/ios/features/Sources/FeatureUs/StreakCard.swift": 6,
-    "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 3,
+    "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 1,
     "packages/ios/features/Sources/WidgetUI/Monogram.swift": 8,
     "packages/ios/features/Sources/WidgetUI/UsTint+Color.swift": 1
   },
@@ -143,8 +143,7 @@
     "packages/ios/features/Sources/FeatureShop/DailyGiftCard.swift": 2,
     "packages/ios/features/Sources/FeatureShop/InkShelf.swift": 1,
     "packages/ios/features/Sources/FeatureShop/ShopKit.swift": 1,
-    "packages/ios/features/Sources/FeatureUs/PlaceSheets.swift": 1,
-    "packages/ios/features/Sources/FeatureUs/SwipeDeck.swift": 1
+    "packages/ios/features/Sources/FeatureUs/PlaceSheets.swift": 1
   },
   "shadow": {
     "apps/ios/Nooki/Inks/InkPalette.swift": 1,

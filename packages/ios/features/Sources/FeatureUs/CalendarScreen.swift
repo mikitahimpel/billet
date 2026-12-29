@@ -34,7 +34,7 @@
           }
         }
       }
-      .addToolbarButton { editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now) }
+      .addToolbarButton(action: addEvent)
       .sheet(item: $editing) { event in
         EventEditor(state: state, event: event, isNew: !us.events.contains { $0.id == event.id })
       }
@@ -46,7 +46,10 @@
       if !showsMonth, soon.isEmpty {
         EmptyState(
           icon: .init(symbol: "calendar", tint: .sky), title: "Nothing coming up",
-          text: "Add a birthday, a trip or anything you're both waiting for.")
+          text: "Add a birthday, a trip or anything you're both waiting for."
+        ) {
+          SecondaryButton("Add a date", symbol: "plus", fullWidth: false, action: addEvent)
+        }
       } else {
         LazyVStack(alignment: .leading, spacing: Space.item) {
           if showsMonth {
@@ -67,6 +70,10 @@
           }
         }
       }
+    }
+
+    private func addEvent() {
+      editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now)
     }
 
     private func open(_ item: Upcoming) {

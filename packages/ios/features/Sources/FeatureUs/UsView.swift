@@ -42,14 +42,14 @@
 
     public var body: some View {
       let upcoming = us.upcoming(togetherSince: state.togetherSince)
-      TabPage {
-        StreakCard(
-          store: state.streak, daysTogether: state.daysTogether,
-          partner: state.profile.partnerWords, events: state.events)
-        tiles(next: upcoming.first)
-          .padding(.bottom, Space.l)
+      TabPage(spacing: Space.section) {
+        VStack(alignment: .leading, spacing: Space.item) {
+          StreakCard(
+            store: state.streak, daysTogether: state.daysTogether,
+            partner: state.profile.partnerWords, events: state.events)
+          tiles(next: upcoming.first)
+        }
         state.gamesSection()
-          .padding(.bottom, Space.l)
         lists
       }
       .sheet(item: Binding(get: { state.usRoute }, set: { state.usRoute = $0 })) { route in
@@ -105,8 +105,8 @@
     }
 
     private var lists: some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        SectionHeader("Lists") {
+      VStack(alignment: .leading, spacing: Space.item) {
+        SectionHeader("Lists", symbol: "checklist", tint: UsTint.sage.color) {
           PillButton("New list", symbol: "plus") { state.usRoute = .newList }
         }
         let layout = UsListsLayout(lists: us.lists, partner: state.otherPartner)
