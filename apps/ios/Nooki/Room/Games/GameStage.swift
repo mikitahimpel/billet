@@ -63,6 +63,9 @@ protocol GameStage: AnyObject {
     var glance: CGSize? { get }
     /// 0...1: how far the camera leans in toward the game's center, for a game that has a moment to look at.
     var push: Float { get }
+    /// 0...1: how far the camera rises toward looking straight down, for a game played on a tabletop whose moves
+    /// read best from above (the kitchen's knife).
+    var rise: Float { get }
     /// Where she sits for this game, in the pivot's space, so she can be put back if she is ever off screen.
     var seat: SIMD3<Float>? { get }
     func act()
@@ -78,6 +81,7 @@ extension GameStage {
     var cue: GameCue? { nil }
     var glance: CGSize? { nil }
     var push: Float { 0 }
+    var rise: Float { 0 }
     var seat: SIMD3<Float>? { nil }
     func act() {}
 }

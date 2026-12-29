@@ -139,15 +139,11 @@ final class CookStage: GameStage {
 
     // MARK: GameStage
 
-    /// Half the width a station is framed at, at least: the camera then stays past its near plane and the island
-    /// around the station shows, which tells where on the counter it is.
-    private static let framedHalfWidth: Float = 0.12
-
     var focus: [SIMD3<Float>] {
         if let station {
             let points = station.focus
             let center = points.reduce(SIMD3<Float>.zero, +) / Float(max(points.count, 1))
-            let pad = Self.framedHalfWidth
+            let pad = station.framing.pad
             return points + [center + [-pad, 0, 0], center + [pad, 0, 0], center + [0, pad * 0.6, 0]]
         }
         let plate = KitchenPlaces.board
@@ -155,6 +151,8 @@ final class CookStage: GameStage {
     }
 
     var seat: SIMD3<Float>? { CookingKitchen.catSeat }
+
+    var rise: Float { station?.framing.rise ?? 0 }
 
     var cue: GameCue? { station?.cue }
 

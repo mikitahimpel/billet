@@ -51,7 +51,7 @@ final class TabletopRoom: CatRoom {
         camera.camera.near = 1.2
         camera.camera.far = 7
         // The cooking camera comes closer to the island's top; its props stand apart, not in 1 mm layers.
-        if cooks { camera.camera.near = 0.6 }
+        if cooks { camera.camera.near = 0.25 }
         root.addChild(camera)
         let framing = framing
         camera.look(at: framing.target, from: framing.target + framing.direction * framing.far, relativeTo: nil)

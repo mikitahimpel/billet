@@ -75,6 +75,11 @@ final class GameCamera {
     /// A lean toward the center, 0...1: the camera comes in a little and slides aside, so what stands near it moves
     /// against the wall behind.
     var push: Float = 0
+    /// 0...1, toward looking straight down; eased in and out.
+    var rise: Float = 0
+    private var raised: Float = 0
+    /// How much a full `rise` adds to the view's slope: about 25 degrees steeper from the room's camera.
+    private static let riseSlope: Float = 0.6
     var viewport = CGSize(width: 390, height: 844)
     /// The share of the screen's height, from its bottom, a card covers: the subject is framed in what is left above it.
     var covered: Float = 0
@@ -118,8 +123,9 @@ final class GameCamera {
             return pose
         }
         guard let camera, let room, !focus.isEmpty else { return pose }
-        // The line the room's camera looks along, and the sides of it, as `look(at:from:)` makes them.
-        let back = simd_normalize(pose.eye - pose.target)
+        // The line the room's camera looks along, raised by `rise`, and the sides of it, as `look(at:from:)` makes them.
+        raised = GameFraming.smooth(raised, toward: rise, dt: dt, rate: 3)
+        let back = simd_normalize(simd_normalize(pose.eye - pose.target) + [0, raised * Self.riseSlope, 0])
         let side = simd_normalize(simd_cross([0, 1, 0], back))
         let up = simd_cross(back, side)
         let points: [SIMD3<Float>] = focus.map { room.pivot.convert(position: $0, to: nil) }
