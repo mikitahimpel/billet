@@ -11,6 +11,7 @@ import { routes, type Route } from "@billet/contracts-http-api/routes";
 import { PairGamesRoutes } from "../src/pair-games-routes.ts";
 import { PairGamesService } from "../src/pair-games-service.ts";
 import { PairRooms } from "../src/pair-rooms.ts";
+import { PlayAccess } from "../src/play-access.ts";
 import { makeWorld, pair, user } from "./fake-world.ts";
 
 const tokenOf = (name: string) => name.padEnd(43, "x");
@@ -37,7 +38,7 @@ const FakeAuth = Layer.succeed(
 
 const world = makeWorld([[pair("pair-a"), user("ana"), user("ben")]]);
 
-const serve = (rooms: Layer.Layer<PairingRepository | PairRooms>) =>
+const serve = (rooms: Layer.Layer<PairingRepository | PairRooms | PlayAccess>) =>
   HttpRouter.toWebHandler(
     PairGamesRoutes.pipe(
       Layer.provide(Layer.mergeAll(FakeAuth, PairGamesService.layer)),
@@ -51,6 +52,7 @@ const live = serve(world.layer);
 const full = serve(
   Layer.mergeAll(
     Layer.succeed(PairingRepository, world.repository),
+    PlayAccess.fixed({ open: false, plus: "closed" }),
     Layer.succeed(PairRooms, {
       ...world.pairRooms,
       pairGames: () => Effect.succeed(PairGamesResult.cases.Refused.make({ reason: "Full" })),

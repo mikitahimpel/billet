@@ -38,6 +38,7 @@
     "./school": "./src/school.ts",
     "./story": "./src/story.ts",
     "./pair-games": "./src/pair-games.ts",
+    "./play": "./src/play.ts",
     "./reaction": "./src/reaction.ts",
     "./shop": "./src/shop.ts"
   },

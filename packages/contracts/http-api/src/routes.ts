@@ -144,6 +144,8 @@ export const routes = {
   getPairGames: route("GET", "/v1/pair-games"),
   /** One move in a pair game; answers the game's current round after it. */
   movePairGame: route("POST", "/v1/pair-games/moves"),
+  /** The Plus games of the chest with their access for the pair: see `PlayResponse`. */
+  getPlay: route("GET", "/v1/play"),
   /** Today's Who knows who round as the caller sees it: see `GuessResponse`. */
   getGuess: route("GET", "/v1/guess"),
   /** Locks one of the caller's answers in today's round; answers the round after it. */

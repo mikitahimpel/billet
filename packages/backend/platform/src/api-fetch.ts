@@ -44,6 +44,8 @@ import { StoryRoutes } from "@billet/backend-notes/story-routes";
 import { StoryService } from "@billet/backend-notes/story-service";
 import { PairGamesRoutes } from "@billet/backend-notes/pair-games-routes";
 import { PairGamesService } from "@billet/backend-notes/pair-games-service";
+import { PlayRoutes } from "@billet/backend-notes/play-routes";
+import { PlayService } from "@billet/backend-notes/play-service";
 import { ReactionRoutes } from "@billet/backend-notes/reaction-routes";
 import { ReactionService } from "@billet/backend-notes/reaction-service";
 import { CatService } from "@billet/backend-notes/cat-service";
@@ -102,6 +104,7 @@ import { PaymentsRepositoryLive } from "./payments-repository-live.ts";
 import { PaymentsSwitchLive } from "./payments-switch-live.ts";
 import { PlusGateLive } from "./plus-gate-live.ts";
 import { QuizAccessLive } from "./quiz-access-live.ts";
+import { PlayAccessLive } from "./play-access-live.ts";
 import { allExperiments, FeatureHooksLive, moduleRoutes } from "./feature-modules.ts";
 import { PartnerPushLive } from "./partner-push-live.ts";
 import { QuizRepositoryLive } from "./quiz-repository-live.ts";
@@ -145,6 +148,17 @@ const apiRoutes = (
     Layer.provide(PairMoodsLive.pipe(Layer.provide(MoodService.layer))),
     Layer.provide(PairProfileRepositoryLive(env.DB)),
   );
+  // The chest's Plus games are open to everyone until `play-place` is on for the pair, except on
+  // dev; then a new game past the free one needs the pair's Plus.
+  const playAccess = PlayAccessLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        FlagsService.layer,
+        PlusGateLive.pipe(Layer.provide(FlagsService.layer)),
+        plusServices,
+      ),
+    ),
+  );
   return Layer.mergeAll(
     AuthRoutes,
     settings.devTools ? DemoPartnerRoutes : Layer.empty,
@@ -162,6 +176,7 @@ const apiRoutes = (
     PickTonightRoutes,
     StoryRoutes,
     PairGamesRoutes,
+    PlayRoutes,
     SchoolRoutes,
     GuessRoutes,
     RiddleRoutes,
@@ -194,15 +209,16 @@ const apiRoutes = (
         ),
         NotesService.layer,
         ActivityService.layer,
-        CatService.layer,
+        CatService.layer.pipe(Layer.provide(playAccess)),
         ReactionService.layer,
         MoodService.layer,
         StreakService.layer,
         GiftsService.layer,
         ListsService.layer,
         PickTonightService.layer,
-        StoryService.layer,
-        PairGamesService.layer,
+        StoryService.layer.pipe(Layer.provide(playAccess)),
+        PairGamesService.layer.pipe(Layer.provide(playAccess)),
+        PlayService.layer.pipe(Layer.provide(playAccess)),
         SchoolService.layer,
         GuessService.layer,
         RiddleService.layer,

@@ -162,6 +162,7 @@ import { PickSwipeRequest, PickTonightResponse } from "@billet/contracts-http-ap
 import { LessonRequest, RoutineRequest, SchoolResponse } from "@billet/contracts-http-api/school";
 import { StoryMarkRequest, StoryResponse } from "@billet/contracts-http-api/story";
 import { PairGameMoveRequest, PairGamesResponse } from "@billet/contracts-http-api/pair-games";
+import { PlayResponse } from "@billet/contracts-http-api/play";
 import {
   PairGameMove,
   PairGameMoveId,
@@ -1120,6 +1121,21 @@ export const catalog: ReadonlyArray<Fixture> = [
       ],
     },
     none: { rounds: [] },
+  }),
+  fixture("PlayResponse", PlayResponse, {
+    offered: {
+      plus: "offered",
+      games: [
+        { game: "sudoku", access: "freeGameLeft" },
+        { game: "shelf", access: "freeGameLeft" },
+        { game: "keys", access: "freeGameLeft" },
+        { game: "checkers", access: "locked" },
+        { game: "mischief", access: "freeGameLeft" },
+        { game: "story", access: "locked" },
+      ],
+    },
+    plus: { plus: "active", games: [{ game: "checkers", access: "plus" }] },
+    closed: { plus: "closed", games: [{ game: "checkers", access: "free" }] },
   }),
   fixture("PairGameMoveRequest", PairGameMoveRequest, {
     start: { game: "sudoku", round: sudokuRound, id: sudokuStart.id, kind: "start", args: [] },

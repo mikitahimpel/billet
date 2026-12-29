@@ -333,6 +333,20 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     status: "draft",
     killed: false,
   },
+  // Off: no chest in Release, `GET /v1/play` answers 404 and no game is locked. On: a new game of a
+  // chest game past the pair's free one needs Plus (docs/games-in-room.md). The dev stage ignores it.
+  {
+    key: "play-place",
+    kind: "flag",
+    description:
+      'Whether the pair has the chest "Play together" in the Living room, with its games part of Ourio Plus and the first game of each free (docs/games-in-room.md).',
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+    targeting: { minAppVersion: "1.2" },
+  },
   {
     key: "home-layout",
     kind: "flag",

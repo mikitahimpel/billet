@@ -1,0 +1,29 @@
+{
+  "games": [
+    {
+      "access": "freeGameLeft",
+      "game": "sudoku"
+    },
+    {
+      "access": "freeGameLeft",
+      "game": "shelf"
+    },
+    {
+      "access": "freeGameLeft",
+      "game": "keys"
+    },
+    {
+      "access": "locked",
+      "game": "checkers"
+    },
+    {
+      "access": "freeGameLeft",
+      "game": "mischief"
+    },
+    {
+      "access": "locked",
+      "game": "story"
+    }
+  ],
+  "plus": "offered"
+}

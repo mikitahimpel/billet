@@ -4,89 +4,117 @@ import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { PairGameRound } from "@billet/contracts-domain/pair-game";
 import type { PairGameMoveRequest, PairGamesResponse } from "@billet/contracts-http-api/pair-games";
 import type { PairGamesCommand, PairGamesResult } from "@billet/backend-pair-room/pair-games";
+import { playGameOfPairGame } from "@billet/backend-pair-room/play";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
-import { InvalidPairGame, NotesNotFound, NotesUnavailable } from "./notes-error.ts";
+import { InvalidPairGame, NotesNotFound, NotesUnavailable, PlusNeeded } from "./notes-error.ts";
 import { PairRooms } from "./pair-rooms.ts";
+import { PlayAccess, playPassFor } from "./play-access.ts";
 
 const directoryUnavailable = () => new NotesUnavailable({ reason: "directory-unavailable" });
 
-type PairGamesFailure = NotesNotFound | InvalidPairGame | NotesUnavailable;
+type PairGamesFailure = NotesNotFound | InvalidPairGame | PlusNeeded | NotesUnavailable;
 
 /** Every call starts from the caller's pair in D1. No partner is `NotesNotFound`. */
 export class PairGamesService extends Context.Service<
   PairGamesService,
   {
     readonly rounds: (userId: UserId) => Effect.Effect<PairGamesResponse, PairGamesFailure>;
+    /** `appVersion` decides, with the pair's Plus, whether a new round of a Plus game may start. */
     readonly move: (
       userId: UserId,
       request: PairGameMoveRequest,
+      appVersion: string,
     ) => Effect.Effect<PairGameRound, PairGamesFailure>;
   }
 >()("@billet/backend-notes/PairGamesService") {
-  static readonly layer: Layer.Layer<PairGamesService, never, PairingRepository | PairRooms> =
-    Layer.effect(
-      PairGamesService,
-      Effect.gen(function* () {
-        const pairing = yield* PairingRepository;
-        const rooms = yield* PairRooms;
+  static readonly layer: Layer.Layer<
+    PairGamesService,
+    never,
+    PairingRepository | PairRooms | PlayAccess
+  > = Layer.effect(
+    PairGamesService,
+    Effect.gen(function* () {
+      const pairing = yield* PairingRepository;
+      const rooms = yield* PairRooms;
+      const access = yield* PlayAccess;
 
-        const pairOf = (userId: UserId) =>
-          pairing.findPair(userId).pipe(
-            Effect.mapError(directoryUnavailable),
-            Effect.flatMap(
-              Option.match({
-                onNone: () => Effect.fail(new NotesNotFound()),
-                onSome: (pairId) => Effect.as(annotateRefs({ pair: pairId }), pairId),
-              }),
-            ),
-          );
+      const pairOf = (userId: UserId) =>
+        pairing.findPair(userId).pipe(
+          Effect.mapError(directoryUnavailable),
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.fail(new NotesNotFound()),
+              onSome: (pairId) => Effect.as(annotateRefs({ pair: pairId }), pairId),
+            }),
+          ),
+        );
 
-        // Pairing never reaches the room, so the first call of a pair opens it.
-        const openRoom = (pairId: PairId) =>
-          Effect.gen(function* () {
-            const [first, second] = yield* pairing
-              .findMembers(pairId)
-              .pipe(Effect.mapError(directoryUnavailable));
-            if (first === undefined || second === undefined) {
-              return yield* Effect.fail(new NotesNotFound());
-            }
-            yield* rooms.open(pairId, [first, second]);
-          });
-
-        const run = Effect.fn("PairGamesService.run")(function* (
-          userId: UserId,
-          command: PairGamesCommand,
-        ) {
-          const pairId = yield* pairOf(userId);
-          const first = yield* rooms.pairGames(pairId, userId, command);
-          if (first._tag === "Refused" && first.reason === "NotOpen") {
-            yield* openRoom(pairId);
-            return yield* rooms.pairGames(pairId, userId, command);
+      // Pairing never reaches the room, so the first call of a pair opens it.
+      const openRoom = (pairId: PairId) =>
+        Effect.gen(function* () {
+          const [first, second] = yield* pairing
+            .findMembers(pairId)
+            .pipe(Effect.mapError(directoryUnavailable));
+          if (first === undefined || second === undefined) {
+            return yield* Effect.fail(new NotesNotFound());
           }
-          return first;
+          yield* rooms.open(pairId, [first, second]);
         });
 
-        const refusal = (result: PairGamesResult) =>
-          result._tag === "Refused" && result.reason === "Full"
-            ? new InvalidPairGame()
-            : new NotesNotFound();
+      const runIn = Effect.fn("PairGamesService.run")(function* (
+        pairId: PairId,
+        userId: UserId,
+        command: PairGamesCommand,
+      ) {
+        const first = yield* rooms.pairGames(pairId, userId, command);
+        if (first._tag === "Refused" && first.reason === "NotOpen") {
+          yield* openRoom(pairId);
+          return yield* rooms.pairGames(pairId, userId, command);
+        }
+        return first;
+      });
 
-        const rounds = (userId: UserId) =>
-          run(userId, { _tag: "View" }).pipe(
-            Effect.flatMap((result) =>
-              result._tag === "Listed" ? Effect.succeed(result.view) : Effect.fail(refusal(result)),
-            ),
-          );
+      const refusal = (result: PairGamesResult) => {
+        if (result._tag !== "Refused") return new NotesNotFound();
+        switch (result.reason) {
+          case "Full":
+            return new InvalidPairGame();
+          case "NeedsPlus":
+            return new PlusNeeded();
+          case "NotOpen":
+            return new NotesNotFound();
+        }
+      };
 
-        const move = (userId: UserId, request: PairGameMoveRequest) =>
-          run(userId, { _tag: "Move", ...request }).pipe(
-            Effect.flatMap((result) =>
-              result._tag === "Done" ? Effect.succeed(result.round) : Effect.fail(refusal(result)),
-            ),
-          );
+      const rounds = (userId: UserId) =>
+        pairOf(userId).pipe(
+          Effect.flatMap((pairId) => runIn(pairId, userId, { _tag: "View" })),
+          Effect.flatMap((result) =>
+            result._tag === "Listed" ? Effect.succeed(result.view) : Effect.fail(refusal(result)),
+          ),
+        );
 
-        return PairGamesService.of({ rounds, move });
-      }),
-    );
+      // Only a start of a Plus game asks for the pass, so a move costs no flag or Plus read.
+      const move = Effect.fn("PairGamesService.move")(function* (
+        userId: UserId,
+        request: PairGameMoveRequest,
+        appVersion: string,
+      ) {
+        const pairId = yield* pairOf(userId);
+        const metered = request.kind === "start" && playGameOfPairGame(request.game) !== undefined;
+        const pass = metered ? yield* playPassFor(access, userId, pairId, appVersion) : undefined;
+        const command: PairGamesCommand = {
+          _tag: "Move",
+          ...request,
+          ...(pass === undefined ? {} : { pass }),
+        };
+        const result = yield* runIn(pairId, userId, command);
+        if (result._tag === "Done") return result.round;
+        return yield* Effect.fail(refusal(result));
+      });
+
+      return PairGamesService.of({ rounds, move });
+    }),
+  );
 }

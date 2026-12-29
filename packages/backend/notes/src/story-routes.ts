@@ -8,10 +8,11 @@ import {
 import { AuthService } from "@billet/backend-auth/auth-service";
 import { principalOf, respondFailures, type RouteFailure } from "@billet/backend-auth/auth-routes";
 import { ApiError } from "@billet/contracts-http-api/api-error";
+import { clientInfoOf } from "@billet/contracts-http-api/client-info";
 import { StoryMarkRequest, StoryResponse } from "@billet/contracts-http-api/story";
 import { routes } from "@billet/contracts-http-api/routes";
 import { StoryService } from "./story-service.ts";
-import type { InvalidStory, NotesNotFound, NotesUnavailable } from "./notes-error.ts";
+import type { InvalidStory, NotesNotFound, NotesUnavailable, PlusNeeded } from "./notes-error.ts";
 
 /** A mark is three short ids. */
 const bodySizeLimit = ByteSize.kibibytes(4);
@@ -23,13 +24,15 @@ const headers = { "cache-control": "no-store" };
 const respondStoryFailures = <R>(
   effect: Effect.Effect<
     HttpServerResponse.HttpServerResponse,
-    RouteFailure | NotesNotFound | InvalidStory | NotesUnavailable,
+    RouteFailure | NotesNotFound | InvalidStory | PlusNeeded | NotesUnavailable,
     R
   >,
 ) =>
   effect.pipe(
     Effect.catchTags({
       InvalidStory: () => respondError(ApiError.cases.InvalidRequest.make({}), { status: 400 }),
+      // Only a caller at 1.2 or later is refused, and `ApiError` gains no case for it.
+      PlusNeeded: () => respondError(ApiError.cases.InvalidRequest.make({}), { status: 403 }),
       NotesNotFound: () => respondError(ApiError.cases.NotFound.make({}), { status: 404 }),
       NotesUnavailable: (error) =>
         Effect.logError("story unavailable", error).pipe(
@@ -50,7 +53,9 @@ export const StoryRoutes = HttpRouter.use((router) =>
       routes.getStory.path,
       Effect.gen(function* () {
         const { userId } = yield* principal;
-        return yield* respondStory(yield* story.run(userId, { _tag: "View" }), { headers });
+        const { appVersion } = clientInfoOf((yield* HttpServerRequest.HttpServerRequest).headers);
+        const view = yield* story.run(userId, { _tag: "View" }, appVersion);
+        return yield* respondStory(view, { headers });
       }).pipe(respondStoryFailures),
     );
     yield* router.add(
@@ -61,7 +66,8 @@ export const StoryRoutes = HttpRouter.use((router) =>
         const request = yield* HttpServerRequest.schemaBodyJson(StoryMarkRequest).pipe(
           Effect.provideService(HttpIncomingMessage.MaxBodySize, bodySizeLimit),
         );
-        const view = yield* story.run(userId, { _tag: "Mark", ...request });
+        const { appVersion } = clientInfoOf((yield* HttpServerRequest.HttpServerRequest).headers);
+        const view = yield* story.run(userId, { _tag: "Mark", ...request }, appVersion);
         return yield* respondStory(view, { headers });
       }).pipe(respondStoryFailures),
     );

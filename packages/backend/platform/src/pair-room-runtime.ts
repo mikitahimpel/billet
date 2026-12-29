@@ -10,6 +10,7 @@ import { RiddleRoom } from "@billet/backend-pair-room/riddle";
 import { SchoolRoom } from "@billet/backend-pair-room/school";
 import { StoryRoom } from "@billet/backend-pair-room/story";
 import { PairGamesRoom } from "@billet/backend-pair-room/pair-games";
+import { PlayRoom } from "@billet/backend-pair-room/play";
 import { RoomService } from "@billet/backend-pair-room/room-service";
 import { SqliteGiftsStore } from "./pair-room-gifts-store.ts";
 import { SqliteGuessStore } from "./pair-room-guess-store.ts";
@@ -17,6 +18,7 @@ import { SqliteSchoolStore } from "./pair-room-school-store.ts";
 import { SqliteStoryStore } from "./pair-room-story-store.ts";
 import { SqlitePairGamesStore } from "./pair-room-pair-games-store.ts";
 import { SqlitePickTonightStore } from "./pair-room-pick-tonight-store.ts";
+import { SqlitePlayFreeStore } from "./pair-room-play-store.ts";
 import { SqliteRiddleStore } from "./pair-room-riddle-store.ts";
 import { RoomDb, SqliteRoomStore } from "./pair-room-sqlite-store.ts";
 
@@ -42,6 +44,7 @@ export const PairRoomLive = (
   | StoryRoom
   | SchoolRoom
   | PairGamesRoom
+  | PlayRoom
   | GuessRoom
   | RiddleRoom,
   never,
@@ -53,6 +56,7 @@ export const PairRoomLive = (
     StoryRoom.layer,
     SchoolRoom.layer,
     PairGamesRoom.layer,
+    PlayRoom.layer,
     GuessRoom.layer,
     RiddleRoom.layer,
   ).pipe(
@@ -66,6 +70,7 @@ export const PairRoomLive = (
         SqliteStoryStore,
         SqliteSchoolStore,
         SqlitePairGamesStore,
+        SqlitePlayFreeStore,
         SqliteGuessStore,
         SqliteRiddleStore,
         RandomNoteIds,

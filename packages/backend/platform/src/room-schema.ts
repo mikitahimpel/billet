@@ -459,3 +459,12 @@ export const pairGameMoves = sqliteTable(
     uniqueIndex("pair_game_move_id").on(table.game, table.member, table.id),
   ],
 );
+
+// The pair's free game of each Plus game in the chest (docs/games-in-room.md#server): one row per
+// game at most, kept for as long as the pair. `ref` names that game: a round id, an episode or the
+// hide's journal entry id.
+export const playFree = sqliteTable("play_free", {
+  game: text("game").primaryKey(),
+  ref: text("ref").notNull(),
+  at: integer("at").notNull(),
+});

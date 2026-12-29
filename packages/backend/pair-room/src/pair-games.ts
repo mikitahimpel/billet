@@ -10,6 +10,7 @@ import {
   PairGameRoundId,
 } from "@billet/contracts-domain/pair-game";
 import { PairGameMoveRequest, PairGamesResponse } from "@billet/contracts-http-api/pair-games";
+import { claimPlay, PlayFreeStore, PlayPass, playGameOfPairGame } from "./play.ts";
 import { RoomStore } from "./room-store.ts";
 
 /** Moves one round holds; a puzzle solved by hand takes a few hundred. */
@@ -112,17 +113,21 @@ export class PairGamesStore extends Context.Service<
   }
 >()("@billet/backend-pair-room/PairGamesStore") {}
 
+/** A move's `pass` says whether a start of a Plus game may go; none is `open`. */
 export const PairGamesCommand = Schema.TaggedUnion({
   View: {},
-  Move: PairGameMoveRequest.fields,
+  Move: { ...PairGameMoveRequest.fields, pass: Schema.optionalKey(PlayPass) },
 });
 export type PairGamesCommand = typeof PairGamesCommand.Type;
 
-/** The games, the game's round after a move, or that the room is not open or the round full. */
+/**
+ * The games, the game's round after a move, or that the room is not open, the round full, or a new
+ * round of a Plus game needs Plus.
+ */
 export const PairGamesResult = Schema.TaggedUnion({
   Listed: { view: PairGamesResponse },
   Done: { round: PairGameRound },
-  Refused: { reason: Schema.Literals(["NotOpen", "Full"]) },
+  Refused: { reason: Schema.Literals(["NotOpen", "Full", "NeedsPlus"]) },
 });
 export type PairGamesResult = typeof PairGamesResult.Type;
 
@@ -171,6 +176,7 @@ export class PairGamesRoom extends Context.Service<PairGamesRoom>()(
   {
     make: Effect.gen(function* () {
       const store = yield* PairGamesStore;
+      const free = yield* PlayFreeStore;
       const room = yield* RoomStore;
       const lock = yield* Semaphore.make(1);
 
@@ -189,7 +195,7 @@ export class PairGamesRoom extends Context.Service<PairGamesRoom>()(
           if (command._tag === "View") {
             return { result: PairGamesResult.cases.Listed.make({ view: pairGamesView(rows) }) };
           }
-          const { _tag, ...request } = command;
+          const { _tag, pass = "open", ...request } = command;
           const inGame = rows.filter((row) => row.game === request.game);
           const at = yield* Clock.currentTimeMillis;
           const decision = decidePairGame(inGame, by, request, at);
@@ -204,13 +210,21 @@ export class PairGamesRoom extends Context.Service<PairGamesRoom>()(
             }
             case "Full":
               return { result: PairGamesResult.cases.Refused.make({ reason: "Full" }) };
-            case "Start":
+            case "Start": {
+              const played = playGameOfPairGame(request.game);
+              if (played !== undefined) {
+                const claim = yield* claimPlay(free, played, request.round, pass);
+                if (claim._tag === "NeedsPlus") {
+                  return { result: PairGamesResult.cases.Refused.make({ reason: "NeedsPlus" }) };
+                }
+              }
               yield* store.start(decision.write);
               return {
                 result: done([decision.write], request),
                 moved: { game: request.game, round: request.round, move: moveOf(decision.write) },
                 ...turnOf(decision.write),
               };
+            }
             case "Append":
               yield* store.append(decision.write);
               return {

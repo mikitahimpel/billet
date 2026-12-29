@@ -90,6 +90,7 @@ import Testing
       "markStory": Routes.markStory,
       "getPairGames": Routes.getPairGames,
       "movePairGame": Routes.movePairGame,
+      "getPlay": Routes.getPlay,
       "getGuess": Routes.getGuess,
       "answerGuess": Routes.answerGuess,
       "getGuessCatalog": Routes.getGuessCatalog,
