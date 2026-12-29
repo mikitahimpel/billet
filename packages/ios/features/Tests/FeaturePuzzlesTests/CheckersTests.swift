@@ -438,6 +438,32 @@ private let lightKing = CheckersPiece(side: .light, king: true)
     #expect(Self.play(done)?.selected == nil)
   }
 
+  // MARK: The first move
+
+  @Test func theFirstMoveRingsAPieceThatCanMoveThenWhereItGoes() throws {
+    let started = Self.started().0
+    let play = try #require(Self.play(started))
+    guard case .piece(let from) = play.coach else {
+      Issue.record("no piece: \(String(describing: play.coach))")
+      return
+    }
+    #expect(!play.board.steps(from: from).isEmpty)
+    let picked = try #require(Self.play(M.transition(started, .tapped(from)).0))
+    guard case .target(let to) = picked.coach else {
+      Issue.record("no target: \(String(describing: picked.coach))")
+      return
+    }
+    #expect(picked.targets.contains(to))
+    let moved = try #require(Self.play(M.transition(.playing(picked), .tapped(to)).0))
+    #expect(moved.coach == nil)
+  }
+
+  @Test func theFirstMoveIsTaughtOnlyOnThisPhonesTurn() {
+    let start = PuzzleMove(id: "s", by: "them", kind: .start, args: [0])
+    let (state, _) = Self.run(.closed, [.opened(Self.apart), .fetched(Self.kept([start]))])
+    #expect(Self.play(state)?.coach == nil)
+  }
+
   // MARK: The partner and the room
 
   @Test func aRelayedStepGivesThisPhoneTheMove() {

@@ -118,11 +118,10 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
         // Back at the root from a page that expanded the sheet: a fitted sheet would otherwise stay
         // at full height with its few rows at the top.
         .onAppear(perform: collapse)
-        .confirmationDialog(
-          "Discard changes?", isPresented: $askingToDiscard, titleVisibility: .visible
+        .destructiveConfirmation(
+          "Discard changes?", action: "Discard changes", isPresented: $askingToDiscard
         ) {
-          Button("Discard changes", role: .destructive) { dismiss() }
-          Button("Keep editing", role: .cancel) {}
+          dismiss()
         }
     }
     .onGeometryChange(for: CGFloat.self) {
@@ -382,9 +381,9 @@ extension ContainerValues {
   @Entry var isEmptyState = false
 }
 
-/// A sheet's content, pinned to the top. An `EmptyState` that is the whole content fills the
-/// scroll view's visible height inside the padding, so it sits centred between the bar and the
-/// actions from the first frame, at any length of its text.
+/// A sheet's content, pinned to the top. An `EmptyState` that is the whole content fills at least
+/// the scroll view's visible height inside the padding, so it sits centred between the bar and the
+/// actions from the first frame, and scrolls when its text is longer than that.
 private struct SheetContent<Content: View>: View {
   let content: Content
   /// False in a fitted sheet, which hugs its content and so centres it already.
@@ -395,8 +394,13 @@ private struct SheetContent<Content: View>: View {
       if centresEmptyState, subviews.count == 1, let only = subviews.first,
         only.containerValues.isEmptyState
       {
-        only.containerRelativeFrame(.vertical) { length, _ in
-          max(0, length - 2 * Space.pageEdge)
+        // The clear layer sets the least height; a taller state at large text grows past it and
+        // scrolls instead of being squeezed.
+        ZStack {
+          Color.clear.containerRelativeFrame(.vertical) { length, _ in
+            max(0, length - 2 * Space.pageEdge)
+          }
+          only
         }
       } else {
         VStack {

@@ -41,6 +41,17 @@ public enum ShelfMachine: Machine {
     case put, lifted, refused, done
   }
 
+  /// The first move, taught on the shelf until this hand has put something on it: what to touch
+  /// next, for the one thing the coaching follows.
+  public enum Coach: Equatable, Sendable {
+    /// Nothing held: pick this thing from the tray.
+    case pick(piece: Int)
+    /// Held, but turned unlike its outline: turn it.
+    case turn(piece: Int)
+    /// Held as its outline shows: tap the outline.
+    case place(piece: Int)
+  }
+
   public struct Held: Equatable, Sendable {
     public let id: Int
     public var turns: Int
@@ -96,6 +107,42 @@ public enum ShelfMachine: Machine {
     }
 
     public var partnerIsHere: Bool { partner != .away }
+
+    /// The first move's next step, while this hand has never put a thing on this shelf. Nil once
+    /// it has, or when the made solution's spot for the thing is taken.
+    public var coach: Coach? {
+      guard !hasPlacedOwn else { return nil }
+      guard let held, let piece = heldPiece else {
+        return tray.first(where: hasFreeSpot).map { .pick(piece: $0.id) }
+      }
+      guard hasFreeSpot(piece), let spot = level.solution[piece.id] else { return nil }
+      let matches = piece.shape.turned(held.turns) == piece.shape.turned(spot.turns)
+      return matches ? .place(piece: piece.id) : .turn(piece: piece.id)
+    }
+
+    /// The outline drawn on the shelf: the cat's when asked, else the coached thing's once held.
+    public var outline: Int? {
+      if case .pointing(let piece) = cat { return piece }
+      switch coach {
+      case .turn(let piece), .place(let piece): return piece
+      case .pick, nil: return nil
+      }
+    }
+
+    /// One of this hand's things has been put on this shelf at some point.
+    var hasPlacedOwn: Bool {
+      sync.log.moves.contains { move in
+        guard move.kind == .place, let piece = move.arg(0).flatMap(level.piece) else {
+          return false
+        }
+        return canPlace(piece)
+      }
+    }
+
+    private func hasFreeSpot(_ piece: ShelfPiece) -> Bool {
+      guard let spot = level.solution[piece.id] else { return false }
+      return board.problem(piece, spot) == nil
+    }
   }
 
   public enum State: Equatable, Sendable {
@@ -301,12 +348,12 @@ public enum ShelfMachine: Machine {
     return (.playing(play), [.cursor(round: play.sync.round, .at(piece.id))])
   }
 
-  /// Where a tap lays the thing: the cat's outline when the tap is on it and the thing is turned
-  /// as it shows, else the first fit under the finger.
+  /// Where a tap lays the thing: the outline (the cat's, or the first move's) when the tap is on it
+  /// and the thing is turned as it shows, else the first fit under the finger.
   private static func placement(
     of piece: ShelfPiece, turns: Int, at cell: ShelfCell, in play: Play
   ) -> (ShelfPlacement, ShelfBoard.Problem?) {
-    let pointed = play.cat == .pointing(piece: piece.id)
+    let pointed = play.outline == piece.id
     if pointed, let spot = play.level.solution[piece.id],
       piece.shape.turned(turns) == piece.shape.turned(spot.turns),
       play.board.cells(of: piece, spot).contains(cell),

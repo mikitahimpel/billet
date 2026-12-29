@@ -78,6 +78,30 @@ public enum SudokuMachine: Machine {
     }
 
     public var partnerIsHere: Bool { partner != .away }
+
+    /// The first move's next step, while this phone has never set a digit on this board: a cell
+    /// where only one digit can go, then that digit. Nil once a digit is set, or when no empty cell
+    /// has a single candidate.
+    public var coach: Coach? {
+      let setOne = sync.log.moves.contains { $0.kind == .set && $0.by == sync.me }
+      guard !setOne, let cell = firstSingle else { return nil }
+      return selected == cell ? .digit(puzzle.solution[cell]) : .cell(cell)
+    }
+
+    /// The first empty cell, in reading order, where one digit alone can go and it is the right
+    /// one: a digit set wrong elsewhere can leave a single candidate that isn't.
+    private var firstSingle: Int? {
+      let grid = board.grid
+      return (0..<SudokuGrid.count).first { cell in
+        grid[cell] == 0 && grid.candidates(cell) == 1 << puzzle.solution[cell]
+      }
+    }
+  }
+
+  /// The first move, taught on the board: which cell to tap, then which digit.
+  public enum Coach: Equatable, Sendable {
+    case cell(Int)
+    case digit(Int)
   }
 
   public enum State: Equatable, Sendable {

@@ -18,6 +18,7 @@ struct SudokuScreen: View {
     @State private var asksForNew = false
     @Environment(\.playGate) private var playGate
     @State private var locked: LockedPlay?
+    @State private var level = SudokuLevel.gentle
 
     init(state: HomeState, client: PuzzleClient, me: String, alone: Bool, relay: PuzzleRelay?) {
         self.state = state
@@ -47,10 +48,7 @@ struct SudokuScreen: View {
                     store.send(.newPuzzle)
                 }
         } primary: {
-            if case .solved = store.state {
-                PrimaryButton("Another board", symbol: "sparkles") { store.send(.newPuzzle) }
-                    .accessibilityIdentifier("sudokuAnother")
-            }
+            primary
         } secondary: {
             EmptyView()
         }
@@ -61,6 +59,25 @@ struct SudokuScreen: View {
         .onDisappear {
             store.send(.left)
             relay?.clear()
+        }
+    }
+
+    @ViewBuilder private var primary: some View {
+        switch store.state {
+        case .choosing:
+            PrimaryButton("Play", symbol: "play.fill") {
+                guard playGate.allowsNew(.sudoku) else {
+                    locked = LockedPlay(game: .sudoku)
+                    return
+                }
+                store.send(.chose(level, seed: UInt64.random(in: .min ... .max)))
+            }
+            .accessibilityIdentifier("sudokuBegin")
+        case .solved:
+            PrimaryButton("Another board", symbol: "sparkles") { store.send(.newPuzzle) }
+                .accessibilityIdentifier("sudokuAnother")
+        case .closed, .loading, .making, .playing:
+            EmptyView()
         }
     }
 
@@ -122,30 +139,31 @@ struct SudokuScreen: View {
     // MARK: Choosing
 
     private func choose(_ choosing: SudokuMachine.Choosing) -> some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            CatLine(state: state, line: choosing.last == nil
-                ? "One board for the two of you. Either can play it any time; when you're both on, you'll see "
-                    + "where the other is."
-                : "\(solved) \(cat) has curled up on the finished board.", keepsRoom: false)
-            GroupedSection(header: "Pick a board", footer: choosing.offline
-                ? "The room is out of reach right now. A board started here goes over to \(partner.subject) once it's back."
-                : "Nothing is timed, and the board waits for you both.") {
-                ForEach(SudokuLevel.allCases, id: \.self) { level in
-                    Button {
-                        guard playGate.allowsNew(.sudoku) else {
-                            locked = LockedPlay(game: .sudoku)
-                            return
+        GameIntro(choosing.last == nil
+            ? "Fill the board together, whenever either of you likes. Nothing is timed."
+            : "\(solved) \(cat) has curled up on the finished board.") {
+            GameIntroPoster(state: state, game: .sudoku)
+        } detail: {
+            VStack(spacing: Space.s) {
+                HStack(spacing: Space.s) {
+                    ForEach(SudokuLevel.allCases, id: \.self) { option in
+                        FilterChip(option.title, symbol: option.symbol, isSelected: option == level) {
+                            level = option
                         }
-                        store.send(.chose(level, seed: UInt64.random(in: .min ... .max)))
-                    } label: {
-                        Row(level.title, detail: level.blurb, symbol: level.symbol, tint: level.tint) {
-                            RowChevron()
-                        }
+                        .accessibilityIdentifier("sudokuLevel-\(option.rawValue)")
                     }
-                    .buttonStyle(RowButtonStyle())
-                    .accessibilityIdentifier("sudokuLevel-\(level.rawValue)")
                 }
+                .haptic(.selection, trigger: level)
+                Text(choosing.offline
+                    ? "The room is out of reach. A board started here goes over once it's back."
+                    : level.blurb)
+                    .font(.ourioCaption)
+                    .foregroundStyle(Ink.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
             }
+            // Three chips share one row; past xxLarge they would be cut.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
     }
 
@@ -154,7 +172,7 @@ struct SudokuScreen: View {
     private func playing(_ play: SudokuMachine.Play) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             CatLine(state: state, line: line(play))
-            SudokuBoardCanvas(play: play) { store.send(.tapped($0)) }
+            SudokuBoardCanvas(play: play, cue: cueCell(play)) { store.send(.tapped($0)) }
                 .accessibilityIdentifier("sudokuBoard")
             Legend(partner: alone ? nil : partner, partnerHere: play.partnerIsHere)
             keypad(play)
@@ -213,6 +231,7 @@ struct SudokuScreen: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(PressScaleStyle())
+                .firstMoveCue(play.coach == .digit(digit), shape: .square)
                 .disabled(done && !play.pencil)
                 .accessibilityLabel(play.pencil ? "Pencil \(digit)" : "\(digit)")
                 .accessibilityAddTraits(marked ? .isSelected : [])
@@ -222,8 +241,18 @@ struct SudokuScreen: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
+    private func cueCell(_ play: SudokuMachine.Play) -> Int? {
+        if case .cell(let cell) = play.coach { cell } else { nil }
+    }
+
     private func line(_ play: SudokuMachine.Play) -> String {
-        switch play.cat {
+        if play.cat == .watching, let coach = play.coach {
+            return switch coach {
+            case .cell: "Start with the glowing cell: only one digit can go there. Tap it."
+            case .digit(let digit): "Its row, column and box leave only \(digit). Tap \(digit) below."
+            }
+        }
+        return switch play.cat {
         case .watching:
             play.selected == nil
                 ? "Tap a cell, then a digit. Pencil keeps a note of what might go there."
