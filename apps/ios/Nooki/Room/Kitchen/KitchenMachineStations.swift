@@ -592,7 +592,7 @@ final class MixStation: KitchenStation {
             parts[mixer.added].model.position = parts[mixer.added].home + [0, abs(sin(clock * 5)) * 0.008, 0]
         }
         if mixer.waiting, mixer.added < mixer.parts, foods.indices.contains(mixer.added) {
-            kit.deck.show(mixer.progress, "Add the \(foods[mixer.added].title.lowercased())")
+            kit.deck.show(mixer.progress, foods[mixer.added].title)
         } else {
             let label = mixer.inBand ? "Just right" : (mixer.speed < 0.5 ? "Faster" : "Slower")
             kit.deck.show(mixer.progress, label, detail: mixer.inBand ? nil : "Speed")
