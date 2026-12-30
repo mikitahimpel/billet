@@ -1,0 +1,20 @@
+{
+  "_tag": "Ready",
+  "counts": {
+    "care": 2,
+    "daysTogether": 2,
+    "drawings": 0,
+    "games": 0,
+    "photos": 0,
+    "pieces": 0,
+    "quizzes": 0,
+    "words": 3
+  },
+  "insights": {
+    "_tag": "Offered"
+  },
+  "week": {
+    "first": "2026-12-21",
+    "last": "2026-12-27"
+  }
+}

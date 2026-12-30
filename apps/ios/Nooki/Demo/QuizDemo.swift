@@ -1,6 +1,7 @@
 #if DEBUG
 import BilletKit
 import FeatureQuiz
+import FeatureRecap
 import FeatureTiers
 import Foundation
 import Synchronization
@@ -100,15 +101,42 @@ nonisolated enum QuizDemo {
     }
 }
 
-/// The Us tab's game cards without a server: with `-uitestUs paired`, tier lists and the couple quiz show on the
-/// demo clients, as a paired phone sees them. `-uitestUsDelay <seconds>` makes each first answer that slow, as
-/// a far server is, and the cards keep what they showed for the next launch. Compiled in Debug builds only.
+/// The weekly recap without a server, for the Us tab's demo: `-uitestRecap offered` shows the week as a pair without
+/// Plus sees it, `closed` as a phone Plus is not offered to, `none` no recap at all; anything else, with Plus.
+/// Compiled in Debug builds only.
+nonisolated enum RecapDemo {
+    static let week = RecapWeek(first: "2026-12-21", last: "2026-12-27")
+    static let counts = RecapCounts(
+        drawings: 5, photos: 2, words: 4, games: 9, care: 14, pieces: 1, daysTogether: 5, quizzes: 1)
+
+    static func client(plus: String) -> RecapClient {
+        if plus == "none" { return .closed }
+        let insights: RecapInsights =
+            switch plus {
+            case "offered": .offered
+            case "closed": .closed
+            default:
+                .active(lines: [
+                    .busiestEvening(weekday: 4), .topGame(game: "draw-guess", rounds: 6), .noteKind(.drawing),
+                ])
+            }
+        let response = WeeklyRecapResponse.ready(week: week, counts: counts, insights: insights)
+        return RecapClient(week: { () async throws(TransportError) in response })
+    }
+}
+
+/// The Us tab's game cards without a server: with `-uitestUs paired`, the weekly recap, tier lists and the couple
+/// quiz show on the demo clients, as a paired phone sees them. `-uitestUsDelay <seconds>` makes each first answer that
+/// slow, as a far server is, and the cards keep what they showed for the next launch. Compiled in Debug builds only.
 @MainActor
 enum UsDemo {
     static let isOn = UserDefaults.standard.string(forKey: "uitestUs") == "paired"
     private static let delay = Duration.seconds(UserDefaults.standard.double(forKey: "uitestUsDelay"))
     static let quiz = QuizModel(
         client: slowed(QuizDemo.client(stage: "intro")), memory: .stored(in: .standard, key: "usDemo.quiz"))
+    static let recap = RecapModel(
+        client: RecapDemo.client(plus: UserDefaults.standard.string(forKey: "uitestRecap") ?? "active"),
+        memory: .stored(in: .standard, key: "usDemo.recap"))
     static let modules: [any AppModule] = [
         TiersModule(model: TiersModel(
             client: slowed(TiersDemo.client(stage: "ranking")), memory: .stored(in: .standard, key: "usDemo.tiers"))),

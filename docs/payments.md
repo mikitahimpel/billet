@@ -7,10 +7,11 @@ keeps a ledger of the coins each pair has bought.
 How coins are priced, tuned and refunded, and the plan for turning sales on, is in
 [economy.md](economy.md).
 
-**The first release ships without payments:** the app is built with `BILLET_PAYMENTS=none`, App
-Store Connect has no in-app purchases, and the server's `payments` flag is off, so every
-`/v1/purchases*` route answers 404 outside the dev stage. The packs and the ledger are already coins in the contract,
-so turning payments on later needs no redesign.
+**Releases up to 1.1.x ship without payments:** they are built with `BILLET_PAYMENTS=none`. From 1.2
+the TestFlight and App Store builds carry StoreKit (`BILLET_PAYMENTS=storekit`), and the three packs
+are set up in App Store Connect; nothing is sold until the server's `payments` flag is on, so every
+`/v1/purchases*` route answers 404 outside the dev stage and the app shows no pack. How to turn sales
+on is the [runbook](#turning-sales-on) below.
 
 ## The `payments` flag (`payments.enabled`)
 
@@ -41,8 +42,8 @@ override `payments = on` (`CoinPacksModel.sells`).
 
 ## Coin packs
 
-The canonical list is `coinPacks` in `@billet/contracts-domain/coin-packs`. The amounts and prices
-are **placeholders** until the owner sets them:
+The canonical list is `coinPacks` in `@billet/contracts-domain/coin-packs`. The owner set these
+amounts and prices on 2026-12-29:
 
 | Product id | Coins | Price (USD) |
 | --- | --- | --- |
@@ -50,8 +51,19 @@ are **placeholders** until the owner sets them:
 | `com.ourio.app.coins.550` | 550 | 4.99 |
 | `com.ourio.app.coins.1200` | 1200 | 9.99 |
 
-They belong to the Ourio app record in App Store Connect (`com.ourio.app`, SKU `ourio`), where the
-owner creates them as consumables.
+They belong to the Ourio app record in App Store Connect (`com.ourio.app`, SKU `ourio`) as
+consumables, created there on 2026-12-29 and ready to submit:
+
+| In App Store Connect | |
+| --- | --- |
+| Price | the USD price above, United States as the base; Apple's equivalents everywhere else |
+| Availability | every storefront (175), and new ones as Apple adds them |
+| Display name, description | en-US as `coin-packs.json`; ru "100 монет" / "Горсть монет для магазина.", "550 монет" / "Мешочек монет для магазина.", "1 200 монет" / "Сундучок монет для магазина." |
+| Review screenshot | the Coins sheet with its packs, from the Simulator |
+| Family Sharing | off (consumables can't be shared) |
+
+A first in-app purchase goes to App Review only together with an app version: on the version's
+page, under In-App Purchases and Subscriptions, add the three packs before submitting.
 
 The app's copy (`packages/ios/payments/Sources/Payments/Resources/coin-packs.json`) and the Xcode StoreKit
 configuration (`apps/ios/Ourio.storekit`) must sell
@@ -140,9 +152,9 @@ Which store the app carries is chosen when it is built, with one variable:
 
 | `BILLET_PAYMENTS` | Store | Server path | Use |
 | --- | --- | --- | --- |
-| `none` | none: no store linked, no "buy coins" anywhere (`NoPaymentsBuild`) | none | The TestFlight default and the first App Store release |
+| `none` | none: no store linked, no "buy coins" anywhere (`NoPaymentsBuild`) | none | Releases up to 1.1.x; a TestFlight run that asks for it |
 | `mock` (default) | `MockPayments`: packs and prices from `coin-packs.json`, no StoreKit, no network to Apple | `POST /v1/purchases/mock` (dev only) | Simulator and UI work; never uploaded |
-| `storekit` | `StoreKitPayments`: StoreKit 2 | `POST /v1/purchases` with the signed transaction | Xcode/Simulator with `Ourio.storekit`, TestFlight sandbox, the App Store |
+| `storekit` | `StoreKitPayments`: StoreKit 2 | `POST /v1/purchases` with the signed transaction | The TestFlight default from 1.2, the App Store, Xcode/Simulator with `Ourio.storekit` |
 
 Set it in the **environment**, never as an `xcodebuild` argument: `Package.swift` reads it to link
 only that store into `PaymentsLive`, and the app target reads the same variable as a build setting
@@ -159,9 +171,9 @@ and its `BilletPayments` Info.plist value.
 BILLET_PAYMENTS=mock     xcodebuild build -project apps/ios/Billet.xcodeproj -scheme Billet ...
 BILLET_PAYMENTS=storekit xcodebuild build -project apps/ios/Billet.xcodeproj -scheme Billet ...
 
-# TestFlight: no store unless asked for; Labs compiled out unless asked for
-gh workflow run testflight.yml --ref main                      # BILLET_PAYMENTS=none
-gh workflow run testflight.yml --ref main -f payments=storekit # sandbox purchases
+# TestFlight: StoreKit unless asked for none; Labs compiled out unless asked for
+gh workflow run testflight.yml --ref main                      # BILLET_PAYMENTS=storekit
+gh workflow run testflight.yml --ref main -f payments=none     # no store linked
 ```
 
 Local StoreKit testing needs no App Store Connect, agreement or bank: the `Billet` scheme's Run
@@ -175,9 +187,9 @@ After switching modes in Xcode, quit Xcode and reopen it from a shell with the v
 `launchctl setenv BILLET_PAYMENTS storekit`), and resolve packages again, since Xcode caches the
 package manifest.
 
-The TestFlight workflow builds with `BILLET_PAYMENTS=none` unless its `payments` input is
-`storekit`, because the binary it uploads is the one App Review and the App Store get. It never
-builds the mock. `check-archive.sh` reads the same choice (`EXPECT_PAYMENTS`) and fails the upload
+The TestFlight workflow builds with `BILLET_PAYMENTS=storekit` unless its `payments` input is
+`none`; the binary it uploads is the one App Review and the App Store get, and the `payments` flag,
+not the binary, decides whether it sells. It never builds the mock. `check-archive.sh` reads the same choice (`EXPECT_PAYMENTS`) and fails the upload
 when `BilletPayments` differs, when the binary carries `MockPaymentsBuild`, or when a `none` build
 carries `StoreKitPayments`. Turning sales on is then: a `storekit` build through review, the packs
 in App Store Connect, and the `payments` flag.
@@ -397,26 +409,63 @@ for the caller, or the caller a declared 13-17 (onboarding answer `age-13-17`, a
   `ParcelMachine` in `FeatureShop` drive the sheet; Labs → Payments (mock) adds renew, cancel, fail,
   expire and refund.
 
-### Owner steps before real purchases
+### Set up in App Store Connect
 
-The full checklist is `~/.billet-manager/pet-concept/payments/OWNER-TODO.md` (outside the repo).
+Done on 2026-12-29 (the owner let an agent fill App Store Connect for the packs):
 
-1. Create the three consumables in App Store Connect with the ids and prices above.
-2. Set the App Store Server Notifications V2 URLs (App Store Connect > the app > App Information >
-   App Store Server Notifications, Version 2). There is one production and one sandbox URL per
-   app, not one per stage:
+- the three consumables, as in [Coin packs](#coin-packs);
+- App Store Server Notifications, Version 2 (App Information). One production and one sandbox URL
+  per app, not one per stage:
 
-   | Field | URL | Stage |
-   | --- | --- | --- |
-   | Production Server URL | `https://ourio-api.gimpelllll.workers.dev/v1/appstore/notifications` | prod |
-   | Sandbox Server URL | `https://ourio-api-dev.gimpelllll.workers.dev/v1/appstore/notifications` | dev |
+  | Field | URL | Stage |
+  | --- | --- | --- |
+  | Production Server URL | `https://<API_DOMAIN>/v1/appstore/notifications` (prod's custom domain) | prod |
+  | Sandbox Server URL | `https://ourio-api-dev.gimpelllll.workers.dev/v1/appstore/notifications` | dev |
 
-   Sandbox goes to dev because TestFlight test builds talk to dev (docs/testflight-ci.md), so their
-   sandbox refunds must reach the ledger that credited them. App Review's sandbox purchases are
-   credited on prod; their refunds would go to dev, which records them as `unknown-transaction`.
-   No `stage` stage is deployed; one would answer on
-   `https://ourio-api-stage.gimpelllll.workers.dev/v1/appstore/notifications` and could take the
-   sandbox URL in dev's place. Once `API_DOMAIN` gives prod a custom domain, the production URL
-   moves to `https://<API_DOMAIN>/v1/appstore/notifications`.
-3. Later, for consumption answers and refund lookups: an App Store Server API key, stored in Proton
-   Pass, never in the repository.
+  Sandbox goes to dev because TestFlight test builds talk to dev (docs/testflight-ci.md), so their
+  sandbox refunds must reach the ledger that credited them. App Review's sandbox purchases are
+  credited on prod; their refunds would go to dev, which records them as `unknown-transaction`.
+- a sandbox tester, its password in Proton Pass (vault `Ourio`, item `ASC Sandbox Tester`).
+
+Later, for consumption answers and refund lookups: an App Store Server API key, stored in Proton
+Pass, never in the repository.
+
+### Testing a purchase
+
+- **Simulator:** a `storekit` build run from Xcode with `Ourio.storekit` (above); Labs → Test tools
+  → **Sell coin packs** opens the packs before the flag is on, on dev only.
+- **TestFlight sandbox:** `gh workflow run testflight.yml --ref main -f labs=true` (dev server,
+  StoreKit). On the phone: Settings → Labs → Test tools → **Sell coin packs**, then Shop → Coins.
+  TestFlight pays from the tester's own Apple Account in the sandbox, without a charge; the dev
+  server credits it. Check each pack, a second launch after reinstalling (the coins stay, nothing
+  is credited twice) and a cancelled sheet (nothing changes). The app has no refund request, so a
+  sandbox refund is tried in the Simulator (Xcode's Manage Transactions → Refund) and in the
+  server's tests; a TestFlight purchase can't be refunded.
+- **A device run from Xcode** (a development build) pays as the sandbox tester: Settings →
+  Developer → Sandbox Apple Account.
+
+### Turning sales on
+
+1. **The build.** Every TestFlight and App Store build from 1.2 carries StoreKit; nothing sells
+   while `payments` is off.
+2. **Submit with the packs.** On the version's page in App Store Connect, add the three packs under
+   In-App Purchases and Subscriptions, set the age rating's "In-app purchases" to yes, and in App
+   Privacy check Purchases ([release-checklist.md](release-checklist.md) B7).
+3. **Let App Review find them.** The reviewer must be able to buy a pack, or the review fails
+   (guideline 2.1). The review pair is made only when the reviewer claims the code, so an override
+   can't be set beforehand: turn `payments` on for everyone on prod when submitting. That changes
+   nothing for 1.1.x, built with no store, and the 1.2 build is not on sale until it is released.
+   Replace the review note's coin-pack sentence with the in-app purchase text in
+   [app-review.md](app-review.md#when-coin-packs-and-ourio-plus-are-on-sale), without the Plus
+   lines while Plus is not submitted.
+4. **After approval.** Release the version. In the admin's Flags on prod: `payments` at weight
+   `on`, default `on`, started (if it was not turned on in step 3).
+5. **A control purchase.** The owner, on their own phone with the App Store build, buys the
+   smallest pack: the coins arrive at once, the pack is listed in `pnpm admin operations purchases`
+   on prod as `credited`, and the Production Server URL receives the notification (no
+   `unknown-transaction`). Then refund it through reportaproblem.apple.com; when Apple approves, the
+   refund entry appears.
+6. **Watch.** For the first week read `pnpm admin operations economy` and `purchases` daily
+   ([economy.md](economy.md#metrics)). The kill switch on `payments` stops sales at once. A pack
+   paid for just before stays unfinished in StoreKit while the purchase routes answer 404; the app
+   sends it again on the next launch once the flag is back on.

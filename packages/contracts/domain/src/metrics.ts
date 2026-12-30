@@ -115,6 +115,9 @@ const coreClientEventNames = [
   "QuizFinished",
   /** detail: which part of the couple quiz's results was opened. */
   "ReportOpened",
+  /** The weekly recap's card drew a week (once per week per phone); its sheet opened. */
+  "RecapShown",
+  "RecapOpened",
 ] as const;
 type CoreClientEventName = (typeof coreClientEventNames)[number];
 
@@ -225,6 +228,8 @@ const coreClientEventRules: { readonly [Name in CoreClientEventName]: ClientEven
   QuizStarted: { detail: "id", required: true },
   QuizFinished: { detail: "id", required: true },
   ReportOpened: { detail: ["side-by-side", "reading"], required: true },
+  RecapShown: { detail: "none" },
+  RecapOpened: { detail: "none" },
 };
 
 export const clientEventRules = {

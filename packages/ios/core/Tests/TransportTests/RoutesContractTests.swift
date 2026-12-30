@@ -129,6 +129,7 @@ import Testing
       "saveQuizAnswers": Routes.saveQuizAnswers,
       "restartQuiz": Routes.restartQuiz,
       "deleteQuizAnswers": Routes.deleteQuizAnswers,
+      "getRecap": Routes.getRecap,
     ]
     #expect(contract == mirrored)
   }
