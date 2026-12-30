@@ -1,0 +1,65 @@
+# Design decisions
+
+What the owner decided, reversed and rejected about how Ourio looks and moves, one line each. Read it
+with [design-system.md](design-system.md) before any UI change. Don't undo a line without the owner,
+and don't propose a rejected direction again without a reason the first attempt didn't have. Dates
+are the owner's ruling or TestFlight (TF) feedback.
+
+How a UI change is judged: on the phone-sized Simulator (iPhone 18 Pro Max and SE), against the
+owner's screenshots, by eye. Green tests are not the check, and a Gallery reference drawn again is
+not a fix.
+
+## The character
+
+- Quiet and warm: the room is the hero; the chrome around it is few, light and native. Hierarchy
+  comes from size, weight and space, not from colour, gradients, glows or shadows (30 Dec 2026, TF 85).
+- One anchor and one main action per screen (30 Dec 2026, TF 85).
+- Native first: the system tab bar, sheets, segmented controls, scroll edge and dimming, drawn as
+  Liquid Glass on iOS 26+. A custom control needs a reason a native one can't meet (30 Dec 2026).
+
+## Pages and backgrounds
+
+- No page darkener: no brown vignette, gradient, glow or bokeh behind a tab's content. The top and
+  bottom edges use the system scroll edge effect (`scrollEdgeEffectStyle`) (30 Dec 2026, TF 85).
+- No shadows on content cards; shadows and translucency belong to floating and modal chrome only
+  (30 Dec 2026, from memoxia's rules the owner pointed to).
+- Cards on one screen share one surface; heavy opaque brown slabs are rejected (30 Dec 2026, TF 85,
+  Us tab).
+
+## Layout
+
+- One side gutter, `Space.gutter`, on every element of a screen: top controls, room switch, banners,
+  bottom buttons, tab bar, cards and sheets. A row never grows wider than its column and pushes a
+  sheet past the screen (30 Dec 2026, TF 85, Coins sheet).
+- A vertical scroll runs to the screen or sheet edge; margins are content margins, never padding
+  that clips the scroll (30 Dec 2026, TF 85, Ourio Plus).
+- Nothing floats in the middle of the room's floor. The Home bottom is one row in one system: no
+  full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85).
+- Two numbers side by side share one style and one baseline (30 Dec 2026, TF 85, Us header).
+
+## Motion
+
+- A sheet and its buttons arrive in one movement; buttons never animate on their own after the
+  sheet (30 Dec 2026, TF 85; rule 5 of design-system.md).
+- Switching rooms, Moments' Board/Photos and Shop shelves: the tap answers at once, only the content
+  changes, and the chrome around it never fades, blinks or jumps (30 Dec 2026, TF 85).
+- The Home chrome never fades by itself while the cat moves (30 Dec 2026, TF 85).
+- Switching tabs is instant (#1199, 30 Dec 2026).
+
+## The cat
+
+- Clean fur at every pose: no translucent fringe, halo, grey specks or dirty white on the chest,
+  paws or tail, sitting or walking, on the phone's render path (30 Dec 2026, TF 85).
+- She stands and moves like a cat: weight in the shoulders and hips, paws under the body, breathing,
+  a living head, a soft tail curve, transitions without sliding paws. A stiff "table" stance or a
+  statue pose is rejected (30 Dec 2026, TF 85).
+- Her coat is who she is: no coat recolours for sale, in the Shop or in Plus. Outfits wait until the
+  cat is remade.
+
+## Kitchen
+
+- The kitchen matches the living room: the same warm light, materials and palette, and a framing
+  close enough to see the work surface. The flat, washed-out first version is rejected (30 Dec 2026,
+  TF 85). It stays behind the `kitchen` flag until the owner likes it.
+- The knife, the vegetables' textures, the finished dish and the result sheet are judged close up;
+  a dish reads as what it is. Text never shows a placeholder for the partner's name (30 Dec 2026).

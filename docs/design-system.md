@@ -9,6 +9,9 @@ where the app stands against it is [design/audit-2026-11-11.md](design/audit-202
 
 `docs/design.md` is the old Little House design and does not describe the app.
 
+What the owner decided, reversed and rejected is in [design-decisions.md](design-decisions.md); read it
+first. A UI change is judged on the Simulator against the owner's screenshots, not by green tests.
+
 ## Layout and motion
 
 The package governs where things sit and how they arrive, not only their colours. Six rules, accepted by the

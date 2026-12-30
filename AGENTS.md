@@ -14,7 +14,8 @@ work: GitHub issues, tracker #46.
 | `packages/backend/<context>` | Backend contexts and `platform`. |
 | `packages/contracts/<name>` | Effect Schema, source of truth for TS and Swift. |
 
-App look: [docs/design-system.md](docs/design-system.md), the `design` package (`packages/ios/design`). Read it
+App look: [docs/design-system.md](docs/design-system.md) and the owner's rulings in
+[docs/design-decisions.md](docs/design-decisions.md), the `design` package (`packages/ios/design`). Read both
 before any UI work; no raw colours or fonts in feature code. New screens are built from its templates
 (`BilletSheet`, `GameIntro`, `EmptyState`, `TabPage`, `Page`, `Screen`), and a UI PR carries before/after shots.
 Images for docs and mockups live in `docs/images/<topic>/` as WebP; app images stay in their bundle.
