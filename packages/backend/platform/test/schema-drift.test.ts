@@ -58,7 +58,6 @@ import {
   flows,
   flowStepDays,
   flowVersions,
-  adminFunnels,
   appInstalls,
   appStoreNotifications,
   authAccounts,
@@ -108,7 +107,6 @@ import { StoredPartnerNotice } from "../src/account-repository-live.ts";
 import { StoredRateLimit } from "../src/rate-limit.ts";
 import { OnboardingAnswerRow } from "../src/onboarding-repository-live.ts";
 import { QuizAnswerRow } from "../src/quiz-repository-live.ts";
-import { FunnelRow } from "../src/funnel-store-live.ts";
 import {
   FlagChangeRow,
   FlagConfigRow,
@@ -203,7 +201,6 @@ import { getTableName, tablesOf } from "./table-columns.ts";
 // the other. Every exported table needs its domain type here, or the test below fails.
 const checked = [
   ["account_keys", accountKeys, StoredAccountKey],
-  ["admin_funnels", adminFunnels, FunnelRow],
   ["app_store_notifications", appStoreNotifications, StoredNotification],
   ["auth_account", authAccounts, AuthAccountRow],
   ["auth_challenges", authChallenges, StoredChallenge],

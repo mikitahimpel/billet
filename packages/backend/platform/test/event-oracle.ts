@@ -51,8 +51,40 @@ const read = (sql: string) =>
     Effect.mapError((cause) => new AdminUnavailable({ reason: "oracle", cause })),
   );
 
+const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`;
+
+/**
+ * A journey's rows from the per-day table: the day's first moment, and its last when the day had
+ * more than one. The seed keeps no detail per person, so a filter on a detail matches nothing here.
+ */
+const journeyEventsOf = (names: ReadonlyArray<string>) =>
+  read(
+    `SELECT pair_id AS pairId, user_id AS userId, name, count, first_at AS firstAt,
+       last_at AS lastAt, app_version AS appVersion, os FROM pair_events
+     WHERE name IN (${names.map(quoted).join(", ")})`,
+  ).pipe(
+    Effect.map((rows) =>
+      (rows as ReadonlyArray<Record<string, string | number | null>>).flatMap((row) => {
+        const base = {
+          name: String(row["name"]),
+          detail: "",
+          userId: String(row["userId"]),
+          pairId: String(row["pairId"]),
+          appVersion: String(row["appVersion"] ?? ""),
+          os: String(row["os"] ?? ""),
+          platform: "ios" as const,
+          capped: false,
+        };
+        const first = { ...base, at: Number(row["firstAt"]) };
+        const last = { ...base, at: Number(row["lastAt"]) };
+        return Number(row["count"]) > 1 ? [first, last] : [first];
+      }),
+    ),
+  );
+
 /** What Basin answers the admin, read from the oracle's tables. */
 export const oracleReads: EventReads = {
+  journeyEvents: (query) => journeyEventsOf(query.names),
   events: read(
     `SELECT pair_id AS pairId, user_id AS userId, name, day, count, first_at AS firstAt,
        last_at AS lastAt, app_version AS appVersion, os FROM pair_events ORDER BY day`,

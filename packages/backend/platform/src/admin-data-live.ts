@@ -30,6 +30,7 @@ const makeAdminData = (db: DirectoryDatabase, reads: EventReads): AdminData["Ser
     spanMethods("AdminData", {
       events: reads.events,
       details: reads.details,
+      journeyEvents: reads.journeyEvents,
       installs: guarded(
         db
           .select({

@@ -3,7 +3,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { OpenApi } from "effect/http-api";
 import { AdminReadApi } from "@billet/contracts-admin-api/admin-read-api";
 import { DayRange } from "@billet/contracts-admin-api/analytics";
-import { FunnelRange, FunnelUnit, FunnelWindow } from "@billet/contracts-admin-api/funnel";
+import { JourneyRange } from "@billet/contracts-admin-api/journeys";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import {
@@ -74,39 +74,55 @@ const retention = Command.make(
     ),
 ).pipe(Command.withDescription(descriptionOf(analytics.retention)));
 
-const funnel = Command.make(
-  "funnel",
+const journeyRange = Flag.Literals("range", JourneyRange.literals).pipe(
+  Flag.withDescription("Days in which step 1 falls (90 without it)"),
+  Flag.optional,
+);
+const breakdown = Flag.String("breakdown").pipe(
+  Flag.withDescription("One of the journey's breakdowns: app_version, os, experiment:<key>…"),
+  Flag.optional,
+);
+
+const journeys = Command.make("journeys", {}, () =>
+  answer((client) => client.analytics.journeys()),
+).pipe(Command.withDescription(descriptionOf(analytics.journeys)));
+
+const journey = Command.make(
+  "journey",
   {
-    steps: Flag.String("steps").pipe(
-      Flag.withDescription("2 to 6 event names, joined by commas (see `analytics funnels`)"),
-    ),
-    window: Flag.Literals("window", FunnelWindow.literals).pipe(
-      Flag.withDescription("day: the same UTC day as step 1; 1d or 7d after it"),
-    ),
-    unit: Flag.Literals("unit", FunnelUnit.literals).pipe(Flag.withDefault("pair")),
-    range: Flag.Literals("range", FunnelRange.literals).pipe(
-      Flag.withDescription("Days in which step 1 falls (90 without it)"),
-      Flag.optional,
-    ),
-    split: experimentFlag("split", "Split by an experiment's variants"),
+    id: Argument.String("id").pipe(Argument.withDescription("The journey's id (see `journeys`)")),
+    range: journeyRange,
+    breakdown,
   },
-  ({ steps, window, unit, range, split }) =>
+  ({ id, range, breakdown }) =>
     answer((client) =>
-      client.analytics.funnel({
+      client.analytics.journey({
+        params: { id },
+        query: { range: optional(range), breakdown: optional(breakdown) },
+      }),
+    ),
+).pipe(Command.withDescription(descriptionOf(analytics.journey)));
+
+const journeyDraft = Command.make(
+  "draft-journey",
+  {
+    json: Flag.String("json").pipe(
+      Flag.withDescription('The journey file\'s JSON, such as "$(cat journeys/<id>.json)"'),
+    ),
+    range: journeyRange,
+    breakdown,
+  },
+  ({ json, range, breakdown }) =>
+    answer((client) =>
+      client.analytics.draftJourney({
         query: {
-          steps: steps.split(","),
-          window,
-          unit,
+          journey: JSON.parse(json),
           range: optional(range),
-          split: optional(split),
+          breakdown: optional(breakdown),
         },
       }),
     ),
-).pipe(Command.withDescription(descriptionOf(analytics.funnel)));
-
-const funnels = Command.make("funnels", {}, () =>
-  answer((client) => client.analytics.funnels()),
-).pipe(Command.withDescription(descriptionOf(analytics.funnels)));
+).pipe(Command.withDescription(descriptionOf(analytics.draftJourney)));
 
 const trends = Command.make(
   "trends",
@@ -213,7 +229,7 @@ const shopHistory = Command.make("history", { limit: limitFlag(500, 100) }, ({ l
 
 /** One subcommand per endpoint of `AdminReadApi`, grouped as the contract groups them. */
 export const commandsByGroup = {
-  analytics: [overview, retention, funnel, funnels, trends, features],
+  analytics: [overview, retention, journeys, journey, journeyDraft, trends, features],
   experiments: [experimentList, flagList, flagHistory],
   pairs: [pair],
   operations: [status, statusHistory, purchases, economy, onboarding],
@@ -234,7 +250,7 @@ export const billetAdmin = Command.make("billet-admin").pipe(
       "through cloudflared, opening the browser the first time.",
   ),
   Command.withSubcommands([
-    group("analytics", "Overview, retention, funnels, trends, feature usage"),
+    group("analytics", "Overview, retention, journeys, trends, feature usage"),
     group("experiments", "Experiments with results, flags and their history"),
     group("pairs", "One pair by id"),
     group("operations", "Service status, purchases, the economy, onboarding answers"),

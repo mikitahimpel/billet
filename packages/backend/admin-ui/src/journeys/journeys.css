@@ -1,4 +1,4 @@
-/* Funnels: the step list beside the options, the saved chips and one card per group. */
+/* Journeys: the draft editor beside its options, then one card per group. */
 .funnel-builder .card-body {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr);
@@ -47,29 +47,6 @@
   min-width: 128px;
   font-size: var(--text-sm);
 }
-.save-funnel {
-  display: flex;
-  gap: var(--space-2);
-  max-width: 420px;
-}
-.saved-funnels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.saved-funnels li {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding-left: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: var(--text-sm);
-}
 .funnel-groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr));
@@ -90,4 +67,48 @@
   .funnel-builder .card-body {
     grid-template-columns: 1fr;
   }
+}
+
+.journey-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+  margin: var(--space-4) 0;
+}
+.journey-controls .option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.journey-file {
+  display: grid;
+  gap: var(--space-2);
+}
+.journey-file textarea {
+  width: 100%;
+  height: auto;
+  min-height: 192px;
+  font-size: var(--text-sm);
+  resize: vertical;
+}
+.funnel-table .step-events {
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.funnel-table tr.apart th,
+.funnel-table tr.apart td {
+  border-top: 1px dashed var(--border);
+}
+.survey-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.journey-list th a {
+  font-weight: 600;
 }
