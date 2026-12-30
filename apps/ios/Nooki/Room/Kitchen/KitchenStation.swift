@@ -9,6 +9,8 @@ import UIKit
 protocol KitchenStation: AnyObject {
     /// In the pivot's space.
     var focus: [SIMD3<Float>] { get }
+    /// Half the width the station is framed at, at least, round its focus; and how far the camera rises over it.
+    var framing: (pad: Float, rise: Float) { get }
     var cue: GameCue? { get }
     var action: String? { get }
     var assist: String? { get }
@@ -23,6 +25,8 @@ protocol KitchenStation: AnyObject {
 }
 
 extension KitchenStation {
+    /// Wide enough that the island round a station shows, which tells where on the counter it is.
+    var framing: (pad: Float, rise: Float) { (0.12, 0) }
     var action: String? { nil }
     var assist: String? { nil }
     func moved(_ touch: GameTouch) {}
@@ -114,7 +118,7 @@ final class ChopStation: KitchenStation {
     /// The knife's edge above the food's top while it aims.
     private static let hover: Float = 0.022
     /// How far the cut parts move apart at a cut, each way.
-    private static let part: Float = 0.0018
+    private static let part: Float = 0.0035
     private static let guideOff: UInt32 = 0x5B3A28
     private static let guideOn: UInt32 = 0xF2C94C
 
@@ -184,8 +188,11 @@ final class ChopStation: KitchenStation {
     }
 
     var focus: [SIMD3<Float>] {
-        [center + [-0.08, 0, 0.03], center + [0.08, 0, 0.03], center + [0, 0.1, 0]]
+        [center + [-0.065, 0, 0.02], center + [0.065, 0, 0.02], center + [0, 0.06, 0]]
     }
+
+    /// Close and from above: the knife, the slices parting and the pieces landing are the game, and they are small.
+    var framing: (pad: Float, rise: Float) { (0.045, 0.6) }
 
     var cue: GameCue? {
         guard !touched, let first = boundaries.first else { return nil }
@@ -237,6 +244,7 @@ final class ChopStation: KitchenStation {
             switch output {
             case .cut(let line, let score):
                 kit.feel.cut(clean: score >= 80)
+                jiggle.velocity.x = -4
                 cut(line)
                 if score >= 90 { kit.deck.cheer() }
             case .missed:
@@ -282,7 +290,7 @@ final class ChopStation: KitchenStation {
             piece.isEnabled = true
             whole.isEnabled = false
             let rest = Fall.rest(of: piece, index: i, count: pieces.count)
-            flights.append(Flight(piece, to: rest, duration: 0.38 + 0.05 * Float(i % 2), height: 0.012))
+            flights.append(Flight(piece, to: rest, duration: 0.5 + 0.06 * Float(i % 2), height: 0.022))
         }
     }
 
@@ -297,6 +305,7 @@ final class ChopStation: KitchenStation {
         jiggle.step(dt)
         let squash = 1 + jiggle.x * 0.02
         whole.scale = [1 / squash, squash, 1 / squash]
+        cutGroup.scale = [1 / squash, squash, 1 / squash]
         flights = flights.compactMap { flight in
             var flight = flight
             guard flight.step(dt) else { return flight }

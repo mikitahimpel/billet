@@ -244,11 +244,12 @@ enum FoodLook {
 }
 
 /// Where a cut piece comes to rest once it has fallen: on its cut face, the pieces side by side along x round the
-/// food's middle, overlapping a little and staggered as slices land. The left half falls leftward, the right half
+/// food's middle, a little apart and staggered as slices land. The left half falls leftward, the right half
 /// rightward.
 enum Fall {
-    /// How much of a laid piece's width the next one covers, so the row stays on the board.
-    static let overlap: Float = 0.2
+    /// How much of a laid piece's width the next one covers: a little, so the row of four stays inside the close frame
+    /// of the chop, about 9 cm across for a tomato, and each slice still shows its cut face.
+    static let overlap: Float = 0.25
     static let stagger: Float = 0.005
 
     @MainActor

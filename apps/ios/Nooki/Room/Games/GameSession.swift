@@ -170,6 +170,7 @@ final class GameSession {
         stage.update(min(dt, 0.1))
         refocus()
         camera?.push = stage.push
+        camera?.rise = stage.rise
         for big in deck.takeCheers() { cheer(big: big) }
         look(dt)
         keepInView(dt)
