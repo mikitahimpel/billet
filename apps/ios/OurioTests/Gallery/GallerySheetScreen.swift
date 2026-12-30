@@ -216,7 +216,9 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
 
     /// The chest's sheet with the Plus games' access as given, nothing new from the partner.
     private static func play(_ home: HomeState, _ access: PlayAccessMachine.State) -> AnyView {
-        let lines = PlayBoard(state: home, session: nil, access: access).lines
+        // The kitchen's row follows the Simulator's saved Labs and flags (`HomeState.kitchenOn` reads the shared
+        // defaults), so a used Simulator and CI's clean one would draw different sheets. It is drawn without it.
+        let lines = PlayBoard(state: home, session: nil, access: access).lines.filter { $0.entry != .game(.kitchen) }
         return sheet(PlayTogetherSheet(
             lines: lines, opening: PlayOpening(fresh: [], explains: false), partner: home.partnerWords) { _ in })
     }
