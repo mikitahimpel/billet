@@ -24,8 +24,8 @@ Later documents changed parts of this one; where they disagree, the later one wi
   account, W-8BEN, DSA trader status and DAC7. The Small Business Program was approved 2026-12-15,
   so the commission is 15%. The seller is a sole proprietorship (JDG) in Poland. Web checkout is not
   built and not planned soon.
-- **In App Store Connect** (read 2026-12-29): the three coin packs are in `MISSING_METADATA`, and
-  there is no subscription group. The age-rating questions "Dating and Relationships" and "Shared
+- **In App Store Connect** (2026-12-30): the three coin packs, the group "Ourio Plus" and both plans
+  are `READY_TO_SUBMIT`, not attached to a version (an agent filled them, the owner allowing it). The age-rating questions "Dating and Relationships" and "Shared
   location" were answered "no" on 2026-12-29, in 1.1.1's declaration (still 13+;
   [age-rating.md](legal/age-rating.md)).
 - **App Review is told in the notes, not in a consultation** (the owner, 2026-12-29). The notes
@@ -912,6 +912,22 @@ One engineer, three to four weeks, behind a new remote flag `plus` (`off`, `on`;
 one or two new pieces a month starts. That is worth doing with or without Plus: it is the sink
 [economy.md](economy.md) asks for.
 
+### In App Store Connect
+
+Filled through the App Store Connect API on 2026-12-30; both plans are `READY_TO_SUBMIT`.
+
+| Field | Value |
+| --- | --- |
+| Group | "Ourio Plus", its name the same in every language; both plans on level 1 |
+| Plans | `com.ourio.app.plus.monthly` (1 month) and `com.ourio.app.plus.yearly` (1 year) |
+| Price | $4.99 and $39.99, United States as the base; Apple's equalized price everywhere else |
+| Free week | yearly only: introductory offer, free trial, 1 week, in all 175 storefronts |
+| Availability | every storefront (175), and new ones as Apple adds them |
+| Names, descriptions | "Ourio Plus, monthly" / "A parcel every month for the two of you."; "Ourio Plus, yearly" / "Twelve parcels a year for the two of you.", in en-US, en-GB, ru, pl, de-DE, es-ES, es-MX, fr-FR, fr-CA, it and tr (the listing's languages, with Russian and Polish) |
+| Review screenshot | the Plus sheet as offered, from the Simulator (the gallery's `screen-plus-promax`) |
+| Review notes | the shared subscription as in [app-review.md](app-review.md#when-coin-packs-and-ourio-plus-are-on-sale), with no review code |
+| Family Sharing | off |
+
 ### App Store Connect steps
 
 Only the owner can do the ones marked **owner**; agents never touch the account, except where the
@@ -926,11 +942,11 @@ owner allows it for a task (the coin packs, 2026-12-29: [payments.md](payments.m
 | Enrol in the Small Business Program (it takes effect 15 days after the fiscal month in which it is approved) | **done**: approved 2026-12-15, commission 15% |
 | Answer the new age-rating questions, "Dating and Relationships" among them, by 2027-01-12; change "In-app purchases" to yes | **done** 2026-12-29: "Dating and Relationships" and "Shared location" answered "no" on 1.1.1. "In-app purchases" changes with the build that sells |
 | Create the In-App Purchase key; put it in Proton Pass, vault Agents | **owner** |
-| Create the subscription group and both products; names, descriptions and a review screenshot for each; prices by storefront | **owner**, from a list an agent prepares |
+| Create the subscription group and both products; names, descriptions and a review screenshot for each; prices by storefront | **done** 2026-12-30 by an agent: see [In App Store Connect](#in-app-store-connect) |
 | Leave Family Sharing off; opt out of multiseat purchases; set the grace period to 16 days | **owner** |
-| Set the Server Notifications V2 URLs ([payments.md](payments.md)) | **owner** |
+| Set the Server Notifications V2 URLs ([payments.md](payments.md)) | **done** 2026-12-29 ([payments.md](payments.md#set-up-in-app-store-connect)) |
 | Add the Terms link to the App Store description or set a custom licence agreement; check the Privacy Policy URL | **owner** |
-| Create a sandbox tester | **owner** |
+| Create a sandbox tester | **done** 2026-12-29 |
 | Write the review notes: what Plus is, that it covers both linked partners, that the `plus` flag switches it on, a test pair | agent drafts, **owner** submits |
 | Submit the first subscription together with a new app version built with `BILLET_PAYMENTS=storekit` | **owner** approves |
 

@@ -58,8 +58,9 @@ consumables, created there on 2026-12-29 and ready to submit:
 | --- | --- |
 | Price | the USD price above, United States as the base; Apple's equivalents everywhere else |
 | Availability | every storefront (175), and new ones as Apple adds them |
-| Display name, description | en-US as `coin-packs.json`; ru "100 монет" / "Горсть монет для магазина.", "550 монет" / "Мешочек монет для магазина.", "1 200 монет" / "Сундучок монет для магазина." |
-| Review screenshot | the Coins sheet with its packs, from the Simulator |
+| Display name, description | en-US as `coin-packs.json` ("A handful / pouch / chest of coins for the shop."), in en-US, en-GB, ru, pl, de-DE, es-ES, es-MX, fr-FR, fr-CA, it and tr (the listing's languages, with Russian and Polish), added 2026-12-30 |
+| Review screenshot | the Coins sheet with its packs, from the Simulator (the gallery's `screen-coins-promax`) |
+| Review notes | what a pack is, where the Coins sheet opens, the `payments` flag, and that the review code is in the version's notes |
 | Family Sharing | off (consumables can't be shared) |
 
 A first in-app purchase goes to App Review only together with an app version: on the version's
