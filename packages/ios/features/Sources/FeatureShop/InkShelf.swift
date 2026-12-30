@@ -25,7 +25,7 @@
           card(ink).id(ink.id)
         }
       }
-      .padding(.horizontal, Space.l)
+      .padding(.horizontal, Space.gutter)
     }
 
     private func card(_ ink: PaletteInk) -> some View {

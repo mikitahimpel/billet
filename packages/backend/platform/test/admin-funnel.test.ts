@@ -4,8 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { AdminData } from "@billet/backend-admin/admin-data";
 import { buildFunnel } from "@billet/backend-admin/admin-funnel";
 import { FunnelStore } from "@billet/backend-admin/funnel-store";
-import { makeSeed, seedStatements } from "@billet/backend-admin/seed-data";
+import { makeSeed } from "@billet/backend-admin/seed-data";
 import { AdminDataLive } from "../src/admin-data-live.ts";
+import { oracleReads, seedWithEvents } from "./event-oracle.ts";
 import { FunnelStoreLive } from "../src/funnel-store-live.ts";
 import { resetDirectory } from "./directory-migrations.ts";
 import { type FunnelDefinition } from "@billet/contracts-admin-api/funnel";
@@ -61,9 +62,7 @@ const median = (values: ReadonlyArray<number>) => {
 
 describe("funnel builder against SQL, on the seed", () => {
   beforeAll(async () => {
-    await resetDirectory();
-    const statements = seedStatements(makeSeed({ today }), { eventBuild: true });
-    await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
+    await seedWithEvents(makeSeed({ today }));
   });
 
   const definitions: ReadonlyArray<[FunnelDefinition, "30" | "90" | "all"]> = [
@@ -86,7 +85,10 @@ describe("funnel builder against SQL, on the seed", () => {
   it.each(definitions)(
     "matches the hand-written query: %j over %s days",
     async (definition, range) => {
-      const data = await service<AdminData["Service"], AdminData>(AdminDataLive(env.DB), AdminData);
+      const data = await service<AdminData["Service"], AdminData>(
+        AdminDataLive(env.DB, oracleReads),
+        AdminData,
+      );
       const [events, flags] = await Effect.runPromise(Effect.all([data.events, data.assignments]));
       const result = buildFunnel(events, flags, today, definition, { range });
       const from = result.from;
@@ -114,7 +116,10 @@ describe("funnel builder against SQL, on the seed", () => {
   );
 
   it("splits per pair by variant, against SQL", async () => {
-    const data = await service<AdminData["Service"], AdminData>(AdminDataLive(env.DB), AdminData);
+    const data = await service<AdminData["Service"], AdminData>(
+      AdminDataLive(env.DB, oracleReads),
+      AdminData,
+    );
     const [events, flags] = await Effect.runPromise(Effect.all([data.events, data.assignments]));
     const definition: FunnelDefinition = {
       steps: ["PairClaimed", "NoteSent"],

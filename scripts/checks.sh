@@ -243,6 +243,60 @@ names_tests() {
   return 1
 }
 
+# maitred's simulators are named `<prefix>-<slot>`, the prefix set in its config or maitred-sim.
+maitred_sim_prefix() {
+  local config=$HOME/.config/maitred/config.toml
+  local prefix
+  prefix=$(sed -n 's/^ *MAITRED_SIM_PREFIX *= *"\(.*\)"/\1/p' "$config" 2>/dev/null | head -n 1)
+  echo "${prefix:-maitred-sim}"
+}
+
+# Whether every simulator in maitred's pool is the model pick-simulator.sh chose: the Gallery's
+# references are drawn on that model, and another one moves every screen 16–30 pt.
+maitred_pool_matches() {
+  local model
+  model=$(simulator_model "$IOS_SIMULATOR")
+  local prefix
+  prefix=$(maitred_sim_prefix)
+  xcrun simctl list -j devices | jq -e --arg prefix "$prefix-" --arg model "$model" '
+    [.devices[][] | select(.name | startswith($prefix))]
+    | length > 0 and all(.deviceTypeIdentifier == $model)' >/dev/null
+}
+
+simulator_model() {
+  xcrun simctl list -j devices |
+    jq -r --arg udid "$1" '[.devices[][] | select(.udid == $udid)] | first | .deviceTypeIdentifier'
+}
+
+# Runs the command on a simulator held from maitred, this Mac's lock daemon, so the run counts
+# against the Mac's simulator slots and the simulator goes back when the tests end. CI has no
+# maitred; BILLET_TEST_SIMULATOR, or a pool of another model, keeps the simulator picked above.
+on_maitred_simulator() {
+  if [[ -n ${BILLET_TEST_SIMULATOR:-} ]] || ! command -v maitred >/dev/null; then
+    "$@"
+    return
+  fi
+  if ! maitred_pool_matches; then
+    echo "maitred's simulators aren't the Gallery's model; testing on $IOS_SIMULATOR" >&2
+    "$@"
+    return
+  fi
+  local lease
+  lease=$(maitred acquire ios-sim --task "test-ios-$(basename "$PWD")" --json) || return 1
+  local picked=$IOS_SIMULATOR
+  IOS_SIMULATOR=$(jq -r '.handle // empty' <<<"$lease")
+  local result=0
+  if [[ -n $IOS_SIMULATOR ]]; then
+    "$@" || result=$?
+  else
+    echo "maitred handed out no simulator: $lease" >&2
+    result=1
+  fi
+  maitred release ios-sim >/dev/null || true
+  IOS_SIMULATOR=$picked
+  return $result
+}
+
 ios_local() {
   local part=all
   local every_test=false
@@ -300,7 +354,7 @@ ios_local() {
   if skips_every_app_test ${tests[@]+"${tests[@]}"}; then
     echo "No app test reaches this change (--all runs them all)."
   else
-    locked ios_test ${tests[@]+"${tests[@]}"} "$@" || status=1
+    locked on_maitred_simulator ios_test ${tests[@]+"${tests[@]}"} "$@" || status=1
   fi
   echo "logs: $IOS_OUT"
 }

@@ -415,7 +415,7 @@ export const EventsPage = EventsPageDef.make({
             children: [
               h.p.children(
                 h.b.children("No events recorded yet. "),
-                "D1 has no pair_events rows on this stage. The app reports after sign-in; the " +
+                "Basin has no events for this stage. The app reports after sign-in; the " +
                   "server counts invites, pairs and notes as they happen.",
               ),
             ],
@@ -424,7 +424,7 @@ export const EventsPage = EventsPageDef.make({
         h.p
           .class("page-note")
           .children(
-            "Counts come from D1 (pair_events) by UTC day. An event the app does not send yet " +
+            "Counts come from Basin (analytics.events) by UTC day. An event the app does not send yet " +
               "shows “not seen yet” until its first report lands.",
           ),
         value !== null && mostChosen(h, value, range),

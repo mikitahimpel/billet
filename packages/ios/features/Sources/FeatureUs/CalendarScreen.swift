@@ -21,58 +21,51 @@
     }
 
     var body: some View {
-      BilletSheet("Calendar", scrolls: false) {
-        ScrollView {
-          LazyVStack(alignment: .leading, spacing: Space.m) {
-            if showsMonth {
-              let rows = inMonth
-              MonthGrid(
-                month: $month, marked: Set(rows.map { Calendar.current.startOfDay(for: $0.date) }))
-              if !rows.isEmpty { section(rows) }
-            } else {
-              let soon = us.upcoming(togetherSince: state.togetherSince, limit: 60)
-              if soon.isEmpty {
-                EmptyState(
-                  icon: .init(symbol: "calendar", tint: .sky), title: "Nothing coming up",
-                  text: "Add a birthday, a trip or anything you're both waiting for.")
-              } else {
-                if let next = soon.first(where: { $0.daysLeft >= 0 }) {
-                  Button {
-                    open(next)
-                  } label: {
-                    NextUp(item: next)
-                  }
-                  .buttonStyle(PressScaleStyle())
-                }
-                section(soon.filter { $0.id != nextID(in: soon) })
-              }
-            }
+      BilletSheet("Calendar") {
+        page
+      } header: {
+        SheetSubtitle(text: Couple.dayLine(state.daysTogether))
+        HStack(spacing: Space.s) {
+          FilterChip("Soon", isSelected: !showsMonth) {
+            withAnimation(Motion.spring(Motion.quick)) { showsMonth = false }
           }
-          .padding(.horizontal, Space.gutter)
-          .padding(.top, Space.s)
-          .padding(.bottom, Space.xl + Space.s)
-        }
-        .scrollIndicators(.hidden)
-        .scrollHeader {
-          VStack(spacing: 0) {
-            SheetSubtitle(text: Couple.dayLine(state.daysTogether))
-            HStack(spacing: Space.s) {
-              FilterChip("Soon", isSelected: !showsMonth) {
-                withAnimation(Motion.spring(Motion.quick)) { showsMonth = false }
-              }
-              FilterChip("Month", isSelected: showsMonth) {
-                withAnimation(Motion.spring(Motion.quick)) { showsMonth = true }
-              }
-              Spacer(minLength: 0)
-            }
+          FilterChip("Month", isSelected: showsMonth) {
+            withAnimation(Motion.spring(Motion.quick)) { showsMonth = true }
           }
-          .padding(.horizontal, Space.gutter)
-          .padding(.bottom, Space.s)
         }
       }
       .addToolbarButton { editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now) }
       .sheet(item: $editing) { event in
         EventEditor(state: state, event: event, isNew: !us.events.contains { $0.id == event.id })
+      }
+    }
+
+    /// An empty Soon is the empty state alone, which the sheet centres under the chips.
+    @ViewBuilder private var page: some View {
+      let soon = us.upcoming(togetherSince: state.togetherSince, limit: 60)
+      if !showsMonth, soon.isEmpty {
+        EmptyState(
+          icon: .init(symbol: "calendar", tint: .sky), title: "Nothing coming up",
+          text: "Add a birthday, a trip or anything you're both waiting for.")
+      } else {
+        LazyVStack(alignment: .leading, spacing: Space.item) {
+          if showsMonth {
+            let rows = inMonth
+            MonthGrid(
+              month: $month, marked: Set(rows.map { Calendar.current.startOfDay(for: $0.date) }))
+            if !rows.isEmpty { section(rows) }
+          } else {
+            if let next = soon.first(where: { $0.daysLeft >= 0 }) {
+              Button {
+                open(next)
+              } label: {
+                NextUp(item: next)
+              }
+              .buttonStyle(PressScaleStyle())
+            }
+            section(soon.filter { $0.id != nextID(in: soon) })
+          }
+        }
       }
     }
 

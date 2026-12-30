@@ -94,3 +94,35 @@ than reusing it.
 
 (Check the last two sentences against the release before submitting: the coin-pack line is true
 while the `payments` flag stays off, see `docs/release-flags.md`.)
+
+### When coin packs and Ourio Plus are on sale
+
+The owner chose to explain the shared subscription in the notes rather than book an App Review
+consultation (2026-12-29). For the build that sells, replace the coin-pack sentence above with this
+text. Before pasting, check every line against the build and the flags.
+
+> **In-app purchases in this version.** Everything is bought with Apple's In-App Purchase. There
+> is no other way to pay, and no link or mention of any other price.
+>
+> - **Coin packs** (`com.ourio.app.coins.100`, `.550`, `.1200`) are consumables. Coins go into
+>   the pair's shared balance and buy pieces for the shared room. They never expire.
+> - **Ourio Plus** (`com.ourio.app.plus.monthly`, `.yearly`) is one auto-renewable subscription
+>   for a couple. Billet is an app for exactly two linked accounts: the two partners share one
+>   room, one cat and one balance. When either partner subscribes, our server records the
+>   subscription on the buyer's account and gives Plus to the pair that account belongs to. The
+>   partner gets the same Plus without paying, the way Paired and other couples apps work. The
+>   partner never sees a price, a renewal date or a manage button. Only the buyer can manage or
+>   cancel, through Apple. Family Sharing is off. If the pair ends, Plus stays with the buyer.
+> - **What Plus includes** is listed on the purchase sheet, and every item is in this build: a
+>   parcel each paid month (the pair chooses one piece for the room and keeps it for good), the
+>   reading of the couple quiz and the quiz packs after the first, new tier-list games and own
+>   themes, and room for more pieces and photos. The yearly plan has a 7-day free trial for Apple
+>   Accounts that never had one. Nothing bought or chosen is taken away when Plus ends.
+> - **Where it is offered:** a row in the Shop and in Settings, one dismissible card on Home, the
+>   quiz reading's card, and `<onboarding page, if the experiment is on>`. Each has a visible
+>   Close or Skip. No sheet opens by itself, and no notification advertises Plus.
+> - **Server switches:** coin packs and Plus are behind the server flags `payments` and `plus`,
+>   both on for this review. Accounts that declared 13 to 17 are not offered Plus.
+> - **To test:** the review pair above can buy in the sandbox. After a purchase on your device,
+>   the review partner has Plus too; its side is shown by our server, not by a second device.
+>   Restore Purchases is on the Plus sheet. Terms: `<TERMS URL>`. Privacy: `<PRIVACY URL>`.

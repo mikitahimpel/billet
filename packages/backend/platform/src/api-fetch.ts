@@ -59,6 +59,8 @@ import { PaymentsRoutes } from "@billet/backend-payments/payments-routes";
 import { PlusRoutes } from "@billet/backend-payments/plus-routes";
 import { QuizRoutes } from "@billet/backend-quiz/quiz-routes";
 import { QuizService } from "@billet/backend-quiz/quiz-service";
+import { RecapRoutes } from "@billet/backend-recap/recap-routes";
+import { RecapService } from "@billet/backend-recap/recap-service";
 import { PlusService } from "@billet/backend-payments/plus-service";
 import { PaymentsService } from "@billet/backend-payments/payments-service";
 import { ReviewRoutes } from "@billet/backend-review/review-routes";
@@ -72,7 +74,6 @@ import { respondAppLink } from "./app-links.ts";
 import { countInvitePage, opensInvitePage } from "./invite-page-count.ts";
 import { readServedStatus } from "./app-status-live.ts";
 import { gateRequest } from "./maintenance-gate.ts";
-import { EventSinkLive } from "./event-sink-live.ts";
 import { FlagConfigRepositoryLive } from "./flag-config-repository-live.ts";
 import { FlagsRepositoryLive } from "./flags-repository-live.ts";
 import { FlowRunStoreLive } from "./flow-run-store-live.ts";
@@ -80,7 +81,6 @@ import { FlowStoreLive } from "./flow-store-live.ts";
 import { ClaimSwitchLive, FlowsSwitchLive } from "./flows-switch-live.ts";
 import { RunEventGateLive } from "./run-event-gate-live.ts";
 import { WebPlusLive } from "./web-plus-live.ts";
-import { PairVariantsLive } from "./pair-variants-live.ts";
 import { OnboardingRepositoryLive } from "./onboarding-repository-live.ts";
 import { AccountNoticesLive, AccountRepositoryLive } from "./account-repository-live.ts";
 import { AppleIdentityLive } from "./apple-identity-live.ts";
@@ -104,6 +104,7 @@ import { PaymentsRepositoryLive } from "./payments-repository-live.ts";
 import { PaymentsSwitchLive } from "./payments-switch-live.ts";
 import { PlusGateLive } from "./plus-gate-live.ts";
 import { QuizAccessLive } from "./quiz-access-live.ts";
+import { RecapAccessLive } from "./recap-access-live.ts";
 import { allExperiments, FeatureHooksLive, moduleRoutes } from "./feature-modules.ts";
 import { PartnerPushLive } from "./partner-push-live.ts";
 import { QuizRepositoryLive } from "./quiz-repository-live.ts";
@@ -178,6 +179,7 @@ const apiRoutes = (
     OnboardingRoutes,
     FlowsRoutes,
     QuizRoutes,
+    RecapRoutes,
     moduleRoutes(env),
   ).pipe(
     Layer.provide(
@@ -215,7 +217,6 @@ const apiRoutes = (
         // TMDB or Wikidata per pair, by `titles-free`; dev always gets Wikidata.
         TitleSourceChoiceLive.pipe(Layer.provide(FlagsService.layer)),
         FlagsService.layer,
-        PairVariantsLive,
         ServiceStatus.with(status),
         plusServices,
         // Web flows answer 404 until the `web-flows` flag is on for everyone; only dev sells,
@@ -237,6 +238,21 @@ const apiRoutes = (
         QuizService.layer.pipe(
           Layer.provide(
             QuizAccessLive.pipe(
+              Layer.provide(
+                Layer.mergeAll(
+                  FlagsService.layer,
+                  PlusGateLive.pipe(Layer.provide(FlagsService.layer)),
+                  plusServices,
+                ),
+              ),
+            ),
+          ),
+        ),
+        // The weekly recap answers 404 until `weekly-recap` is on for the pair, except on dev;
+        // its insights need the pair's Plus.
+        RecapService.layer.pipe(
+          Layer.provide(
+            RecapAccessLive(env.PAIR_ROOM).pipe(
               Layer.provide(
                 Layer.mergeAll(
                   FlagsService.layer,
@@ -271,7 +287,6 @@ const apiRoutes = (
         OnboardingCatalogue.seed,
         MetricsLive(env),
         Experiments.with(experiments),
-        EventSinkLive(env.EVENTS),
         MediaStoreLive(env.MEDIA),
         ShopStoreLive(env.DB),
         ShopArtLive(env.MEDIA),

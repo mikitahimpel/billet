@@ -18,7 +18,7 @@ public struct WhatsNewSheet<Art: View>: View {
   }
 
   public var body: some View {
-    BilletSheet(WhatsNewCopy.barTitle, size: .fit, alignment: .center) {
+    BilletSheet(WhatsNewCopy.barTitle, size: .fit) {
       WhatsNewList(release: release) { art }
     } primary: {
       PrimaryButton(WhatsNewCopy.continueTitle, action: close)

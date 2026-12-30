@@ -38,7 +38,9 @@ public struct GlassSegmented<Value: Hashable>: View {
     .accessibilityElement(children: .contain)
   }
 
-  /// Clipped to the capsule: a segment scrolled to the end slides under its rounded edge.
+  /// Inside the capsule, segments that run past its ends fade out over a segment's own side
+  /// padding, so one scrolled half out reads as more to come rather than a word cut at the rim. A
+  /// segment at rest keeps its title clear of the fade.
   private var scrollingRow: some View {
     ScrollViewReader { reader in
       ScrollView(.horizontal) {
@@ -46,6 +48,7 @@ public struct GlassSegmented<Value: Hashable>: View {
       }
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+      .mask { EdgeFade(width: Space.l) }
       .clipShape(.capsule)
       .onChange(of: selection, initial: true) { _, value in
         withAnimation(Motion.spring(0.3)) { reader.scrollTo(value, anchor: .center) }
@@ -89,6 +92,21 @@ public struct GlassSegmented<Value: Hashable>: View {
       }
     }
     .padding(Self.inset)
+  }
+}
+
+/// Opaque in the middle, clear at both ends over `width`.
+private struct EdgeFade: View {
+  let width: CGFloat
+
+  var body: some View {
+    HStack(spacing: 0) {
+      LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+        .frame(width: width)
+      Color.black
+      LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+        .frame(width: width)
+    }
   }
 }
 

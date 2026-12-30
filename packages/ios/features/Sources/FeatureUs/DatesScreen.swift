@@ -60,14 +60,10 @@
           .background(alignment: .top) { viewportProbe }
         }
         .scrollIndicators(.hidden)
-        .scrollHeader {
-          VStack(spacing: 0) {
-            SheetSubtitle(text: "Swipe together, or let \(CatProfile.name()) pick")
-              .padding(.horizontal, Space.gutter)
-            modeRow
-            if mode != .dates { filterBar }
-          }
-          .padding(.bottom, Space.s)
+        .sheetHeader {
+          SheetSubtitle(text: "Swipe together, or let \(CatProfile.name()) pick")
+          modeRow
+          if mode != .dates { filterBar }
         }
         .overlay { matchOverlay }
       }
@@ -392,32 +388,24 @@
             withAnimation(Motion.spring(0.25)) { mode = item }
           }
         }
-        Spacer(minLength: 0)
       }
-      .padding(.horizontal, Space.gutter)
-      .padding(.top, Space.l)
     }
 
     private var filterBar: some View {
-      ScrollView(.horizontal) {
-        HStack(spacing: Space.s) {
-          filtersButton
-          if filter.isEmpty {
-            ForEach(DatePreset.all) { preset in
-              FilterChip(preset.title, isSelected: false) {
-                withAnimation(Motion.spring(0.2)) { filter = preset.filter }
-              }
-            }
-          } else {
-            ForEach(filter.tags, id: \.self) { tag in
-              removableChip(tag)
+      ChipRow {
+        filtersButton
+        if filter.isEmpty {
+          ForEach(DatePreset.all) { preset in
+            FilterChip(preset.title, isSelected: false) {
+              withAnimation(Motion.spring(0.2)) { filter = preset.filter }
             }
           }
+        } else {
+          ForEach(filter.tags, id: \.self) { tag in
+            removableChip(tag)
+          }
         }
-        .padding(.horizontal, Space.gutter)
       }
-      .scrollIndicators(.hidden)
-      .padding(.top, Space.m)
     }
 
     private var filtersButton: some View {

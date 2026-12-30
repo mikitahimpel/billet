@@ -205,13 +205,13 @@ the mapping (every variant has a screen; an unknown one has none), then add the 
 
 First-party only: counts kept on our own backend, no third-party SDK, nothing sent anywhere else.
 
-**What is recorded.** One row per person, event name and UTC day in `pair_events` (D1): the pair
-(empty before pairing), the person, the name, the day, how many times, the first and last moment,
-and for what the app reports, the build and system it sent with its latest report that day
-(`app_version`, `os`: the same values Analytics Engine gets, in the same shapes; null for what the
-server records itself, and for rows from before 2026-11-04). Nothing else: no note, image, stroke,
-text, device, address or place. The names are a closed
-list in `packages/contracts/domain/src/metrics.ts`:
+**What is recorded.** One row per event in Basin's table `analytics.events`
+([analytics.md](analytics.md#basin)): the event's id, when, its UTC day, the name, a detail and a
+value where the name takes one, the person as a random `analytics_id` (never the user id), the pair
+as a one-way hash (empty before pairing), and for what the app reports, the build and system it
+sent (`app_version`, `os`; null for what the server records itself). Nothing else: no note, image,
+stroke, text, device, address or place. The names are a closed list in
+`packages/contracts/domain/src/metrics.ts`:
 
 | Name | Who records it | When |
 | --- | --- | --- |
@@ -230,75 +230,29 @@ itself is refused with 400. Counting never fails a request: if the database is d
 lost and a fixed line is logged. Adding a name means adding it to the list, to the table above and
 to `docs/privacy.md`, because it is a privacy decision.
 
-### Analytics Engine
-
-Each event the app reports to `POST /v1/events` and the server accepts is also written to Workers
-Analytics Engine (binding `EVENTS`, dataset `<stack>_<stage>_events`: `ourio_dev_events`,
-`ourio_prod_events`; dev's rows from before the `ourio` stack are in `billet_dev_events`,
-[alchemy.md](alchemy.md#stack-name)), for slicing by build and
-system with the SQL API. A refused request writes nothing. The row is fixed by
-`packages/backend/platform/src/event-sink-live.ts`; never reorder it, only add at the end:
-
-| Column | Holds |
-| --- | --- |
-| `index1` | the pair hash, or `unpaired` (Analytics Engine samples by this, so a pair stays together) |
-| `blob1` | the event name, one the app reports (above and in [analytics.md](analytics.md)) or `AccountDeleted` |
-| `blob2` | the pair hash: first 16 hex digits of SHA-256 of `billet-pair:<pair id>`; empty before pairing |
-| `blob3` | the pair's stored variants, `key=variant` joined by commas in key order; empty when none |
-| `blob4` | app version from `x-billet-app-version`, `<marketing>+<build>` such as `1.2.0+14`, else `unknown` |
-| `blob5` | system from `x-billet-os`, such as `iOS 26.1`, else `unknown` |
-| `blob6` | the event's detail (a catalogue id or a word from a closed list); empty when none |
-| `double1` | `1` (sum it; read `_sample_interval` too when the dataset is sampled) |
-| `double2` | the event's value: coins for `ShopItemBought`, `ShopBundleBought`, `ShopGiftSent`, `ShopPurchaseUndone` and `ShopDailyGiftClaimed`, else `0` |
-
-Not in the row: the user id, the Apple subject, any email, the IP address, the country or city,
-and anything a note says or shows. The two headers are accepted only in exactly the shapes above;
-anything else (free text, an email) is stored as `unknown`. Country is left out on purpose:
-`docs/privacy.md` promises no location, and some users are minors. Adding it is a privacy-policy
-change for the owner to make first.
-
 **Why Basin, not Analytics Engine.** The funnel and the north star join one person's events across
 days and need both partners of a pair (both sent a note on day 7, D1/D7/D30 retention, time to
-first note). Analytics Engine keeps rows for three months, samples them and has no user id by
-design, so it cannot answer those. Basin keeps every event with a random person id
-([analytics.md](analytics.md#basin)) and is what the admin panel reads. Analytics Engine is still
-written while D1 and Basin are both written, and read by nobody; a query by hand, with an Account
-Analytics read token:
+first note). Analytics Engine keeps rows for three months, samples them and has no person by
+design, so it cannot answer those. Basin keeps every event with a random person id, and the admin
+panel reads it.
 
-```sql
-SELECT blob4 AS app_version, SUM(_sample_interval * double1) AS opens
-FROM ourio_dev_events
-WHERE blob1 = 'AppOpened' AND timestamp > NOW() - INTERVAL '7' DAY
-GROUP BY app_version ORDER BY opens DESC
-```
+Because the rows carry a person id and a pair hash they are personal data, even without content.
+The App Store privacy label has to declare usage data (product interaction) used for analytics and
+linked to the user; "no third parties" keeps the label short, not empty. Deleting the account
+deletes its `analytics_id`, so its rows no longer lead back to anyone.
 
-Because the rows carry a user and a pair id they are personal data, even without content. The App
-Store privacy label has to declare usage data (product interaction) used for analytics and linked
-to the user; "no third parties" keeps the label short, not empty. Rows are removed with the account
-once account deletion (#21) exists.
-
-**The funnel** (`pnpm metrics:report`, the owner only): invites made, how many inviters ended up in a
-pair, pairs formed, widget added by both partners, a first note each way, time to the first note,
-both partners active on day 1, 7 and 30, notes per pair per day, how many watched the opening, and
-per experiment variant the north star below. Days are UTC days, counted from the day the pair formed.
+**The funnel** is in the admin panel's Overview and Funnels ([admin.md](admin.md)): invites made,
+how many inviters ended up in a pair, pairs formed, a first note, a second day, both partners active
+on day 1 and 7, notes per pair per day, and per experiment variant the north star below. Days are
+UTC days, counted from the day the pair formed.
 
 **North star (proposed):** the share of pairs where **both** partners sent a note on day 7 (day 0 is
 the day they paired). It measures what the product is for: a couple that is still writing to each
 other a week later. Only pairs that have reached day 7 are counted, so a young pair is not a failure.
 "Active" has a looser version too (a note sent, or the app or a room opened), shown next to it.
 
-**Reading it.** The command needs a Cloudflare API token that can only read D1, so a leak can read
-counts and change nothing, and the script sends `SELECT` statements and nothing else (a test checks
-this). Run it through Proton Pass and never type the token:
-
-```sh
-PROTON_PASS_AGENT_REASON="billet metrics report" pp run --env-file .env.pass -- \
-  env BILLET_D1_DATABASE_ID=<the stage's D1 database id> pnpm metrics:report
-```
-
-The report prints a 95% interval next to every share, and under each experiment says plainly when
-there are too few pairs to pick a winner (fewer than 100 in a variant that has reached day 7).
-There is no endpoint: nothing on the internet serves these numbers.
+The panel prints a 95% interval next to every share, and says plainly when there are too few pairs
+to pick a winner (fewer than 100 in a variant that has reached day 7).
 
 ## App Store rules
 

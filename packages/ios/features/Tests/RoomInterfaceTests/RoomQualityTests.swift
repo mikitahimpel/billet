@@ -256,6 +256,14 @@ typealias Heat = RoomConditions.Heat
     #expect(SplatPruning.survivors(importance: importance, keeping: 1) == [0, 1, 2, 3, 4])
   }
 
+  @Test func eachPartKeepsItsOwnShareAndUnpartedSplatsStay() {
+    // The head's splats (part 1) are all less important than the body's (part 0); cut together, it would vanish.
+    let importance: [Float] = [0.9, 0.8, 0.7, 0.6, 0.1, 0.05, 0.04, 0.03, 0.01]
+    let parts: [Int?] = [0, 0, 0, 0, 1, 1, 1, 1, nil]
+    let kept = SplatPruning.survivors(importance: importance, keeping: 0.5, parts: parts)
+    #expect(kept == [0, 1, 4, 5, 8])
+  }
+
   @Test func tiesGoToTheLowerIndex() {
     #expect(SplatPruning.survivors(importance: [1, 1, 1, 1], keeping: 0.5) == [0, 1])
   }

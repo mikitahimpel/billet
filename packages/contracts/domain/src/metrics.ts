@@ -115,6 +115,9 @@ const coreClientEventNames = [
   "QuizFinished",
   /** detail: which part of the couple quiz's results was opened. */
   "ReportOpened",
+  /** The weekly recap's card drew a week (once per week per phone); its sheet opened. */
+  "RecapShown",
+  "RecapOpened",
 ] as const;
 type CoreClientEventName = (typeof coreClientEventNames)[number];
 
@@ -225,6 +228,8 @@ const coreClientEventRules: { readonly [Name in CoreClientEventName]: ClientEven
   QuizStarted: { detail: "id", required: true },
   QuizFinished: { detail: "id", required: true },
   ReportOpened: { detail: ["side-by-side", "reading"], required: true },
+  RecapShown: { detail: "none" },
+  RecapOpened: { detail: "none" },
 };
 
 export const clientEventRules = {
@@ -268,7 +273,7 @@ export const ClientEvent = Schema.Struct({
 }).check(Schema.makeFilter((event) => clientEventProblem(event) ?? true));
 export type ClientEvent = typeof ClientEvent.Type;
 
-/** `AccountDeleted` goes to Analytics Engine only, since the account's counts go with it.
+/** `AccountDeleted` is declared but not recorded: the account's analytics id goes with it.
  * `DemoPairClaimed` (a dev-stage demo partner) stays in pair history, out of the funnel. */
 export const ServerEventName = Schema.Literals([
   "InviteCreated",

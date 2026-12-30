@@ -1,0 +1,11 @@
+struct Good: View {
+  var body: some View {
+    BilletSheet("Settings") {
+      NavigationLink("Blocked") { Page("Blocked") { Text("Nobody") } }
+    }
+    // A NavigationStack is BilletSheet's, not ours.
+    Text("NavigationStack")
+  }
+}
+
+struct MyNavigationStackHelper {}

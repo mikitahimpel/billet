@@ -1,0 +1,34 @@
+struct Good: View {
+  @State private var done = false
+  var body: some View {
+    VStack {
+      if done {
+        ResultCard().transition(.opacity)
+      }
+      if done {
+        ResultCard()
+      } else {
+        TrayCard()
+      }
+      Card {
+        if done {
+          ResultRows()
+        } else {
+          TrayRows()
+        }
+      }
+      .transition(.opacity)
+      if done {
+        VStack { ForEach(items) { Row($0).transition(.opacity) } }
+      } else {
+        TrayCard().transition(.opacity)
+      }
+      #if DEBUG
+        Debug().transition(.opacity)
+      #else
+        Release().transition(.opacity)
+      #endif
+    }
+    .animation(Motion.standard, value: done)
+  }
+}

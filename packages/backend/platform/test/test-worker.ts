@@ -9,6 +9,7 @@ import type { RoomMigrations } from "../src/room-database.ts";
 
 // The Worker under test: exports the object class, as apps/api/src/worker.ts does.
 import { PairRoom as LivePairRoom } from "../src/pair-room-durable-object.ts";
+import { recordingStream } from "./recorded-events.ts";
 import { testNowOf } from "./test-now.ts";
 
 /**
@@ -76,8 +77,9 @@ export class BrokenRoom extends DurableObject {
 export default {
   // The gate and the rate limit read TEST_NOW, so a test's requests share one rate-limit window
   // instead of straddling a minute boundary of the real clock. Better Auth still reads the real one.
+  // Events go to `recordedEvents` instead of a Basin stream.
   fetch: (request: Request, env: WorkerEnv, ctx: ExecutionContext) =>
-    respondApi(request, env, ctx, testExperiments, () =>
+    respondApi(request, { ...env, EVENT_STREAM: recordingStream }, ctx, testExperiments, () =>
       testNowOf(env as { readonly TEST_NOW?: string }),
     ),
 };

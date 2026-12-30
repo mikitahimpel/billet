@@ -183,6 +183,42 @@ export const rules = [
     fix: "Give the Text, or the stack around it, a .font(.ourio*), or put it in a design component.",
     find: textWithoutRole,
   },
+  {
+    id: "sheet-presentation",
+    what: "presentation settings of our own (detents, drag indicator, background, corners, sizing)",
+    fix: "A sheet is a BilletSheet with size:; the design package owns its detents, ground and corners (docs/design-system.md#rules).",
+    pattern: /\.presentation(?:Detents|DragIndicator|Background|CornerRadius|Sizing)\(/g,
+  },
+  {
+    id: "sheet-template",
+    what: "hand-built sheets (NavigationStack)",
+    fix: "A sheet is a BilletSheet, which carries the navigation stack; a pushed screen is a Page (docs/design-system.md#rules).",
+    pattern: /\bNavigationStack\b/g,
+  },
+  {
+    id: "sheet-expand",
+    what: "pages that grow their sheet after the push (.expandsSheet())",
+    fix: "Open the sheet at the size its pages need (BilletSheet size:); a sheet that grows after the push draws its content late (docs/design-system.md#rules).",
+    pattern: /\.expandsSheet\(/g,
+  },
+  {
+    id: "spacer-centring",
+    what: "stacks centred by a Spacer at each end",
+    fix: "Content is pinned to the top; only an EmptyState is centred, and BilletSheet centres a lone one itself (docs/design-system.md#rules).",
+    find: spacerCentring,
+  },
+  {
+    id: "surface-swap",
+    what: "if/else branches that each bring their own .transition",
+    fix: "Keep one surface and animate its contents; two surfaces swapped with their own transitions arrive apart (docs/design-system.md#motion).",
+    find: surfaceSwap,
+  },
+  {
+    id: "space-arithmetic",
+    what: "gaps made by arithmetic on Space with a number",
+    fix: "Gaps come from the scale 4/8/12/16/24/32 (Space.*) by role; never a token plus or times a number (docs/design-system.md#tokens).",
+    pattern: /\bSpace\.\w+\s*[-+*/]\s*\d/g,
+  },
 ];
 
 const openers = { "(": ")", "{": "}", "[": "]" };
@@ -322,6 +358,98 @@ function enclosingOpen(code, at) {
   return -1;
 }
 
+/** Stacks whose content starts with a `Spacer(` and ends with one (modifiers allowed). */
+function spacerCentring(code) {
+  const hits = [];
+  for (const match of code.matchAll(
+    /(?<![\w.])(?:VStack|HStack|ZStack|LazyVStack|LazyHStack)\b/g,
+  )) {
+    const open = stackContentOpen(code, match.index + match[0].length);
+    if (open < 0) continue;
+    const close = closing(code, open);
+    if (startsWithSpacer(code, open, close) && endsWithSpacer(code, open, close)) {
+      hits.push(match.index);
+    }
+  }
+  return hits;
+}
+
+/** The brace that opens a stack's content: `VStack {` or `VStack(spacing: 0) {`; -1 if none. */
+function stackContentOpen(code, after) {
+  let k = after;
+  const args = /^\s*\(/.exec(code.slice(k));
+  if (args) k = closing(code, k + args[0].length - 1) + 1;
+  const brace = /^\s*\{/.exec(code.slice(k));
+  return brace ? k + brace[0].length - 1 : -1;
+}
+
+function startsWithSpacer(code, open, close) {
+  return /^\s*Spacer\(/.test(code.slice(open + 1, close));
+}
+
+function endsWithSpacer(code, open, close) {
+  const body = code.slice(open + 1, close);
+  const spacers = [...body.matchAll(/(?<![\w.])Spacer\(/g)];
+  const last = spacers.at(-1);
+  // A lone Spacer is both first and last and centres nothing.
+  if (!last || last.index === body.search(/\S/)) return false;
+  const at = open + 1 + last.index;
+  if (enclosingOpen(code, at) !== open) return false;
+  const end = closing(code, at + last[0].length - 1);
+  const rest = code.slice(end + 1, close).replace(/\s/g, "");
+  return rest === chainAfter(code, end).replace(/\s/g, "");
+}
+
+/** `if … { … } else { … }` chains in which two or more branches carry their own `.transition(`. */
+function surfaceSwap(code) {
+  const hits = [];
+  for (const match of code.matchAll(/(?<![\w.#])if\b/g)) {
+    if (/\belse\s*$/.test(code.slice(0, match.index))) continue;
+    const branches = ifBranches(code, match.index + match[0].length);
+    const withTransition = branches.filter(([open, close]) =>
+      topLevelTransition(code, open, close),
+    );
+    if (withTransition.length >= 2) hits.push(match.index);
+  }
+  return hits;
+}
+
+/** The `[open, close]` braces of each branch of the `if` whose condition starts at `from`. */
+function ifBranches(code, from) {
+  const branches = [];
+  let k = from;
+  for (;;) {
+    const open = bodyOpen(code, k);
+    if (open < 0) return branches;
+    const close = closing(code, open);
+    branches.push([open, close]);
+    const next = /^\s*else\s*(?:if\b)?/.exec(code.slice(close + 1));
+    if (!next) return branches;
+    k = close + 1 + next[0].length;
+  }
+}
+
+/** The first `{` outside parentheses and brackets from `from`: the body after a condition. */
+function bodyOpen(code, from) {
+  let depth = 0;
+  for (let k = from; k < code.length; k++) {
+    const c = code[k];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === "{" && depth === 0) return k;
+    else if (c === "}" && depth === 0) return -1;
+  }
+  return -1;
+}
+
+/** Whether a `.transition(` is chained on a view directly inside the branch `open`…`close`. */
+function topLevelTransition(code, open, close) {
+  const body = code.slice(open + 1, close);
+  return [...body.matchAll(/\.transition\(/g)].some(
+    (m) => enclosingOpen(code, open + 1 + m.index) === open,
+  );
+}
+
 /** The declaration keyword of the line a brace opens on, for `var body: some View {` and the like. */
 function precedingKeyword(code, at) {
   const lineStart = code.lastIndexOf("\n", at) + 1;
@@ -403,12 +531,14 @@ export function checkFeatureRules({ root, update = false, base = null }) {
   }
 
   if (update) {
-    // Never raises a count: a cleanup lowers the baseline, nothing raises it.
+    // Never raises a count: a cleanup lowers the baseline, nothing raises it. A rule the baseline
+    // does not have yet starts from what it finds, as shrinkOnly lets it.
     const next = {};
     for (const rule of rules) {
       const counts = {};
+      const known = baseline[rule.id];
       for (const [file, count] of Object.entries(found[rule.id])) {
-        const allowed = baseline[rule.id]?.[file] ?? (existsSync(baselinePath) ? 0 : count);
+        const allowed = known ? (known[file] ?? 0) : count;
         const kept = Math.min(count, allowed);
         if (kept > 0) counts[file] = kept;
       }
