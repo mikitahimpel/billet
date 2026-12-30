@@ -445,13 +445,13 @@ struct HomeView: View {
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {
-                            // The room's menu, and the cat's needs at the row's other end: both belong to the World.
-                            // Her daily line about the partner hangs from her portrait.
+                            // The room's menu, and at the row's other end what acts on the room: its lights, Decorate
+                            // and the cat with her needs. Her daily line about the partner hangs from her portrait.
                             VStack(spacing: Space.s) {
                                 HStack(spacing: GlassMetrics.gap) {
                                     RoomMenu(state: state, select: select)
                                     Spacer(minLength: 0)
-                                    if room.game == nil, !arranging { petButton }
+                                    if room.game == nil, !arranging { roomControls }
                                 }
                                 if waitsForPartner, partnerWait.isAsking, room.game == nil, !arranging {
                                     CatAskBubble(
@@ -570,6 +570,16 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder private var roomControls: some View {
+        if BedroomLights.showsSwitch(in: state.room.scene, at: lightsClock) { lightsButton }
+        let waiting = state.decor.state.closetCount
+        GlassIconButton(symbol: "sofa.fill", label: "Decorate", badge: waiting > 0 ? .count(waiting) : .none) {
+            state.decor.send(.opened(item: nil))
+        }
+        .accessibilityIdentifier("decorate")
+        petButton
+    }
+
     private var petButton: some View {
         PetButton(state: state, needs: { room }) { game in
             state.care.played(game)
@@ -592,21 +602,7 @@ struct HomeView: View {
             }
             // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
             if !hunting { offerCards }
-            HStack(alignment: .bottom) {
-                if let showcase = room.showcase { ShowcaseLabel(label: showcase) }
-                Spacer(minLength: 0)
-                // Over the "+", centred on it and as far above it as the bar is beside it: one column of glass.
-                let waiting = state.decor.state.closetCount
-                VStack(spacing: GlassMetrics.gap) {
-                    if BedroomLights.showsSwitch(in: state.room.scene, at: lightsClock) { lightsButton }
-                    GlassIconButton(
-                        symbol: "sofa.fill", label: "Decorate", badge: waiting > 0 ? .count(waiting) : .none
-                    ) { state.decor.send(.opened(item: nil)) }
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .accessibilityIdentifier("decorate")
-                }
-                .frame(width: TabBar.height)
-            }
+            if let showcase = room.showcase { ShowcaseLabel(label: showcase) }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { petControlsTop = $0 }
         .onDisappear { petControlsTop = nil }

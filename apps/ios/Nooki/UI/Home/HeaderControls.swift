@@ -28,7 +28,13 @@ struct MoodHeaderButton: View {
 
     var body: some View {
         GlassIconButton(label: "How are you?", action: action) {
-            MoodArt(mood: mine?.mood, size: 30)
+            // Without a mood of your own the button asks, as a glyph: the plain mood face is a cat, and the header's
+            // one cat is Mochi's portrait beside the room menu.
+            if let mine {
+                MoodArt(mood: mine.mood, size: 30)
+            } else {
+                GlassSymbol(name: "face.smiling")
+            }
         }
         .glassControlBadge(shown: theirs != nil) {
             if let theirs {
