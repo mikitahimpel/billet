@@ -247,8 +247,9 @@ enum FoodLook {
 /// food's middle, a little apart and staggered as slices land. The left half falls leftward, the right half
 /// rightward.
 enum Fall {
-    /// How much of a laid piece's width the next one covers; below 0, the gap between them.
-    static let overlap: Float = -0.15
+    /// How much of a laid piece's width the next one covers: a little, so the row of four stays inside the close frame
+    /// of the chop, about 9 cm across for a tomato, and each slice still shows its cut face.
+    static let overlap: Float = 0.25
     static let stagger: Float = 0.005
 
     @MainActor
