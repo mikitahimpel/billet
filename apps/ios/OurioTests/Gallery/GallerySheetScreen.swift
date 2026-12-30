@@ -451,6 +451,7 @@ final class GalleryUsHost: UsHost {
     func thumbnail(_ name: String, _ maxPixels: Int) -> UIImage? { home.thumbnail(name, maxPixels) }
     func addMoment(_ image: UIImage, caption: String, shares: Bool) -> Bool { false }
     func refreshGifts() async {}
+    func visitCat() {}
 
     func gamesSection() -> AnyView {
         guard let paired else { return home.gamesSection() }

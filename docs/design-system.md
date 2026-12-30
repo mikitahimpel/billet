@@ -75,12 +75,13 @@ sits only between a title and the line under it.
    until something changed, closing asks "Discard changes?" and a swipe down is blocked meanwhile. A count under
    the title is `subtitle:`, in the same slot.
 4. **One card, one inset.** Cards and grouped sections are `cardSurface()` at `Radius.card`
-   ([cards-v2.md](design/cards-v2.md): an opaque fill lit from above, a 1 pt highlight edge, one pre-rendered
-   shadow), padded by
+   (one flat `Ink.surface` a rung above the screen and a hairline edge, no shadow: shadows belong to what floats,
+   `Toast`, sheets and glass), padded by
    `CardMetrics.padding` (`check-design.mjs` fails on a `.cardSurface()` padded by anything else on every side); screens and sheets keep `Space.gutter` (20) at the sides, 16 over the room. A card that opens
-   something starts with `CardHeader`. The surface's gradient, edge and shadow are the package's; feature code adds
-   none of its own, and a card with its own fill takes `.cardShadow()`. One `warm` card per screen. No blur or
-   material on a card.
+   something starts with `CardHeader`. The surface and its edge are the package's; feature code adds none of its
+   own, and no shadow (`.cardShadow()` is `Toast`'s). One `warm` card per screen at most; on a screen of cards
+   (Us) they all share the one surface. No blur or material on a card. A card that is itself the button shows
+   its step as a `StepPill`, the pill button's face, not a `Chip` tag (`ModuleCard`).
 5. **One shape language** (see [Shape](#shape)): corners come from `Radius`, fields from `Field`, and nothing in
    feature code writes a radius as a number. CI fails on a new one (`check-design.mjs`, `radius-baseline.json`).
 6. **One primary action per screen:** `PrimaryButton`, honey, full width. Next to it `SecondaryButton`. A
@@ -112,11 +113,13 @@ sits only between a title and the line under it.
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
     below the bar, so only what has scrolled under it softens. Before iOS 26 Home's bars draw the fade themselves.
-    Never a hard edge, and never a gradient or ground of your own laid under a bar: it shows as a band. In a
-    sheet and under the tabs' shared header the system draws no edge effect, so the package lays a **scroll
-    ground**: `.scrollGround()` draws the screen's colour behind the bars once content scrolls under them, fading
-    out over `Space.xl` below, and nothing at rest. `BilletSheet`, `Page`, `TabPage` and the Shop apply it; a tab
-    root with a scroll view of its own adds it there. Chips, a search field or a subtitle pinned over a sheet's
+    Never a hard edge, and never a gradient or ground of your own laid under a bar: it shows as a band. The tabs
+    sit on one flat `Ink.screen`, with no glow, vignette or bokeh, and their roots (`TabPage`, the Shop) take the
+    system's edge under the shared header and the tab bar. In a sheet the system draws no edge effect under its
+    bar, so the package lays a **scroll ground**: `.scrollGround()` draws the screen's colour behind the bar once
+    content scrolls under it, fading out over `Space.xl` below, and nothing at rest. `BilletSheet` and `Page`
+    apply it. A horizontal shelf inside a page (Us's Games) runs to the screen's edges with `contentMargins` and
+    stays clipped, never `scrollClipDisabled()`, which draws it past the page's soft edge. Chips, a search field or a subtitle pinned over a sheet's
     list go in the header slot (`header:`, or `.sheetHeader { }` on a sheet's own scroll view), which carries the
     same ground; `.scrollHeader { }` is the bare slot for a header that lays out its own insets. `check-design.mjs` fails on a scroll view without either in a file on the design package,
     and on `.scrollEdgeEffectStyle` or `.scrollEdgeEffectHidden` outside the design package.
@@ -344,7 +347,7 @@ bottom action slot the action is the sheet's `primary:` instead. Loading is the 
 `ErrorState` (with the one `RetryButton`), never a spinner at the top.
 
 **5. A tab's root** (Moments, Shop, Us): `TabPage { sections }` under the shared header; its own scroll view takes
-`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.scrollGround()`. A tab's switch is a
+`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.ourioScrollEdges()`. A tab's switch is a
 `PlaceSwitch` (or the shelves' `GlassSegmented`) in the header's `below` slot. No title of its own.
 
 **6. A pushed page or a list of cards** (Settings, Us, the Shop's Today): `Page { ... }`, then

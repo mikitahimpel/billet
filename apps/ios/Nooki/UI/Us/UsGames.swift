@@ -122,7 +122,10 @@ struct UsGamesSection: View {
                 }
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
-                .scrollClipDisabled()
+                // Out to the screen's edges, the posters resting on the column; clipped to its own band, so a
+                // poster never draws outside the page's scroll view, past its soft edge and under the tab bar.
+                .contentMargins(.horizontal, TabMetrics.side, for: .scrollContent)
+                .padding(.horizontal, -TabMetrics.side)
             }
         }
         .sheet(isPresented: $showsQuiz, onDismiss: { quiz?.send(.cancelTapped) }) {

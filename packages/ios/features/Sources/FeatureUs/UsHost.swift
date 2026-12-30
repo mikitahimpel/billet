@@ -38,6 +38,8 @@ import Wire
     /// Adds a photo to the moments, as the journal does; false when it could not be kept.
     func addMoment(_ image: UIImage, caption: String, shares: Bool) -> Bool
     func refreshGifts() async
+    /// Shows the World, where petting the cat is this phone's part of the day's streak.
+    func visitCat()
     /// The Games shelf, which the games themselves provide.
     func gamesSection() -> AnyView
     func gameScreen(_ game: UsGame) -> AnyView

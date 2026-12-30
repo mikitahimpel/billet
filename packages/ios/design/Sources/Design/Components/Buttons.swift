@@ -303,18 +303,62 @@ public struct PillButtonStyle: ButtonStyle {
 
   public func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.ourioCallout.weight(.semibold))
-      .foregroundStyle(isEnabled ? Ink.accentText : Ink.disabledText)
-      .padding(.horizontal, Space.m)
-      .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: Size.pill)
-      .background(isEnabled ? Ink.surfaceRaised : Ink.disabledFill, in: .capsule)
-      .overlay {
-        if isEnabled { Capsule().strokeBorder(Ink.accentText.opacity(0.45), lineWidth: 1) }
-      }
+      .modifier(PillFace(look: isEnabled ? .outlined : .disabled, fills: fullWidth))
       .frame(minHeight: Size.control)
       .contentShape(.rect)
       .scaleEffect(configuration.isPressed ? 0.97 : 1)
       .animation(Motion.spring(0.2), value: configuration.isPressed)
+  }
+}
+
+/// The pill button's face for a card that is itself the button (`ModuleCard`): its step reads as the
+/// action it is, not as a tag. `prominent` fills it with honey, while the partner waits on this phone.
+public struct StepPill: View {
+  let title: String
+  let prominent: Bool
+
+  public init(_ title: String, prominent: Bool = false) {
+    self.title = title
+    self.prominent = prominent
+  }
+
+  public var body: some View {
+    Text(title).modifier(PillFace(look: prominent ? .filled : .outlined, fills: false))
+  }
+}
+
+struct PillFace: ViewModifier {
+  enum Look { case outlined, filled, disabled }
+
+  let look: Look
+  let fills: Bool
+
+  func body(content: Content) -> some View {
+    content
+      .font(.ourioCallout.weight(.semibold))
+      .foregroundStyle(ink)
+      .padding(.horizontal, Space.m)
+      .frame(maxWidth: fills ? .infinity : nil, minHeight: Size.pill)
+      .background(fill, in: .capsule)
+      .overlay {
+        if look == .outlined { Capsule().strokeBorder(Ink.accentText.opacity(0.45), lineWidth: 1) }
+      }
+  }
+
+  private var ink: Color {
+    switch look {
+    case .outlined: Ink.accentText
+    case .filled: Ink.heroInk
+    case .disabled: Ink.disabledText
+    }
+  }
+
+  private var fill: AnyShapeStyle {
+    switch look {
+    case .outlined: AnyShapeStyle(Ink.surfaceRaised)
+    case .filled: Ink.accentFace
+    case .disabled: AnyShapeStyle(Ink.disabledFill)
+    }
   }
 }
 
