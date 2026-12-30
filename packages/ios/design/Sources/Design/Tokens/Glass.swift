@@ -13,7 +13,7 @@ extension EnvironmentValues {
 }
 
 /// Every floating surface picks a role; the role fixes the rest. With Reduce Transparency the
-/// tint is drawn solid as `Ink.surface`.
+/// glass is drawn solid as `Ink.surface`.
 public enum GlassRole: Sendable {
   case control
   /// Holds several controls that respond themselves, so the glass is not interactive.
@@ -97,7 +97,9 @@ private struct RoleGlass<S: InsettableShape>: ViewModifier {
     } else if rendering == .flat || reduceTransparency {
       content.background { shape.fill(Ink.surface) }
     } else if #available(iOS 26, macOS 26, *) {
-      content.glassEffect(.regular.tint(Ink.glassFill).interactive(role == .control), in: shape)
+      // The system's own glass, untinted: it keeps its glyphs legible by itself, and a tint dense enough to do that
+      // turns every control into a dark slab over the room.
+      content.glassEffect(.regular.interactive(role == .control), in: shape)
     } else {
       content.background {
         shape.fill(.ultraThinMaterial).overlay { shape.fill(Ink.glassFill) }
