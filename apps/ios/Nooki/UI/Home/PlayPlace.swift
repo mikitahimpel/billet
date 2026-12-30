@@ -10,16 +10,18 @@ import StoryInterface
 import SwiftUI
 import UsInterface
 import ProfileInterface
+import WidgetBridge
+import Wire
 
 extension AppSettings {
-    /// Labs: the pair's games live at a piece in the Living room. Off in Release; starts on in a Labs TestFlight
-    /// build (`PlayPlace.startsOn`), off in Debug.
+    /// Labs: the pair's games live at a piece in the Living room, whatever the server says. Starts on in a Labs
+    /// TestFlight build (`PlayPlace.startsOn`), off in Debug; a Release build reads only `play-place`.
     nonisolated static let gamesInRoomKey = "labs.gamesInRoom"
     /// What the place has shown: the partner's moves already seen and whether its sheet has explained itself.
     nonisolated static let playMemoryKey = "play.memory"
 }
 
-/// The Labs switch and the store of the piece in the Living room the pair's games live at
+/// The switch, the server flag and the store of the piece in the Living room the pair's games live at
 /// (`PlayPlaceMachine`).
 enum PlayPlace {
     /// The Labs switch's value before anyone touches it.
@@ -31,11 +33,12 @@ enum PlayPlace {
         #endif
     }()
 
-    static func isOn(_ switched: Bool) -> Bool {
+    /// In Debug and Labs builds the Labs switch decides; in Release, the server's `play-place`.
+    static func isOn(_ switched: Bool, remote: RemoteFlags) -> Bool {
         #if DEBUG || LABS_YES
         switched
         #else
-        false
+        remote.variant(of: Experiments.playPlace) == "on"
         #endif
     }
 
@@ -104,16 +107,19 @@ enum PlayGame: Hashable, Identifiable {
     }
 }
 
-/// A line's way in: one of the place's own games, or a feature module's sheet (docs/modules.md).
+/// A line's way in: one of the place's own games, or a feature module's sheet (docs/modules.md), or the locked page
+/// of a Plus game whose free game is played.
 enum PlayEntry: Hashable {
     case game(PlayGame)
     case module(String)
+    case locked(Wire.PlayGame)
 
     /// The line's identifier for UI tests: `play-sudoku`, `play-tier-lists`.
     var identifier: String {
         switch self {
         case .game(let game): "play-\(game)"
         case .module(let key): "play-\(key)"
+        case .locked(let game): "play-locked-\(game.rawValue)"
         }
     }
 }
@@ -129,10 +135,19 @@ struct PlayLine: Identifiable {
     /// What is going on now, nil when nothing is.
     let going: String?
     let news: PlayPlaceMachine.News?
+    /// How the row reads from the game's Plus access: plain, "Your first game is free", or a Plus chip.
+    let mark: PlayRowMark
+    /// Where a tap goes: the game, or its locked page.
+    let tap: PlayEntry
 
     var id: PlayEntry { entry }
 
-    init(game: PlayGame, detail: String, going: String?, news: PlayPlaceMachine.News?) {
+    /// `access` is the Plus game's, `.free` for one that stays free. `active`: a game of it is under way, which a
+    /// lock never stops.
+    init(
+        game: PlayGame, detail: String, going: String?, news: PlayPlaceMachine.News?,
+        access: PlayAccess = .free, active: Bool = false
+    ) {
         entry = .game(game)
         title = game.title
         symbol = game.symbol
@@ -140,6 +155,9 @@ struct PlayLine: Identifiable {
         self.detail = detail
         self.going = going
         self.news = news
+        mark = PlayRowMark(access)
+        let opens = PlayTap(access, going: active) == .open
+        tap = opens ? .game(game) : game.plus.map(PlayEntry.locked) ?? .game(game)
     }
 
     init(module key: String, _ line: ModulePlayLine) {
@@ -150,6 +168,16 @@ struct PlayLine: Identifiable {
         detail = line.detail
         going = line.going
         news = line.news
+        mark = .plain
+        tap = .module(key)
+    }
+
+    /// The row's second line, with the free game named while it is left.
+    var shownDetail: String {
+        switch mark {
+        case .plain, .plus: detail
+        case .firstFree: "\(detail)\nYour first game is free"
+        }
     }
 }
 
@@ -158,8 +186,14 @@ struct PlayLine: Identifiable {
 struct PlayBoard {
     let state: HomeState
     let session: ServerSession?
+    /// The Plus games' access, as the server last said; nothing is locked before it has.
+    var access: PlayAccessMachine.State = .unknown
 
     private var partner: PartnerWords { state.partnerWords }
+
+    private func plusAccess(of game: PlayGame) -> PlayAccess {
+        game.plus.map(access.access(of:)) ?? .free
+    }
 
     var lines: [PlayLine] {
         var lines: [PlayLine] = []
@@ -191,9 +225,10 @@ struct PlayBoard {
 
     var news: [PlayPlaceMachine.News] { lines.compactMap(\.news) }
 
+    /// A puzzle always opens: its screen shows the round under way, and its own start asks the gate.
     private func puzzle(_ game: PlayGame, detail: String) -> PlayLine {
         let here = session?.partnerHere == true ? "\(partner.sentenceStart) is here now" : nil
-        return PlayLine(game: game, detail: detail, going: here, news: nil)
+        return PlayLine(game: game, detail: detail, going: here, news: nil, access: plusAccess(of: game), active: true)
     }
 
     /// The newest dish waiting for this phone is the place's news.
@@ -209,13 +244,15 @@ struct PlayBoard {
     private var hideAndSeek: PlayLine {
         let model = state.mischief
         let detail = "Hide the toy mouse, or look for \(partner.possessive)"
+        let hideAccess = plusAccess(of: .hideAndSeek)
         if let theirs = model.theirs {
             let line = "\(partner.sentenceStart) hid the mouse for you"
             return PlayLine(game: .hideAndSeek, detail: detail, going: line,
-                            news: .init(key: "mischief.\(theirs.id)", line: line))
+                            news: .init(key: "mischief.\(theirs.id)", line: line), access: hideAccess, active: true)
         }
         let going = model.mine == nil ? nil : "Your mouse is still hidden"
-        return PlayLine(game: .hideAndSeek, detail: detail, going: going, news: nil)
+        return PlayLine(game: .hideAndSeek, detail: detail, going: going, news: nil, access: hideAccess,
+                        active: model.mine != nil)
     }
 
     private var drawGuess: PlayLine {
@@ -246,7 +283,9 @@ struct PlayBoard {
         let going = season.focus.flatMap { focus in
             season.chapter == .playing(focus) ? Self.going(season.cases[focus], partner: partner) : nil
         }
-        return PlayLine(game: .mystery, detail: detail, going: going, news: news)
+        let active = season.focus.map { season.chapter == .playing($0) } ?? false
+        return PlayLine(game: .mystery, detail: detail, going: going, news: news, access: plusAccess(of: .mystery),
+                        active: active)
     }
 
     private static func line(for mark: CaseMark, partner: PartnerWords) -> String {
@@ -311,15 +350,18 @@ struct PlayTogetherSheet: View {
                         ForEach(going) { line in
                             StatusRow(line.title, state: line.going ?? "", symbol: line.symbol,
                                       tint: line.tint, emphasis: isNew(line) ? .raised : .quiet,
-                                      action: "Open") { start(line.entry) }
+                                      action: "Open") { start(line.tap) }
                         }
                     }
                 }
                 GroupedSection(header: "Games") {
                     ForEach(lines) { line in
-                        Button { start(line.entry) } label: {
-                            Row(line.title, detail: line.detail, symbol: line.symbol, tint: line.tint) {
-                                RowChevron()
+                        Button { start(line.tap) } label: {
+                            Row(line.title, detail: line.shownDetail, symbol: line.symbol, tint: line.tint) {
+                                switch line.mark {
+                                case .plain, .firstFree: RowChevron()
+                                case .plus: Chip("Plus")
+                                }
                             }
                         }
                         .buttonStyle(RowButtonStyle())
@@ -348,6 +390,7 @@ struct PlayPresenting: ViewModifier {
     @State private var chosen: PlayEntry?
     @State private var screen: PlayScreen?
     @State private var hideAndSeek = false
+    @State private var locked: LockedPlay?
     @State private var openModule: OpenModule?
     /// The module whose sheet is up, kept past the sheet item so it hears that its sheet went down.
     @State private var shownModule: String?
@@ -361,7 +404,7 @@ struct PlayPresenting: ViewModifier {
         content
             .sheet(item: $opening, onDismiss: closed) { opening in
                 PlayTogetherSheet(
-                    lines: PlayBoard(state: state, session: session).lines, opening: opening,
+                    lines: PlayBoard(state: state, session: session, access: access).lines, opening: opening,
                     partner: state.partnerWords
                 ) { game in
                     chosen = game
@@ -370,12 +413,15 @@ struct PlayPresenting: ViewModifier {
             }
             .sheet(item: $screen) { screen in UsGameScreen(state: state, game: screen.game) }
             .sheet(isPresented: $hideAndSeek) { MischiefSheet(state: state) }
+            .playLockedPage($locked, state: state)
             .sheet(item: $openModule, onDismiss: moduleClosed) { open in
                 if let module = module(open.key) {
                     module.sheet(.home(state, session: session, plus: plus))
                 }
             }
     }
+
+    private var access: PlayAccessMachine.State { session?.playAccess.state ?? .unknown }
 
     private func moduleClosed() {
         module(shownModule)?.closed()
@@ -397,6 +443,9 @@ struct PlayPresenting: ViewModifier {
             module(key)?.opened()
             shownModule = key
             openModule = OpenModule(key: key)
+            return
+        case .locked(let lockedGame):
+            locked = LockedPlay(game: lockedGame)
             return
         case .game(let chosenGame):
             game = chosenGame

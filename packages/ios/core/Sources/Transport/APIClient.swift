@@ -132,6 +132,9 @@ public struct APIClient: Sendable {
   /// round than the move's. `.api(.invalidRequest)` past the limit of a round.
   public var movePairGame:
     @Sendable (PairGameMoveRequest) async throws(TransportError) -> PairGameRound
+  /// The chest's Plus games with their access for the pair. `.api(.notFound)` while the place is
+  /// off for the pair or this build, or while unpaired.
+  public var play: @Sendable () async throws(TransportError) -> PlayResponse
   /// Today's Who knows who round as this user sees it. `.api(.notFound)` while unpaired.
   public var guess: @Sendable () async throws(TransportError) -> GuessResponse
   /// Locks one answer of today's round; answers the round after it. `.api(.invalidRequest)` for
@@ -357,6 +360,9 @@ public struct APIClient: Sendable {
       @escaping @Sendable (PairGameMoveRequest) async throws(TransportError) -> PairGameRound = {
         (_) async throws(TransportError) in throw .network("offline")
       },
+    play: @escaping @Sendable () async throws(TransportError) -> PlayResponse = {
+      () async throws(TransportError) in throw .network("offline")
+    },
     guess: @escaping @Sendable () async throws(TransportError) -> GuessResponse = {
       () async throws(TransportError) in throw .network("offline")
     },
@@ -478,6 +484,7 @@ public struct APIClient: Sendable {
     self.markStory = markStory
     self.pairGames = pairGames
     self.movePairGame = movePairGame
+    self.play = play
     self.guess = guess
     self.answerGuess = answerGuess
     self.guessCatalog = guessCatalog

@@ -17,6 +17,7 @@ import WidgetUI
 import Payments
 import Persistence
 import PuzzlesInterface
+import RoomInterface
 import ServerSync
 import SwiftUI
 import Transport
@@ -54,6 +55,8 @@ final class ServerSession {
     private(set) var whoKnows: WhoKnowsModel
     /// `unpaired` until this account has a partner.
     private(set) var drawGuess: DrawGuessModel
+    /// The chest's Plus games and their access for the pair; made again when the pair changes.
+    private(set) var playAccess: Store<PlayAccessMachine>
     /// The couple quiz, made on first use; the server keeps it closed until it is offered to this account.
     @ObservationIgnored private var quizModel: QuizModel?
     @ObservationIgnored private var recapModel: RecapModel?
@@ -119,6 +122,7 @@ final class ServerSession {
         payments = AppPayments.make(backend.purchases)
         whoKnows = Self.whoKnowsModel(backend, paired: saved?.record.isPaired ?? false)
         drawGuess = Self.drawGuessModel(backend, paired: saved?.record.isPaired ?? false)
+        playAccess = PlayPlace.accessStore(backend.api)
         if isPaired { reactions = Self.reactionsModel(backend) }
         partnerHasDrawingWidget = defaults.object(forKey: Self.partnerDrawingWidgetKey) as? Bool
     }
@@ -551,6 +555,7 @@ final class ServerSession {
         reactions = nil
         whoKnows = Self.whoKnowsModel(backend, paired: false)
         drawGuess = Self.drawGuessModel(backend, paired: false)
+        playAccess = PlayPlace.accessStore(backend.api)
     }
 
     /// Does nothing while the pairing is still under way. The server saying the account already has a
@@ -593,6 +598,7 @@ final class ServerSession {
         reactions = Self.reactionsModel(backend)
         whoKnows = Self.whoKnowsModel(backend, paired: true)
         drawGuess = Self.drawGuessModel(backend, paired: true)
+        playAccess = PlayPlace.accessStore(backend.api)
         if resetsPairing { pairing = PairingModel(api: backend.api, invites: Self.invites(defaults)) }
         Task { await registerPushTokens() }
     }

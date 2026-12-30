@@ -134,16 +134,22 @@ struct HomeView: View {
         playing(presenting(following(layout)))
     }
 
-    /// The Living room's piece the games live at, while Labs has them there.
+    /// The Living room's piece the games live at, while Labs or the server has them there. Every way into a Plus
+    /// game reads the same gate, so a new game past the free one meets the locked page wherever it starts.
     private func playing(_ content: some View) -> some View {
         content
         .modifier(PlayPresenting(state: state, store: playPlace, opening: $playOpening))
         .modifier(PlayNewsFeed(state: state, store: playPlace, on: gamesInRoom))
         .modifier(KitchenPresenting(state: state, room: room, session: session))
         .onChange(of: playShown, initial: true) { _, shown in playPlace.send(.shown(shown)) }
+        .environment(\.playGate, PlayGate(access: session?.playAccess.state ?? .unknown))
+        .task(id: gamesInRoom && session?.isPaired == true) {
+            guard gamesInRoom else { return }
+            session?.playAccess.send(.ask)
+        }
     }
 
-    private var gamesInRoom: Bool { PlayPlace.isOn(gamesInRoomSwitch) }
+    private var gamesInRoom: Bool { PlayPlace.isOn(gamesInRoomSwitch, remote: state.rooms.remote) }
 
     /// The place the games live at: the piece while it stands in the Living room, nothing while it is stored.
     private var roomPlay: RoomPlay {
@@ -162,6 +168,7 @@ struct HomeView: View {
     private func openPlay() {
         guard gamesInRoom, playOpening == nil else { return }
         let fresh = Set(playPlace.state.context.unseen.map(\.key))
+        session?.playAccess.send(.ask)
         playPlace.send(.opened)
         guard case .open(_, let explains) = playPlace.state else { return }
         playOpening = PlayOpening(fresh: fresh, explains: explains)

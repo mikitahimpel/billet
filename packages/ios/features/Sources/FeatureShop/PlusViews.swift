@@ -106,11 +106,13 @@
     let placement: PlusPlacement
     /// The couple quiz is open to this pair, so its reading is listed among what Plus gives.
     let listsReading: Bool
+    /// The chest "Play together" is on for this pair, so its games are listed too.
+    let listsGames: Bool
     @State private var choosing = false
 
     public init(
       model: PlusModel, shop: ShopModel, petName: String, avatar: String,
-      placement: PlusPlacement, listsReading: Bool = false
+      placement: PlusPlacement, listsReading: Bool = false, listsGames: Bool = false
     ) {
       self.model = model
       self.shop = shop
@@ -118,6 +120,11 @@
       self.avatar = avatar
       self.placement = placement
       self.listsReading = listsReading
+      self.listsGames = listsGames
+    }
+
+    private var perks: PlusPerks {
+      PlusPerks(petName: petName, listsReading: listsReading, listsGames: listsGames)
     }
 
     public var body: some View {
@@ -140,7 +147,7 @@
               avatar: avatar, title: "A parcel every month, for the two of you.",
               text: "Choose one thing to keep each month, from the Shop or the Plus collection.")
             parcels(shelf.plus)
-            PlusPerks(petName: petName, listsReading: listsReading)
+            perks
             CollectionShelf(petName: petName, owned: shop.owned)
             OfferView(model: model, shelf: shelf)
           case .mine(let plus):
@@ -148,14 +155,14 @@
             parcels(plus)
             HasPlus(plus: plus, mine: true)
             CollectionShelf(petName: petName, owned: shop.owned)
-            PlusPerks(petName: petName, listsReading: listsReading)
+            perks
             ManageLinks(trial: plus.state.isTrial)
           case .partners(let plus):
             PlusHero(avatar: avatar, title: HasPlus.headline(plus, mine: false, petName: petName))
             parcels(plus)
             HasPlus(plus: plus, mine: false)
             CollectionShelf(petName: petName, owned: shop.owned)
-            PlusPerks(petName: petName, listsReading: listsReading)
+            perks
           }
         }
       } primary: {
@@ -278,9 +285,16 @@
   private struct PlusPerks: View {
     let petName: String
     let listsReading: Bool
+    let listsGames: Bool
 
     var body: some View {
       GroupedSection(header: "What Plus gives") {
+        if listsGames {
+          Row(
+            "Every game in Play together",
+            detail: "As often as you like, and every new case of the mystery.",
+            symbol: "dice.fill", tint: .honey)
+        }
         if listsReading {
           Row(
             "The reading of your couple quiz",

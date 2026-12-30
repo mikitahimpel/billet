@@ -86,9 +86,13 @@ public enum Experiments {
   /// Whether the pair can teach the cat tricks (`docs/cat-school.md`). Off, nothing of it shows.
   public static let catSchool = Experiment(key: "cat-school", variants: ["off", "on"])
 
+  /// Whether the pair has the chest "Play together" in Release, its games part of Ourio Plus with
+  /// the first of each free (`docs/games-in-room.md`). Off, there is no chest outside Labs.
+  public static let playPlace = Experiment(key: "play-place", variants: ["off", "on"])
+
   public static let all: [Experiment] = [
     roomLighting, windowView, homeLayout, rooms, roomShell, hints, story, puzzles, mischief,
-    catSchool, twoKeys, checkers, kitchen,
+    catSchool, twoKeys, checkers, kitchen, playPlace,
   ]
 }
 

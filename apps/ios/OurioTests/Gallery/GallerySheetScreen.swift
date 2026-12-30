@@ -19,6 +19,7 @@ import UIKit
 import UsInterface
 import WidgetBridge
 import WidgetUI
+import Wire
 @testable import Billet
 
 /// The rest of the app's screens, each with fixed content and no server, drawn as the whole window. A sheet is
@@ -58,6 +59,12 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     case mood
     case cat
     case pairing
+    /// The chest's sheet before the server has said anything of Plus, as every build before it.
+    case playFree = "play-free"
+    case playFirstFree = "play-first-free"
+    case playLocked = "play-locked"
+    case playPlus = "play-plus"
+    case playLockedPage = "play-locked-page"
 
     enum Drawing {
         /// The content at its own height, the width of the phone.
@@ -76,7 +83,8 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
             .window
         case .profile, .shopItem, .shopSet, .dates, .wishlists, .calendar, .sudokuIntro, .sudokuBoard, .wayUpIntro,
              .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .tiersEmpty, .tiersRanking, .tiersWaiting,
-             .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing:
+             .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing, .playFree,
+             .playFirstFree, .playLocked, .playPlus, .playLockedPage:
             .sheet
         }
     }
@@ -192,7 +200,41 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
             // The system Paste button is lit only while the pasteboard holds text: drawn with it empty.
             UIPasteboard.general.items = []
             return Self.sheet(PairingSheet(model: model, server: Self.server) {})
+        case .playFree:
+            return Self.play(home, .unknown)
+        case .playFirstFree:
+            return Self.play(home, .known(Self.playAccess(.freeGameLeft, checkers: .freeGameLeft)))
+        case .playLocked:
+            // The free board and match are played; the shelf and the lock are still to try.
+            return Self.play(home, .known(Self.playAccess(.freeGameLeft, checkers: .locked, sudoku: .locked)))
+        case .playPlus:
+            return Self.play(home, .known(Self.playAccess(.plus, checkers: .plus, plus: .active)))
+        case .playLockedPage:
+            return Self.sheet(PlayLockedSheet(game: .checkers, state: home))
         }
+    }
+
+    /// The chest's sheet with the Plus games' access as given, nothing new from the partner.
+    private static func play(_ home: HomeState, _ access: PlayAccessMachine.State) -> AnyView {
+        let lines = PlayBoard(state: home, session: nil, access: access).lines
+        return sheet(PlayTogetherSheet(
+            lines: lines, opening: PlayOpening(fresh: [], explains: false), partner: home.partnerWords) { _ in })
+    }
+
+    /// Every Plus game at `rest`, but Checkers and Sudoku for two as given.
+    private static func playAccess(
+        _ rest: Wire.PlayAccess, checkers: Wire.PlayAccess, sudoku: Wire.PlayAccess? = nil,
+        plus: PlayPlus = .offered
+    ) -> PlayResponse {
+        let games = Wire.PlayGame.allCases.map { game in
+            let access = switch game {
+            case .checkers: checkers
+            case .sudoku: sudoku ?? rest
+            case .shelf, .keys, .mischief, .story: rest
+            }
+            return PlayGameAccess(game: game, access: access)
+        }
+        return PlayResponse(plus: plus, games: games)
     }
 
     // MARK: Stages
