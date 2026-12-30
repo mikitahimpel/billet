@@ -566,7 +566,6 @@ describe("tagged unions", () => {
     NotSold: RoomRejection.cases.NotSold.make({ ink: rose }),
     OfferOwned: RoomRejection.cases.OfferOwned.make({ offer: tower }),
     NotOffered: RoomRejection.cases.NotOffered.make({}),
-    NeedsPlus: RoomRejection.cases.NeedsPlus.make({}),
     LayoutRefused: RoomRejection.cases.LayoutRefused.make({ reason: "occupied" }),
     NoteNotFound: RoomRejection.cases.NoteNotFound.make({}),
     OwnNote: RoomRejection.cases.OwnNote.make({}),

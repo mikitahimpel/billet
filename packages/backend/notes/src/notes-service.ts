@@ -50,14 +50,11 @@ import {
   NotesNotFound,
   PriceChanged,
   NotesUnavailable,
-  PlusNeeded,
 } from "./notes-error.ts";
 import { PairRooms } from "./pair-rooms.ts";
 import { priceBookOf } from "@billet/backend-shop/price-book";
 import { ShopStore } from "@billet/backend-shop/shop-store";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
-import { applianceNeedsPlus, type PlayPass } from "@billet/backend-pair-room/play";
-import type { ShopOffer } from "@billet/contracts-domain/shop";
 
 /** The most a compact rendition may take as JSON, matching the iOS encoder's budget. */
 export const compactBudget = 3072;
@@ -75,10 +72,6 @@ const decodeItemId = Schema.decodeSync(RoomItemId);
 
 const isNotOpen = (decision: RoomDecision) =>
   decision._tag === "Rejected" && decision.rejection._tag === "RoomNotOpen";
-
-/** An offer that is part of Ourio Plus: only its order needs the buyer's pass. */
-const isPlusOffer = (offer: ShopOffer): boolean =>
-  offer._tag === "Appliance" && applianceNeedsPlus(offer.appliance, "metered");
 
 const directoryUnavailable = () => new NotesUnavailable({ reason: "directory-unavailable" });
 
@@ -124,14 +117,10 @@ export class NotesService extends Context.Service<
     readonly shop: (
       userId: UserId,
     ) => Effect.Effect<ShopResponse, NotesNotFound | NotesUnavailable>;
-    /**
-     * Buys one offer with the pair's coins. A retried `id` answers with the first order. `passFor`
-     * is asked only for a Plus appliance; without it nothing is locked.
-     */
+    /** Buys one offer with the pair's coins. A retried `id` answers with the first order. */
     readonly order: (
       userId: UserId,
       request: OrderRequest,
-      passFor?: (pairId: PairId) => Effect.Effect<PlayPass, NotesUnavailable>,
     ) => Effect.Effect<
       OrderResponse,
       | NotesNotFound
@@ -139,7 +128,6 @@ export class NotesService extends Context.Service<
       | PriceChanged
       | AlreadyOwned
       | CatNotAdopted
-      | PlusNeeded
       | NotesUnavailable
     >;
     /** Opens the day's gift. The partner's open, or a retry, answers with the first. */
@@ -391,8 +379,6 @@ export class NotesService extends Context.Service<
           case "MoodNoteTooLong":
           case "RoomJournalsGame":
           case "StreakNotRestorable":
-          // Only an order asks the room with a pass, and it answers this one before here.
-          case "NeedsPlus":
             return new NotesUnavailable({ reason: "room-refused-buy" });
         }
       };
@@ -479,7 +465,6 @@ export class NotesService extends Context.Service<
       const order = Effect.fn("NotesService.order")(function* (
         userId: UserId,
         request: OrderRequest,
-        passFor?: (pairId: PairId) => Effect.Effect<PlayPass, NotesUnavailable>,
       ): Effect.fn.Return<
         OrderResponse,
         | NotesNotFound
@@ -487,26 +472,13 @@ export class NotesService extends Context.Service<
         | PriceChanged
         | AlreadyOwned
         | CatNotAdopted
-        | PlusNeeded
         | NotesUnavailable
       > {
         const pairId = yield* pairOf(userId);
         const terms = yield* termsOf(request.expectedPrice);
-        const metered = passFor !== undefined && isPlusOffer(request.offer);
-        const pass = metered ? yield* passFor(pairId) : undefined;
         const decision = yield* inOpenRoom(pairId, () =>
-          rooms.order(
-            pairId,
-            userId,
-            request.id,
-            request.offer,
-            request.utcOffsetSeconds,
-            terms,
-            pass,
-          ),
+          rooms.order(pairId, userId, request.id, request.offer, request.utcOffsetSeconds, terms),
         );
-        if (decision._tag === "Rejected" && decision.rejection._tag === "NeedsPlus")
-          return yield* Effect.fail(new PlusNeeded());
         if (decision._tag === "Rejected")
           return yield* Effect.fail(refusedSpend(decision.rejection));
         const entry = spendOf(decision);

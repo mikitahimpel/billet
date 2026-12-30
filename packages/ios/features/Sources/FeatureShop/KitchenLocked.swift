@@ -10,17 +10,16 @@
     @Entry public var kitchenGate = KitchenGate()
   }
 
-  /// A kitchen recipe or appliance whose locked page is up.
+  /// A kitchen recipe whose locked page is up. An appliance is never locked: without Plus it is
+  /// for sale, and its card offers Plus beside the price.
   public enum KitchenLocked: Hashable, Identifiable, Sendable {
     case recipe(Recipe)
-    case appliance(Appliance)
 
     public var id: Self { self }
 
     var title: String {
       switch self {
       case .recipe(let recipe): recipe.title
-      case .appliance(let appliance): appliance.title
       }
     }
 
@@ -29,22 +28,18 @@
       switch self {
       case .recipe(let recipe):
         "\(recipe.title) is part of Ourio Plus. With it you both cook every recipe in the book."
-      case .appliance(let appliance):
-        "The \(appliance.title.lowercased()) comes with Ourio Plus, for both of your kitchens."
       }
     }
 
     var picture: String {
       switch self {
       case .recipe(let recipe): "Kitchen_dish-\(recipe.rawValue)"
-      case .appliance(let appliance): "Kitchen_\(appliance.rawValue)"
       }
     }
 
     var identifier: String {
       switch self {
       case .recipe(let recipe): "kitchenPlus-recipe-\(recipe.rawValue)"
-      case .appliance(let appliance): "kitchenPlus-\(appliance.rawValue)"
       }
     }
   }

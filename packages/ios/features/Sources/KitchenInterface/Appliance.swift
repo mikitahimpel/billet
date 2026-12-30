@@ -15,10 +15,10 @@ public enum Appliance: String, CaseIterable, Hashable, Sendable {
   /// Coins, as `appliancePrices` in the contracts.
   public var price: Int {
     switch self {
-    case .stove: 90
-    case .blender: 120
-    case .mixer: 160
-    case .oven: 240
+    case .stove: 600
+    case .blender: 800
+    case .mixer: 1200
+    case .oven: 1600
     }
   }
 

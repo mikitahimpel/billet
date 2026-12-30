@@ -73,22 +73,23 @@ struct PlayAccessMachineTests {
         PlayRecipeAccess(recipe: Recipe.salad.rawValue, access: .free),
       ],
       appliances: [
-        PlayApplianceAccess(appliance: ApplianceId("mixer"), access: .locked),
-        PlayApplianceAccess(appliance: ApplianceId("oven"), access: .plus),
+        PlayApplianceAccess(appliance: ApplianceId("mixer"), access: .plus),
+        PlayApplianceAccess(appliance: ApplianceId("oven"), access: .owned),
       ]))
 
   @Test func locksTheKitchenOnlyWhereTheServerSaid() {
     let state = M.State.known(Self.kitchen)
     #expect(state.access(of: Recipe.cake) == .locked)
     #expect(state.access(of: Recipe.smoothie) == .free)
-    #expect(state.access(of: Appliance.oven) == .plus)
-    #expect(state.access(of: Appliance.stove) == .free)
-    #expect(state.kitchenGate == KitchenGate(lockedRecipes: [.cake], lockedAppliances: [.mixer]))
+    #expect(state.access(of: Appliance.mixer) == .plus)
+    #expect(state.access(of: Appliance.oven) == .owned)
+    #expect(state.access(of: Appliance.stove) == .buyable)
+    #expect(state.kitchenGate == KitchenGate(lockedRecipes: [.cake], plusAppliances: [.mixer]))
   }
 
   @Test func keepsTheKitchenLockedWhileAskingAgain() {
     let (asking, _) = M.transition(.known(Self.kitchen), .ask)
-    #expect(asking.kitchenGate.lockedAppliances == [.mixer])
+    #expect(asking.kitchenGate.plusAppliances == [.mixer])
     let (failed, _) = M.transition(asking, .failed)
     #expect(failed.kitchenGate.lockedRecipes == [.cake])
   }
@@ -98,6 +99,7 @@ struct PlayAccessMachineTests {
     for state in [M.State.unknown, .asking(known: nil), .off, older] {
       #expect(state.kitchenGate == KitchenGate())
       for recipe in Recipe.allCases { #expect(state.access(of: recipe) == .free) }
+      for appliance in Appliance.allCases { #expect(state.access(of: appliance) == .buyable) }
     }
   }
 

@@ -10,6 +10,7 @@ import {
 } from "@billet/contracts-domain/kitchen";
 import {
   PlayGame,
+  type ApplianceAccess,
   type KitchenAccess,
   type PlayAccess,
   type PlayKitchen,
@@ -72,7 +73,7 @@ export const playAccessOf = (plus: PlayPlus, used: boolean): PlayAccess => {
   }
 };
 
-/** A kitchen recipe's or appliance's access; `listed`: it is part of Plus. */
+/** A kitchen recipe's access; `listed`: it is part of Plus. */
 export const kitchenAccessOf = (plus: PlayPlus, listed: boolean): KitchenAccess => {
   if (!listed) return "free";
   switch (plus) {
@@ -96,9 +97,26 @@ export const kitchenPlusLists: KitchenPlusLists = {
   appliances: plusAppliances,
 };
 
-/** Every recipe, then every appliance, with its access for a pair whose Plus is `plus`. */
+/**
+ * An appliance's access: bought is the pair's for good; else Plus brings a listed one; else it is
+ * for sale. Plus `closed` brings nothing, as there is no Plus to have.
+ */
+export const applianceAccessOf = (
+  plus: PlayPlus,
+  owned: boolean,
+  listed: boolean,
+): ApplianceAccess => {
+  if (owned) return "owned";
+  return plus === "active" && listed ? "plus" : "buyable";
+};
+
+/**
+ * Every recipe, then every appliance, with its access for a pair whose Plus is `plus` and which
+ * bought `owned`.
+ */
 export const playKitchenOf = (
   plus: PlayPlus,
+  owned: ReadonlyArray<ApplianceId>,
   lists: KitchenPlusLists = kitchenPlusLists,
 ): PlayKitchen => ({
   recipes: recipeIds.map((recipe) => ({
@@ -107,19 +125,13 @@ export const playKitchenOf = (
   })),
   appliances: ApplianceId.literals.map((appliance) => ({
     appliance,
-    access: kitchenAccessOf(plus, lists.appliances.includes(appliance)),
+    access: applianceAccessOf(
+      plus,
+      owned.includes(appliance),
+      lists.appliances.includes(appliance),
+    ),
   })),
 });
-
-/**
- * Pure. Whether an order of `appliance` under `pass` is refused: a Plus appliance, where Plus is
- * offered and the pair has none. A pass of `open` or `plus`, or none, refuses nothing.
- */
-export const applianceNeedsPlus = (
-  appliance: ApplianceId,
-  pass: PlayPass | undefined,
-  listed: ReadonlyArray<ApplianceId> = plusAppliances,
-): boolean => pass === "metered" && listed.includes(appliance);
 
 /** The Plus game a pair game is, if it is one. The kitchen stays free. */
 export const playGameOfPairGame = (kind: PairGameKind): PlayGame | undefined => {

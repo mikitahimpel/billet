@@ -31,18 +31,28 @@ export const PlayGameAccess = Schema.Struct({ game: PlayGame, access: PlayAccess
 export type PlayGameAccess = typeof PlayGameAccess.Type;
 
 /**
- * A kitchen recipe's or appliance's access (docs/kitchen-cooking.md). `free`: anyone cooks or buys
- * it, as every item not in `plusRecipes` or `plusAppliances`, and every item where Plus is closed.
- * `plus`: a Plus item, and the pair has Plus. `locked`: a Plus item, Plus is offered, the pair has
- * none. There is no free first one, as for the games.
+ * A kitchen recipe's access (docs/kitchen-cooking.md). `free`: anyone cooks it, as every recipe not
+ * in `plusRecipes`, and every recipe where Plus is closed. `plus`: a Plus recipe, and the pair has
+ * Plus. `locked`: a Plus recipe, Plus is offered, the pair has none. There is no free first one.
  */
 export const KitchenAccess = Schema.Literals(["free", "plus", "locked"]);
 export type KitchenAccess = typeof KitchenAccess.Type;
 
+/**
+ * An appliance's access. `owned`: the pair bought it, and keeps it whatever Plus does. `plus`: the
+ * pair has Plus, which brings it. `buyable`: neither; it is sold for coins, and Plus would bring it.
+ * An appliance is never locked: without Plus it is still for sale.
+ */
+export const ApplianceAccess = Schema.Literals(["owned", "plus", "buyable"]);
+export type ApplianceAccess = typeof ApplianceAccess.Type;
+
 export const PlayRecipeAccess = Schema.Struct({ recipe: RecipeId, access: KitchenAccess });
 export type PlayRecipeAccess = typeof PlayRecipeAccess.Type;
 
-export const PlayApplianceAccess = Schema.Struct({ appliance: ApplianceId, access: KitchenAccess });
+export const PlayApplianceAccess = Schema.Struct({
+  appliance: ApplianceId,
+  access: ApplianceAccess,
+});
 export type PlayApplianceAccess = typeof PlayApplianceAccess.Type;
 
 /** Every recipe by id, then every appliance, each with its access. */

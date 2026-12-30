@@ -28,11 +28,11 @@
   "kitchen": {
     "appliances": [
       {
-        "access": "free",
+        "access": "owned",
         "appliance": "stove"
       },
       {
-        "access": "locked",
+        "access": "buyable",
         "appliance": "mixer"
       }
     ],

@@ -87,7 +87,6 @@ export class MoodService extends Context.Service<
               case "NotSold":
               case "OfferOwned":
               case "NotOffered":
-              case "NeedsPlus":
               case "NoteNotFound":
               case "OwnNote":
               case "NotReactable":

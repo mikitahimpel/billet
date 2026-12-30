@@ -8,7 +8,7 @@
   "kitchen": {
     "appliances": [
       {
-        "access": "free",
+        "access": "buyable",
         "appliance": "mixer"
       }
     ],

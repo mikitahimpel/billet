@@ -13,7 +13,6 @@ import type { ListCommand } from "@billet/contracts-domain/list";
 import type { InkId } from "@billet/contracts-domain/inks";
 import type { CollectionId, RoomItemId, ShopOffer } from "@billet/contracts-domain/shop";
 import type { PriceTerms } from "@billet/contracts-domain/shop-catalog";
-import type { PlayPass } from "./play.ts";
 import type { EpochMillis, IdempotencyKey, NoteId, UserId } from "@billet/contracts-domain/ids";
 import type {
   CatResponse,
@@ -402,7 +401,6 @@ export class RoomService extends Context.Service<RoomService>()(
         offer: ShopOffer,
         utcOffsetSeconds?: number,
         terms?: PriceTerms,
-        pass?: PlayPass,
       ) =>
         spendOnce(id, (at) => ({
           _tag: "Order",
@@ -412,7 +410,6 @@ export class RoomService extends Context.Service<RoomService>()(
           at,
           ...(utcOffsetSeconds === undefined ? {} : { utcOffsetSeconds }),
           ...(terms === undefined ? {} : { terms }),
-          ...(pass === undefined ? {} : { pass }),
         }));
 
       // The day's gift is the pair's, so the partner opening it again answers with the first.

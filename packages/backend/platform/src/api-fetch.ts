@@ -212,8 +212,6 @@ const apiRoutes = (
           Layer.provide(Layer.mergeAll(pairing, DemoBotsLive(env.PAIR_ROOM))),
         ),
         NotesService.layer,
-        // `NotesRoutes` asks it for the pass of a Plus appliance's order.
-        playAccess,
         ActivityService.layer,
         CatService.layer.pipe(Layer.provide(playAccess)),
         ReactionService.layer,

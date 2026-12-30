@@ -85,9 +85,9 @@ export const PairRoomsLive = (rooms: DurableObjectNamespace<PairRoom>): Layer.La
         buy: (pairId, by, id, ink, terms) =>
           callRoom(() => rooms.getByName(pairId).buy(by, id, ink, terms), decodeDecision),
         shop: (pairId) => callRoom(() => rooms.getByName(pairId).shop(), decodeShop),
-        order: (pairId, by, id, offer, utcOffsetSeconds, terms, pass) =>
+        order: (pairId, by, id, offer, utcOffsetSeconds, terms) =>
           callRoom(
-            () => rooms.getByName(pairId).order(by, id, offer, utcOffsetSeconds, terms, pass),
+            () => rooms.getByName(pairId).order(by, id, offer, utcOffsetSeconds, terms),
             decodeDecision,
           ),
         openGift: (pairId, by, utcOffsetSeconds) =>

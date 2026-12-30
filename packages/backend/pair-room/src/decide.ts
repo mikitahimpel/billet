@@ -53,7 +53,6 @@ import {
   streakRewardCoins,
 } from "@billet/contracts-domain/streak";
 import type { PresenceState } from "@billet/contracts-realtime/client-message";
-import { applianceNeedsPlus, type PlayPass } from "./play.ts";
 import { RoomCommand } from "./room-command.ts";
 import { RoomDecision, RoomOutput, RoomRejection } from "./room-decision.ts";
 import {
@@ -163,7 +162,6 @@ const quote = (
   at: EpochMillis,
   day: LocalDay,
   book: PriceBook | undefined,
-  pass: PlayPass | undefined,
 ): Quote | RoomRejection => {
   switch (offer._tag) {
     case "Appliance": {
@@ -172,7 +170,6 @@ const quote = (
       if (sold === undefined) return RoomRejection.cases.NotOffered.make({});
       if (room.appliances.includes(sold.id))
         return RoomRejection.cases.OfferOwned.make({ offer: sold.id });
-      if (applianceNeedsPlus(sold.id, pass)) return RoomRejection.cases.NeedsPlus.make({});
       const ref = `appliance-${sold.id}`;
       return { price: sold.price, ref, inks: [], items: [], appliance: sold.id };
     }
@@ -689,10 +686,10 @@ const decideActive = (room: ActiveRoom, command: RoomCommand): RoomDecision => {
       return isRejection(bought) ? rejected(bought) : charge(room, { id, by, at }, bought);
     }
     case "Order": {
-      const { id, by, offer, at, terms, pass } = command;
+      const { id, by, offer, at, terms } = command;
       if (!isMember(room, by)) return rejected(RoomRejection.cases.NotAMember.make({ user: by }));
       const day = localDayOf(at, offsetOf(room, command.utcOffsetSeconds));
-      const bought = checked(quote(room, offer, at, day, terms?.book, pass), terms);
+      const bought = checked(quote(room, offer, at, day, terms?.book), terms);
       return isRejection(bought) ? rejected(bought) : charge(room, { id, by, at }, bought);
     }
     case "SetWish": {

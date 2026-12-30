@@ -139,18 +139,24 @@ describe("the kitchen's Plus items", () => {
   };
   const kitchenOf = (json: unknown) => (json as { kitchen: Kitchen }).kitchen;
 
-  it("are every recipe and appliance, all free while none is part of Plus", async () => {
-    for (const server of [metered, plus, closed]) {
+  it("are every recipe and appliance: recipes free, appliances for sale or brought by Plus", async () => {
+    for (const [server, appliance] of [
+      [metered, "buyable"],
+      [plus, "plus"],
+      [closed, "buyable"],
+    ] as const) {
       const kitchen = kitchenOf((await caller(server)("ana", routes.getPlay)).json);
       expect(kitchen.recipes).toHaveLength(10);
+      expect(new Set(kitchen.recipes.map((entry) => entry.access))).toEqual(new Set(["free"]));
       expect(kitchen.appliances.map((entry) => entry.appliance)).toEqual([
         "stove",
         "blender",
         "mixer",
         "oven",
       ]);
-      const accesses = [...kitchen.recipes, ...kitchen.appliances].map((entry) => entry.access);
-      expect(new Set(accesses)).toEqual(new Set(["free"]));
+      expect(new Set(kitchen.appliances.map((entry) => entry.access))).toEqual(
+        new Set([appliance]),
+      );
     }
   });
 });

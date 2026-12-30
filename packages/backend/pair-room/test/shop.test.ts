@@ -218,13 +218,20 @@ describe("unlocking a stamp or a seal", () => {
         entry: {
           id: `spend:${uuid(1)}`,
           kind: "spend",
-          amount: -90,
+          amount: -appliancePrices.stove,
           ref: "appliance-stove",
           at: monday,
         },
       },
       { _tag: "AppliancesGranted", appliances: ["stove"] },
-      { _tag: "Purchased", id: uuid(1), by: alice, at: monday, items: ["stove"], coins: 90 },
+      {
+        _tag: "Purchased",
+        id: uuid(1),
+        by: alice,
+        at: monday,
+        items: ["stove"],
+        coins: appliancePrices.stove,
+      },
     ]);
     expect(
       rejection(decision.state, order(2, { _tag: "Appliance", appliance: "stove" }, monday, bob)),
@@ -232,17 +239,6 @@ describe("unlocking a stamp or a seal", () => {
     expect(rejection(active, order(3, { _tag: "Appliance", appliance: "oven" }))).toMatchObject({
       _tag: "NotEnoughCoins",
     });
-  });
-
-  it("sells an appliance to a pair without Plus while no appliance is part of Plus", () => {
-    const metered = RoomCommand.cases.Order.make({
-      id: uuid(1),
-      by: alice,
-      offer: { _tag: "Appliance", appliance: "oven" },
-      at: monday,
-      pass: "metered",
-    });
-    expect(accept(rich, metered).state.appliances).toEqual(["oven"]);
   });
 
   it("refuses one the pair has, one the balance cannot pay, a raised price and a stranger", () => {

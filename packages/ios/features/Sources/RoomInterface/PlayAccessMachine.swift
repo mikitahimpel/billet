@@ -33,15 +33,16 @@ public enum PlayAccessMachine: Machine {
       shown?.kitchen?.access(ofRecipe: recipe.rawValue) ?? .free
     }
 
-    public func access(of appliance: Appliance) -> KitchenAccess {
-      shown?.kitchen?.access(ofAppliance: appliance.rawValue) ?? .free
+    /// One the server did not list, or a server before the kitchen's Plus items, is for sale.
+    public func access(of appliance: Appliance) -> ApplianceAccess {
+      shown?.kitchen?.access(ofAppliance: appliance.rawValue) ?? .buyable
     }
 
-    /// The kitchen's locked recipes and appliances, for the recipe book and the Shop's shelf.
+    /// The kitchen's locked recipes and the appliances Plus brings, for the book and the Shop.
     public var kitchenGate: KitchenGate {
       KitchenGate(
         lockedRecipes: Set(Recipe.allCases.filter { access(of: $0) == .locked }),
-        lockedAppliances: Set(Appliance.allCases.filter { access(of: $0) == .locked }))
+        plusAppliances: Set(Appliance.allCases.filter { access(of: $0) == .plus }))
     }
   }
 

@@ -2,32 +2,30 @@ import KitchenInterface
 import Testing
 
 struct KitchenGateTests {
-  static let gate = KitchenGate(lockedRecipes: [.cake], lockedAppliances: [.mixer])
+  static let withPlus = KitchenGate(lockedRecipes: [], plusAppliances: Set(Appliance.allCases))
+  static let lockedCake = KitchenGate(lockedRecipes: [.cake])
 
-  @Test func opensEveryRecipeAndApplianceWithNothingLocked() {
-    let owned = Set(Appliance.allCases)
+  @Test func cooksWhatWasBoughtWithoutPlus() {
+    #expect(RecipeCard(.cookies, owned: [], gate: KitchenGate()) == .needs([.oven]))
+    #expect(RecipeCard(.cookies, owned: [.oven], gate: KitchenGate()) == .cook)
+    #expect(RecipeCard(.salad, owned: [], gate: KitchenGate()) == .cook)
+  }
+
+  @Test func cooksEveryRecipeWithPlusWithoutBuying() {
     for recipe in Recipe.allCases {
-      #expect(RecipeCard(recipe, owned: owned, gate: KitchenGate()) == .cook)
-    }
-    for appliance in Appliance.allCases {
-      #expect(ApplianceCard(appliance, owned: false, gate: KitchenGate()) == .buy)
+      #expect(RecipeCard(recipe, owned: [], gate: Self.withPlus) == .cook)
     }
   }
 
   @Test func showsPlusForALockedRecipeEvenWithItsAppliances() {
-    #expect(RecipeCard(.cake, owned: Set(Appliance.allCases), gate: Self.gate) == .plus)
-    #expect(RecipeCard(.cake, owned: [], gate: Self.gate) == .plus)
+    #expect(RecipeCard(.cake, owned: Set(Appliance.allCases), gate: Self.lockedCake) == .plus)
+    #expect(RecipeCard(.cake, owned: [], gate: Self.lockedCake) == .plus)
   }
 
-  @Test func asksForTheMissingAppliancesOfAnOpenRecipe() {
-    #expect(RecipeCard(.cookies, owned: [], gate: Self.gate) == .needs([.oven]))
-    #expect(RecipeCard(.cookies, owned: [.oven], gate: Self.gate) == .cook)
-    #expect(RecipeCard(.salad, owned: [], gate: Self.gate) == .cook)
-  }
-
-  @Test func keepsAnOwnedApplianceAndLocksOnlyAListedOne() {
-    #expect(ApplianceCard(.mixer, owned: true, gate: Self.gate) == .owned)
-    #expect(ApplianceCard(.mixer, owned: false, gate: Self.gate) == .plus)
-    #expect(ApplianceCard(.oven, owned: false, gate: Self.gate) == .buy)
+  @Test func keepsABoughtApplianceAndSellsTheRestWithoutPlus() {
+    #expect(ApplianceCard(.oven, owned: true, gate: KitchenGate()) == .owned)
+    #expect(ApplianceCard(.oven, owned: true, gate: Self.withPlus) == .owned)
+    #expect(ApplianceCard(.mixer, owned: false, gate: Self.withPlus) == .plus)
+    #expect(ApplianceCard(.mixer, owned: false, gate: KitchenGate()) == .buy)
   }
 }

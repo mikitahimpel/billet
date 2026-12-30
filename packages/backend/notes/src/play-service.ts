@@ -80,7 +80,9 @@ export class PlayService extends Context.Service<
           game,
           access: playAccessOf(plus, used.has(game)),
         }));
-        return { plus, games, kitchen: playKitchenOf(plus) };
+        // The room is open by now (`usedIn` opens it), so its shop answers with what the pair bought.
+        const shop = yield* rooms.shop(pairId);
+        return { plus, games, kitchen: playKitchenOf(plus, shop?.appliances ?? []) };
       });
 
       return PlayService.of({ view });

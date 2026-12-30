@@ -10,12 +10,16 @@ export interface Appliance {
   readonly price: number;
 }
 
-/** In coins. All four are about seven weeks of full play; see docs/kitchen-cooking.md. */
+/**
+ * In coins, high on purpose: Ourio Plus brings every appliance, so coins are the long way round. An
+ * active pair earns about 13 coins a day, so the stove is about 46 days and all four about 11 months
+ * (docs/kitchen-cooking.md, "Appliances").
+ */
 export const appliancePrices: Readonly<Record<ApplianceId, number>> = {
-  stove: 90,
-  blender: 120,
-  mixer: 160,
-  oven: 240,
+  stove: 600,
+  blender: 800,
+  mixer: 1200,
+  oven: 1600,
 };
 
 /** Canonical: one partner's unlock is both partners', and it is kept for good. */
@@ -49,7 +53,7 @@ export const recipeIds: ReadonlyArray<RecipeId> = Array.from(
 export const plusRecipes: ReadonlyArray<RecipeId> = [];
 
 /**
- * The appliances that are part of Ourio Plus: a pair without Plus can't buy one where Plus is
- * offered. Empty until the owner decides; one bought before it was listed stays the pair's.
+ * The appliances Ourio Plus brings: with Plus a pair cooks with every one without buying it.
+ * Without Plus each is still sold for coins, and one bought stays the pair's after Plus ends.
  */
-export const plusAppliances: ReadonlyArray<ApplianceId> = [];
+export const plusAppliances: ReadonlyArray<ApplianceId> = ["stove", "blender", "mixer", "oven"];

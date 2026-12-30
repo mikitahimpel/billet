@@ -8,6 +8,10 @@
   "kitchen": {
     "appliances": [
       {
+        "access": "owned",
+        "appliance": "stove"
+      },
+      {
         "access": "plus",
         "appliance": "mixer"
       }

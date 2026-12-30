@@ -31,12 +31,20 @@ public struct PlayGameAccess: Codable, Hashable, Sendable {
   }
 }
 
-/// A kitchen recipe's or appliance's access. `free`: anyone cooks or buys it. `plus`: it is part of
-/// Plus and the pair has Plus. `locked`: it is part of Plus, Plus is offered and the pair has none.
+/// A kitchen recipe's access. `free`: anyone cooks it. `plus`: it is part of Plus and the pair has
+/// Plus. `locked`: it is part of Plus, Plus is offered and the pair has none.
 public enum KitchenAccess: String, Codable, Hashable, Sendable {
   case free
   case plus
   case locked
+}
+
+/// An appliance's access. `owned`: bought, the pair's for good. `plus`: Plus brings it. `buyable`:
+/// neither; it is sold for coins. Never locked.
+public enum ApplianceAccess: String, Codable, Hashable, Sendable {
+  case owned
+  case plus
+  case buyable
 }
 
 /// A recipe by its id in the book (`Recipe` in KitchenInterface, 0–9).
@@ -52,15 +60,16 @@ public struct PlayRecipeAccess: Codable, Hashable, Sendable {
 
 public struct PlayApplianceAccess: Codable, Hashable, Sendable {
   public let appliance: ApplianceId
-  public let access: KitchenAccess
+  public let access: ApplianceAccess
 
-  public init(appliance: ApplianceId, access: KitchenAccess) {
+  public init(appliance: ApplianceId, access: ApplianceAccess) {
     self.appliance = appliance
     self.access = access
   }
 }
 
-/// The kitchen's recipes and appliances with their access. One the server did not list is free.
+/// The kitchen's recipes and appliances with their access. A recipe the server did not list is
+/// free; an appliance it did not list is for sale.
 public struct PlayKitchen: Codable, Hashable, Sendable {
   public let recipes: [PlayRecipeAccess]
   public let appliances: [PlayApplianceAccess]
@@ -84,8 +93,8 @@ public struct PlayKitchen: Codable, Hashable, Sendable {
     recipes.first { $0.recipe == recipe }?.access ?? .free
   }
 
-  public func access(ofAppliance appliance: String) -> KitchenAccess {
-    appliances.first { $0.appliance.rawValue == appliance }?.access ?? .free
+  public func access(ofAppliance appliance: String) -> ApplianceAccess {
+    appliances.first { $0.appliance.rawValue == appliance }?.access ?? .buyable
   }
 }
 

@@ -5,7 +5,7 @@ import type { EpochMillis } from "@billet/contracts-domain/ids";
 import type { PlayPlus } from "@billet/contracts-http-api/play";
 import { RoomStore } from "../src/room-store.ts";
 import {
-  applianceNeedsPlus,
+  applianceAccessOf,
   decidePlayClaim,
   kitchenAccessOf,
   type PlayFreeRow,
@@ -105,48 +105,59 @@ describe("kitchenAccessOf", () => {
   });
 });
 
-describe("playKitchenOf", () => {
-  it("lists every recipe by id and every appliance, all free while nothing is Plus", () => {
-    const kitchen = playKitchenOf("offered");
-    expect(kitchen.recipes.map((entry) => entry.recipe)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(kitchen.appliances.map((entry) => entry.appliance)).toEqual([
-      "stove",
-      "blender",
-      "mixer",
-      "oven",
-    ]);
-    const accesses = [...kitchen.recipes, ...kitchen.appliances].map((entry) => entry.access);
-    expect(new Set(accesses)).toEqual(new Set(["free"]));
-  });
+describe("applianceAccessOf", () => {
+  const table: ReadonlyArray<readonly [PlayPlus, boolean, boolean, string]> = [
+    ["active", true, true, "owned"],
+    ["offered", true, true, "owned"],
+    ["closed", true, true, "owned"],
+    ["active", false, true, "plus"],
+    ["active", false, false, "buyable"],
+    ["offered", false, true, "buyable"],
+    ["closed", false, true, "buyable"],
+  ];
 
-  it("locks only the listed items for a pair offered Plus", () => {
-    const lists = { recipes: [7, 8], appliances: ["mixer" as const] };
-    const kitchen = playKitchenOf("offered", lists);
-    const locked = kitchen.recipes.filter((entry) => entry.access === "locked");
-    expect(locked.map((entry) => entry.recipe)).toEqual([7, 8]);
-    expect(kitchen.appliances.filter((entry) => entry.access === "locked")).toEqual([
-      { appliance: "mixer", access: "locked" },
-    ]);
-    expect(playKitchenOf("active", lists).recipes[7]).toEqual({ recipe: 7, access: "plus" });
-    expect(playKitchenOf("closed", lists).recipes[7]).toEqual({ recipe: 7, access: "free" });
+  it.each(table)("Plus %s, owned %s, listed %s: %s", (plus, owned, listed, access) => {
+    expect(applianceAccessOf(plus, owned, listed)).toBe(access);
   });
 });
 
-describe("applianceNeedsPlus", () => {
-  const table: ReadonlyArray<readonly [PlayPass | undefined, boolean, boolean]> = [
-    ["metered", true, true],
-    ["metered", false, false],
-    ["plus", true, false],
-    ["open", true, false],
-    [undefined, true, false],
-  ];
-
-  it.each(table)("pass %s, listed %s: refused %s", (pass, listed, refused) => {
-    expect(applianceNeedsPlus("oven", pass, listed ? ["oven"] : [])).toBe(refused);
+describe("playKitchenOf", () => {
+  it("lists every recipe by id and every appliance; recipes free, appliances for sale", () => {
+    const kitchen = playKitchenOf("offered", []);
+    expect(kitchen.recipes.map((entry) => entry.recipe)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(new Set(kitchen.recipes.map((entry) => entry.access))).toEqual(new Set(["free"]));
+    expect(kitchen.appliances).toEqual([
+      { appliance: "stove", access: "buyable" },
+      { appliance: "blender", access: "buyable" },
+      { appliance: "mixer", access: "buyable" },
+      { appliance: "oven", access: "buyable" },
+    ]);
   });
 
-  it("refuses nothing while no appliance is Plus", () => {
-    expect(applianceNeedsPlus("oven", "metered")).toBe(false);
+  it("brings every appliance with Plus and keeps a bought one the pair's", () => {
+    const withPlus = playKitchenOf("active", ["oven"]);
+    expect(withPlus.appliances.map((entry) => entry.access)).toEqual([
+      "plus",
+      "plus",
+      "plus",
+      "owned",
+    ]);
+    const ended = playKitchenOf("offered", ["oven"]);
+    expect(ended.appliances.map((entry) => entry.access)).toEqual([
+      "buyable",
+      "buyable",
+      "buyable",
+      "owned",
+    ]);
+  });
+
+  it("locks only the listed recipes for a pair offered Plus", () => {
+    const lists = { recipes: [7, 8], appliances: [] };
+    const kitchen = playKitchenOf("offered", [], lists);
+    const locked = kitchen.recipes.filter((entry) => entry.access === "locked");
+    expect(locked.map((entry) => entry.recipe)).toEqual([7, 8]);
+    expect(playKitchenOf("active", [], lists).recipes[7]).toEqual({ recipe: 7, access: "plus" });
+    expect(playKitchenOf("closed", [], lists).recipes[7]).toEqual({ recipe: 7, access: "free" });
   });
 });
 
