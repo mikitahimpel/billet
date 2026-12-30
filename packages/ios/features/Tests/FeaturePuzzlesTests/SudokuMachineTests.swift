@@ -34,6 +34,10 @@ import Testing
     return play
   }
 
+  private static func play(_ state: M.State) -> M.Play? {
+    if case .playing(let play) = state { play } else { nil }
+  }
+
   private static var empty: Int { (0..<81).first { puzzle.givens[$0] == 0 }! }
   private static var given: Int { (0..<81).first { puzzle.givens[$0] != 0 }! }
 
@@ -216,6 +220,44 @@ import Testing
     #expect(outputs.last == .felt(.solved))
     #expect(M.transition(state, .digit(1)) == (state, []))
     #expect(M.transition(state, .tapped(0)) == (state, []))
+  }
+
+  // MARK: The first move
+
+  @Test func theFirstMoveRingsACellOnlyItsRightDigitFits() throws {
+    let play = Self.playing()
+    guard case .cell(let cell) = play.coach else {
+      Issue.record("no cell: \(String(describing: play.coach))")
+      return
+    }
+    #expect(play.board.grid[cell] == 0)
+    #expect(play.board.grid.candidates(cell) == 1 << Self.puzzle.solution[cell])
+  }
+
+  @Test func pickingTheRingedCellRingsItsDigitAndSettingItEndsTheCoaching() throws {
+    guard case .cell(let cell) = Self.playing().coach else {
+      Issue.record("no cell")
+      return
+    }
+    let digit = Self.puzzle.solution[cell]
+    let (picked, _) = M.transition(.playing(Self.playing()), .tapped(cell))
+    let play = try #require(Self.play(picked))
+    #expect(play.coach == .digit(digit))
+    let (set, _) = M.transition(picked, .digit(digit))
+    let after = try #require(Self.play(set))
+    #expect(after.coach == nil)
+    let (erased, _) = M.transition(set, .erased)
+    let cleared = try #require(Self.play(erased))
+    #expect(cleared.coach == nil)
+  }
+
+  @Test func thePartnersDigitLeavesYourFirstMoveToTeach() throws {
+    let play = Self.playing()
+    let cell = Self.empty
+    let move = PuzzleMove(id: "t1", n: 2, by: "them", kind: .set, args: [cell, 1])
+    let (state, _) = M.transition(.playing(play), .relayed(round: play.sync.round, move))
+    let after = try #require(Self.play(state))
+    #expect(after.coach != nil)
   }
 
   // MARK: The partner

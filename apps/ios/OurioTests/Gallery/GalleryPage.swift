@@ -136,6 +136,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         HStack {
             FilterChip("Today", isSelected: true) {}
             FilterChip("Cats", isSelected: false) {}
+                .firstMoveCue(true)
         }
         HStack(alignment: .top, spacing: Space.s) {
             LaneLabel("S", tint: .honey)

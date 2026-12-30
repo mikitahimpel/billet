@@ -8,6 +8,8 @@ import SwiftUI
 /// order from dark's far left corner whichever way the board is turned.
 struct CheckersBoardCanvas: View {
     let play: CheckersMachine.Play
+    /// The square the first move goes through next, ringed until it is played.
+    var cue: Int?
     let tap: (Int) -> Void
 
     @State private var width: CGFloat = 0
@@ -38,6 +40,7 @@ struct CheckersBoardCanvas: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .overlay(alignment: .topLeading) { cueRing }
         .contentShape(.rect)
         .gesture(
             SpatialTapGesture().onEnded { value in
@@ -67,6 +70,16 @@ struct CheckersBoardCanvas: View {
         let place = self.square(atDrawn: square)
         return CGRect(
             x: CGFloat(place % size) * cell, y: CGFloat(place / size) * cell, width: cell, height: cell)
+    }
+
+    @ViewBuilder private var cueRing: some View {
+        if let cue, width > 0 {
+            let frame = rect(cue, width / CGFloat(size))
+            FirstMoveCue(.circle)
+                .frame(width: frame.width, height: frame.height)
+                .offset(x: frame.minX, y: frame.minY)
+                .transition(.opacity)
+        }
     }
 
     // MARK: Drawing
