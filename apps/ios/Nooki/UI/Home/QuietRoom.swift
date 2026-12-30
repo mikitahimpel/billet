@@ -6,8 +6,9 @@ import SwiftUI
 import UIKit
 
 extension AppSettings {
-    /// Labs: how the World's chrome steps back while the room is only watched.
-    static let quietRoomKey = "labs.quietRoom"
+    /// Labs: how the World's chrome steps back while the room is only watched. Off unless chosen there: controls that
+    /// fade by themselves read as broken. A new key, so a Dim picked under the old one is not kept.
+    static let quietRoomKey = "labs.quietChrome"
 }
 
 enum QuietRoom {

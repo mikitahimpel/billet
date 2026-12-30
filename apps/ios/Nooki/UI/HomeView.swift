@@ -94,7 +94,7 @@ struct HomeView: View {
     /// The time the light switch was last checked against: it shows from the evening to the morning.
     @State private var lightsClock = Date.now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(AppSettings.quietRoomKey) private var quietChrome = QuietChrome.dim
+    @AppStorage(AppSettings.quietRoomKey) private var quietChrome = QuietChrome.off
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var quiet = QuietRoom.store()
     @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoomSwitch = PlayPlace.startsOn
