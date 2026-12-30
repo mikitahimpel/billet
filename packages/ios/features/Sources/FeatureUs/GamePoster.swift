@@ -12,8 +12,6 @@
       case shelf
       case keys
       case checkers
-      /// The kitchen (docs/kitchen-cooking.md): a stack of pancakes beside her.
-      case kitchen
     }
 
     let game: Game
@@ -50,11 +48,6 @@
       case .checkers:
         PosterScene(
           tone: .rose, framing: .seated, hero: hero, prop: .note(symbol: "circle.grid.2x2.fill"))
-      case .kitchen:
-        let dish = thumbnail("Kitchen_dish-3", 512).map {
-          PosterScene.Prop.clay(Image(uiImage: $0))
-        }
-        PosterScene(tone: .honey, framing: .seated, hero: hero, prop: dish)
       }
     }
   }
