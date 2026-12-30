@@ -61,6 +61,12 @@ struct RoomCoverMachineTests {
     #expect(M.transition(state, .left(pictured: false)) == (.away(.picture, wait: 2), []))
   }
 
+  @Test(arguments: [M.Stand.picture, .backdrop])
+  func aPictureOfAnotherPlaceGivesWayToTheBackdrop(stand: M.Stand) {
+    #expect(
+      M.transition(.away(stand, wait: 2), .pictureElsewhere) == (.away(.backdrop, wait: 2), []))
+  }
+
   @Test func aWaitAReturnReplacedChangesNothing() {
     #expect(
       M.transition(.waiting(.picture, wait: 5), .waited(4)) == (.waiting(.picture, wait: 5), []))
@@ -79,6 +85,8 @@ struct RoomCoverMachineTests {
     (.waiting(.picture, wait: 1), .shown), (.waiting(.picture, wait: 1), .faded(1)),
     (.lifting(.picture, wait: 1), .shown), (.lifting(.picture, wait: 1), .drew),
     (.lifting(.picture, wait: 1), .waited(1)),
+    (.live(wait: 1), .pictureElsewhere), (.waiting(.picture, wait: 1), .pictureElsewhere),
+    (.lifting(.picture, wait: 1), .pictureElsewhere),
   ])
   func rejected(state: M.State, event: M.Event) {
     #expect(M.transition(state, event) == (state, []))

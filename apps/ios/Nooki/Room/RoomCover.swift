@@ -6,8 +6,8 @@ import SwiftUI
 /// out over the room once the room has drawn whole, so the room is never seen empty or filling in
 /// (docs/scene-loading.md).
 enum RoomPicture {
-    /// The screen as it last showed the room, kept by the system's renderer.
-    case screen(UIView)
+    /// The screen as it last showed the room, kept by the system's renderer, and the room it showed.
+    case screen(UIView, of: RoomScene)
 }
 
 /// How long the cover takes to fade out over the room: the scale's standard move, as the room comes in whole.
@@ -24,7 +24,7 @@ struct RoomCover: View {
         let state = controller.cover.state
         let stands = state.stand != nil
         ZStack {
-            if state.stand == .picture, case .screen(let view) = controller.picture {
+            if state.stand == .picture, case .screen(let view, _) = controller.picture {
                 SnapshotView(view: view)
                     .id(ObjectIdentifier(view))
                     .opacity(state.isLifting ? 0 : 1)

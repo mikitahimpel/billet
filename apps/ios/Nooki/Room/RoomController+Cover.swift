@@ -35,7 +35,7 @@ extension RoomController {
         guard !isStandIn else { return }
         var pictured = false
         if case .live = cover.state, let snapshot = pixels.snapshot() {
-            picture = .screen(snapshot)
+            picture = .screen(snapshot, of: coverTarget)
             pictured = true
         }
         cover.send(.left(pictured: pictured))
@@ -46,9 +46,22 @@ extension RoomController {
         guard !isStandIn else { return }
         coverTarget = scene
         settleFrom = nil
+        if case .screen(_, let pictured)? = picture, Self.isBoard(pictured) != Self.isBoard(scene) {
+            picture = nil
+            cover.send(.pictureElsewhere)
+        }
         cover.send(.shown)
         guard case .waiting(_, let wait) = cover.state else { return }
         watch(wait)
+    }
+
+    /// The board is the Moments tab's room and the others the World's. The picture is the window's, bars included, so
+    /// one tab's picture over the other's room would show that tab's header under the live one.
+    private static func isBoard(_ scene: RoomScene) -> Bool {
+        switch scene {
+        case .board: true
+        case .home, .city: false
+        }
     }
 
     /// The room's view has its full size, or is a point while no room can be seen (`RoomViewSize`).
