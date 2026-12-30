@@ -170,4 +170,17 @@ describe("the cat routes", () => {
   ])("refuses to save %s", async (_, body) => {
     expect((await call("PUT", "/v1/cat", "ana", body)).status).toBe(400);
   });
+  it("records a care game as GameFinished, and nothing for a game it doesn't know", async () => {
+    const played = (n: number, game: string) =>
+      call("POST", "/v1/cat/events", "ana", {
+        id: id(n),
+        event: { _tag: "GamePlayed", game, score: 80, won: true },
+      });
+    expect((await played(90, "laser")).status).toBe(200);
+    expect((await played(90, "laser")).status).toBe(200);
+    expect((await played(91, "hopscotch")).status).toBe(200);
+    const finished = world.recorded.filter(({ name }) => name === "GameFinished");
+    expect(finished.map(({ detail }) => detail)).toEqual(["laser", "laser"]);
+    expect(finished[1]?.onceKey).toBe(finished[0]?.onceKey);
+  });
 });

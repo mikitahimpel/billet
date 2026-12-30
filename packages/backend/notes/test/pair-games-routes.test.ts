@@ -2,6 +2,7 @@ import { Effect, Layer, Redacted, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { afterAll, describe, expect, it } from "vitest";
 import { AuthService, type Principal } from "@billet/backend-auth/auth-service";
+import { Metrics } from "@billet/backend-metrics/metrics";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { PairGamesResult } from "@billet/backend-pair-room/pair-games";
 import { DeviceId } from "@billet/contracts-domain/ids";
@@ -37,7 +38,7 @@ const FakeAuth = Layer.succeed(
 
 const world = makeWorld([[pair("pair-a"), user("ana"), user("ben")]]);
 
-const serve = (rooms: Layer.Layer<PairingRepository | PairRooms>) =>
+const serve = (rooms: Layer.Layer<PairingRepository | PairRooms | Metrics>) =>
   HttpRouter.toWebHandler(
     PairGamesRoutes.pipe(
       Layer.provide(Layer.mergeAll(FakeAuth, PairGamesService.layer)),
@@ -50,6 +51,7 @@ const live = serve(world.layer);
 // A room whose every round is full, so the limit is reached without thousands of requests.
 const full = serve(
   Layer.mergeAll(
+    Metrics.silent,
     Layer.succeed(PairingRepository, world.repository),
     Layer.succeed(PairRooms, {
       ...world.pairRooms,
@@ -131,5 +133,13 @@ describe("the pair games routes", () => {
     expect((await view("stranger")).status).toBe(404);
     const past = { game: "shelf", round: "w-1", id: "f-past", kind: "lift", args: [0] };
     expect((await call("ana", routes.movePairGame, past, full.handler)).status).toBe(400);
+  });
+
+  it("record a round's start under one key, however many times it is started", async () => {
+    await move("ben", "start", "b-4");
+    const starts = world.recorded.filter(({ name }) => name === "GameStarted");
+    expect(starts.map(({ detail }) => detail)).toEqual(["sudoku", "shelf", "sudoku"]);
+    expect(starts[2]?.onceKey).toBe(starts[0]?.onceKey);
+    expect(starts[1]?.onceKey).not.toBe(starts[0]?.onceKey);
   });
 });

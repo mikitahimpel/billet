@@ -37,17 +37,16 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `ShopPurchaseUndone` | the item's or bundle's id | coins given back | What do people take back within the five seconds? |
 | `ShopDailyGiftClaimed` | `coins` or the treat's id | coins given | Does the free gift bring people back each day? |
 | `ShopGiftSent` | the item's id | price in coins | What do people buy for each other? (Never the note.) |
-| `StreakOpened` | none | | Is the streak's flame looked at? |
-| `StreakMilestoneSeen` | the milestone's id | | How far do streaks get? |
+| `StreakOpened` | none | | Is the streak looked at? The streak is the card at the top of Us, so it is sent each time Us shows it. |
+| `StreakMilestoneSeen` | the badge's day: `day-3`, `day-7`, `day-14`, `day-30`, `day-50`, `day-100`, `day-200` or `day-365` | | How far do streaks get? Sent with `StreakOpened` on a day that is lit and is a badge's ("Day 7 is in."). |
 | `WidgetAdded` | the family: `system-small`, `system-medium`, `system-large`, `accessory-circular`, `accessory-rectangular` or `accessory-inline` | | Which widget sizes go on the Home and Lock Screen? Each time the app comes to the front it compares WidgetKit's families with the ones it saw last; the first look counts every family already there. |
 | `WidgetRemoved` | the family | | Do widgets stay? Reported when the last widget of a family goes. |
 | `WidgetKindAdded` | the kind, from a closed list: `cat`, `us`, `partner`, `coins`, `memory`, `day`, `block`, `lock-us`, `lock-streak`, `lock-cat`, `lock-partner`, `note`, `drawing`, or `other` for a kind the list doesn't name yet | | Which widgets go on the Home and Lock Screen? The same look as `WidgetAdded`, by kind instead of size; the first look counts every kind already there ([widgets.md](widgets.md#measuring-it)). |
 | `WidgetKindRemoved` | the kind | | Which widgets are taken off? Reported when the last widget of a kind goes. |
 | `WidgetButtonTapped` | `pet` or `treat` | | Are the widget's buttons used? |
 | `PickTonightOpened` | none | | How many Pick tonight sessions a week? |
-| `PickTonightMatched` | none | | How many matches per session? |
 | `PickTonightPlanned` | none | | How many matches become tonight's date? |
-| `MouseHidden` | none | | How many mice are hidden a week? (Never the spot or the line.) |
+| `MouseHidden` | none | | How many mice are hidden a week? (Never the spot or the line.) In the `mischief` flag. |
 | `MouseFound` | none | | How many hidden mice are found? |
 | `ProfileOpened` | none | | Is the profile ("Us") visited? |
 | `SignInPromptShown` | none | | How often is Sign in with Apple offered? |
@@ -82,6 +81,9 @@ server records itself, are in [experiments.md](experiments.md#metrics).
 | `RecapShown` | none | | Do pairs get a weekly recap? Once per week per phone, the first time the Us tab's card draws that week ([weekly-recap.md](weekly-recap.md)). Never a count from the card. |
 | `RecapOpened` | none | | Is the recap opened? Each time its sheet comes up. The Plus sheet opened from it is `PaywallShown` with `recap`. |
 | `NoteReacted` (server) | the reaction (`heart`) | | Does the partner answer a note? Counted when a reaction is set, not repeated or taken back. Notes have no replies. |
+| `PickTonightMatched` (server) | none | | How many matches per session? Counted when the room makes a match, for the partner whose ♥ made it, whether or not either has the screen open. Builds before 1.2 also report it from the app; the server drops their copy. |
+| `GameStarted` (server) | the game: `draw-guess`, `who-knows`, `sudoku`, `shelf`, `keys`, `checkers` or `kitchen` | | Which games do pairs start? A drawing sent in Draw and guess, a round's first answer in Who knows who, a round begun in a game for two. |
+| `GameFinished` (server) | the game: a care game (`feed`, `water`, `laser`, `brush`), `cook`, `draw-guess` or `who-knows` | | Which games are played to the end? A care game or a cooked dish when the room journals it, a riddle solved or given up, a Who knows who round revealed. The games for two end on the phones, which the server can't see, so they have only `GameStarted`. Never a score. |
 | `PairDissolved` (server) | `unpaired`, `blocked` or `account-deleted` | | How do pairs end? For the one who ended it, or for the partner when they deleted their account. |
 | `PartnerLeft` (server) | the same | | The same moment, for the partner left behind: what do they do next? |
 | `AccountDeleted` (server) | none | | How many leave? Declared, not recorded: the account's analytics id goes with it, so the event would have no person. |
@@ -96,7 +98,14 @@ is refused with 400. The number skipped is logged, never the event.
 Each event carries an `id`, a random UUID the phone gives it when it is queued (builds before
 1.0.1 send none; the server makes one for those and for what it records itself). A batch sent again
 after its answer was lost carries the same ids, and every query over Basin counts each id once, so
-nothing counts twice. The server keeps no ids of its own for this.
+nothing counts twice. The server keeps no ids of its own for this. What the server records about a
+round or a match (`PickTonightMatched`, `GameStarted`, `GameFinished`) takes its id from a hash of
+what it is about (the pair, the game and the round), so a retry, or the partner's own call on the
+same round, gives the same id and counts once.
+
+`analytics features` shows each of these areas: Streak, Pick tonight, Games, Hide and seek (the
+mouse) and Story, with the share of active pairs that did it. A share needs at least five pairs on
+both sides (`minimumGroup`), so an event that some pairs have can still show no number.
 
 ## The first launch (`AppFirstLaunched`)
 
@@ -126,8 +135,6 @@ today, so no build sends them. Each is sent once the thing it names is in the ap
 | Name | Why nothing sends it |
 | --- | --- |
 | `CatCalled` | A double tap on the floor is routed as a call (`CatTouchRouter`), but the room does not act on it. |
-| `StreakOpened` | The streak is a card on Us; there is no flame or sheet to open. |
-| `StreakMilestoneSeen` | No milestone is celebrated. (The first-streak Plus card is an offer, not shown to Plus pairs.) |
 | `SignInPromptShown`, `SignInPromptAnswered` | The prompt (`SaveAccountCard`) is not in the app; Sign in with Apple is a row in Settings. |
 | `OpeningWatched`, `OpeningSkipped` | There is no opening cinematic, only the launch splash. |
 | `WhatYouGetShown` | The onboarding has no page of what is free and what is Plus. |
