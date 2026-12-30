@@ -63,11 +63,11 @@ public final class CoinPacksModel {
   }
 
   /// The server's switch for selling coins (docs/payments.md).
-  nonisolated static let flag = Experiment(key: "payments", variants: ["off", "on"])
+  public nonisolated static let flag = Experiment(key: "payments", variants: ["off", "on"])
 
   /// Packs on sale for this pair: only once the server turned `payments` on, whichever store the build carries, so a
   /// mock build that reaches testers or App Review sells nothing while the flag is off. Dev turns it on in the admin.
-  nonisolated static func sells(_ flags: RemoteFlags) -> Bool {
+  public nonisolated static func sells(_ flags: RemoteFlags) -> Bool {
     flags.variant(of: flag) == "on"
   }
 

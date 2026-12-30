@@ -195,6 +195,19 @@ export const registry: ReadonlyArray<Experiment> = defineExperiments([
     status: "draft",
     killed: false,
   },
+  // Off: `GET /v1/recap` answers 404 and the app shows no weekly recap (docs/weekly-recap.md).
+  // The dev stage ignores it.
+  {
+    key: "weekly-recap",
+    kind: "flag",
+    description:
+      "Whether the Us tab has the weekly recap card: the pair's week in counts, with Plus insights.",
+    variants: { off: 1, on: 0 },
+    default: "off",
+    exposure: 100,
+    status: "draft",
+    killed: false,
+  },
   {
     key: "cat-school",
     kind: "flag",

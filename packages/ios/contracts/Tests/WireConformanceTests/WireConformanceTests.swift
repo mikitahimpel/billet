@@ -75,6 +75,7 @@ let roundTrips: [String: RoundTrip] = [
   "SetMoodRequest": codec(SetMoodRequest.self),
   "LoveStreak": codec(PairStreak.self),
   "StreakResponse": codec(StreakResponse.self),
+  "WeeklyRecapResponse": codec(WeeklyRecapResponse.self),
   "RecordStreakDayRequest": codec(RecordStreakDayRequest.self),
   "RestoreStreakRequest": codec(RestoreStreakRequest.self),
   "ClientMessage": codec(ClientMessage.self),

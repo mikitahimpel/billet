@@ -914,7 +914,8 @@ one or two new pieces a month starts. That is worth doing with or without Plus: 
 
 ### App Store Connect steps
 
-Only the owner can do the ones marked **owner**; agents never touch the account.
+Only the owner can do the ones marked **owner**; agents never touch the account, except where the
+owner allows it for a task (the coin packs, 2026-12-29: [payments.md](payments.md#set-up-in-app-store-connect)).
 
 | Step | Who |
 | --- | --- |

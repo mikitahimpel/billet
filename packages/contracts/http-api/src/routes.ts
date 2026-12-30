@@ -190,6 +190,8 @@ export const routes = {
   /** "Answer again": clears both partners' answers to a pack. */
   restartQuiz: route("POST", "/v1/quiz/restart"),
   deleteQuizAnswers: route("POST", "/v1/quiz/answers/delete"),
+  /** The pair's last complete week (`WeeklyRecapResponse`). 404 while closed. */
+  getRecap: route("GET", "/v1/recap"),
 } as const satisfies Record<string, Route>;
 
 /** Outside `/v1/`, as iOS opens it from a browser: a universal link, or a page with the code. */

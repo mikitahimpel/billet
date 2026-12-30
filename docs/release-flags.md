@@ -63,9 +63,12 @@ for the APNs sandbox in Debug and for production otherwise (`DrawingSync.swift`)
 
 - **Mock store.** `BILLET_PAYMENTS` defaults to `mock` for local builds: the mock store credits
   coins without money on dev, and like StoreKit it sells only while `payments` is `on`. The
-  TestFlight workflow builds with `BILLET_PAYMENTS=none` (no store linked) unless the run's
-  `payments` input asks for `storekit`, and `check-archive.sh` fails a store other than the one
-  asked for, and the mock always.
+  TestFlight workflow builds with `BILLET_PAYMENTS=storekit` unless the run's `payments` input
+  asks for `none` (no store linked), and `check-archive.sh` fails a store other than the one asked
+  for, and the mock always. A StoreKit build sells only while `payments` is `on`.
+- **Sell coin packs** (Labs → Test tools): opens the Coins sheet's packs on this phone while
+  `payments` is off, for a sandbox purchase on dev (`RoomsChoice.servedFlags`). Compiled out of a
+  build without Labs.
 - **`XCTestConfigurationFilePath`** in `OurioApp.swift` only detects a test host; no behaviour
   for users.
 

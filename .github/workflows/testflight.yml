@@ -27,10 +27,10 @@ on:
         options: [dev, prod]
         default: dev
       payments:
-        description: The store for coin packs. none sells nothing; storekit sells through StoreKit once the server's payments flag is on
+        description: The store for coin packs. storekit sells through StoreKit once the server's payments flag is on; none links no store
         type: choice
-        options: [none, storekit]
-        default: none
+        options: [storekit, none]
+        default: storekit
 
 concurrency:
   group: testflight
@@ -65,7 +65,7 @@ jobs:
       - name: Archive, check and upload
         env:
           SERVER: ${{ inputs.server || 'dev' }}
-          PAYMENTS: ${{ inputs.payments || 'none' }}
+          PAYMENTS: ${{ inputs.payments || 'storekit' }}
           LABS: ${{ inputs.labs }}
           BUILD: ${{ inputs.build }}
           COMMIT: ${{ inputs.commit }}

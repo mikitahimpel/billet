@@ -75,6 +75,8 @@ const coreAreas: ReadonlyArray<AreaEvents> = [
       "QuizStarted",
       "QuizFinished",
       "ReportOpened",
+      "RecapShown",
+      "RecapOpened",
     ],
   },
 ];
