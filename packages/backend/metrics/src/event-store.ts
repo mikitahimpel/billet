@@ -45,6 +45,8 @@ export interface PendingEvent {
   readonly client?: { readonly appVersion: string; readonly os: string } | undefined;
   /** The app's `ClientEventId`. */
   readonly eventId?: string | undefined;
+  /** `MetricEvent.onceKey`: the row's id is derived from it. */
+  readonly onceKey?: string | undefined;
   readonly at: number;
 }
 

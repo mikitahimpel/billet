@@ -1,8 +1,9 @@
 import BilletKit
 
-/// Chop: a knife sweeps to and fro over the food; a tap brings it down. A tap close to a dashed
-/// line cuts there and scores by how close; a tap far from every line uncut is a miss, and after
-/// `misses` of them the rest of the food is left in ragged pieces. Nothing is timed but the sweep.
+/// Chop: the finger swipes the knife down through the food wherever it likes. A cut close to a
+/// dashed line cuts there and scores by how close; a cut far from every line still uncut is a
+/// miss, and after `misses` of them the rest of the food is left in ragged pieces. Nothing is
+/// timed: the player sets the pace.
 public enum ChopMachine: Machine {
   public struct Board: Equatable, Sendable {
     /// Where the lines are, 0...1 across the food.
@@ -10,15 +11,19 @@ public enum ChopMachine: Machine {
     /// 0...100 for each line cut, by line.
     public internal(set) var cuts: [Int: Int] = [:]
     public internal(set) var misses = 0
-    /// The knife, 0...1 across, and which way it goes.
-    public internal(set) var knife = 0.0
-    public internal(set) var rightward = true
 
     public init(lines: [Double]) {
       self.lines = lines
     }
 
     public var isDone: Bool { cuts.count == lines.count || misses >= ChopMachine.misses }
+
+    /// The uncut line nearest `at`, the one a cut there would take.
+    public func nearestOpen(to at: Double) -> Int? {
+      lines.indices.filter { cuts[$0] == nil }.min {
+        abs(lines[$0] - at) < abs(lines[$1] - at)
+      }
+    }
 
     var result: StepResult {
       let total = lines.indices.reduce(0) { $0 + (cuts[$1] ?? 0) }
@@ -32,8 +37,8 @@ public enum ChopMachine: Machine {
   }
 
   public enum Event: Equatable, Sendable {
-    case tick(Double)
-    case tap
+    /// The knife came down through the food here, 0...1 across it.
+    case cut(at: Double)
   }
 
   public enum Output: Equatable, Sendable {
@@ -42,10 +47,8 @@ public enum ChopMachine: Machine {
     case finished(StepResult)
   }
 
-  /// Sweeps across the food a second.
-  static let speed = 0.9
-  /// How far from a line a tap still cuts it, in food widths.
-  static let reach = 0.08
+  /// How far from a line a cut still takes it, in food widths.
+  static let reach = 0.1
   static let misses = 3
   /// Points a cut at the very edge of `reach` loses against one on the line.
   static let edgeLoss = 60.0
@@ -60,40 +63,19 @@ public enum ChopMachine: Machine {
     switch state {
     case .done:
       return (state, [])
-    case .chopping(var board):
+    case .chopping(let board):
       switch event {
-      case .tick(let dt):
-        sweep(&board, dt)
-        return (.chopping(board), [])
-      case .tap:
-        return cut(board)
+      case .cut(let at):
+        return cut(board, at: at)
       }
     }
   }
 
-  private static func sweep(_ board: inout Board, _ dt: Double) {
-    let step = speed * max(dt, 0)
-    board.knife += board.rightward ? step : -step
-    if board.knife >= 1 {
-      board.knife = 2 - board.knife
-      board.rightward = false
-    }
-    if board.knife <= 0 {
-      board.knife = -board.knife
-      board.rightward = true
-    }
-    board.knife = min(max(board.knife, 0), 1)
-  }
-
-  private static func cut(_ before: Board) -> (State, [Output]) {
+  private static func cut(_ before: Board, at: Double) -> (State, [Output]) {
     var board = before
-    let open = board.lines.indices.filter { board.cuts[$0] == nil }
-    let nearest = open.min {
-      abs(board.lines[$0] - board.knife) < abs(board.lines[$1] - board.knife)
-    }
     var outputs: [Output]
-    if let line = nearest, abs(board.lines[line] - board.knife) <= reach {
-      let off = abs(board.lines[line] - board.knife) / reach
+    if let line = board.nearestOpen(to: at), abs(board.lines[line] - at) <= reach {
+      let off = abs(board.lines[line] - at) / reach
       let score = Int((100 - off * ChopMachine.edgeLoss).rounded())
       board.cuts[line] = score
       outputs = [.cut(line: line, score: score)]

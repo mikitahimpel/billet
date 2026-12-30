@@ -5,6 +5,7 @@ import type { PairGameRound } from "@billet/contracts-domain/pair-game";
 import type { PairGameMoveRequest, PairGamesResponse } from "@billet/contracts-http-api/pair-games";
 import type { PairGamesCommand, PairGamesResult } from "@billet/backend-pair-room/pair-games";
 import { playGameOfPairGame } from "@billet/backend-pair-room/play";
+import { Metrics } from "@billet/backend-metrics/metrics";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
 import { InvalidPairGame, NotesNotFound, NotesUnavailable, PlusNeeded } from "./notes-error.ts";
@@ -31,13 +32,14 @@ export class PairGamesService extends Context.Service<
   static readonly layer: Layer.Layer<
     PairGamesService,
     never,
-    PairingRepository | PairRooms | PlayAccess
+    PairingRepository | PairRooms | PlayAccess | Metrics
   > = Layer.effect(
     PairGamesService,
     Effect.gen(function* () {
       const pairing = yield* PairingRepository;
       const rooms = yield* PairRooms;
       const access = yield* PlayAccess;
+      const metrics = yield* Metrics;
 
       const pairOf = (userId: UserId) =>
         pairing.findPair(userId).pipe(
@@ -95,6 +97,24 @@ export class PairGamesService extends Context.Service<
           ),
         );
 
+      // The server knows no game's rules, so it sees a round begin but never end. A start the
+      // partner already made, or a retry, names the same round and counts for nothing.
+      const recordStart = (
+        userId: UserId,
+        pairId: PairId,
+        request: PairGameMoveRequest,
+        round: PairGameRound,
+      ) =>
+        request.kind === "start" && round.round === request.round
+          ? metrics.record({
+              userId,
+              pairId,
+              name: "GameStarted",
+              detail: request.game,
+              onceKey: `pair-game:${pairId}:${request.game}:${request.round}`,
+            })
+          : Effect.void;
+
       // Only a start of a Plus game asks for the pass, so a move costs no flag or Plus read.
       const move = Effect.fn("PairGamesService.move")(function* (
         userId: UserId,
@@ -110,8 +130,9 @@ export class PairGamesService extends Context.Service<
           ...(pass === undefined ? {} : { pass }),
         };
         const result = yield* runIn(pairId, userId, command);
-        if (result._tag === "Done") return result.round;
-        return yield* Effect.fail(refusal(result));
+        if (result._tag !== "Done") return yield* Effect.fail(refusal(result));
+        yield* recordStart(userId, pairId, request, result.round);
+        return result.round;
       });
 
       return PairGamesService.of({ rounds, move });

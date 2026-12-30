@@ -13,7 +13,8 @@ behind their own flag ([Age](#age-work)).
 
 | | Free | Plus | In code today |
 | --- | --- | --- | --- |
-| Notes, drawings, photos, widgets (every style that exists), streak, cat care, games, Pick tonight, daily Who knows who | yes | the same | built |
+| Notes, drawings, photos, widgets (every style that exists), streak, cat care, the shipped games (care games, Who knows who, Draw & guess), Pick tonight, daily Who knows who | yes | the same | built |
+| **Games in the chest** ("Play together", [games-in-room.md](games-in-room.md#ourio-plus)): Sudoku for two, A way up, Hide & seek, Checkers, the mystery, and every new game (Two keys, Dots and boxes, Meet in the middle) | one whole game of each; the mystery's first case in full | every game, as often as you like; every case | `GET /v1/play`, the room's `play_free`, `play-place` flag |
 | The couple quiz: both partners' answers side by side, "same on 6 of 10" | yes | the same | scoring and report in `packages/contracts/flows`; no app screen |
 | **1. Question packs and the pair report.** The reading of the quiz (themes, where you differ, something to talk about and an idea to try for each), and a new quiz pack each month | the first pack's answers | the reading of every pack, every pack after the first | the reading's data (`PairReport`, `prompt`) exists; packs, `talk` lines and screens do not |
 | **2. Cat looks.** Extra coats and a wardrobe; the monthly parcel and room for more | three coats | three more coats, wardrobe pieces, a parcel a month, 12 pieces placed and 9 photos | parcel and room space **built** (Plus v2); tuxedo, black and calico coats in `CatCoat` but hidden ("read badly" on dark cards); wardrobe not built |
@@ -21,7 +22,7 @@ behind their own flag ([Age](#age-work)).
 | **4. Weekly recap.** One card a week for the pair: what you did together, with a few plain insights ([weekly-recap.md](weekly-recap.md)) | the week's counts | the few insights | designed; behind `weekly-recap` |
 | Coins | earned; packs as small one-off buys | the same | packs built behind `payments` |
 
-Nothing free today becomes Plus. Price: **$4.99 a month, $39.99 a year, 7 days free on the yearly
+Nothing free today becomes Plus: the games in the chest were never released. Price: **$4.99 a month, $39.99 a year, 7 days free on the yearly
 plan** for Apple Accounts that never had a trial in the group; one subscription covers both
 partners (`plusProducts`, already at these prices).
 
@@ -229,7 +230,9 @@ counted from the answers; no percentage, no type, no prediction, no invented sta
   any one thing in the Shop, yours to keep" · "Room for more: 12 pieces placed for you, 9 photos
   on the wall"
 
-Button "Continue"; secondary "Skip". The Plus list grows only with what has shipped.
+Button "Continue"; secondary "Skip". The Plus list grows only with what has shipped. Where `play-place` is
+on for the pair, both lists and the Plus sheet's benefits gain "Every game in Play together, as
+often as you like" (Plus) and "One game of each in Play together" (free).
 
 ### The Plus sheet / onboarding paywall
 
@@ -346,6 +349,7 @@ pair and Plus. A 403 (Plus pack without Plus) and a 409 (locked, or an older ver
 | `onboarding-paywall` | experiment | `none` | variants `none`, `paywall`; targeting `pairedSince` and the new build's `minAppVersion`; primary metric: purchase started per pair within 7 days; guard metrics: paired-by-day-2 and day-7 `RoomOpened` |
 | `plus-teens` | flag | off | whether a 13-17 account may see Plus at all; off → every `/v1/plus*` and the reading card answer as today (404). A kill reaches every app within 30 s, no build needed |
 | `free-limits` | flag | off | the free limits for pairs formed after launch (`pairedSince`) |
+| `play-place` | flag | off | the chest "Play together" in Release and `GET /v1/play`, `minAppVersion` 1.2; off, no game is locked ([games-in-room.md](games-in-room.md#flag)) |
 | `plus` | flag (exists) | off | everything Plus; must be on for any of the above to sell |
 
 ## Events
@@ -354,7 +358,7 @@ Existing: `PaywallShown`, `PurchaseStarted`, `PurchaseCompleted`, `PurchaseFaile
 
 | Event | Detail | New? |
 | --- | --- | --- |
-| `PaywallShown` | add places `onboarding`, `report`, `pack`, `coat`, `widget-style`, `recap` (the rule is "id", so no server change) | details only |
+| `PaywallShown` | add places `onboarding`, `report`, `pack`, `coat`, `widget-style`, `recap`, `games-chest` (the rule is "id", so no server change) | details only |
 | `PaywallSkipped` | the place; sent when the sheet closes or Skip is tapped with no purchase started | new |
 | `WhatYouGetShown` | none | new |
 | `QuizStarted`, `QuizFinished` | the pack's slug | new |
@@ -409,7 +413,7 @@ subscription and invite-only pairing.
 
 ## Decisions
 
-The owner's answers, 2026-12-04. They replace the questions below wherever the two differ.
+The owner's answers, 2026-12-04 (11: 2026-12-29). They replace the questions below wherever the two differ.
 
 | # | Question | Decided |
 | --- | --- | --- |
@@ -423,6 +427,7 @@ The owner's answers, 2026-12-04. They replace the questions below wherever the t
 | 8 | Teen on iOS below 26.4 | no Plus |
 | 9 | Adult with a 13-17 partner | may buy; the teen sees the reading only while `plus-teens` is on |
 | 10 | Free limits | only new question packs; nothing free today is limited |
+| 11 | Games in the chest (2026-12-29) | the unreleased games in "Play together" are Plus with the first game of each free, the mystery's first case in full; the chest ships in Release behind `play-place`; shipped games stay free ([games-in-room.md](games-in-room.md#ourio-plus)) |
 
 `plus-teens` stays off until every row of [Age work](#age-work) is built and tested in the
 sandbox.

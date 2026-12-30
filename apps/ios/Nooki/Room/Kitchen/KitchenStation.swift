@@ -31,39 +31,33 @@ extension KitchenStation {
     func assistAct() {}
 }
 
+/// What every station is built with: where to put its props, the tray and the hand's feel.
+@MainActor
+struct StationKit {
+    let parent: Entity
+    let deck: GameDeck
+    let feel: KitchenHaptics
+
+    /// One of the kitchen's own fixed pieces (an appliance, the pan on the hob), found by name from the stage's root.
+    func fixture(_ name: String) -> Entity? {
+        var top = parent
+        while let up = top.parent { top = up }
+        return top.findEntity(named: CookingKitchen.fixtureName(name))
+    }
+}
+
 /// Where the kitchen's stations stand, in the pivot's space.
 enum KitchenPlaces {
     static var islandTop: Float { CookingKitchen.lift([0, CookingKitchenLayout.islandTop, 0]).y }
     static var board: SIMD3<Float> {
-        CookingKitchen.lift(CookingKitchenLayout.board.point([0, KitchenProps.boardTop, 0]))
+        CookingKitchen.lift(CookingKitchenLayout.board.point([0, KitchenSizes.boardTop, 0]))
     }
     /// The hob's right ring, the one the static pan leaves free.
     static var ring: SIMD3<Float> {
-        CookingKitchen.lift(CookingKitchenLayout.hob.point(KitchenProps.hobRings[1]))
+        CookingKitchen.lift(CookingKitchenLayout.hob.point(KitchenSizes.hobRings[1]))
     }
     static func appliance(_ appliance: Appliance) -> SIMD3<Float> {
         CookingKitchen.lift(CookingKitchenLayout.spot(appliance).point(.zero))
-    }
-}
-
-extension Entity {
-    /// A model of clay geometry built by `build` in its own frame, as a child at `position`.
-    @discardableResult
-    func kitchenModel(at position: SIMD3<Float> = .zero, scale: Float = 1,
-                      _ build: (inout MeshBatch, KitchenFrame) -> Void) -> Entity {
-        let model = Entity()
-        var batch = MeshBatch()
-        build(&batch, KitchenFrame(at: .zero))
-        batch.commit(into: model)
-        model.position = position
-        model.scale = .init(repeating: scale)
-        addChild(model)
-        return model
-    }
-
-    @discardableResult
-    func food(_ food: Food, _ state: FoodState, at position: SIMD3<Float>, scale: Float = 1) -> Entity {
-        kitchenModel(at: position, scale: scale) { b, f in KitchenFoodMesh.add(food, state, to: &b, in: f) }
     }
 }
 
@@ -110,40 +104,83 @@ struct Circling {
 
 // MARK: - Chop
 
-/// Chop: the knife sweeps over the food on the board; a tap brings it down (`ChopMachine`).
+/// Chop: the knife hangs over the food and follows the finger across it; a swipe down brings it through the food
+/// there (`ChopMachine`). Each cut parts the food at that line, and a piece cut free on both sides tips over onto its
+/// cut face. The dashed guides show where the lines are and light up while the knife is over one.
 @MainActor
 final class ChopStation: KitchenStation {
-    private static let span: Float = 0.09
-    private static let pieces = 4
-    private let deck: GameDeck
+    /// Points the finger moves down the screen to bring the knife through.
+    private static let swipe: CGFloat = 30
+    /// The knife's edge above the food's top while it aims.
+    private static let hover: Float = 0.022
+    /// How far the cut parts move apart at a cut, each way.
+    private static let part: Float = 0.0018
+    private static let guideOff: UInt32 = 0x5B3A28
+    private static let guideOn: UInt32 = 0xF2C94C
+
+    private let kit: StationKit
     private let root: Entity
     private let food: Food
-    private var state = ChopMachine.start(pieces: ChopStation.pieces)
-    private var foodModel: Entity
+    private var state = ChopMachine.start(pieces: FoodLook.pieceCount)
+    private let whole: Entity
+    private let cutGroup: Entity
+    private let pieces: [Entity]
     private let knife: Entity
-    private var marks: [Entity] = []
-    private var drop: Float = 0
+    private var knifeX: Spring<SIMD2<Float>>
+    private var knifeY: Spring<SIMD2<Float>>
+    private var guides: [[ModelEntity]] = []
+    private var flights: [Flight] = []
+    private var fallen: Set<Int> = []
+    private var cutLines: Set<Int> = []
+    private var lit: Set<Int> = []
+    private var stroke: CGPoint?
+    private var struck = false
+    private var strikeHold: Float = 0
+    private var jiggle = Spring<SIMD2<Float>>(scalar: 0, stiffness: 500, damping: 9)
     private var result: StepResult?
     private var reported = false
+    private var touched = false
     private let center = KitchenPlaces.board
+    /// The food's span along x and its top, in the root's space; the cut boundaries between its pieces.
+    private let span: ClosedRange<Float>
+    private let top: Float
+    private let boundaries: [Float]
 
-    init(food: Food, under parent: Entity, deck: GameDeck) {
+    init(food: Food, kit: StationKit) {
         self.food = food
-        self.deck = deck
-        root = parent.group()
-        foodModel = root.food(food, .raw, at: center)
-        knife = root.kitchenModel(at: center + [0, 0.07, 0]) { b, f in KitchenProps.add(.knife, to: &b, in: f.tilted(.y(.pi / 2) * .z(.pi / 2))) }
-        guard case .chopping(let board) = state else { return }
-        for line in board.lines {
-            let x = center.x + (Float(line) - 0.5) * Self.span
-            let mark = root.kitchenModel(at: [x, center.y + 0.034, center.z]) { b, f in
-                for z: Float in [-0.016, 0, 0.016] {
-                    b.box([0.0015, 0.0015, 0.008], at: f.point([0, 0, z]), 0x5B3A28, roughness: 0.9)
-                }
-            }
-            marks.append(mark)
+        self.kit = kit
+        root = kit.parent.group()
+        whole = FoodLook.make(food, .raw)
+        whole.position = center
+        root.addChild(whole)
+        cutGroup = root.group(at: center)
+        pieces = FoodLook.pieces(food)
+        for piece in pieces {
+            cutGroup.addChild(piece)
+            piece.isEnabled = false
         }
-        deck.say("Tap as the knife crosses each line")
+        let bounds = whole.visualBounds(relativeTo: root)
+        span = bounds.min.x...max(bounds.max.x, bounds.min.x + 0.01)
+        top = bounds.max.y
+        let space = root
+        boundaries = pieces.dropLast().map { $0.visualBounds(relativeTo: space).max.x }
+        let knifeModel = KitchenArt.part(.tool(.knife), "knife")
+        // Blade across the food with the handle toward the player and turned a little to the right, so the edge comes
+        // down across the food's x and the blade still shows from the front.
+        knifeModel.orientation = simd_quatf(angle: -1.15, axis: [0, 1, 0])
+        knifeModel.position = [0, 0, 0.03]
+        knife = root.group(at: [center.x + 0.06, top + Self.hover, center.z])
+        knife.addChild(knifeModel)
+        knifeX = Spring(scalar: center.x + 0.06, stiffness: 380, damping: 30)
+        knifeY = Spring(scalar: top + Self.hover, stiffness: 900, damping: 34)
+        for x in boundaries {
+            let dashes = (-1...1).map { i in
+                root.box(0.0016, 0.0012, 0.006, r: 0.0005, Clay.matte(Self.guideOff, roughness: 0.9),
+                         at: [x, top + 0.003, center.z + Float(i) * 0.011])
+            }
+            guides.append(dashes)
+        }
+        kit.deck.say("Swipe down through the food on each dashed line")
     }
 
     var focus: [SIMD3<Float>] {
@@ -151,43 +188,143 @@ final class ChopStation: KitchenStation {
     }
 
     var cue: GameCue? {
-        guard case .chopping(let board) = state, board.cuts.isEmpty, board.misses == 0 else { return nil }
-        return GameCue(step: 10, gesture: .tap, at: knife.position)
+        guard !touched, let first = boundaries.first else { return nil }
+        let z = center.z + 0.02
+        return GameCue(step: 10, gesture: .drag(to: [first, center.y, z]), at: [first, top + 0.05, z])
+    }
+
+    /// Where along the machine's 0...1 a point across the food falls: each cut boundary is the machine's line, and
+    /// between them the scale is stretched, so a cut on a boundary scores full and one between scores by the gap.
+    private func machineAt(_ x: Float) -> Double {
+        guard case .chopping(let board) = state else { return 0 }
+        let xs = [span.lowerBound] + boundaries + [span.upperBound]
+        let ts = [0.0] + board.lines + [1.0]
+        guard x > xs[0] else { return 0 }
+        for i in 1..<xs.count where x <= xs[i] {
+            let k = Double((x - xs[i - 1]) / max(xs[i] - xs[i - 1], 1e-4))
+            return ts[i - 1] + (ts[i] - ts[i - 1]) * k
+        }
+        return 1
     }
 
     func began(_ touch: GameTouch) {
-        let (next, outputs) = ChopMachine.transition(state, .tap)
+        touched = true
+        stroke = touch.point
+        struck = false
+        aim(touch)
+    }
+
+    func moved(_ touch: GameTouch) {
+        guard let stroke else { return }
+        if !struck { aim(touch) }
+        if !struck, touch.point.y - stroke.y > Self.swipe { strike() }
+    }
+
+    func ended(_ touch: GameTouch?) { stroke = nil }
+
+    private func aim(_ touch: GameTouch) {
+        guard let point = touch.onPlane(y: top) else { return }
+        knifeX.goal = min(max(point.x, span.lowerBound - 0.015), span.upperBound + 0.015)
+    }
+
+    private func strike() {
+        struck = true
+        knifeY.goal = center.y + 0.001
+        strikeHold = 0.14
+        let (next, outputs) = ChopMachine.transition(state, .cut(at: machineAt(knifeX.x)))
         state = next
-        drop = 1
         for output in outputs {
             switch output {
             case .cut(let line, let score):
-                marks[line].isEnabled = false
-                deck.tap(score >= 80 ? 0.8 : 0.5)
-                if score >= 90 { deck.cheer() }
+                kit.feel.cut(clean: score >= 80)
+                cut(line)
+                if score >= 90 { kit.deck.cheer() }
             case .missed:
-                deck.thump()
-                deck.say("Wait for the knife to reach a line", for: 2)
+                kit.feel.thump()
+                jiggle.velocity.x = 6
+                kit.deck.say("Close! Aim for a dashed line", for: 2)
             case .finished(let done):
                 result = done
-                foodModel.removeFromParent()
-                foodModel = root.food(food, .chopped, at: center)
+                tipOver(all: true)
             }
         }
     }
 
-    func update(_ dt: Float) -> StepResult? {
-        let (next, _) = ChopMachine.transition(state, .tick(Double(dt)))
-        state = next
-        drop = max(drop - dt * 5, 0)
-        if case .chopping(let board) = state {
-            let x = center.x + (Float(board.knife) - 0.5) * Self.span
-            knife.position = [x, center.y + 0.04 + 0.03 * (1 - drop), center.z]
-            deck.show(Double(board.cuts.count) / Double(board.lines.count), "Cuts")
+    /// The food parts at `line`: the first cut opens it into its pieces and knocks the stalk off.
+    private func cut(_ line: Int) {
+        if cutLines.isEmpty {
+            whole.isEnabled = false
+            for piece in pieces { piece.isEnabled = true }
+            if let stalk = whole.children.first(where: { $0.name.hasSuffix("_top") }) {
+                let loose = stalk.clone(recursive: true)
+                loose.transform = Transform(matrix: stalk.transformMatrix(relativeTo: root))
+                root.addChild(loose)
+                var landing = loose.transform
+                landing.translation += [0.05, -(top - center.y) * 0.7, 0.03]
+                landing.rotation = simd_quatf(angle: 1.2, axis: [0, 0, 1]) * landing.rotation
+                flights.append(Flight(loose, to: landing, duration: 0.5, height: 0.03))
+            }
         }
-        guard let result, !reported else { return nil }
+        cutLines.insert(line)
+        for dash in guides[line] { dash.isEnabled = false }
+        for (i, piece) in pieces.enumerated() where !fallen.contains(i) {
+            piece.position.x += i <= line ? -Self.part : Self.part
+        }
+        tipOver(all: false)
+    }
+
+    /// Lays each piece cut free on both sides (or every piece, at the end) down on its cut face.
+    private func tipOver(all: Bool) {
+        for (i, piece) in pieces.enumerated() where !fallen.contains(i) {
+            let free = (i == 0 || cutLines.contains(i - 1)) && (i == pieces.count - 1 || cutLines.contains(i))
+            guard all || free else { continue }
+            fallen.insert(i)
+            piece.isEnabled = true
+            whole.isEnabled = false
+            let rest = Fall.rest(of: piece, index: i, count: pieces.count)
+            flights.append(Flight(piece, to: rest, duration: 0.38 + 0.05 * Float(i % 2), height: 0.012))
+        }
+    }
+
+    func update(_ dt: Float) -> StepResult? {
+        if strikeHold > 0 {
+            strikeHold -= dt
+            if strikeHold <= 0 { knifeY.goal = top + Self.hover }
+        }
+        knifeX.step(dt)
+        knifeY.step(dt)
+        knife.position = [knifeX.x, knifeY.x, center.z]
+        jiggle.step(dt)
+        let squash = 1 + jiggle.x * 0.02
+        whole.scale = [1 / squash, squash, 1 / squash]
+        flights = flights.compactMap { flight in
+            var flight = flight
+            guard flight.step(dt) else { return flight }
+            kit.feel.land(0.4)
+            return nil
+        }
+        lightGuides()
+        if case .chopping(let board) = state {
+            kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), "Cuts")
+        }
+        guard let result, !reported, flights.isEmpty else { return nil }
         reported = true
         return result
+    }
+
+    /// The dashes under the knife turn honey while a cut there would take their line.
+    private func lightGuides() {
+        let over = machineAt(knifeX.x)
+        guard case .chopping(let board) = state else { return }
+        for (line, dashes) in guides.enumerated() where !cutLines.contains(line) {
+            let near = abs(board.lines[line] - over) <= 0.1
+            // Only on a change: a new material every frame starves the renderer.
+            guard near != lit.contains(line) else { continue }
+            if near { lit.insert(line) } else { lit.remove(line) }
+            for dash in dashes {
+                dash.model?.materials = [Clay.matte(near ? Self.guideOn : Self.guideOff, roughness: 0.9)]
+            }
+        }
     }
 
     func remove() { root.removeFromParent() }
@@ -195,89 +332,183 @@ final class ChopStation: KitchenStation {
 
 // MARK: - Whisk and stir
 
-/// Whisk in a bowl on the board, or stir a pot on the hob (`PaceMachine`): circles drawn round the middle.
+/// Whisk in a bowl on the board, or stir a pot on the hob (`PaceMachine`): circles drawn round the middle. The whisk
+/// or the spoon trails the finger on a spring. Whisking breaks the lumps one by one, each with a tick; too fast
+/// throws drips. Stirring starts once the cut food has been dragged from the board into the pot; the pot bubbles and
+/// rumbles more as it heats.
 @MainActor
 final class PaceStation: KitchenStation {
-    private let deck: GameDeck
+    /// The circle the tool's tip draws, round the middle.
+    private static let reach: Float = 0.018
+    /// How many lumps the batter has: a tick for each as it goes.
+    private static let lumps = 8
+    private let kit: StationKit
     private let root: Entity
     private let kind: PaceMachine.Kind
     private let foods: [Food]
     private var state: PaceMachine.State
     private var circling: Circling
     private let tool: Entity
+    private var tip: Spring<SIMD3<Float>>
+    private var lumpy: Entity?
     private var contents: Entity
-    private var steam: [Entity] = []
+    private var soup: ModelEntity?
+    private var soupShown: UInt32 = 0
+    private let puffs: Puffs
+    private var waiting: [(food: Food, model: Entity, home: SIMD3<Float>)] = []
+    private var dragging: Int?
+    private var dropping: [Flight] = []
+    private var swept = 0.0
+    private var broken = 0
     private var clock: Float = 0
     private var result: StepResult?
     private var reported = false
     private var touched = false
 
-    init(kind: PaceMachine.Kind, foods: [Food], under parent: Entity, deck: GameDeck) {
+    init(kind: PaceMachine.Kind, foods: [Food], kit: StationKit) {
         self.kind = kind
         self.foods = foods
-        self.deck = deck
+        self.kit = kit
         state = PaceMachine.start(kind)
-        root = parent.group()
+        root = kit.parent.group()
+        puffs = Puffs(under: root)
         let center: SIMD3<Float>
         switch kind {
         case .whisk:
             center = KitchenPlaces.board
-            root.kitchenModel(at: center) { b, f in KitchenProps.add(.bowl, to: &b, in: f) }
-            contents = root.food(foods.first ?? .batter, .raw, at: center + [0, 0.002, 0], scale: foods.first == .batter ? 1 : 0.7)
-            tool = root.kitchenModel(at: center + [0, 0.006, 0]) { b, f in KitchenProps.add(.whisk, to: &b, in: f) }
-            deck.say("Draw circles in the bowl, steady, in the green")
+            root.group(at: center).addChild(KitchenArt.part(.tool(.bowl), "bowl"))
+            let food = foods.first ?? .batter
+            contents = root.group(at: center)
+            if food == .batter {
+                contents.addChild(KitchenArt.part(.food(.batter), "smooth"))
+                let lumps = KitchenArt.part(.food(.batter), "lumpy")
+                lumps.position.y = 0.0004
+                contents.addChild(lumps)
+                lumpy = lumps
+            } else {
+                let ball = FoodLook.make(food, .raw)
+                ball.scale = .init(repeating: 0.7)
+                ball.position.y = 0.006
+                contents.addChild(ball)
+            }
+            tool = root.group(at: center)
+            tool.addChild(KitchenArt.part(.tool(.whisk), "whisk"))
+            kit.deck.say("Draw circles in the bowl, steady")
         case .stir:
             center = KitchenPlaces.ring + [0, 0.012, 0]
-            root.kitchenModel(at: center) { b, f in KitchenProps.add(.pot, to: &b, in: f) }
-            contents = Entity()
-            root.addChild(contents)
+            root.group(at: center).addChild(KitchenArt.part(.tool(.pot), "pot"))
+            let lid = root.group(at: center + [0.09, -0.01, 0.05], rotation: simd_quatf(angle: 0.3, axis: [1, 0, 0]))
+            lid.addChild(KitchenArt.part(.tool(.pot), "lid"))
+            lid.position.y -= KitchenSizes.potHeight
+            let surface = root.cylinder(0.002, KitchenSizes.potRadius * 0.9, Clay.matte(0xE58A5C, roughness: 0.25),
+                                        at: center + [0, KitchenSizes.potHeight * 0.62, 0])
+            soup = surface
+            contents = root.group(at: center + [0, KitchenSizes.potHeight * 0.62, 0])
+            tool = root.group(at: center)
+            let spoon = KitchenArt.part(.tool(.spoon), "spoon")
+            spoon.orientation = simd_quatf(angle: 1.3, axis: [1, 0, 0])
+            tool.addChild(spoon)
+            // The cut food waits on the island beside the pot, to be dragged in.
             for (i, food) in foods.enumerated() {
-                let a = Float(i) * 2.1
-                contents.food(food, .chopped, at: center + [cos(a) * 0.012, 0.03, sin(a) * 0.012], scale: 0.55)
+                let home = center + [-0.085, -0.012, -0.02 + Float(i) * 0.05]
+                let model = FoodLook.make(food, .chopped)
+                model.scale = .init(repeating: 0.55)
+                model.position = home
+                root.addChild(model)
+                waiting.append((food, model, home))
             }
-            tool = root.kitchenModel(at: center + [0, 0.02, 0]) { b, f in
-                b.cylinder(height: 0.09, radius: 0.003, at: f.point([0, 0.05, 0]), rotation: f.rotation(.z(0.3)),
-                           KitchenTone.woodDark, roughness: 0.6, sides: 8)
-                b.sphere(radius: 0.008, at: f.point([0.012, 0.008, 0]), scale: [1, 0.5, 1.3], KitchenTone.wood)
-            }
-            for i in 0..<3 {
-                let puff = root.kitchenModel(at: center + [Float(i - 1) * 0.015, 0.07, 0]) { b, f in
-                    b.sphere(radius: 0.008, at: f.point(.zero), 0xFFFFFF, roughness: 1)
-                }
-                puff.isEnabled = false
-                steam.append(puff)
-            }
-            deck.say("Stir to keep the pot simmering")
+            kit.deck.say(waiting.isEmpty ? "Stir to keep the pot simmering" : "Drag the food into the pot")
         }
+        tip = Spring(center + [Self.reach, 0, 0], stiffness: 140, damping: 14)
         circling = Circling(center: center)
     }
 
     private var center: SIMD3<Float> { circling.center }
 
+    /// Stirring waits until everything is in the pot.
+    private var cooking: Bool { waiting.isEmpty && dropping.isEmpty }
+
     var focus: [SIMD3<Float>] {
-        [center + [-0.07, 0, 0.04], center + [0.07, 0, 0.04], center + [0, 0.11, 0]]
+        let left: Float = kind == .stir ? -0.11 : -0.07
+        return [center + [left, 0, 0.04], center + [0.07, 0, 0.04], center + [0, 0.11, 0]]
     }
 
     var cue: GameCue? {
+        if let first = waiting.first {
+            return GameCue(step: 21, gesture: .drag(to: center + [0, 0.03, 0]), at: first.home)
+        }
         guard !touched else { return nil }
         return GameCue(step: 20, gesture: .drag(to: center + [0.03, 0, 0.03]), at: center + [-0.03, 0, -0.01])
     }
 
     func began(_ touch: GameTouch) {
+        if !waiting.isEmpty {
+            let nearest = waiting.indices.min {
+                touch.distance(to: waiting[$0].home) < touch.distance(to: waiting[$1].home)
+            }
+            if let nearest, touch.distance(to: waiting[nearest].home) < 0.06 { dragging = nearest }
+            return
+        }
         touched = true
         circling.lift()
         _ = circling.turns(touch)
     }
 
     func moved(_ touch: GameTouch) {
+        if let dragging {
+            if let point = touch.onPlane(y: KitchenPlaces.islandTop + 0.03) { waiting[dragging].model.position = point }
+            return
+        }
+        guard cooking else { return }
         let turns = circling.turns(touch)
-        if turns > 0.02 { deck.stroke() }
+        swept += turns
+        // A light tick each quarter turn: the tool scraping round.
+        if swept > 0.25 {
+            swept = 0
+            kit.feel.tick(0.25)
+        }
     }
 
-    func ended(_ touch: GameTouch?) { circling.lift() }
+    func ended(_ touch: GameTouch?) {
+        circling.lift()
+        guard let index = dragging else { return }
+        dragging = nil
+        let part = waiting[index]
+        let flat = SIMD2(part.model.position.x - center.x, part.model.position.z - center.z)
+        guard simd_length(flat) < KitchenSizes.potRadius * 1.6 else {
+            let home = Transform(scale: part.model.scale, translation: part.home)
+            dropping.append(Flight(part.model, to: home, duration: 0.3))
+            return
+        }
+        waiting.remove(at: index)
+        var into = part.model.transform
+        into.translation = center + [0, KitchenSizes.potHeight * 0.6, 0]
+        into.scale = .init(repeating: 0.4)
+        dropping.append(Flight(part.model, to: into, duration: 0.35, height: 0.03))
+        if waiting.isEmpty { kit.deck.say("Stir to keep the pot simmering") }
+    }
 
     func update(_ dt: Float) -> StepResult? {
         clock += dt
+        puffs.update(dt)
+        let wasDropping = dropping.count
+        dropping = dropping.compactMap { flight in
+            var flight = flight
+            return flight.step(dt) ? nil : flight
+        }
+        if dropping.count < wasDropping, kind == .stir {
+            kit.feel.land(0.5)
+            puffs.splash(at: center + [0, KitchenSizes.potHeight * 0.65, 0], color: 0xE58A5C, count: 6, speed: 0.06)
+        }
+        if cooking { play(dt) }
+        moveTool(dt)
+        guard let result, !reported else { return nil }
+        reported = true
+        kit.feel.stop()
+        return result
+    }
+
+    private func play(_ dt: Float) {
         // The frame's share of the steady pace, so the machine reads the same pace whatever the frame rate.
         state = PaceMachine.transition(state, .turned(circling.pace() * Double(dt))).0
         let (next, outputs) = PaceMachine.transition(state, .tick(Double(dt)))
@@ -285,38 +516,88 @@ final class PaceStation: KitchenStation {
         for output in outputs {
             switch output {
             case .splashed:
-                deck.thump()
-                deck.say("Gently! A little slower", for: 2)
+                kit.feel.thump()
+                let rim = kind == .whisk ? KitchenSizes.bowlHeight : KitchenSizes.potHeight
+                puffs.splash(at: center + [0, rim, 0], color: kind == .whisk ? 0xF4E2B0 : 0xD9533A, count: 8)
+                kit.deck.say("Easy! A little slower", for: 2)
             case .finished(let done):
                 result = done
-                if kind == .whisk, let first = foods.first {
-                    contents.removeFromParent()
-                    contents = root.food(first, .chopped, at: center + [0, 0.002, 0], scale: first == .batter ? 1 : 0.7)
+                lumpy?.isEnabled = false
+                if done.burnt {
+                    soup?.model?.materials = [Clay.matte(0x5A2A1E, roughness: 0.4)]
+                    kit.deck.say("It caught on the bottom", for: 3)
                 }
-                if done.burnt { deck.say("It caught on the bottom", for: 3) }
             }
         }
-        if let angle = circling.angle {
-            tool.position = center + [cos(angle) * 0.018, kind == .whisk ? 0.006 : 0.02, sin(angle) * 0.018]
-        }
-        if case .going(let bowl) = state {
-            let label: String
-            if kind == .stir, bowl.heat > 0.75 {
-                label = "Too hot, stir!"
-            } else {
-                label = bowl.inBand ? "Just right" : (bowl.pace < 0.9 ? "Faster" : "Slower")
-            }
-            deck.show(bowl.progress, label)
-            for (i, puff) in steam.enumerated() {
-                puff.isEnabled = bowl.heat > 0.6
-                let rise = (clock * 0.6 + Float(i) * 0.33).truncatingRemainder(dividingBy: 1)
-                puff.position.y = center.y + 0.05 + rise * 0.06
-            }
-        }
-        guard let result, !reported else { return nil }
-        reported = true
-        return result
+        guard case .going(let bowl) = state else { return }
+        show(bowl)
     }
 
-    func remove() { root.removeFromParent() }
+    private func show(_ bowl: PaceMachine.Bowl) {
+        let label: String
+        if kind == .stir, bowl.heat > 0.75 {
+            label = "Too hot, stir!"
+        } else {
+            label = bowl.inBand ? "Just right" : (bowl.pace < 0.9 ? "Faster" : "Slower")
+        }
+        kit.deck.show(bowl.progress, label)
+        switch kind {
+        case .whisk:
+            let now = Int(bowl.progress * Double(Self.lumps))
+            if now > broken {
+                broken = now
+                kit.feel.tick(0.6)
+            }
+            lumpy?.kitchenOpacity(Float(max(1 - bowl.progress * 1.2, 0)))
+            contents.orientation = simd_quatf(angle: clock * Float(bowl.pace) * 1.5, axis: [0, 1, 0])
+        case .stir:
+            let heat = Float(bowl.heat)
+            let tone = Self.soupTone(progress: Float(bowl.progress), heat: heat)
+            if tone != soupShown {
+                soupShown = tone
+                soup?.model?.materials = [Clay.matte(tone, roughness: 0.25)]
+            }
+            kit.feel.hum(heat * 0.45, sharpness: 0.15)
+            let bubbles = heat * 6
+            if Float.random(in: 0...1) < bubbles * (1.0 / 60) {
+                let a = Float.random(in: 0...(2 * .pi))
+                let r = Float.random(in: 0...(KitchenSizes.potRadius * 0.7))
+                let at = center + [cos(a) * r, KitchenSizes.potHeight * 0.64, sin(a) * r]
+                puffs.rise(at: at, color: 0xF2A27A, size: 0.002)
+            }
+            if heat > 0.6, Float.random(in: 0...1) < 0.08 {
+                puffs.rise(at: center + [0, KitchenSizes.potHeight + 0.01, 0], color: 0xFFFFFF, size: 0.007)
+            }
+            for (i, child) in contents.children.enumerated() {
+                child.position.y = sin(clock * 3 + Float(i)) * 0.0015
+            }
+        }
+    }
+
+    /// The soup reddens as it comes together and darkens toward a burn.
+    private static func soupTone(progress: Float, heat: Float) -> UInt32 {
+        let thin = SIMD3<Float>(0xE5, 0x8A, 0x5C)
+        let rich = SIMD3<Float>(0xD0, 0x43, 0x2E)
+        let dark = SIMD3<Float>(0x6A, 0x2E, 0x22)
+        var c = thin + (rich - thin) * min(progress, 1)
+        c += (dark - c) * max((heat - 0.75) / 0.25, 0)
+        return (UInt32(c.x) << 16) | (UInt32(c.y) << 8) | UInt32(c.z)
+    }
+
+    private func moveTool(_ dt: Float) {
+        if let angle = circling.angle {
+            tip.target = center + [cos(angle) * Self.reach, 0, sin(angle) * Self.reach]
+        }
+        tip.step(dt)
+        tool.position = tip.value + [0, kind == .whisk ? 0.004 : KitchenSizes.potHeight * 0.45, 0]
+        // The tool leans into the way it moves.
+        let lean = SIMD2(tip.velocity.x, tip.velocity.z) * 2.5
+        let axis = simd_normalize(SIMD3<Float>(lean.y, 1e-5, -lean.x))
+        tool.orientation = simd_quatf(angle: min(simd_length(lean), 0.35), axis: axis)
+    }
+
+    func remove() {
+        kit.feel.stop()
+        root.removeFromParent()
+    }
 }

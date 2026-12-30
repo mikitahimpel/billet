@@ -1,7 +1,7 @@
 import BilletKit
 
-/// Blend: each tap is a pulse that breaks the chunks down and builds pressure under the lid; the
-/// pressure eases off between taps. Tap in a steady rhythm and the jar turns smooth; tap too fast
+/// Blend: holding the button runs the motor, which breaks the chunks down and builds pressure
+/// under the lid; letting go eases it. Run it in bursts and the jar turns smooth; hold on too long
 /// and the lid lifts and spills.
 public enum BlendMachine: Machine {
   public struct Jar: Equatable, Sendable {
@@ -10,6 +10,10 @@ public enum BlendMachine: Machine {
     /// 0...1; at 1 the lid lifts.
     public internal(set) var pressure = 0.0
     public internal(set) var spills = 0
+    public internal(set) var running = false
+
+    /// Past this the lid shakes: the warning before it lifts.
+    public var wobbling: Bool { pressure >= BlendMachine.wobble }
 
     var result: StepResult {
       StepResult(score: max(100 - spills * BlendMachine.spillCost, BlendMachine.floor))
@@ -23,18 +27,20 @@ public enum BlendMachine: Machine {
 
   public enum Event: Equatable, Sendable {
     case tick(Double)
-    case pulse
+    case pressed
+    case released
   }
 
   public enum Output: Equatable, Sendable {
-    case pulsed
     case spilled
     case finished(StepResult)
   }
 
-  static let bite = 0.1
+  /// Chunks broken down and pressure built a second of running; pressure eased a second at rest.
+  static let bite = 0.2
   static let push = 0.34
-  static let ease = 0.7
+  static let ease = 0.6
+  static let wobble = 0.7
   /// The pressure a spill leaves.
   static let afterSpill = 0.3
   static let spillCost = 25
@@ -48,21 +54,34 @@ public enum BlendMachine: Machine {
       return (state, [])
     case .blending(var jar):
       switch event {
-      case .tick(let dt):
-        jar.pressure = max(jar.pressure - ease * max(dt, 0), 0)
+      case .pressed:
+        jar.running = true
         return (.blending(jar), [])
-      case .pulse:
-        jar.chunks = max(jar.chunks - bite, 0)
-        jar.pressure += push
-        var outputs: [Output] = [.pulsed]
-        if jar.pressure >= 1 {
-          jar.spills += 1
-          jar.pressure = afterSpill
-          outputs.append(.spilled)
-        }
-        guard jar.chunks <= 1e-9 else { return (.blending(jar), outputs) }
-        return (.done(jar, jar.result), outputs + [.finished(jar.result)])
+      case .released:
+        jar.running = false
+        return (.blending(jar), [])
+      case .tick(let dt):
+        return run(jar, max(dt, 0))
       }
     }
+  }
+
+  private static func run(_ before: Jar, _ dt: Double) -> (State, [Output]) {
+    var jar = before
+    guard jar.running else {
+      jar.pressure = max(jar.pressure - ease * dt, 0)
+      return (.blending(jar), [])
+    }
+    jar.chunks = max(jar.chunks - bite * dt, 0)
+    jar.pressure += push * dt
+    var outputs: [Output] = []
+    if jar.pressure >= 1 {
+      jar.spills += 1
+      jar.pressure = afterSpill
+      outputs.append(.spilled)
+    }
+    guard jar.chunks <= 1e-9 else { return (.blending(jar), outputs) }
+    jar.running = false
+    return (.done(jar, jar.result), outputs + [.finished(jar.result)])
   }
 }

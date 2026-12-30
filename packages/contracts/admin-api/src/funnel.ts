@@ -2,10 +2,13 @@ import { Schema, SchemaTransformation } from "effect";
 import { ClientEventName, ServerEventName } from "@billet/contracts-domain/metrics";
 import { ExperimentKeyText } from "./share.ts";
 
-/** Every event name a person can have. `AccountDeleted` has no person once it happens. */
+/** Every event name a person can have, once each: `PickTonightMatched` is in both lists.
+ * `AccountDeleted` has no person once it happens. */
 export const funnelEventNames: ReadonlyArray<string> = [
-  ...ServerEventName.literals.filter((name) => name !== "AccountDeleted"),
-  ...ClientEventName.literals,
+  ...new Set([
+    ...ServerEventName.literals.filter((name) => name !== "AccountDeleted"),
+    ...ClientEventName.literals,
+  ]),
 ];
 
 export const EventName = Schema.String.check(

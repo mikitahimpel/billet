@@ -25,6 +25,8 @@ import Wire
     var moments: MomentStore { get }
     var streak: StreakStore { get }
     var remoteFlags: RemoteFlags { get }
+    /// The app's queue of analytics events, off when the service switches them off.
+    var events: EventReporter { get }
     /// Which sheet the Us tab shows; widgets and links set it.
     var usRoute: UsView.Route? { get set }
     /// The couple's cat as the posters and the match cards draw it.

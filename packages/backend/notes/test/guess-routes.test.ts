@@ -108,4 +108,13 @@ describe("the Who knows who routes", () => {
     const guesser = ana.round.subject === "ana" ? "partner" : "mine";
     expect(ana.score.week[guesser]).toBe(5);
   });
+
+  it("record the round's start and its reveal, each under one key for both partners", async () => {
+    const recorded = world.recorded.filter(({ detail }) => detail === "who-knows");
+    const keys = (name: string) =>
+      new Set(recorded.filter((event) => event.name === name).map(({ onceKey }) => onceKey));
+    expect(keys("GameStarted").size).toBe(1);
+    expect(keys("GameFinished").size).toBe(1);
+    expect(recorded.at(-1)?.name).toBe("GameFinished");
+  });
 });

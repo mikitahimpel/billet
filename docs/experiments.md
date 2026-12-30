@@ -218,11 +218,12 @@ stroke, text, device, address or place. The names are a closed list in
 | `InviteCreated` | server | an invite code was made |
 | `PairClaimed` | server | pairing succeeded, once for each partner |
 | `NoteSent` | server | a note was stored (a retried send counts once) |
+| `PickTonightMatched`, `GameStarted`, `GameFinished` | server | the pair room made a match, or began or ended a game's round ([analytics.md](analytics.md#the-events)) |
 | `AppOpened` | app, `POST /v1/events` | the app came to the front, at most once per launch |
 | `SessionEnded` | app, `POST /v1/events` | the app left the front; the detail is how long it was there, one of four ranges ([analytics.md](analytics.md#the-events)) |
 | `WidgetAdded` | app | this phone has a billet widget; reported once |
 | `OpeningWatched`, `OpeningSkipped` | app | how the opening ended |
-| the product events | app | what people do with the cat, the room, the shop, the streak, the widget and the profile: see [analytics.md](analytics.md) |
+| the product events | app | what people do with the cat, the room, the shop, the streak, Pick tonight, the widget and the profile: see [analytics.md](analytics.md) |
 
 The app can report only the names in `ClientEventName`, some with a short detail (see
 [analytics.md](analytics.md)), and at most 20 per request. A name the server records
