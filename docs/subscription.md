@@ -28,6 +28,10 @@ Later documents changed parts of this one; where they disagree, the later one wi
   are `READY_TO_SUBMIT`, not attached to a version (an agent filled them, the owner allowing it). The age-rating questions "Dating and Relationships" and "Shared
   location" were answered "no" on 2026-12-29, in 1.1.1's declaration (still 13+;
   [age-rating.md](legal/age-rating.md)).
+- **Plus is offered in more places** than the two rows of [Paywall design](#where-it-stands): the
+  Home card, the quiz's reading, the weekly recap, the chest's locked games and, by the owner's
+  decision of 2026-12-30, the kitchen (its appliances: very high coin prices, usable without buying
+  while the pair has Plus). The table there lists every place and its `PaywallShown` id.
 - **App Review is told in the notes, not in a consultation** (the owner, 2026-12-29). The notes
   text that explains the shared subscription is in [app-review.md](app-review.md#when-coin-packs-and-ourio-plus-are-on-sale).
 - **Usage numbers exist** (`pnpm admin analytics`, [admin.md](admin.md#agent-api)). Over the 30
@@ -610,20 +614,37 @@ catalogue is deep enough.
 
 ### Where it stands
 
-| Place | What is there |
-| --- | --- |
-| Shop | One row, "Ourio Plus", under the balance. Tapping it opens the Plus sheet |
-| Settings | One row, "Ourio Plus", with the state; opens the same sheet |
-| Inbox | One item when a parcel arrives, and one when the partner sets Plus up. Neither sells |
-| Everywhere else | Nothing |
+Where Plus is offered (2026-12-30). Each place reports `PaywallShown` with its own place id, so the
+funnel tells which one sold; a new place gets its own id.
+
+| Place | `PaywallShown` place | What is there | Decided in |
+| --- | --- | --- | --- |
+| Shop | `shop` | One row, "Ourio Plus", under the balance | this doc |
+| Settings | `settings` | One row, "Ourio Plus", with the state | this doc |
+| Home (World tab) | `home` | One dismissible card at three moments ([Entry points](#entry-points)) | Plus v2 |
+| Couple quiz | `report` | The reading's card under the answers side by side | [plus-pair.md](plus-pair.md) |
+| Weekly recap | `recap` | One quiet row under the counts | [weekly-recap.md](weekly-recap.md) |
+| Play together | `games-chest` | The locked page, opened by tapping a new start once a game's free one is used | [games-in-room.md](games-in-room.md#ourio-plus) |
+| Kitchen | `kitchen` | "With Ourio Plus" on each appliance in the Shop's Kitchen section and in the appliance's sheet; the card of an appliance the pair does not own, in the kitchen; one line in the cooking result | the owner, 2026-12-30 ([kitchen-cooking.md](kitchen-cooking.md)) |
+| Inbox | — | One item when a parcel arrives, and one when the partner sets Plus up. Neither sells | this doc |
+| Everywhere else | — | Nothing | |
+
+Every place above shows only while Plus is on offer to the caller (the `plus` flag on, not a
+declared 13 to 17 account) and the pair has no Plus. The kitchen's places follow the appliance
+rule: without Plus an appliance is still bought for coins, so "With Ourio Plus" stands beside the
+coin price, never instead of it. The line in the cooking result sits under "Send" and "Keep it",
+never delays or replaces them, and is not shown to the partner who tastes the dish, on the table
+or in the dish's push.
 
 Rules, each one testable:
 
-- **The Plus sheet opens only from a tap on one of the two rows.** No event, timer, launch, push,
-  deep link from a notification or empty balance opens it. This one rule is what keeps it out of
-  every bad moment: a partner waiting on a note, a game turn, a streak that just broke, an
-  unpairing.
-- Never on Home, in the room, in onboarding, in pairing, in a game, in the composer, in a widget.
+- **The Plus sheet opens only from a tap on one of the places above.** No event, timer, launch,
+  push, deep link from a notification or empty balance opens it, and no place opens it by itself:
+  a game's lock, a finished dish or a missing appliance shows a line or a card, never the sheet.
+  This one rule is what keeps it out of every bad moment: a partner waiting on a note, a game turn,
+  a streak that just broke, an unpairing.
+- Never in onboarding (until the `onboarding-paywall` experiment, [plus-pair.md](plus-pair.md)), in
+  pairing, in the composer, in a widget, or on Home and in the room beyond the places above.
 - Never in a push. Plus sends no promotional notification at all.
 - No price outside the Plus sheet. The Shop row says "Ourio Plus" and nothing about money.
 - No countdown, no "limited", no "last chance", no crossed-out price, no "most popular", no

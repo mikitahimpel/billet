@@ -119,8 +119,11 @@ text. Before pasting, check every line against the build and the flags.
 >   themes, and room for more pieces and photos. The yearly plan has a 7-day free trial for Apple
 >   Accounts that never had one. Nothing bought or chosen is taken away when Plus ends.
 > - **Where it is offered:** a row in the Shop and in Settings, one dismissible card on Home, the
->   quiz reading's card, and `<onboarding page, if the experiment is on>`. Each has a visible
->   Close or Skip. No sheet opens by itself, and no notification advertises Plus.
+>   quiz reading's card, a row under the weekly recap, the page shown when a new game is started
+>   after its free one, "With Ourio Plus" beside the coin price of kitchen appliances and one line
+>   after cooking, and `<onboarding page, if the experiment is on>`. Each opens the Plus sheet only
+>   when tapped, and the sheet has a visible Close or Skip. No sheet opens by itself, and no
+>   notification advertises Plus.
 > - **Server switches:** coin packs and Plus are behind the server flags `payments` and `plus`,
 >   both on for this review. Accounts that declared 13 to 17 are not offered Plus.
 > - **To test:** the review pair above can buy in the sandbox. After a purchase on your device,
