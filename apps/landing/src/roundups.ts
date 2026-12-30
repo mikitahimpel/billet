@@ -3,6 +3,7 @@ import {
   december1,
   december9,
   december13,
+  december30,
   nearby,
   november19,
   november28,
@@ -659,7 +660,7 @@ export const roundups: Roundup[] = [
       {
         app: "Ourio",
         bestFor:
-          "Two free games across two iPhones: a daily quiz about each other and Draw & guess, both turn-based.",
+          "Four free games across two iPhones: a daily quiz about each other, Draw & guess, tier lists and a couple quiz, all turn-based.",
       },
       {
         app: "Couple Game",
@@ -701,7 +702,7 @@ export const roundups: Roundup[] = [
           rows: [
             [
               "Ourio",
-              "Who knows who, a daily 5-question quiz about one of you, and Draw & guess",
+              "Who knows who, a daily 5-question quiz about one of you; Draw & guess; tier lists; a couple quiz",
               "Two partners",
               price("Ourio"),
             ],
@@ -753,7 +754,7 @@ export const roundups: Roundup[] = [
       {
         question: "Are there two-player games for couples on iPhone?",
         answer:
-          "Yes. Ourio's Who knows who and Draw & guess are made for two, one turn each. GamePigeon's 8-Ball, Mini Golf and Word Hunt are two-player in iMessage, and Plato has about 50 multiplayer games in a chat.",
+          "Yes. Ourio's Who knows who, Draw & guess and tier lists are made for two, one turn each. GamePigeon's 8-Ball, Mini Golf and Word Hunt are two-player in iMessage, and Plato has about 50 multiplayer games in a chat.",
       },
       {
         question: "What are good games for couples to play on the phone?",
@@ -763,7 +764,7 @@ export const roundups: Roundup[] = [
       {
         question: "What couple games can we play long distance?",
         answer:
-          "Ourio's two games are turn-based, so you play your part when you have a minute and a notification tells your partner it's their turn. GamePigeon and Plato work apart too, and Paired is built for long distance.",
+          "Ourio's four games are turn-based, so you play your part when you have a minute and a notification tells your partner it's their turn. GamePigeon and Plato work apart too, and Paired is built for long distance.",
       },
       {
         question: "Is there a free couples game app?",
@@ -776,7 +777,7 @@ export const roundups: Roundup[] = [
           "Paired, Plato, Lovewick and Evergreen are on Google Play. GamePigeon runs only in iMessage, and Ourio is iPhone-only for now.",
       },
     ],
-    updated: december13,
+    updated: december30,
     rows: ["games", "questions", "chat"],
     feature: { slug: "games", label: "Ourio's couples games" },
   },

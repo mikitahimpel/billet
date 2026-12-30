@@ -14,7 +14,7 @@ export const questions: Question[] = [
     home: true,
     question: "What is Ourio?",
     answer:
-      "Ourio is a free couples app for iPhone, for long-distance couples and couples who live together. You share one cozy room and a cat named Mochi. When you pet her, draw, leave a note or send a photo, it shows up on your partner's iPhone, often right on their Lock Screen through a widget. It also has two games, 150 date ideas, wishlists, shared lists and a calendar.",
+      "Ourio is a free couples app for iPhone, for long-distance couples and couples who live together. You share one cozy home and a cat you choose and name together (she's Mochi until you do). When you pet her, draw, leave a note or send a photo, it shows up on your partner's iPhone, often right on their Lock Screen through a widget. It also has four games, 150 date ideas, wishlists, shared lists and a calendar.",
   },
   {
     topic: "Basics",
@@ -73,7 +73,7 @@ export const questions: Question[] = [
     topic: "Pairing",
     question: "What happens if we unpair?",
     answer:
-      "The shared room, with its notes, photos, cat and activity, is deleted for both of you. Each of you keeps the inks and pieces you bought and half the coins. You can pair again with a new code.",
+      "The shared room closes for both of you: the cat, the streak and your lists end. Your notes and photos stay on your own phone, read-only, in Settings under Past pairs, and you can delete them there. Each of you keeps the inks and pieces you bought and about half the coins. You can pair again with a new code.",
   },
   {
     topic: "Pairing",
@@ -105,7 +105,7 @@ export const questions: Question[] = [
     topic: "Features",
     question: "What games can couples play in Ourio?",
     answer:
-      "Who knows who, a daily round of five questions about one of you, and Draw & guess, where one draws a word and the other spells it from letter tiles. Both are free and turn-based.",
+      "Who knows who, a daily round of five questions about one of you, and Draw & guess, where one draws a word and the other spells it from letter tiles. In tier lists you both rank the same theme and see where you agree, and in the couple quiz you both answer the same questions and see the answers side by side. All four are free and turn-based.",
   },
   {
     topic: "Features",
@@ -117,13 +117,13 @@ export const questions: Question[] = [
     topic: "Features",
     question: "Does Ourio have widgets?",
     answer:
-      "Yes, six: the room with Mochi, the cat with a smart block, a single block, an Us widget for the Lock Screen, your partner's latest note and their latest drawing. There are also Control Center buttons to pet your cat or write a note.",
+      "Yes, six: the room with Mochi, the cat with a smart block, a single block, an Us widget for the Lock Screen, your partner's latest note and their latest drawing. There are also Control Center buttons to pet or feed your cat, send a hug or write a note.",
   },
   {
     topic: "Coins",
     question: "How do we get coins?",
     answer:
-      "By doing things together: caring for Mochi, notes, photos, ticking list items, date ideas you both love, rating dates, gifts from wishlists and the games. A new pair starts with 560 coins.",
+      "By doing things together: caring for Mochi, notes, photos, ticking list items, date ideas you both love, rating dates, gifts from wishlists and the games. A new pair starts with 30 coins.",
   },
   {
     topic: "Coins",
