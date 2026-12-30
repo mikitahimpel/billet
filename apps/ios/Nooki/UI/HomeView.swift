@@ -94,7 +94,7 @@ struct HomeView: View {
     /// The time the light switch was last checked against: it shows from the evening to the morning.
     @State private var lightsClock = Date.now
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(AppSettings.quietRoomKey) private var quietChrome = QuietChrome.dim
+    @AppStorage(AppSettings.quietRoomKey) private var quietChrome = QuietChrome.off
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var quiet = QuietRoom.store()
     @AppStorage(AppSettings.gamesInRoomKey) private var gamesInRoomSwitch = PlayPlace.startsOn
@@ -862,8 +862,9 @@ struct HomeView: View {
         if kind == .city { hints.done(RoomsHint()) }
         SceneTrace.event("room switch began", "\(kind)")
         switchingRoom = true
-        // The switch moves at once; the room under the cover follows it.
-        withAnimation(Motion.spring(0.25)) { state.room = kind }
+        // Set without an animation, so the chrome that reads the room changes in place and only the room's cover
+        // fades; the room under the cover follows it.
+        state.room = kind
         Task {
             // One pass for the cover to be on screen before the room under it changes.
             try? await Task.sleep(for: .milliseconds(60))

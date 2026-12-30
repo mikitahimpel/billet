@@ -22,7 +22,7 @@ struct LabsSections: View {
     @AppStorage(AppSettings.softSwapKey) private var softSwap = false
     @AppStorage(AppSettings.livelyCatKey) private var livelyCat = false
     @AppStorage(AppSettings.oneBodyKey) private var oneBody = false
-    @AppStorage(AppSettings.quietRoomKey) private var quietRoom = QuietChrome.dim
+    @AppStorage(AppSettings.quietRoomKey) private var quietRoom = QuietChrome.off
     @AppStorage(Hints.showAllKey) private var showAllHints = false
     @AppStorage(BakedShell.labsKey) private var roomShellLabs = ""
     @AppStorage(ComposerStyle.key) private var composerStyle = ComposerStyle.standard

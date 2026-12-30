@@ -94,9 +94,10 @@ sits only between a title and the line under it.
 9. Numbers that change get `.monospacedDigit()`; animate them with `.contentTransition(.numericText())` only
    while the value changes.
 10. Text on honey is `Ink.heroInk`; white on honey is unreadable.
-11. **One glass, three roles** (below): every floating surface is `glass(_:role:)` or `accentGlass()`, tinted
-    `Ink.glassFill` with `Ink.glassGlyph`, never white on clear glass: both adapt to the theme and pass 4.5:1 over
-    the dark room, a bright room and the city. The coin has a dark ring so it never melts into honey.
+11. **One glass, three roles** (below): every floating surface is `glass(_:role:)` or `accentGlass()`: the
+    system's regular glass, untinted, with `Ink.glassGlyph`, never white on clear glass. A tint dense enough to
+    carry the glyph by itself made every control a dark slab over the room; the regular glass frosts enough on
+    its own, and the glyph adapts to the theme. The coin has a dark ring so it never melts into honey.
 12. **Icon tiles are `RowIcon`, in two styles.** `.clay` is the mark of a card, a tile or an empty state: a
     rounded tile filled with its tint, the glyph in the tint's deep shade. `.well` is a row's quiet mark: the
     glyph on the tint at 20%. No tint is the accent; destructive is `Ink.destructive` only. A list of rows stays
@@ -458,8 +459,8 @@ Every piece of glass in the app's chrome is one of these. `Tokens/Glass.swift` h
 
 | Role | Where | Glass | Tint | Rim | Shadow | Ink |
 | --- | --- | --- | --- | --- | --- | --- |
-| `control` | header buttons, coin pill, the pet, a sheet's close over a canvas | regular, interactive | `Ink.glassFill` | 1 pt `Ink.glassRim` | the system's own | `Ink.glassGlyph` |
-| `bar` | tab bar, Living room \| Bedroom switch, a label over the scene | regular | `Ink.glassFill` | 1 pt `Ink.glassRim` | the system's own | `glassGlyph`; unselected `glassGlyphSecondary`; selected on `Ink.glassSelection` |
+| `control` | header buttons, coin pill, the pet, a sheet's close over a canvas | regular, interactive | none | 1 pt `Ink.glassRim` | the system's own | `Ink.glassGlyph` |
+| `bar` | tab bar, Living room \| Bedroom switch, a label over the scene | regular | none | 1 pt `Ink.glassRim` | the system's own | `glassGlyph`; unselected `glassGlyphSecondary`; selected on `Ink.glassSelection` |
 | accent | the "+" beside the tab bar | prominent, interactive | honey | the system's own | the system's own | `Ink.heroInk` |
 | badge | counts, Lv., heart and crown, the partner's mood | none, solid | honey, blush or `Ink.surface` | 1.5 pt `Ink.glassFill` | none | `Ink.heroInk` |
 | lens | the tab bar's selection while a finger holds it (`glassLens`), over the bar and outside its group | clear | none | the system's own | the system's own | what shows through it |
