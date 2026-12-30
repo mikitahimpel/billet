@@ -221,6 +221,7 @@ describe("PairRoom storage", () => {
       expect.stringContaining("_school"),
       expect.stringContaining("_pair_game_moves"),
       expect.stringContaining("_owned_appliances"),
+      expect.stringContaining("_play_free"),
     ]);
   });
 

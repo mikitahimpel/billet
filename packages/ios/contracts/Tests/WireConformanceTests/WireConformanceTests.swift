@@ -141,6 +141,7 @@ let roundTrips: [String: RoundTrip] = [
   "PairGameMove": codec(PairGameMove.self),
   "PairGameRound": codec(PairGameRound.self),
   "PairGamesResponse": codec(PairGamesResponse.self),
+  "PlayResponse": codec(PlayResponse.self),
   "PairGameMoveRequest": codec(PairGameMoveRequest.self),
   "GuessQuestion": codec(GuessQuestion.self),
   "GuessCatalogResponse": codec(GuessCatalogResponse.self),

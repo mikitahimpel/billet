@@ -19,6 +19,8 @@ import {
   pairGameRoundView,
   pairGamesView,
 } from "../src/pair-games.ts";
+import type { PlayPass } from "../src/play.ts";
+import { memoryPlayFree } from "./memory-play-store.ts";
 import { active, alice, bob, mallory, vacant } from "./samples.ts";
 
 const roundId = Schema.decodeUnknownSync(PairGameRoundId);
@@ -196,7 +198,11 @@ describe("PairGamesRoom", () => {
     const room = Layer.succeed(RoomStore, {
       load: Effect.succeed(state),
     } as unknown as RoomStore["Service"]);
-    return Effect.runSync(PairGamesRoom.make.pipe(Effect.provide(Layer.merge(store, room))));
+    const free = memoryPlayFree();
+    const layers = Layer.mergeAll(store, room, free.layer);
+    return Object.assign(Effect.runSync(PairGamesRoom.make.pipe(Effect.provide(layers))), {
+      free: free.rows,
+    });
   };
   const at = <A>(millis: number, effect: Effect.Effect<A>) =>
     Effect.runPromise(
@@ -204,6 +210,49 @@ describe("PairGamesRoom", () => {
     );
   const move = (kind: PairGameMoveKind, id: string, args: ReadonlyArray<number> = []) =>
     ({ _tag: "Move", ...request(kind, id, first, args) }) as const;
+
+  describe("the free game of a Plus game", () => {
+    const start = (id: string, round: PairGameRoundId, pass: PlayPass, game: PairGameKind) =>
+      ({ _tag: "Move", ...request("start", id, round, [], game), pass }) as const;
+
+    it("lets the first round go metered, refuses a second, and always lets the first go on", async () => {
+      const games = roomWith(active);
+      const begun = await at(1, games.run(alice, start("m-1", first, "metered", "sudoku")));
+      expect(begun.result._tag).toBe("Done");
+      expect(games.free()).toEqual([{ game: "sudoku", ref: first, at: 1 }]);
+      const next = await at(2, games.run(bob, start("m-2", second, "metered", "sudoku")));
+      expect(next).toEqual({ result: { _tag: "Refused", reason: "NeedsPlus" } });
+      const set = await at(
+        3,
+        games.run(bob, { _tag: "Move", ...request("set", "m-3", first, [4, 7]) }),
+      );
+      expect(set.result).toMatchObject({ _tag: "Done", round: { round: first } });
+      const retry = await at(4, games.run(alice, start("m-1", first, "metered", "sudoku")));
+      expect(retry.result._tag).toBe("Done");
+    });
+
+    it("starts under Plus without using the free game, and counts each game on its own", async () => {
+      const games = roomWith(active);
+      await at(1, games.run(alice, start("m-1", first, "plus", "sudoku")));
+      expect(games.free()).toEqual([]);
+      const shelf = roundId("w-00000000000000ab");
+      await at(2, games.run(alice, start("w-1", shelf, "metered", "shelf")));
+      const sudoku = await at(3, games.run(alice, start("m-2", second, "metered", "sudoku")));
+      expect(sudoku.result._tag).toBe("Done");
+      expect(games.free().map((row) => row.game)).toEqual(["shelf", "sudoku"]);
+    });
+
+    it("lets every round go open, and never meters the kitchen", async () => {
+      const games = roomWith(active);
+      await at(1, games.run(alice, start("m-1", first, "open", "sudoku")));
+      const again = await at(2, games.run(alice, start("m-2", second, "open", "sudoku")));
+      expect(again.result._tag).toBe("Done");
+      const table = roundId("table-1");
+      const kitchen = await at(3, games.run(alice, start("k-1", table, "metered", "kitchen")));
+      expect(kitchen.result._tag).toBe("Done");
+      expect(games.free().map((row) => row.game)).toEqual(["sudoku"]);
+    });
+  });
 
   it("stamps the room's clock, names the stored move, and names none for a retry", async () => {
     const games = roomWith(active);

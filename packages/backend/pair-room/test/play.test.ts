@@ -1,0 +1,131 @@
+import { Effect, Layer } from "effect";
+import { TestClock } from "effect/testing";
+import { describe, expect, it } from "vitest";
+import type { EpochMillis } from "@billet/contracts-domain/ids";
+import type { PlayPlus } from "@billet/contracts-http-api/play";
+import { RoomStore } from "../src/room-store.ts";
+import {
+  decidePlayClaim,
+  type PlayFreeRow,
+  type PlayPass,
+  PlayRoom,
+  playAccessOf,
+  playGameOfPairGame,
+} from "../src/play.ts";
+import { memoryPlayFree } from "./memory-play-store.ts";
+import { active, alice, bob, mallory, vacant } from "./samples.ts";
+
+const at = 7 as EpochMillis;
+const used: PlayFreeRow = { game: "checkers", ref: "c-1", at: 1 as EpochMillis };
+
+describe("decidePlayClaim", () => {
+  const cases: ReadonlyArray<{
+    readonly name: string;
+    readonly free: PlayFreeRow | undefined;
+    readonly ref: string;
+    readonly pass: PlayPass;
+    readonly claim: ReturnType<typeof decidePlayClaim>;
+  }> = [
+    { name: "plus, none used", free: undefined, ref: "c-1", pass: "plus", claim: { _tag: "Go" } },
+    { name: "plus, used", free: used, ref: "c-2", pass: "plus", claim: { _tag: "Go" } },
+    {
+      name: "open, none used: the free one",
+      free: undefined,
+      ref: "c-1",
+      pass: "open",
+      claim: { _tag: "Go", write: { game: "checkers", ref: "c-1", at } },
+    },
+    { name: "open, used", free: used, ref: "c-2", pass: "open", claim: { _tag: "Go" } },
+    {
+      name: "metered, none used: the free one",
+      free: undefined,
+      ref: "c-1",
+      pass: "metered",
+      claim: { _tag: "Go", write: { game: "checkers", ref: "c-1", at } },
+    },
+    {
+      name: "metered, the free one again",
+      free: used,
+      ref: "c-1",
+      pass: "metered",
+      claim: { _tag: "Go" },
+    },
+    {
+      name: "metered, used",
+      free: used,
+      ref: "c-2",
+      pass: "metered",
+      claim: { _tag: "NeedsPlus" },
+    },
+  ];
+
+  it.each(cases)("$name", ({ free, ref, pass, claim }) => {
+    expect(decidePlayClaim(free, "checkers", ref, pass, at)).toEqual(claim);
+  });
+});
+
+describe("playAccessOf", () => {
+  const table: ReadonlyArray<readonly [PlayPlus, boolean, string]> = [
+    ["active", false, "plus"],
+    ["active", true, "plus"],
+    ["closed", false, "free"],
+    ["closed", true, "free"],
+    ["offered", false, "freeGameLeft"],
+    ["offered", true, "locked"],
+  ];
+
+  it.each(table)("Plus %s, used %s: %s", (plus, isUsed, access) => {
+    expect(playAccessOf(plus, isUsed)).toBe(access);
+  });
+
+  it("meters every pair game but the kitchen", () => {
+    expect(playGameOfPairGame("sudoku")).toBe("sudoku");
+    expect(playGameOfPairGame("shelf")).toBe("shelf");
+    expect(playGameOfPairGame("keys")).toBe("keys");
+    expect(playGameOfPairGame("checkers")).toBe("checkers");
+    expect(playGameOfPairGame("kitchen")).toBeUndefined();
+  });
+});
+
+describe("PlayRoom", () => {
+  const roomWith = (state: typeof active | typeof vacant) => {
+    const free = memoryPlayFree();
+    const room = Layer.succeed(RoomStore, {
+      load: Effect.succeed(state),
+    } as unknown as RoomStore["Service"]);
+    const layers = Layer.merge(free.layer, room);
+    return Effect.runSync(PlayRoom.make.pipe(Effect.provide(layers)));
+  };
+  const run = <A>(effect: Effect.Effect<A>) =>
+    Effect.runPromise(
+      TestClock.setTime(5).pipe(Effect.andThen(effect), Effect.provide(TestClock.layer())),
+    );
+  const hide = (ref: string, pass: PlayPass) =>
+    ({ _tag: "Claim", game: "mischief", ref, pass }) as const;
+
+  it("claims the first hide, refuses a second metered one, and lists what is used", async () => {
+    const play = roomWith(active);
+    expect(await run(play.run(alice, hide("h-1", "metered")))).toEqual({ _tag: "Claimed" });
+    expect(await run(play.run(alice, hide("h-1", "metered")))).toEqual({ _tag: "Claimed" });
+    expect(await run(play.run(bob, hide("h-2", "metered")))).toEqual({
+      _tag: "Refused",
+      reason: "NeedsPlus",
+    });
+    expect(await run(play.run(bob, hide("h-2", "plus")))).toEqual({ _tag: "Claimed" });
+    expect(await run(play.run(bob, { _tag: "View" }))).toEqual({
+      _tag: "Used",
+      games: ["mischief"],
+    });
+  });
+
+  it("refuses a stranger and a vacant room", async () => {
+    expect(await run(roomWith(active).run(mallory, { _tag: "View" }))).toEqual({
+      _tag: "Refused",
+      reason: "NotOpen",
+    });
+    expect(await run(roomWith(vacant).run(alice, hide("h-1", "open")))).toEqual({
+      _tag: "Refused",
+      reason: "NotOpen",
+    });
+  });
+});

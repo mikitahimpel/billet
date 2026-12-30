@@ -152,6 +152,10 @@ it("pins the routes that clients call", () => {
         "method": "GET",
         "path": "/v1/pick-tonight",
       },
+      "getPlay": {
+        "method": "GET",
+        "path": "/v1/play",
+      },
       "getPlus": {
         "method": "GET",
         "path": "/v1/plus",

@@ -20,6 +20,9 @@ export class InvalidStory extends Data.TaggedError("InvalidStory") {}
 /** A pair game round holds as many moves as the room keeps; a bad request, not a retry. */
 export class InvalidPairGame extends Data.TaggedError("InvalidPairGame") {}
 
+/** A new game of a Plus game in the chest, after the pair's free one, without Plus. */
+export class PlusNeeded extends Data.TaggedError("PlusNeeded") {}
+
 /** A text note in an ink colour the pair has not bought. */
 export class InkNotOwned extends Data.TaggedError("InkNotOwned")<{ readonly ink: InkId }> {}
 
