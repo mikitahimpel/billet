@@ -152,6 +152,9 @@ public enum Routes {
     Route(.get, quizPackPrefix + slug)
   }
 
+  /// The pair's last complete week; 404 while the server keeps the weekly recap closed.
+  public static let getRecap = Route(.get, "/v1/recap")
+
   /// `GET /v1/media/*`: the media key is the rest of the path.
   public static let downloadImagePrefix = "/v1/media/"
 

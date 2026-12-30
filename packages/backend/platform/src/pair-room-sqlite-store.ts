@@ -154,7 +154,7 @@ const activityValues = (row: ActivityRow): typeof activity.$inferInsert => ({
 });
 
 /** An item this code cannot read, such as a kind a newer build added, is left out. */
-const activityFrom = (record: ActivityRecord): Option.Option<ActivityRow> =>
+export const activityFrom = (record: ActivityRecord): Option.Option<ActivityRow> =>
   Option.flatMap(decodeActivityBody(record.body), (body) =>
     decodeActivityRow({
       id: record.id,
