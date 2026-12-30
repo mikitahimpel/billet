@@ -44,6 +44,8 @@ stands her on its surfaces. `CatContactTests` poses the shipped body by its clip
 floats at most 1 mm and sinks at most 2 mm, in the room. Her splat contact shadow (`CatContactShadow`) lies on the
 same surface.
 
+![Before and after, as RealityKit draws her: floor, window seat, donut bed, cat tree](../images/mochi-one/contact-before-after.webp)
+
 ## Correctives
 
 `MochiOne.correctives` (`MOCORR1`, written by mochi-base `fur/export_newbase.py`) holds pose-space offsets for the
