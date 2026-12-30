@@ -1,4 +1,4 @@
-import { Effect, Layer, Option } from "effect";
+import { Clock, Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { AuthService } from "@billet/backend-auth/auth-service";
 import { principalOf, respondFailures } from "@billet/backend-auth/auth-routes";
@@ -8,12 +8,18 @@ import { serverRecordedClientEvents } from "@billet/contracts-domain/metrics";
 import { acceptedEventsOf, ReportEventsBody } from "@billet/contracts-http-api/events";
 import { InstallReport } from "@billet/contracts-http-api/installs";
 import { routes } from "@billet/contracts-http-api/routes";
+import { acceptedWebEventsOf, ReportWebEventsBody } from "@billet/contracts-web-events/web-event";
 import { Metrics } from "./metrics.ts";
+import { WebEventStore, webEventRecordOf } from "./web-event-store.ts";
 
-/** Sends each accepted event to Basin. An install's first launch has no session and goes to D1. */
+/**
+ * Sends each accepted event to Basin. An install's first launch has no session and goes to D1.
+ * The site's events come from its own server, with no session either, to their own table.
+ */
 export const MetricsRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const metrics = yield* Metrics;
+    const webEvents = yield* WebEventStore;
     const pairing = yield* PairingRepository;
     const principal = principalOf(yield* AuthService);
 
@@ -47,6 +53,22 @@ export const MetricsRoutes = HttpRouter.use((router) =>
             client: { appVersion, os },
             eventId: id,
           })),
+        );
+        return HttpServerResponse.empty({ status: 204 });
+      }).pipe(respondFailures),
+    );
+
+    yield* router.add(
+      routes.reportWebEvents.method,
+      routes.reportWebEvents.path,
+      Effect.gen(function* () {
+        const { accepted, skipped } = acceptedWebEventsOf(
+          yield* HttpServerRequest.schemaBodyJson(ReportWebEventsBody),
+        );
+        if (skipped > 0) yield* Effect.logWarning("web events skipped", { skipped });
+        const at = yield* Clock.currentTimeMillis;
+        yield* webEvents.append(
+          accepted.map((event) => webEventRecordOf(event, crypto.randomUUID(), at)),
         );
         return HttpServerResponse.empty({ status: 204 });
       }).pipe(respondFailures),

@@ -58,6 +58,8 @@ export const routes = {
   reportEvents: route("POST", "/v1/events"),
   /** An install's first launch, anonymous and before any account: see `InstallReport`. */
   reportInstall: route("POST", "/v1/installs"),
+  /** The site's counts, sent by its server, never by a browser: see `ReportWebEventsRequest`. */
+  reportWebEvents: route("POST", "/v1/web/events"),
   getFlags: route("GET", "/v1/flags"),
   /** Maintenance, the minimum build and a notice. No session; answered without the database. */
   getStatus: route("GET", "/v1/status"),

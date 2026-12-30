@@ -204,6 +204,9 @@ importers:
       '@billet/contracts-flows':
         specifier: workspace:*
         version: link:../../packages/contracts/flows
+      '@billet/contracts-web-events':
+        specifier: workspace:*
+        version: link:../../packages/contracts/web-events
       astro:
         specifier: 'catalog:'
         version: 7.5.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -640,6 +643,9 @@ importers:
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
+      '@billet/contracts-web-events':
+        specifier: workspace:*
+        version: link:../../contracts/web-events
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -1480,6 +1486,31 @@ importers:
       '@billet/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.82.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.97.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/contracts/web-events:
+    dependencies:
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+    devDependencies:
+      '@billet/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       oxfmt:
         specifier: 'catalog:'
         version: 0.82.0(@astrojs/compiler-rs@0.5.2)
