@@ -1,9 +1,10 @@
 import BilletKit
 import Foundation
 
-/// Mix: the stand mixer's speed wanders on its own; the finger drags its lever to hold the batter's
-/// ripple in the band. While it is in the band the batter comes together and the ticket's parts go
-/// in one by one, in the ticket's order. Too slow leaves lumps, too fast splatters; both cost.
+/// Mix: the stand mixer's speed wanders on its own; the finger sets its notched speed lever to
+/// hold the batter's ripple in the band. The ticket's parts go in by hand, one at a time in its
+/// order, each once the batter has come far enough for it; while the next part waits on the
+/// shelf the batter goes no further. Too slow leaves lumps, too fast splatters; both cost.
 public enum MixMachine: Machine {
   public struct Mixer: Equatable, Sendable {
     /// How many parts go in, in the ticket's order.
@@ -29,6 +30,15 @@ public enum MixMachine: Machine {
 
     public var inBand: Bool { MixMachine.band.contains(speed) }
 
+    /// The parts the batter is ready for: the first at once, each next once the batter has come its share.
+    public var ready: Int { min(Int(progress * Double(parts) + 1e-9) + 1, parts) }
+
+    /// How far the batter can come with the parts in so far.
+    var reach: Double { Double(added) / Double(parts) }
+
+    /// Waiting on the next part by hand: the batter has come as far as the parts in let it.
+    public var waiting: Bool { added < parts && progress >= reach - 1e-9 }
+
     var result: StepResult {
       let share = seconds > 0 ? outside / seconds : 0
       return StepResult(score: max(Int(100 - share * MixMachine.outsideCost), MixMachine.floor))
@@ -43,6 +53,8 @@ public enum MixMachine: Machine {
   public enum Event: Equatable, Sendable {
     case tick(Double)
     case lever(Double)
+    /// The next part was dropped into the bowl.
+    case drop
   }
 
   public enum Output: Equatable, Sendable {
@@ -73,6 +85,10 @@ public enum MixMachine: Machine {
       case .lever(let value):
         mixer.lever = min(max(value, 0), 1)
         return (.mixing(mixer), [])
+      case .drop:
+        guard mixer.added < mixer.ready else { return (.mixing(mixer), []) }
+        mixer.added += 1
+        return (.mixing(mixer), [.added(mixer.added - 1)])
       case .tick(let dt):
         return tick(mixer, max(dt, 0))
       }
@@ -81,21 +97,17 @@ public enum MixMachine: Machine {
 
   private static func tick(_ before: Mixer, _ dt: Double) -> (State, [Output]) {
     var mixer = before
-    mixer.seconds += dt
-    let t = mixer.seconds * wanderPace + mixer.phase
+    let t = (mixer.seconds + dt) * wanderPace + mixer.phase
     mixer.drift = wander * (sin(t) * 0.7 + sin(t * 2.3 + 1) * 0.3)
-    var outputs: [Output] = []
+    // Time spent waiting for a part is the player's, not the mixer's: it is not scored.
+    guard !mixer.waiting else { return (.mixing(mixer), []) }
+    mixer.seconds += dt
     if mixer.inBand {
-      mixer.progress = min(mixer.progress + dt / needs, 1)
+      mixer.progress = min(mixer.progress + dt / needs, mixer.reach)
     } else {
       mixer.outside += dt
     }
-    let due = Int(mixer.progress * Double(mixer.parts) + 1e-9)
-    while mixer.added < min(due, mixer.parts) {
-      outputs.append(.added(mixer.added))
-      mixer.added += 1
-    }
-    guard mixer.progress >= 1 else { return (.mixing(mixer), outputs) }
-    return (.done(mixer, mixer.result), outputs + [.finished(mixer.result)])
+    guard mixer.progress >= 1 else { return (.mixing(mixer), []) }
+    return (.done(mixer, mixer.result), [.finished(mixer.result)])
   }
 }

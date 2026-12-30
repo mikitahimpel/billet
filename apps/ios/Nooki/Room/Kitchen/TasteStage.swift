@@ -32,8 +32,11 @@ final class TasteStage: GameStage {
         spots = GameSpots(room: room)
         root = room.pivot.group()
         at = CookingKitchen.lift(CookingKitchenLayout.cloche.point(.zero))
-        root.kitchenModel(at: at) { b, f in KitchenFoodMesh.dish(dish, to: &b, in: f) }
-        cloche = root.kitchenModel(at: at) { b, f in KitchenProps.add(.tool(.cloche), to: &b, in: f) }
+        let served = DishLook.make(dish)
+        served.position = at
+        root.addChild(served)
+        cloche = root.group(at: at)
+        cloche.addChild(KitchenArt.part(.tool(.cloche), "cloche"))
         room.send(to: Self.sniffSpot, facing: GameSpots.yaw(from: Self.sniffSpot, to: at), id: "taste-wait")
         deck.say("\(from) cooked something for you")
     }
