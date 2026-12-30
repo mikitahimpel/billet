@@ -203,7 +203,7 @@ struct PartnerInviteSlot: View {
     }
 }
 
-/// Over the room, above the cat's portrait: once a day the cat asks for the partner, with Invite one tap away.
+/// Under the cat's portrait in the header: once a day the cat asks for the partner, with Invite one tap away.
 struct CatAskBubble: View {
     let wait: PartnerWait
     let cat: String
@@ -218,7 +218,7 @@ struct CatAskBubble: View {
     }
 
     private var askBubble: some View {
-        SpeechBubble(tail: .bottom(x: Self.portraitCentre)) {
+        SpeechBubble(tail: .top(x: Self.portraitCentre)) {
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(CatAsk.line(day: wait.today, partner: partner))
                     .font(.ourioCallout.weight(.semibold))
@@ -237,9 +237,11 @@ struct CatAskBubble: View {
                     .accessibilityIdentifier("cat-ask-not-now")
                 }
             }
+            // The bubble always as wide as `bubbleWidth`, so its tail lands under the portrait at its trailing end.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: Self.bubbleWidth, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: Self.bubbleWidth)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(cat) says")
     }
@@ -255,9 +257,10 @@ struct CatAskBubble: View {
         }
     }
 
-    /// The middle of the cat's portrait under the line, from the controls' leading edge.
-    private static let portraitCentre: CGFloat = 37
     private static let bubbleWidth: CGFloat = 320
+    /// The middle of the cat's portrait above the line, from the bubble's leading edge: the portrait is a header
+    /// control at the row's trailing end, where the bubble ends too.
+    private static let portraitCentre: CGFloat = bubbleWidth - Size.control / 2
 }
 
 

@@ -75,7 +75,7 @@ and closing that sheet dropped the shown code, so the next one replaced a link t
 - **The pairing sheet keeps a shown code** when it closes: the partner may have the link already, and a new code
   replaces it on the server. "I have their code instead" under it goes back to the choice.
 - **The cat asks** (`CatAskMachine`, `PartnerWait`): at most once a day, after the first care of the day (a pet, a
-  treat) or when the app opens on a later day than the first, the cat says a line over its portrait with Invite
+  treat) or when the app opens on a later day than the first, the cat says a line under her portrait in the header, with Invite
   and Not now. Never while an invite is out, and only on a clear World: no sheet, hint, game, Plus card or showcase.
   Covered before it is answered, it waits for the next day. After three Not nows in a row it asks once a week; an
   Invite starts the count over. It never opens a screen by itself. Counted as `TipShown`, `TipAction` and

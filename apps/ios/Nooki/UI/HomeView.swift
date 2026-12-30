@@ -460,10 +460,18 @@ struct HomeView: View {
                     }) {
                         if state.tab == .world {
                             // The room's menu, and the cat's needs at the row's other end: both belong to the World.
-                            HStack(spacing: GlassMetrics.gap) {
-                                RoomMenu(state: state, select: select)
-                                Spacer(minLength: 0)
-                                if room.game == nil, !arranging { petButton }
+                            // Her daily line about the partner hangs from her portrait.
+                            VStack(spacing: Space.s) {
+                                HStack(spacing: GlassMetrics.gap) {
+                                    RoomMenu(state: state, select: select)
+                                    Spacer(minLength: 0)
+                                    if room.game == nil, !arranging { petButton }
+                                }
+                                if waitsForPartner, partnerWait.isAsking, room.game == nil, !arranging {
+                                    CatAskBubble(
+                                        wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
+                                    .transition(.opacity)
+                                }
                             }
                             .transition(.opacity)
                         } else if state.tab == .moments {
@@ -598,10 +606,6 @@ struct HomeView: View {
             }
             // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
             if !hunting { offerCards }
-            if waitsForPartner, partnerWait.isAsking {
-                CatAskBubble(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
-                    .transition(.opacity)
-            }
             HStack(alignment: .bottom) {
                 if let showcase = room.showcase { ShowcaseLabel(label: showcase) }
                 Spacer(minLength: 0)
