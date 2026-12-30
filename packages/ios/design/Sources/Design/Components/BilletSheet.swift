@@ -589,10 +589,10 @@ extension View {
     }
   }
 
-  /// The screen's ground behind the bars over this scroll view (a sheet's title bar, the tabs'
-  /// shared header), drawn only once content scrolls under them, so a row never reads through the
-  /// title. At rest nothing shows. `Page`, `TabPage` and `BilletSheet` apply it; a tab root with a
-  /// scroll view of its own applies it there. Applies `ourioScrollEdges()`.
+  /// The screen's ground behind a sheet's title bar over this scroll view, where the system draws no
+  /// edge effect, drawn only once content scrolls under it, so a row never reads through the title.
+  /// At rest nothing shows. `Page` and `BilletSheet` apply it; a tab root takes the system's edge
+  /// (`ourioScrollEdges()`) instead. Applies `ourioScrollEdges()`.
   public func scrollGround() -> some View {
     modifier(ScrollHeader(header: Color.clear.frame(height: 0), clearAtRest: true))
   }
@@ -607,7 +607,7 @@ enum SheetHeaderMetrics {
 private struct ScrollHeader<Header: View>: ViewModifier {
   let header: Header
   /// The ground draws nothing until the content scrolls: over a backdrop that isn't the sheet's
-  /// colour (the tabs' room-lit ground) it would show as a band at rest.
+  /// colour it would show as a band at rest.
   let clearAtRest: Bool
   @Environment(\.sheetGround) private var ground
   /// How far the content has scrolled up under the header, 0 at rest.

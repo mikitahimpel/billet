@@ -62,7 +62,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         let hero = { (streak: LoveStreak, together: Int?) in
             StreakHero(
                 copy: StreakCopy(streak: streak, on: .now, daysTogether: together, partner: PartnerWords(name: "Alex"), cat: "Mochi"),
-                restorable: streak.count, restore: {}
+                restorable: streak.count, restore: {}, takeTurn: {}
             ) {
                 PrimaryButton("Pair with your partner", symbol: "heart.fill") {}
             }

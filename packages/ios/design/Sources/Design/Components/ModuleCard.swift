@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// A feature's card on the Us tab: its art in a well, its name, where things stand, and the step it
-/// opens to as a small capsule. The whole card is the button, pressed like the tiles above it.
-/// `yourTurn` turns the capsule honey when the partner is waiting on this phone. `loading` draws the
-/// status and the capsule in the loading style while the card's data is out; the card's height is
+/// opens to as a `StepPill`, drawn as the button it acts as. The whole card is the button, pressed like
+/// the tiles above it. `yourTurn` fills the pill with honey when the partner is waiting on this phone.
+/// `loading` draws the status and the pill in the loading style while the card's data is out; the card's height is
 /// the same in every state, so the tab never moves when the data arrives.
 public struct ModuleCard<Art: View>: View {
   let title: String
@@ -105,8 +105,8 @@ public struct ModuleCard<Art: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         .contentTransition(.opacity)
         .loadingPlaceholder(loading)
-      Chip(step, style: yourTurn ? .honey : .quiet)
-        .padding(.top, Space.xs)
+      StepPill(step, prominent: yourTurn)
+        .padding(.top, Space.s)
         .loadingPlaceholder(loading)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
