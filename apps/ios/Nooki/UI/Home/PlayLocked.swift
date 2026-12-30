@@ -53,7 +53,7 @@ extension PlayGame {
         case .checkers: .checkers
         case .hideAndSeek: .mischief
         case .mystery: .story
-        case .drawGuess, .kitchen: nil
+        case .drawGuess: nil
         }
     }
 }

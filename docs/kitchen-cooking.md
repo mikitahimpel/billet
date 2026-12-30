@@ -11,9 +11,11 @@ scenery, nothing pops over a game, no copied games.
 
 ## The loop
 
-1. **Open the kitchen** from the play place or the Us shelf (poster "Kitchen", a plated dish as
-   its picture). A sheet shows the recipe book: what is on the table for you first, then recipes
-   by tier, locked ones with the appliance they need.
+1. **Open the kitchen** from the World's room menu in the header: Kitchen sits under the rooms, its second
+   line says what waits for you and the menu's button carries a dot while a dish does. It is a place, not a
+   game: never in the play place or on the Us shelf. A sheet shows the recipe book: what is on the table for
+   you first, then recipes by tier, locked ones with the appliance they need. Closing the corner comes back
+   to the room the menu was opened in.
 2. **Cook.** The corner opens; each step of the recipe is one minigame on the counter. A step ends
    with a score (0–100) and, for heat steps, whether it burnt. Between steps the food moves on
    (raw, chopped, cooked or burnt) and stays on the counter.
@@ -203,8 +205,8 @@ from the same models, in the appliances and dishes runs.
 - Server: `kitchen`, kind flag, variants `off`/`on`, default `off`, `draft`. Delivered by
   `GET /v1/flags`; a build without it ignores it.
 - App: `GameMode.kitchen` (`HomeState.kitchenOn`) follows the flag; in a Debug or Labs build
-  Labs › Modes › Kitchen can force it on or off on one phone. Off: no poster, no play-place
-  line, no Shop chip, no table fetch, and the feed and water games keep today's kitchen.
+  Labs › Modes › Kitchen can force it on or off on one phone. Off: no Kitchen in the room menu,
+  no Shop chip, no table fetch, and the feed and water games keep today's kitchen.
 - Debug only: `-kitchen.on YES`, `-kitchen.owned all` and `-kitchen.visit cook:<id>` or
   `taste:<id>` (`KitchenLaunch`), to walk every step in a Simulator.
 - Release builds never see the Labs switch ([release-flags.md](release-flags.md)). Stage and prod

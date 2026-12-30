@@ -107,13 +107,6 @@ struct UsGamesSection: View {
                     }
                     .accessibilityIdentifier("usCheckers")
                 }
-                if state.kitchenOn {
-                    PosterCard("Kitchen", status: kitchenStatus, emphasis: !state.kitchen.waiting.isEmpty,
-                               action: { state.kitchenOpen = true }) {
-                        GamePoster(game: .kitchen, coat: state.coatName, thumbnail: state.thumbnail)
-                    }
-                    .accessibilityIdentifier("usKitchen")
-                }
             }
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Space.m) { posters }
@@ -164,14 +157,6 @@ struct UsGamesSection: View {
     /// Live presence on the shelf: a partner with the app open can join at once.
     private func puzzleStatus(_ idle: String) -> String {
         session?.partnerHere == true ? "\(state.partnerWords.sentenceStart) is here now" : idle
-    }
-
-    /// A dish waiting under the cloche, or what the kitchen is for.
-    private var kitchenStatus: String {
-        let waiting = state.kitchen.waiting.count
-        guard waiting > 0 else { return "Cook something for each other" }
-        let who = state.partnerWords.sentenceStart
-        return waiting == 1 ? "\(who) cooked you something" : "\(who) cooked you \(waiting) dishes"
     }
 
     private var drawGuessStatus: String {
