@@ -50,6 +50,7 @@ export const december1: Checked = { iso: "2026-12-01", label: "December 1, 2026"
 export const december8: Checked = { iso: "2026-12-08", label: "December 8, 2026" };
 export const december9: Checked = { iso: "2026-12-09", label: "December 9, 2026" };
 export const december13: Checked = { iso: "2026-12-13", label: "December 13, 2026" };
+export const december30: Checked = { iso: "2026-12-30", label: "December 30, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -823,7 +824,7 @@ export const alternatives: Alternative[] = [
     summary:
       "Ourio vs Couple Joy: widgets, questions and games for two, free with no premium tier.",
     h1: "A Couple Joy alternative with nothing to unlock.",
-    lead: "Couple Joy has couple widgets, mood, a distance tracker, daily questions and games, with Couple Joy Premium from $12.99 to $39.99 and paid streak repairs. Ourio is a free alternative for iPhone: widgets, five daily questions, two games, a love streak you can restore for free, a shared cat and drawings on your partner's Lock Screen, with no premium tier.",
+    lead: "Couple Joy has couple widgets, mood, a distance tracker, daily questions and games, with Couple Joy Premium from $12.99 to $39.99 and paid streak repairs. Ourio is a free alternative for iPhone: widgets, five daily questions, four games, a love streak you can restore for free, a shared cat and drawings on your partner's Lock Screen, with no premium tier.",
     theyFit: [
       "You want to see how far apart you are: Couple Joy has a distance tracker. Ourio never uses your location.",
       "You want to chat about your answers inside the app; Ourio has no chat.",
@@ -1182,7 +1183,7 @@ export const alternatives: Alternative[] = [
     oursFit: [
       "No subscription and no daily limit: everything in Ourio is free.",
       "You both swipe date ideas, and only the ones you both love show up as matches.",
-      "Something to do every day: a shared cat, two games, widgets and a love streak.",
+      "Something to do every day: a shared cat, four games, widgets and a love streak.",
     ],
     questions: [
       {
