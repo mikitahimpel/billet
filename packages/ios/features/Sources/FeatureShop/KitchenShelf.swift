@@ -6,8 +6,8 @@
   import WidgetUI
 
   /// The Shop's kitchen appliances (docs/kitchen-cooking.md): each one's picture, name, what it
-  /// lets the pair cook, and the price pill with "Free with Ourio Plus" under it; "In your kitchen"
-  /// once bought, and "With Ourio Plus" while Plus brings it. One partner's buy is both partners'.
+  /// lets the pair cook, and the price pill with "With Ourio Plus" beside it; "In your kitchen"
+  /// once bought, and "Included in Plus" while Plus brings it. One partner's buy is both partners'.
   struct KitchenShelf: View {
     let state: any ShopHost
     /// The appliance's picture, square; it grows with the text.
@@ -34,6 +34,24 @@
       }
     }
 
+    /// The coin price, and Plus beside it: never instead of it, and its sheet only on a tap.
+    @ViewBuilder private func buy(_ appliance: Appliance) -> some View {
+      Design.PriceButton(
+        appliance.price,
+        label: "Buy the \(appliance.title.lowercased()), \(appliance.price) coins"
+      ) {
+        state.shop.buyAppliance(appliance.rawValue, title: appliance.title, price: appliance.price)
+      }
+      // Only while Plus is offered and the pair has none (docs/subscription.md).
+      if let plus, !plus.hasPlus, plus.entry != .hidden {
+        Button("With Ourio Plus") { showsPlus = true }
+          .buttonStyle(QuietButtonStyle())
+          .lineLimit(1)
+          .accessibilityHint("Shows what Ourio Plus adds")
+          .accessibilityIdentifier("shopAppliancePlus-\(appliance.rawValue)")
+      }
+    }
+
     private func card(_ appliance: Appliance) -> some View {
       let owned = state.shop.owned.contains(ShopOrder.applianceID(appliance.rawValue))
       let offer = ApplianceCard(appliance, owned: owned, gate: gate)
@@ -54,22 +72,12 @@
             case .owned:
               Chip("In your kitchen", symbol: "checkmark")
             case .plus:
-              Chip("With Ourio Plus", symbol: "checkmark")
+              Chip("Included in Plus", symbol: "checkmark")
             case .buy:
-              VStack(alignment: .leading, spacing: Space.xs) {
-                Design.PriceButton(
-                  appliance.price,
-                  label: "Buy the \(appliance.title.lowercased()), \(appliance.price) coins"
-                ) {
-                  state.shop.buyAppliance(
-                    appliance.rawValue, title: appliance.title, price: appliance.price)
-                }
-                if plus != nil {
-                  Button("Free with Ourio Plus") { showsPlus = true }
-                    .buttonStyle(QuietButtonStyle())
-                    .accessibilityHint("Shows what Ourio Plus adds")
-                    .accessibilityIdentifier("shopAppliancePlus-\(appliance.rawValue)")
-                }
+              // Beside the price while both fit, under it on a small phone or at large text.
+              ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.s) { buy(appliance) }
+                VStack(alignment: .leading, spacing: Space.xs) { buy(appliance) }
               }
             }
           }
