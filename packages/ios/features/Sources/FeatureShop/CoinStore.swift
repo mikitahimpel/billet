@@ -23,28 +23,41 @@
       }
     }
 
+    /// Every pack with its price beside its count, or, when one of them doesn't fit that way (a long
+    /// badge beside a long price), every pack with its price on a row of its own: the packs of a
+    /// sheet are laid out alike.
+    private func cards(_ packs: [StampPack], loading: Bool) -> some View {
+      ViewThatFits(in: .horizontal) {
+        column(packs, loading: loading, stacked: false)
+        column(packs, loading: loading, stacked: true)
+      }
+    }
+
+    private func column(_ packs: [StampPack], loading: Bool, stacked: Bool) -> some View {
+      VStack(spacing: Space.m) {
+        ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
+          PackCard(
+            pack: pack, tier: min(index, Self.piles.count - 1), badge: badge(for: index, of: packs),
+            buying: !loading && model.status == .buying(pack.id),
+            locked: loading || model.isBuying, isFit: !loading && pack.id == fit?.id,
+            stacked: stacked
+          ) {
+            Task { await model.buy(pack) }
+          }
+        }
+      }
+    }
+
     @ViewBuilder private var shelf: some View {
       switch model.shelf {
       case .loading:
         // The packs the store will answer with, at their size, until it does (rule 20).
         let packs = Self.standIns
-        ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
-          PackCard(
-            pack: pack, tier: min(index, Self.piles.count - 1), badge: badge(for: index, of: packs),
-            buying: false, locked: true, isFit: false, buy: {})
-        }
-        .loadingPlaceholder()
-        .accessibilityIdentifier("packsLoading")
+        cards(packs, loading: true)
+          .loadingPlaceholder()
+          .accessibilityIdentifier("packsLoading")
       case .ready(let packs):
-        ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
-          PackCard(
-            pack: pack, tier: min(index, Self.piles.count - 1), badge: badge(for: index, of: packs),
-            buying: model.status == .buying(pack.id), locked: model.isBuying,
-            isFit: pack.id == fit?.id
-          ) {
-            Task { await model.buy(pack) }
-          }
-        }
+        cards(packs, loading: false)
       case .unavailable:
         Card {
           VStack(spacing: Space.m) {
@@ -116,6 +129,8 @@
     /// Some pack is being bought, this one or another.
     let locked: Bool
     let isFit: Bool
+    /// The price on a row of its own under the count.
+    let stacked: Bool
     let buy: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -123,18 +138,15 @@
       Card(state: isFit ? .selected : .rest) {
         // At accessibility sizes the pile gives its room to the count, and the price button takes the row.
         if typeSize.isAccessibilitySize {
-          stacked(pile: false)
+          column(pile: false)
+        } else if stacked {
+          column(pile: true)
         } else {
-          // A long badge beside a long price doesn't fit one row: the price then takes a row of its own,
-          // so the card never grows past its column.
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.m) {
-              pile
-              details
-              Spacer(minLength: 0)
-              button(fills: false)
-            }
-            stacked(pile: true)
+          HStack(spacing: Space.m) {
+            pile
+            details
+            Spacer(minLength: 0)
+            button(fills: false)
           }
         }
       }
@@ -147,7 +159,7 @@
         .frame(width: CoinPile.width)
     }
 
-    private func stacked(pile showsPile: Bool) -> some View {
+    private func column(pile showsPile: Bool) -> some View {
       VStack(alignment: .leading, spacing: Space.m) {
         HStack(spacing: Space.m) {
           if showsPile { pile }

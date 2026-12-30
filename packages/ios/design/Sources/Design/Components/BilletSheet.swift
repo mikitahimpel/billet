@@ -613,10 +613,10 @@ extension View {
     }
   }
 
-  /// The screen's ground behind a sheet's title bar over this scroll view, where the system draws no
-  /// edge effect, drawn only once content scrolls under it, so a row never reads through the title.
-  /// At rest nothing shows. `Page` and `BilletSheet` apply it; a tab root takes the system's edge
-  /// (`ourioScrollEdges()`) instead. Applies `ourioScrollEdges()`.
+  /// The top edge of a sheet or page over this scroll view: on iOS 26 and later the system's soft
+  /// edge under the title, with the content running up to the sheet's edge; before, the screen's
+  /// ground behind the title once content scrolls under it. `Page` and `BilletSheet` apply it.
+  /// Applies `ourioScrollEdges()`.
   public func scrollGround() -> some View {
     modifier(ScrollHeader(header: Color.clear.frame(height: 0), clearAtRest: true))
   }
@@ -642,9 +642,13 @@ private struct ScrollHeader<Header: View>: ViewModifier {
   private var fade: Double { Double(min(1, max(0, scrolled / Space.l))) }
 
   func body(content: Content) -> some View {
-    if #available(iOS 26, macOS 26, *) {
-      // The system's edge effect is not drawn under a bar inside a sheet's navigation stack, so the
-      // header carries the sheet's ground itself, up through the title bar and fading out below.
+    if #available(iOS 26, macOS 26, *), clearAtRest {
+      // No header of its own: the content runs up to the sheet's edge under the title, softened by
+      // the system's edge as everywhere else, with no ground of ours cutting it off below the bar.
+      content.ourioScrollEdges()
+    } else if #available(iOS 26, macOS 26, *) {
+      // A pinned header carries the sheet's ground itself, up through the title bar and fading out
+      // below, so the rows never read through its chips or field.
       content
         .ourioScrollEdges()
         // The header's own ground does the fading; the system's soft edge under a bar would also blur the

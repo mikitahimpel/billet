@@ -97,6 +97,37 @@
   }
 
   /// Ourio Plus: what it is and its price for a pair without it, the parcels for a pair with it.
+  extension PlusSheet {
+    /// Decodes the sheet's pictures off the main thread, for a caller that draws it at once, such as
+    /// a snapshot; on screen each picture decodes as it comes in.
+    public static func prewarm(petName: String) async {
+      let pieces = PlusCollection.pieces(cat: petName)
+      await Thumbnails.prefetch(
+        PlusHero.pieces + pieces.map { "Item_\($0.first.id)" }, maxPixels: PlusArt.tilePixels)
+    }
+  }
+
+  extension ParcelChooser {
+    /// What `PlusSheet.prewarm` does for the chooser's grid and its colour swatches.
+    public static func prewarm(shop: ShopModel, petName: String, accessibility: Bool) async {
+      let pixels = accessibility ? Thumbnails.wideTilePixels : Thumbnails.gridTilePixels
+      let pieces = PlusCollection.pieces(cat: petName)
+      let items = ParcelChoices.items(owned: shop.owned, cat: petName)
+      // Bottom of the grid first: the cache holds a few large tiles, and the last decoded stay, so
+      // the top of the sheet, which shows first, is what it keeps.
+      await Thumbnails.prefetch(
+        pieces.flatMap { $0.colours.map { "Item_\($0.id)" } }, maxPixels: ColourPicker.swatchPixels)
+      await Thumbnails.prefetch(
+        (pieces.map { "Item_\($0.first.id)" } + items.map(\.thumbnail)).reversed(),
+        maxPixels: pixels)
+    }
+  }
+
+  private enum PlusArt {
+    /// The hero's pieces and the collection's tiles are at most 72 pt wide at 3x.
+    static let tilePixels = 256
+  }
+
   public struct PlusSheet: View {
     let model: PlusModel
     let shop: ShopModel
@@ -233,19 +264,19 @@
     let avatar: String
     let title: String
     var text: String?
-    @ScaledMetric(relativeTo: .largeTitle) private var catSide: CGFloat = 84
-    @ScaledMetric(relativeTo: .largeTitle) private var pieceSide: CGFloat = 72
+
+    /// The two pieces either side of the cat.
+    static let pieces = ["Item_recordplayer", "Item_beanbag-sage"]
 
     var body: some View {
       Card(warm: true) {
         VStack(spacing: Space.m) {
-          HStack(alignment: .bottom, spacing: Space.s) {
-            piece("Item_recordplayer")
-            cat
-            piece("Item_beanbag-sage")
-          }
-          .frame(maxWidth: .infinity)
-          .accessibilityHidden(true)
+          // The art grows with the text only so far: past that the three pictures would be wider
+          // than the card, while the words go on growing.
+          PlusHeroArt(avatar: avatar)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
           VStack(spacing: Space.xs) {
             Text(title)
               .font(.ourioTitle)
@@ -261,6 +292,21 @@
           .frame(maxWidth: .infinity)
           .accessibilityElement(children: .combine)
         }
+      }
+    }
+  }
+
+  /// The cat between two Plus pieces, at the top of the hero.
+  private struct PlusHeroArt: View {
+    let avatar: String
+    @ScaledMetric(relativeTo: .largeTitle) private var catSide: CGFloat = 84
+    @ScaledMetric(relativeTo: .largeTitle) private var pieceSide: CGFloat = 72
+
+    var body: some View {
+      HStack(alignment: .bottom, spacing: Space.s) {
+        piece(PlusHero.pieces[0])
+        cat
+        piece(PlusHero.pieces[1])
       }
     }
 
@@ -279,12 +325,8 @@
     }
 
     private func piece(_ name: String) -> some View {
-      Group {
-        if let image = Thumbnails.image(name, maxPixels: 256) {
-          Image(uiImage: image).resizable().scaledToFit()
-        }
-      }
-      .frame(width: pieceSide, height: pieceSide)
+      CachedThumbnail(name: name, maxPixels: PlusArt.tilePixels)
+        .frame(width: pieceSide, height: pieceSide)
     }
   }
 
@@ -361,11 +403,9 @@
     private func tile(_ piece: PlusCollectionPiece) -> some View {
       let has = piece.colours.contains { owned.contains($0.id) }
       return VStack(alignment: .leading, spacing: Space.xs) {
-        Group {
-          if let image = Thumbnails.image("Item_\(piece.first.id)", maxPixels: 256) {
-            Image(uiImage: image).resizable().scaledToFit().padding(Space.s)
-          }
-        }
+        CachedThumbnail(
+          name: "Item_\(piece.first.id)", maxPixels: PlusArt.tilePixels, inset: Space.s
+        )
         .frame(width: artSide, height: artSide)
         .wellSurface()
         Text(piece.name)
@@ -759,16 +799,12 @@
     }
 
     private func thumbnail(_ name: String) -> some View {
-      Group {
-        let pixels =
-          typeSize.isAccessibilitySize ? Thumbnails.wideTilePixels : Thumbnails.gridTilePixels
-        if let image = Thumbnails.image(name, maxPixels: pixels) {
-          Image(uiImage: image).resizable().scaledToFit().padding(Space.s)
-        } else {
-          Image(systemName: "cube.box")
-            .ourioScaledFont(size: 34, relativeTo: .largeTitle)
-            .foregroundStyle(Ink.textTertiary)
-        }
+      let pixels =
+        typeSize.isAccessibilitySize ? Thumbnails.wideTilePixels : Thumbnails.gridTilePixels
+      return CachedThumbnail(name: name, maxPixels: pixels, inset: Space.s) {
+        Image(systemName: "cube.box")
+          .ourioScaledFont(size: 34, relativeTo: .largeTitle)
+          .foregroundStyle(Ink.textTertiary)
       }
     }
   }
@@ -780,7 +816,7 @@
     let selected: String
     let pick: (String) -> Void
     /// A swatch is 36 pt, up to about 54 at the largest text sizes: 162 px at 3x.
-    private static let swatchPixels = 192
+    static let swatchPixels = 192
 
     var body: some View {
       FlowRow(spacing: Space.xs) {
@@ -788,9 +824,7 @@
           SwatchButton(colour.name, isOn: colour.id == selected) {
             pick(colour.id)
           } picture: {
-            if let image = Thumbnails.image("Item_\(colour.id)", maxPixels: Self.swatchPixels) {
-              Image(uiImage: image).resizable().scaledToFit()
-            }
+            CachedThumbnail(name: "Item_\(colour.id)", maxPixels: Self.swatchPixels)
           }
         }
       }
