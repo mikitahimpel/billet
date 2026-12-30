@@ -49,17 +49,32 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.sheetGround) private var ground
+  /// Handed to the first measure of a fitted sheet, so it lays out at this sheet's type size, in its
+  /// appearance and language. Only these reach it: a fitted sheet's content reads any model from the
+  /// environment as an optional.
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.locale) private var locale
   /// The content with its padding, the header, the actions and the bar over them: what a fitted
   /// detent adds up.
   @State private var fitHeight: CGFloat = 0
+  /// `firstFit`, kept so the body's later passes before the first layout don't measure again.
+  @State private var firstFitCache = FirstFitCache()
   @State private var headerHeight: CGFloat = 0
   @State private var actionsHeight: CGFloat = 0
   @State private var barHeight: CGFloat = 0
-  /// The tallest this sheet has been: its large height, which the first layout (large alone) reaches.
+  /// The tallest this sheet has been: its large height once it has stood at large.
   @State private var tallest: CGFloat = 0
   @State private var askingToDiscard = false
   /// A page pushed with `expandsSheet()` took the sheet to full height, until the root shows again.
   @State private var expanded = false
+  /// The sheet has finished sliding up. Until then it keeps its first measure: on the way the bar
+  /// and the content pass through other sizes, and a detent that followed them would cut the slide
+  /// short.
+  @State private var arrived = false
+  /// The person dragged the sheet up to large; until then a fitted sheet stands at its content's
+  /// height and a medium one at medium.
+  @State private var draggedLarge = false
   /// When this sheet's body first ran, for `FrameTimings`.
   @State private var opened = CACurrentMediaTime()
 
@@ -89,6 +104,9 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
           $0.safeAreaInsets.top
         } action: {
           barHeight = ceil($0)
+          #if canImport(UIKit)
+            if arrived, barHeight > 0 { SheetFit.bar = barHeight }
+          #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(ground == .glass ? Color.clear : Ink.screen)
@@ -115,11 +133,15 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
     #if canImport(UIKit)
       .onAppear { FrameTimings.sheetAppeared(title, body: opened) }
     #endif
+    .task {
+      try? await Task.sleep(for: Self.arrival)
+      arrived = true
+    }
     // On the stack, not its root, so the pages pushed onto it get it too.
     .environment(\.expandSheet, SheetExpansion { expand() })
     .interactiveDismissDisabled(hasChanges ?? false)
     .tint(.honey)
-    .presentationDetents(detents)
+    .presentationDetents(detents, selection: selection)
     .presentationDragIndicator(Look.current == .dusk ? .hidden : .visible)
     .overlay(alignment: .top) { grabber }
     .presentationBackground { groundView }
@@ -183,17 +205,82 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
   /// keep the sheet an inset card even at full height, with the room showing at its sides.
   private var detents: Set<PresentationDetent> {
     if expanded { return [.large] }
-    return switch size {
-    case .fit where scrolls && fitHeight > 0 && fitted < tallest - Self.nearLarge:
-      [.height(fitted), .large]
-    case .fit, .large: [.large]
-    case .medium: [.medium]
-    case .mediumLarge: [.medium, .large]
+    switch size {
+    case .fit where scrolls: return fitDetent.map { [$0, .large] } ?? [.large]
+    case .fit, .large: return [.large]
+    case .medium: return [.medium]
+    case .mediumLarge: return [.medium, .large]
+    }
+  }
+
+  /// A fitted sheet's height, nil when its content would fill the screen anyway. The measure on
+  /// screen replaces the first one off screen as soon as it lands.
+  private var fitDetent: PresentationDetent? {
+    let first = firstFit
+    let height = fitHeight > 0 && (arrived || first == 0) ? fitted : first
+    // A sheet that opened at its fitted height has only been that tall: the window says how tall
+    // large is until the sheet has been there.
+    #if canImport(UIKit)
+      let large = max(tallest, SheetFit.largeHeight)
+    #else
+      let large = tallest
+    #endif
+    let fits = large == 0 || height < large - Self.nearLarge
+    return height > 0 && fits ? .height(height) : nil
+  }
+
+  /// Held on the fitted height as it is measured again: a height detent that left the set
+  /// unselected would send the sheet to large.
+  private var selection: Binding<PresentationDetent> {
+    Binding {
+      if expanded || draggedLarge { return .large }
+      switch size {
+      case .fit where scrolls: return fitDetent ?? .large
+      case .fit, .large: return .large
+      case .medium, .mediumLarge: return .medium
+      }
+    } set: { detent in
+      draggedLarge = detent == .large
     }
   }
 
   /// A custom detent's height leaves out the home indicator's inset, which the system adds under it.
   private var fitted: CGFloat { barHeight + headerHeight + fitHeight + actionsHeight }
+
+  /// The fitted height before the sheet has laid out once, measured off screen from the same parts.
+  /// A sheet that opened at large and then shrank to its content would carry its bottom actions
+  /// in below the screen's edge after the sheet had arrived; measured first, the sheet and its
+  /// actions arrive in one movement.
+  private var firstFit: CGFloat {
+    if let height = firstFitCache.height { return height }
+    #if canImport(UIKit)
+      let parts = VStack(spacing: 0) {
+        if Header.self != EmptyView.self {
+          VStack(alignment: .leading, spacing: SheetHeaderMetrics.spacing) { header }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Space.gutter)
+            .padding(.bottom, SheetHeaderMetrics.bottom)
+        }
+        SheetContent(content: content, centresEmptyState: false)
+          .padding(.horizontal, Space.gutter)
+          .padding(.vertical, Space.pageEdge)
+          .frame(maxWidth: .infinity, alignment: .top)
+        actions
+      }
+      .environment(\.dynamicTypeSize, typeSize)
+      .environment(\.colorScheme, colorScheme)
+      .environment(\.locale, locale)
+      .environment(\.sheetMeasuring, true)
+      let height = SheetFit.bar + SheetFit.height(of: parts)
+    #else
+      let height: CGFloat = 0
+    #endif
+    firstFitCache.height = height
+    return height
+  }
+
+  /// How long a sheet takes to slide up: the system's presentation spring, with room to settle.
+  private static var arrival: Duration { .milliseconds(600) }
 
   /// A fitted detent this close to large reads as large: the system would keep it an inset card.
   private static var nearLarge: CGFloat { Size.control }
@@ -689,5 +776,61 @@ private struct InlineSheet<Content: View>: View {
         PrimaryButton("Share") {}
       }
     }
+  }
+}
+
+/// A box, so the body can keep the first measure without changing state while it runs.
+@MainActor private final class FirstFitCache {
+  var height: CGFloat?
+}
+
+#if canImport(UIKit)
+  /// Measures a fitted sheet before it is shown, from the key window's size.
+  @MainActor enum SheetFit {
+    /// The title bar of a sheet with its grabber, as the last sheet measured it once it had arrived;
+    /// the first sheet of a launch uses the height it has on iOS 26 and 27.
+    static var bar: CGFloat = 70
+
+    private static var window: UIWindow? {
+      let windows = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .filter { $0.activationState == .foregroundActive }
+        .flatMap(\.windows)
+      return windows.first(where: \.isKeyWindow) ?? windows.first
+    }
+
+    /// How tall a sheet at the large detent is: the window less the status bar and the gap the
+    /// system leaves above a sheet.
+    static var largeHeight: CGFloat {
+      guard let window else { return 0 }
+      return window.bounds.height - window.safeAreaInsets.top - Space.s
+    }
+
+    /// The height `view` takes at the window's width. Laid out off screen: nothing in it appears, so
+    /// its `onAppear` and `task` don't run.
+    static func height(of view: some View) -> CGFloat {
+      guard let width = window?.bounds.width else { return 0 }
+      let host = UIHostingController(rootView: view.fixedSize(horizontal: false, vertical: true))
+      let size = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+      return ceil(size.height)
+    }
+  }
+#endif
+
+extension EnvironmentValues {
+  /// True while a fitted sheet lays its content out off screen to learn its height.
+  @Entry public var sheetMeasuring = false
+}
+
+/// Content a fitted sheet leaves out of its off-screen measure: a 3D scene or a UIKit view that is
+/// costly to make and doesn't change the layout, inside a frame that sets its size.
+public struct LeftOutOfMeasure<Content: View>: View {
+  let content: Content
+  @Environment(\.sheetMeasuring) private var measuring
+
+  public init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+  public var body: some View {
+    if !measuring { content }
   }
 }

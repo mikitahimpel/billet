@@ -168,6 +168,13 @@
       } primary: {
         if let shelf, let offer = shelf.selected {
           SubscribeButton(model: model, offer: offer)
+        } else if model.state.isLoading {
+          // The button's place from the sheet's first frame, so the sheet and its action arrive
+          // together and the price only fills in.
+          Button("Subscribe") {}
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(true)
+            .loadingPlaceholder()
         }
       } secondary: {
         if let shelf, let status = OfferView.status(model.state, shelf: shelf) {
@@ -812,6 +819,15 @@
   }
 
   extension PlusMachine.State {
+    var isLoading: Bool {
+      switch self {
+      case .idle, .loading: true
+      case .notOffered, .unavailable, .offered, .buying, .waiting, .delivering, .restoring, .mine,
+        .partners:
+        false
+      }
+    }
+
     var isBusy: Bool {
       switch self {
       case .buying, .restoring: true

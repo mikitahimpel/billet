@@ -17,6 +17,8 @@
     @State private var turntable: any ItemPreview
     /// Still frame stays up until the 3D preview has really had a chance to draw.
     @State private var showsPlaceholder = true
+    /// The stage's still is decoded at its own size, after the grid's smaller one stood in for it.
+    @State private var stillIsSharp = false
     @State private var celebrating = false
     @State private var phase: ItemSheetMachine.State
 
@@ -74,9 +76,9 @@
         // Same camera as the thumbnail (ItemTurntable.frame), so the still dissolves into the model
         // without the two showing side by side. Always on screen, so RealityKit is already drawing; the
         // model stays hidden until the turntable fades it in (ItemTurntable.isRevealed).
-        turntable.scene(for: item)
+        LeftOutOfMeasure { turntable.scene(for: item) }
 
-        if let image = Thumbnails.image(item.thumbnail, maxPixels: 900) {
+        if let image = still {
           Image(uiImage: image)
             .resizable()
             .scaledToFit()
@@ -86,22 +88,37 @@
         }
 
         // Horizontal drags spin the model; vertical ones are left to the sheet's own pan.
-        HorizontalDragCatcher(
-          onBegan: {
-            turntable.isDragging = true
-            reveal()
-          },
-          onChanged: { dx in turntable.spin(Float(dx) * 0.012) },
-          onEnded: { turntable.isDragging = false }
-        )
+        LeftOutOfMeasure {
+          HorizontalDragCatcher(
+            onBegan: {
+              turntable.isDragging = true
+              reveal()
+            },
+            onChanged: { dx in turntable.spin(Float(dx) * 0.012) },
+            onEnded: { turntable.isDragging = false }
+          )
+        }
       }
       .frame(height: ItemStage.height)
       .wellSurface(.card)
       .corners(.card)
+      .task {
+        await Thumbnails.prefetch([item.thumbnail], maxPixels: ItemStage.stillPixels)
+        stillIsSharp = true
+      }
       .scaleEffect(celebrating ? 1.03 : 1)
       .accessibilityElement()
       .accessibilityLabel(item.name)
       .accessibilityHint("Drag sideways to turn it")
+    }
+
+    /// The stage's picture without a decode in the sheet's first frame, which would hold the main
+    /// thread while the sheet slides up: the grid's tile stands in until the sharper one is ready.
+    private var still: UIImage? {
+      _ = stillIsSharp
+      return Thumbnails.cached(item.thumbnail, maxPixels: ItemStage.stillPixels)
+        ?? Thumbnails.cached(item.thumbnail, maxPixels: Thumbnails.gridTilePixels)
+        ?? Thumbnails.image(item.thumbnail, maxPixels: ItemStage.stillPixels)
     }
 
     private func reveal() {

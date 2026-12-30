@@ -18,4 +18,6 @@ public enum ItemStage {
   public static let height: CGFloat = 260
   /// Vertical padding the still gets inside the stage; the camera allows for it.
   public static let thumbnailInset: CGFloat = 8
+  /// The still's decode: the stage is 260 pt tall, 780 px at 3x.
+  static let stillPixels = 900
 }
