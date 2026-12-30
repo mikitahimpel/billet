@@ -14,8 +14,6 @@ struct GameView: View {
     @State var session: GameSession
     var close: () -> Void
     @State private var touching = false
-    @State private var playingAgain = false
-    @State private var closingSheet = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The hint and the bar sit over the game: past this they would cover the thing to touch.
@@ -54,37 +52,6 @@ struct GameView: View {
 
             controls
         }
-        .sheet(isPresented: sheetShown, onDismiss: sheetClosed) {
-            if let result = session.finished {
-                KitchenResultSheet(result: result, again: playAgainFromSheet, done: { sheetShown.wrappedValue = false })
-                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { session.cardMoved(top: $0) }
-            }
-        }
-    }
-
-    /// The kitchen's result is a sheet of its own (docs/design-decisions.md, Kitchen): the card, its rows and its
-    /// buttons arrive in one movement over the system's dimming. The other games keep the tray's card.
-    private var resultIsSheet: Bool { session.game == .cook || session.game == .taste }
-
-    private var sheetShown: Binding<Bool> {
-        Binding(
-            get: { resultIsSheet && session.finished != nil && !playingAgain && !closingSheet },
-            set: { shown in if !shown { closingSheet = true } })
-    }
-
-    /// Back to the room, by its button or by swiping the sheet down; Cook again starts the next round instead.
-    private func sheetClosed() {
-        if playingAgain {
-            playingAgain = false
-            session.playAgain()
-        } else if closingSheet {
-            closingSheet = false
-            end()
-        }
-    }
-
-    private func playAgainFromSheet() {
-        playingAgain = true
     }
 
     private var controls: some View {
@@ -109,11 +76,11 @@ struct GameView: View {
 
             Spacer(minLength: 0)
 
-            if let result = session.finished, !resultIsSheet {
+            if let result = session.finished {
                 ResultToast(result: result, again: session.playAgain, done: end)
                     .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { session.cardMoved(top: $0) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if session.finished == nil {
+            } else {
                 GameTray(
                     hint: session.shownHint, bar: session.deck.bar, symbol: session.game.symbol,
                     action: session.action, assist: session.assist, act: session.act, assistAct: session.assistAct)
@@ -414,42 +381,6 @@ struct ResultToast: View {
         if result.coins > 0 {
             ResultStat(title: "+\(result.coins)", id: "game.coins") { CoinIcon(size: Space.l, relativeTo: .subheadline) }
                 .accessibilityLabel("\(result.coins) coins")
-        }
-    }
-}
-
-/// The kitchen's result on the sheet template: the dish's line as the title, what it earned as rows of one grouped
-/// section, Back to the room as the main action and Cook again quieter above it.
-private struct KitchenResultSheet: View {
-    let result: GameResult
-    var again: () -> Void
-    var done: () -> Void
-
-    var body: some View {
-        BilletSheet(result.line(pronouns: CatProfile.pronouns()), size: .fit) {
-            GroupedSection {
-                Row(result.careLabel, symbol: result.game.symbol) { EmptyView() }
-                    .accessibilityIdentifier("game.care")
-                // Tasting a dish earns nothing, and says so by leaving the coins out.
-                if result.coins > 0 {
-                    Row("Coins", symbol: "star.circle.fill") {
-                        Text("+\(result.coins)")
-                            .font(.ourioHeadline)
-                            .monospacedDigit()
-                            .foregroundStyle(Ink.text)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(result.coins) coins")
-                    .accessibilityIdentifier("game.coins")
-                }
-            }
-        } primary: {
-            PrimaryButton("Back to the room", action: done)
-        } secondary: {
-            // A dish is tasted once: there is nothing to cook again.
-            if result.game == .cook {
-                SecondaryButton("Cook again", style: .quiet, action: again)
-            }
         }
     }
 }

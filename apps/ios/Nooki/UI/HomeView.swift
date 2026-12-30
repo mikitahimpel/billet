@@ -424,7 +424,7 @@ struct HomeView: View {
                 case .us:
                     UsView(state: state)
                 case .world:
-                    // The room menu is in the header's bar, so it shares the header's glass container.
+                    // The room switch is in the header's bar, so it shares the header's glass container.
                     Color.clear
                 }
             }
@@ -445,11 +445,12 @@ struct HomeView: View {
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {
-                            // The room's menu, and at the row's other end what acts on the room: its lights, Decorate
+                            // The room switch, and at the row's other end what acts on the room: its lights, Decorate
                             // and the cat with her needs. Her daily line about the partner hangs from her portrait.
                             VStack(spacing: Space.s) {
                                 HStack(spacing: GlassMetrics.gap) {
-                                    RoomMenu(state: state, select: select)
+                                    // First claim on the row: its places stay in view while they fit beside the controls.
+                                    RoomSwitch(state: state, select: select).layoutPriority(1)
                                     Spacer(minLength: 0)
                                     if room.game == nil, !arranging { roomControls }
                                 }

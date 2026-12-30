@@ -103,9 +103,11 @@ sits only between a title and the line under it.
     glyph on the tint at 20%. No tint is the accent; destructive is `Ink.destructive` only. A list of rows stays
     quiet, so a screen never shows more than a few clay tiles.
 13. **Switches, not tabs.** Toggles are `.toggleStyle(.switch)` with the honey tint. No segmented control in
-    content; `GlassSegmented` is only the header's control under its buttons: the Photos |
-    Board switch and the Shop's shelves, one glass bar with an icon on each that scrolls sideways inside its
-    capsule (`symbols:`), the segments fading out at its ends rather than cut by its rim. Chips of their own over the page would let it show between and behind them.
+    content. Where you are among a few places (the World's rooms, Moments' Photos | Board) is one
+    `PlaceSwitch` in the header's `below` slot: the system's segmented control on its own glass track, every place in
+    view, one tap, the system's thumb; past three places the same control is a menu. The Shop's shelves are
+    `GlassSegmented`, one glass bar with an icon on each that scrolls sideways inside its capsule (`symbols:`),
+    the segments fading out at its ends rather than cut by its rim. Chips of their own over the page would let it show between and behind them.
 14. **Scroll edges are soft.** Every scroll view fades out under bars, the header and the tab bar with
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
@@ -118,7 +120,7 @@ sits only between a title and the line under it.
     list go in the header slot (`header:`, or `.sheetHeader { }` on a sheet's own scroll view), which carries the
     same ground; `.scrollHeader { }` is the bare slot for a header that lays out its own insets. `check-design.mjs` fails on a scroll view without either in a file on the design package,
     and on `.scrollEdgeEffectStyle` or `.scrollEdgeEffectHidden` outside the design package.
-15. **A horizontal drag on the scene never switches rooms.** The room is changed only by the room menu;
+15. **A horizontal drag on the scene never switches rooms.** The room is changed only by the room switch;
     drags belong to the cat, the camera and the laser.
 16. **Contrast is tested.** `ContrastTests` computes the Ink pairs from `Palette` for light and dark; a new
     pair of colours gets a test there.
@@ -160,7 +162,7 @@ sits only between a title and the line under it.
 | Chips or filters that scroll sideways | `ChipRow { FilterChip … }`: rests at the gutter, slides to the screen's edges |
 | The way out next to a primary (skip, later) | `SecondaryButton(title, style: .quiet)`: honey text, no capsule |
 | A bar drawn over the pages, where the pages keep clear of it | `BarPlace(height:softens:)` in the safe area bar |
-| A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch (Photos \| Board, the Shop's shelves) is a `GlassSegmented` in the header's `below` slot, the same size and place on every tab; segments that don't fit scroll inside it. The World's room is a `GlassMenuButton` in the same slot |
+| A tab's root (World, Moments, Shop, Us) | `TabPage { ... }`, or `.tabContentInsets()` on its own scroll view; no title of its own, the tab bar names it. A tab's switch is in the header's `below` slot, the same size and place on every tab: the World's rooms and Photos \| Board are a `PlaceSwitch`, the Shop's shelves a `GlassSegmented` whose segments scroll inside it |
 | A pushed or full screen of sections | `Page { ... }` |
 | A full screen with a main action | `Screen { content } primary: { } secondary: { }`; over art or a camera `.bottomActions(primary:secondary:)`; under a fixed header `ActionSlot` |
 | Rows in a settings-like list | `GroupedSection(header:footer:) { Row ... }` |
@@ -193,7 +195,7 @@ sits only between a title and the line under it.
 | A whole row that opens something | `RowButtonStyle()`: the row lights up while pressed; a card or tile takes `PressScaleStyle()` |
 | Try a failed load or send again | `RetryButton` under an `EmptyState` or in a card; `RetryButton(compact: true)` in a row |
 | A round control in a header | `GlassIconButton(symbol:label:badge:action:)` |
-| Where you are, among a few places, in a header (the World's room) | `GlassMenuButton(title, badge:) { Picker(…).pickerStyle(.inline) }`: the place's name on a glass capsule; the system menu lists the places |
+| Where you are, among a few places, in a header (the World's rooms, Photos \| Board) | `PlaceSwitch(label, places:, selection:, identifier:, badge:)`: up to three places, the system's segmented control on its own glass track; more, a `GlassMenuButton` with the system menu of them |
 | Any other surface that floats | `glass(_:role:)` inside the bar's `GlassGroup`; the main action `accentGlass()` |
 | A badge on glass | `glassBadge(_:)` |
 | Nothing here yet | `EmptyState`, sized to its content; `EmptyState(symbol:title:text:action:perform:)` for the one thing to do about it |
@@ -342,8 +344,8 @@ bottom action slot the action is the sheet's `primary:` instead. Loading is the 
 `ErrorState` (with the one `RetryButton`), never a spinner at the top.
 
 **5. A tab's root** (Moments, Shop, Us): `TabPage { sections }` under the shared header; its own scroll view takes
-`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.scrollGround()`. A tab's switch is the
-`GlassSegmented` in the header's `below` slot. No title of its own.
+`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.scrollGround()`. A tab's switch is a
+`PlaceSwitch` (or the shelves' `GlassSegmented`) in the header's `below` slot. No title of its own.
 
 **6. A pushed page or a list of cards** (Settings, Us, the Shop's Today): `Page { ... }`, then
 
@@ -466,7 +468,7 @@ Every piece of glass in the app's chrome is one of these. `Tokens/Glass.swift` h
 | badge | counts, Lv., heart and crown, the partner's mood | none, solid | honey, blush or `Ink.surface` | 1.5 pt `Ink.glassFill` | none | `Ink.heroInk` |
 | lens | the tab bar's selection while a finger holds it (`glassLens`), over the bar and outside its group | clear | none | the system's own | the system's own | what shows through it |
 
-- **One container per bar.** The header (with the World's room menu under it) is one `GlassGroup`, the tab
+- **One container per bar.** The header (with the World's room switch under it) is one `GlassGroup`, the tab
   bar and the "+" another. Every group blends at `GlassMetrics.blend` and every row keeps `GlassMetrics.gap`,
   so neighbours morph when they appear and never merge at rest.
 - **No shadows of our own on glass.** The system casts one; another is a blur pass over a backdrop that
