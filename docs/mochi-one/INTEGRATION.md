@@ -17,7 +17,7 @@ The body comes from the mochi-base pipeline: the released cat's shape and fur, r
 | Walking | MochiOne | The `walk` loop (60 fps, 0.3417 m/s), paced by the distance she covers. |
 | Turning on the spot | MochiOne | No turn clips: the walk loop steps her round as she turns, as for a small turn. |
 | Lying down (loaf) | MochiOne | `sit_to_sphinx` down; `sphinx_to_stand` up; back to sitting by `sphinx_to_stand` then `stand_to_sit`. |
-| Sleeping | `MochiSleep` | No curl clip: she cuts to the released sleep splat in one frame with the settle squash, as the released cat cuts between its pose splats, and cuts back to MochiOne when she gets up. In the Simulator, which draws no splats and so has no sleep splat, she rests in her loaf on MochiOne. |
+| Sleeping | MochiOne | `loaf_to_sleep` down from her loaf (from sitting, `sit_to_loaf` first): her head laid nose down on her forepaws, her tail along her side, with breath laid over it; `sleep_to_loaf` up. Not the released cat's round curl: her head is about as big as her trunk, so a ring doesn't close, and with no lid bones her eyes stay open, so she hides her face instead. |
 | Jumps, stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. |
 | Habits (groom, yawn, look, ...) and the other moves | MochiOne | No clips: her behaviour moves head, ears and tail over the pose she is in, as the released seated cat does. |
 
@@ -90,7 +90,7 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 
 ## What is left
 
-- Clips for sleep (a curl), turns, jumps and the habits and tricks; each one, once exported, replaces the old body
+- A round sleeping curl (needs lid bones and a curl corrective), turns, jumps and the habits and tricks; each one, once exported, replaces the old body
   or the behaviour-only version for that move.
 - Lid bones, so she blinks.
 - A phone run: splats draw only on iOS 27 devices with Apple7 GPUs. Frame time and memory (about 189k splats).
