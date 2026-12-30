@@ -77,6 +77,10 @@
             // `-shopPlus YES` opens the Ourio Plus sheet, `-shopCoinsSheet YES` the Coins sheet.
             if state.launchValue("shopPlus") == "YES" { showsPlus = true }
             if state.launchValue("shopCoinsSheet") == "YES" { state.shop.askForCoins() }
+            // `-shopShelf furniture` (a shelf's raw value) opens that shelf.
+            if let shelf = state.launchValue("shopShelf").flatMap(ShopCategory.init(rawValue:)) {
+              state.shopCategory = shelf
+            }
             // `-shopItem tower` on launch opens that item's sheet, for screenshots.
             if let id = state.launchValue("shopItem") {
               sheetItem = Catalog.item(id, cat: state.petName)

@@ -53,6 +53,8 @@
             }
           }
         }
+        // The tiles are pictures: their checks stop growing where they would cover the art.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
         Hairline()
         bonus
@@ -80,7 +82,7 @@
         .frame(maxWidth: .infinity)
         .wellSurface()
         .overlay(alignment: .bottomTrailing) {
-          if owns { OwnedCheck().offset(x: 3, y: 3) }
+          if owns { OwnedCheck().padding(Space.xs) }
         }
       }
       .buttonStyle(PressScaleStyle())

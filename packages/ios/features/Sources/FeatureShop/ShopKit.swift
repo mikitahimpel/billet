@@ -142,7 +142,7 @@
 
     var body: some View {
       HStack(spacing: 5) {
-        CoinIcon(size: 18)
+        CoinIcon(size: 18, relativeTo: .headline)
         Text("\(price)")
           .monospacedDigit()
         if let was, was > price {

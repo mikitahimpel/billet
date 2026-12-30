@@ -130,15 +130,15 @@
         Button(action: buy) {
           HStack(spacing: Space.s) {
             if affordable {
-              Text("Buy the set for")
-              CoinPrice(price: quote.price, was: quote.sum)
+              BuyLine(words: Text("Buy the set for")) {
+                CoinPrice(price: quote.price, was: quote.sum)
+              }
             } else {
               Image(systemName: "plus.circle.fill")
-              Text("Need \(state.shop.shortBy(quote.price)) more coins").monospacedDigit()
+              Text("Need \(state.shop.shortBy(quote.price)) more").monospacedDigit()
             }
           }
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
+          .buyLabelFit()
           .frame(maxWidth: .infinity)
         }
         .buttonStyle(PrimaryButtonStyle())
