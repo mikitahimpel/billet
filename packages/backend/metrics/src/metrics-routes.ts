@@ -8,7 +8,11 @@ import { serverRecordedClientEvents } from "@billet/contracts-domain/metrics";
 import { acceptedEventsOf, ReportEventsBody } from "@billet/contracts-http-api/events";
 import { InstallReport } from "@billet/contracts-http-api/installs";
 import { routes } from "@billet/contracts-http-api/routes";
-import { acceptedWebEventsOf, ReportWebEventsBody } from "@billet/contracts-web-events/web-event";
+import {
+  acceptedWebEventsOf,
+  ReportWebEventsBody,
+  webEventsRoute,
+} from "@billet/contracts-web-events/web-event";
 import { Metrics } from "./metrics.ts";
 import { WebEventStore, webEventRecordOf } from "./web-event-store.ts";
 
@@ -59,8 +63,8 @@ export const MetricsRoutes = HttpRouter.use((router) =>
     );
 
     yield* router.add(
-      routes.reportWebEvents.method,
-      routes.reportWebEvents.path,
+      webEventsRoute.method,
+      webEventsRoute.path,
       Effect.gen(function* () {
         const { accepted, skipped } = acceptedWebEventsOf(
           yield* HttpServerRequest.schemaBodyJson(ReportWebEventsBody),

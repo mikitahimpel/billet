@@ -1,4 +1,10 @@
-import type { ReportWebEventsRequest, WebDevice, WebEvent, WebEventName } from "./web-event.ts";
+import {
+  type ReportWebEventsRequest,
+  type WebDevice,
+  type WebEvent,
+  type WebEventName,
+  webEventsRoute,
+} from "./web-event.ts";
 
 /**
  * What a Pages Function sees of a request. The site counts on its server from the request the
@@ -154,8 +160,8 @@ export const sendWebEvents = async (
   if (events.length === 0) return;
   const body: ReportWebEventsRequest = { events };
   try {
-    await send(`${api}/v1/web/events`, {
-      method: "POST",
+    await send(`${api}${webEventsRoute.path}`, {
+      method: webEventsRoute.method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });

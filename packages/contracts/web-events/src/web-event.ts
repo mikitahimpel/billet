@@ -54,6 +54,9 @@ export type WebEvent = typeof WebEvent.Type;
 /** The most events one request carries: a page view and a click at most, with room to spare. */
 export const maxWebEventsPerRequest = 10;
 
+/** Called by the site's server only, never the app, so it is not among the app's `routes`. */
+export const webEventsRoute = { method: "POST", path: "/v1/web/events" } as const;
+
 /** `POST /v1/web/events`. The server answers 204. */
 export const ReportWebEventsRequest = Schema.Struct({
   events: Schema.Array(WebEvent).check(Schema.isMaxLength(maxWebEventsPerRequest)),

@@ -47,7 +47,7 @@ Not counted at all:
 - The site's Pages Functions call it: `countPage` and `toAppStore` in `_middleware.js`. A page needs
   nothing: an App Store link is `appStoreHref(where)` from `src/config.ts`. The count is sent with
   `waitUntil`, after the response.
-- The API (`metrics-routes.ts`) takes `POST /v1/web/events` with no session: up to 10 events, each
+- The API (`metrics-routes.ts`) takes `POST /v1/web/events` (`webEventsRoute`; not in the app's `routes`) with no session: up to 10 events, each
   checked against the schema alone (a bad one is skipped, the rest kept), written to Basin by
   `WebEventStore`. The rate limit group `web` allows 600 a minute: every request comes from
   Cloudflare's own addresses, so this is a ceiling for the whole site, not per visitor.

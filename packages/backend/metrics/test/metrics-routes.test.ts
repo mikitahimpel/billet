@@ -12,6 +12,7 @@ import { clientHeaders, routes } from "@billet/contracts-http-api/routes";
 import { EventStore, type PendingEvent } from "../src/event-store.ts";
 import { InstallRepository } from "../src/install-repository.ts";
 import { Metrics } from "../src/metrics.ts";
+import { webEventsRoute } from "@billet/contracts-web-events/web-event";
 import { MetricsRoutes } from "../src/metrics-routes.ts";
 import { type WebEventRecord, WebEventStore } from "../src/web-event-store.ts";
 
@@ -203,8 +204,8 @@ describe("events route", () => {
   describe("the site's events", () => {
     const postWeb = (body: unknown) =>
       handler(
-        new Request(`http://billet.test${routes.reportWebEvents.path}`, {
-          method: routes.reportWebEvents.method,
+        new Request(`http://billet.test${webEventsRoute.path}`, {
+          method: webEventsRoute.method,
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),
         }),
