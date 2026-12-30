@@ -11,11 +11,16 @@ public struct KitchenOrder: Equatable, Sendable {
   public let owned: Set<Appliance>
   /// Nil without a partner: a finished dish can only be kept.
   public let partner: String?
+  /// Ourio Plus is offered and the pair has none: the cook's result offers it, quietly.
+  public let plusOffered: Bool
 
-  public init(visit: KitchenVisit, owned: Set<Appliance>, partner: String?) {
+  public init(
+    visit: KitchenVisit, owned: Set<Appliance>, partner: String?, plusOffered: Bool = false
+  ) {
     self.visit = visit
     self.owned = owned
     self.partner = partner
+    self.plusOffered = plusOffered
   }
 }
 
@@ -26,6 +31,8 @@ public enum KitchenEvent: Equatable, Sendable {
   case resend
   case kept(Dish)
   case tasted(n: Int, DishReaction)
+  /// The cook tapped the result's Plus line: the shell opens the Plus sheet at the place `kitchen`.
+  case plusAsked
 }
 
 /// What the table made of a served dish, told back to the kitchen corner.

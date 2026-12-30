@@ -18,6 +18,8 @@ struct KitchenSheet: View {
     @Environment(\.kitchenGate) private var gate
     @State private var chosen: KitchenVisit?
     @State private var locked: KitchenLocked?
+    /// The appliance whose card is up: tapped on a recipe that needs it.
+    @State private var card: Appliance?
     // The dishes' pictures, square, growing with the text: a waiting dish, a recipe card's, a sent one's.
     @ScaledMetric(relativeTo: .headline) private var dishSide: CGFloat = 72
     @ScaledMetric(relativeTo: .headline) private var recipeSide: CGFloat = 96
@@ -44,6 +46,9 @@ struct KitchenSheet: View {
         .haptic(.selection, trigger: chosen)
         .onAppear { state.kitchen.refresh() }
         .sheet(item: $locked) { KitchenLockedSheet(item: $0, state: state) }
+        .sheet(isPresented: Binding(get: { card != nil }, set: { if !$0 { card = nil } })) {
+            if let card { ApplianceSheet(appliance: card, state: state) }
+        }
     }
 
     // MARK: Waiting
@@ -108,7 +113,9 @@ struct KitchenSheet: View {
                 PrimaryButton("Cook") { choose(.cook(recipe)) }
                     .accessibilityIdentifier("kitchenCook-\(recipe.rawValue)")
             case .needs(let missing):
-                SecondaryButton(needs(missing), symbol: "lock.fill") { openShop() }
+                SecondaryButton(needs(missing), symbol: "lock.fill") {
+                    card = missing.min { $0.price < $1.price }
+                }
                     .accessibilityHint("Opens the Shop's kitchen")
                 .accessibilityIdentifier("kitchenLocked-\(recipe.rawValue)")
             case .plus:
@@ -177,11 +184,5 @@ struct KitchenSheet: View {
         chosen = visit
         dismiss()
         self.visit(visit)
-    }
-
-    private func openShop() {
-        dismiss()
-        state.shopCategory = .kitchen
-        state.tab = .shop
     }
 }

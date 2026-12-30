@@ -60,6 +60,8 @@ struct HomeView: View {
     /// The claim sheet opens by itself once, on the first open that finds a link on the clipboard.
     @AppStorage("webClaimOffered") private var claimOffered = false
     @State private var showsPlus = false
+    /// Where the Plus sheet was opened from, as `PaywallShown` reports it.
+    @State private var plusPlacement: PlusPlacement = .home
     /// The one card about Plus, on screen at most once on this phone.
     /// The Plus card on screen, once per moment.
     @State private var plusInviteShown: PlusInvite?
@@ -366,7 +368,7 @@ struct HomeView: View {
             if let plus {
                 PlusSheet(
                     model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
-                    placement: .home)
+                    placement: plusPlacement)
             }
         }
         .environment(plus)
@@ -635,6 +637,7 @@ struct HomeView: View {
         if let plusInviteShown {
             PlusWelcomeCard(invite: plusInviteShown) {
                 self.plusInviteShown = nil
+                plusPlacement = .home
                 showsPlus = true
             } dismiss: {
                 withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
@@ -1007,6 +1010,9 @@ struct HomeView: View {
         case .spotsKnown(let map): state.mischief.roomSpots(map)
         case .playOpened: openPlay()
         case .drew: roomDrew = true
+        case .kitchen(.plusAsked):
+            plusPlacement = .kitchen
+            showsPlus = true
         case .kitchen(let event): state.kitchen.handle(event)
         case .partnerCared(let care):
             let partner = state.profile.name(of: state.otherPartner)
