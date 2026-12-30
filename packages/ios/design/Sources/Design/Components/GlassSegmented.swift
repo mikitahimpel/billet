@@ -13,6 +13,7 @@ public struct GlassSegmented<Value: Hashable>: View {
   let symbols: [Value: String]
 
   @Namespace private var thumb
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// - Parameter identifier: Prefix of each segment's accessibility identifier, `"<identifier>.<title>"`.
   /// - Parameter identifiers: A segment's own identifier suffix where it must not follow a title that is reworded.
@@ -60,8 +61,9 @@ public struct GlassSegmented<Value: Hashable>: View {
     HStack(spacing: 0) {
       ForEach(segments, id: \.value) { segment in
         let isSelected = segment.value == selection
+        // Set without an animation: what the selection shows swaps at once, and only the thumb glides.
         Button {
-          withAnimation(Motion.spring(0.25)) { selection = segment.value }
+          selection = segment.value
         } label: {
           Label {
             Text(segment.title)
@@ -92,6 +94,7 @@ public struct GlassSegmented<Value: Hashable>: View {
       }
     }
     .padding(Self.inset)
+    .animation(reduceMotion ? nil : Motion.spring(0.25), value: selection)
   }
 }
 

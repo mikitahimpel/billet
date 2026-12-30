@@ -33,7 +33,6 @@ struct RoomSwitch: View {
 /// header's glass container.
 struct MomentsSwitch: View {
     @Bindable var state: HomeState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GlassSegmented(
@@ -46,6 +45,5 @@ struct MomentsSwitch: View {
         .accessibilityValue(state.momentsMode == .board ? "Board" : "Photos")
         .accessibilityHint("Switches between Photos and Board")
         .frame(height: Size.control)
-        .animation(reduceMotion ? nil : Motion.spring(Motion.quick), value: state.momentsMode)
     }
 }

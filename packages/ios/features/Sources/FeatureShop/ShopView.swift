@@ -39,7 +39,6 @@
             }
           }
           .tabContentInsets()
-          .animation(Motion.spring(0.35), value: state.shopCategory)
         }
         .scrollIndicators(.hidden)
         .onScrollPhaseChange { _, phase in
