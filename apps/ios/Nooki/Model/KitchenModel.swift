@@ -54,7 +54,8 @@ final class KitchenModel {
         case .served(let dish): serve(dish)
         case .resend: refresh()
         case .tasted(let n, let reaction): taste(n: n, reaction)
-        case .kept: break
+        // The Plus sheet is the shell's (`HomeView`); the table has nothing to do with it.
+        case .kept, .plusAsked: break
         }
     }
 

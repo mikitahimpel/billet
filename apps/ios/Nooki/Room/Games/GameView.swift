@@ -56,7 +56,9 @@ struct GameView: View {
         }
         .sheet(isPresented: sheetShown, onDismiss: sheetClosed) {
             if let result = session.finished {
-                KitchenResultSheet(result: result, again: playAgainFromSheet, done: { sheetShown.wrappedValue = false })
+                KitchenResultSheet(
+                    result: result, again: playAgainFromSheet, done: { sheetShown.wrappedValue = false },
+                    plus: session.offersPlus ? { session.askPlus() } : nil)
                     .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { session.cardMoved(top: $0) }
             }
         }
@@ -424,6 +426,8 @@ private struct KitchenResultSheet: View {
     let result: GameResult
     var again: () -> Void
     var done: () -> Void
+    /// The quiet Plus line under the rows; nil hides it. Its sheet opens only on a tap.
+    var plus: (() -> Void)?
 
     var body: some View {
         BilletSheet(result.line(pronouns: CatProfile.pronouns()), size: .fit) {
@@ -442,6 +446,13 @@ private struct KitchenResultSheet: View {
                     .accessibilityLabel("\(result.coins) coins")
                     .accessibilityIdentifier("game.coins")
                 }
+            }
+            if let plus {
+                Button("More recipes with Ourio Plus", action: plus)
+                    .buttonStyle(QuietButtonStyle())
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHint("Shows what Ourio Plus adds")
+                    .accessibilityIdentifier("kitchenResultPlus")
             }
         } primary: {
             PrimaryButton("Back to the room", action: done)
