@@ -93,16 +93,16 @@ struct DrawGuessScreen: View {
     private var content: some View {
         switch model.phase {
         case .loading:
-            ProgressView()
+            LoadingState("Opening your riddles")
         case .unpaired:
-            EmptyState(icon: UsGlyph(symbol: "person.2.fill", tint: .honey), title: "Pair up to play",
-                    text: "Draw & guess takes two: one of you draws a word, the other guesses it from the letters.") {
+            EmptyState(title: "Pair up to play", text: "It's a game for two phones.") {
+                GameIntroPoster(state: state, game: .drawGuess)
+            } actions: {
                 PairToPlayButton()
             }
         case .offline:
-            VStack(spacing: Space.l) {
-                EmptyState(icon: UsGlyph(symbol: "wifi.slash", tint: .sky), title: "Can't reach your riddles",
-                        text: "Riddles wait in your room on the server, so the game needs a connection.")
+            EmptyState(icon: UsGlyph(symbol: "wifi.slash", tint: .sky), title: "Can't reach your riddles",
+                       text: "Riddles wait in your room on the server.") {
                 RetryButton { Task { await model.load() } }
             }
         case .guess:
