@@ -13,6 +13,7 @@ import {
   storyMarksPerEpisode,
   storyView,
 } from "../src/story.ts";
+import { memoryPlayFree } from "./memory-play-store.ts";
 import { active, alice, bob, mallory, vacant } from "./samples.ts";
 
 const id = Schema.decodeUnknownSync(StoryId);
@@ -105,7 +106,11 @@ describe("StoryRoom", () => {
     const room = Layer.succeed(RoomStore, {
       load: Effect.succeed(state),
     } as unknown as RoomStore["Service"]);
-    return Effect.runSync(StoryRoom.make.pipe(Effect.provide(Layer.merge(store, room))));
+    const free = memoryPlayFree();
+    const layers = Layer.mergeAll(store, room, free.layer);
+    return Object.assign(Effect.runSync(StoryRoom.make.pipe(Effect.provide(layers))), {
+      free: free.rows,
+    });
   };
   const at = <A>(millis: number, effect: Effect.Effect<A>) =>
     Effect.runPromise(
@@ -113,6 +118,25 @@ describe("StoryRoom", () => {
     );
   const mark = (kind: StoryMarkKind, ref: string) =>
     ({ _tag: "Mark", ...request(kind, ref) }) as const;
+
+  it("lets the first case go metered in full, by both, and refuses a later case", async () => {
+    const story = roomWith(active);
+    const metered = (kind: StoryMarkKind, ref: string, of = episode) =>
+      ({ _tag: "Mark", ...request(kind, ref, of), pass: "metered" }) as const;
+    expect((await at(1, story.run(alice, metered("found", "empty-basket"))))._tag).toBe("Done");
+    expect((await at(2, story.run(bob, metered("found", "wet-paws"))))._tag).toBe("Done");
+    expect((await at(3, story.run(bob, metered("named", "crow"))))._tag).toBe("Done");
+    expect(story.free()).toEqual([{ game: "story", ref: episode, at: 1 }]);
+    const later = id("the-red-thread");
+    expect(await at(4, story.run(alice, metered("found", "a-clue", later)))).toEqual({
+      _tag: "Refused",
+      reason: "NeedsPlus",
+    });
+    const underPlus = { _tag: "Mark", ...request("found", "a-clue", later), pass: "plus" } as const;
+    expect((await at(5, story.run(alice, underPlus)))._tag).toBe("Done");
+    // The case is begun now: a mark in it goes after Plus ends.
+    expect((await at(6, story.run(bob, metered("found", "b-clue", later))))._tag).toBe("Done");
+  });
 
   it("stamps the room's clock, answers the caller's view, and refuses strangers and a vacant room", async () => {
     const story = roomWith(active);

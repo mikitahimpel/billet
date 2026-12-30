@@ -1,0 +1,9 @@
+{
+  "games": [
+    {
+      "access": "plus",
+      "game": "checkers"
+    }
+  ],
+  "plus": "active"
+}

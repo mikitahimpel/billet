@@ -91,6 +91,8 @@ public enum Routes {
   /// The current round of each pair game; a move answers its game's current round after it.
   public static let getPairGames = Route(.get, "/v1/pair-games")
   public static let movePairGame = Route(.post, "/v1/pair-games/moves")
+  /// The chest's Plus games with their access for the pair; 404 while the place is off.
+  public static let getPlay = Route(.get, "/v1/play")
   /// An answer answers the round after it. The catalog needs no session.
   public static let getGuess = Route(.get, "/v1/guess")
   public static let answerGuess = Route(.post, "/v1/guess/answers")

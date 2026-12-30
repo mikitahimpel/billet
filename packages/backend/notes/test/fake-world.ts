@@ -27,6 +27,7 @@ import {
 } from "@billet/backend-pair-room/pick-tonight";
 import { type SchoolRows, SchoolRoom, SchoolStore } from "@billet/backend-pair-room/school";
 import { type StoryRow, StoryRoom, StoryStore } from "@billet/backend-pair-room/story";
+import { type PlayFreeRow, PlayFreeStore, PlayRoom } from "@billet/backend-pair-room/play";
 import {
   type PairGameRow,
   PairGamesRoom,
@@ -57,6 +58,7 @@ import { RoomStore, type AppendedNote, type ListWrite } from "@billet/backend-pa
 import type { SharedList } from "@billet/contracts-domain/list";
 import { MediaStore, mediaPrefix } from "../src/media-store.ts";
 import { PairRooms } from "../src/pair-rooms.ts";
+import { PlayAccess } from "../src/play-access.ts";
 
 export const user = Schema.decodeSync(UserId);
 export const pair = Schema.decodeSync(PairId);
@@ -235,6 +237,15 @@ const makeRoom = () => {
       }),
     forget: Effect.sync(() => void (gameRows = [])),
   });
+  let playRows: ReadonlyArray<PlayFreeRow> = [];
+  const playStore = Layer.succeed(PlayFreeStore, {
+    all: Effect.sync(() => playRows),
+    put: (row) =>
+      Effect.sync(() => {
+        if (!playRows.some((kept) => kept.game === row.game)) playRows = [...playRows, row];
+      }),
+    forget: Effect.sync(() => void (playRows = [])),
+  });
   let schoolRows: SchoolRows = { tricks: [], routines: [] };
   const schoolStore = Layer.succeed(SchoolStore, {
     all: Effect.sync(() => schoolRows),
@@ -314,14 +325,17 @@ const makeRoom = () => {
   const pick = Effect.runSync(
     PickTonightRoom.make.pipe(Effect.provide(Layer.merge(store, pickStore))),
   );
-  const story = Effect.runSync(StoryRoom.make.pipe(Effect.provide(Layer.merge(store, storyStore))));
+  const story = Effect.runSync(
+    StoryRoom.make.pipe(Effect.provide(Layer.mergeAll(store, storyStore, playStore))),
+  );
   const school = Effect.runSync(
     SchoolRoom.make.pipe(Effect.provide(Layer.merge(store, schoolStore))),
   );
   const games = Effect.runSync(
-    PairGamesRoom.make.pipe(Effect.provide(Layer.merge(store, gamesStore))),
+    PairGamesRoom.make.pipe(Effect.provide(Layer.mergeAll(store, gamesStore, playStore))),
   );
-  return { ...room, gifts, pick, story, school, games, guess, riddle };
+  const play = Effect.runSync(PlayRoom.make.pipe(Effect.provide(Layer.merge(store, playStore))));
+  return { ...room, gifts, pick, story, school, games, play, guess, riddle };
 };
 
 /** Memory-backed dependencies for the given couples. `pairs` is `[pairId, first, second]`. */
@@ -442,6 +456,7 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
       roomOf(pairId)
         .games.run(by, command)
         .pipe(Effect.map(({ result }) => result)),
+    play: (pairId, by, command) => roomOf(pairId).play.run(by, command),
     riddle: (pairId, by, command) =>
       roomOf(pairId)
         .riddle.run(by, command)
@@ -477,6 +492,8 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
       Layer.succeed(PairingRepository, repository),
       Layer.succeed(MediaStore, media),
       Layer.succeed(PairRooms, pairRooms),
+      // The chest off: no start is metered. A test of the Plus games provides its own first.
+      PlayAccess.fixed({ open: false, plus: "closed" }),
       InMemoryShopStore(),
       Layer.succeed(Metrics, {
         record: (event) => Effect.sync(() => void recorded.push(event)),

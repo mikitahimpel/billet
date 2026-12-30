@@ -28,6 +28,7 @@ import m0026 from './20261122171758_story_marks/migration.sql';
 import m0027 from './20261122235803_school/migration.sql';
 import m0028 from './20261129001131_pair_game_moves/migration.sql';
 import m0029 from './20261227200409_owned_appliances/migration.sql';
+import m0030 from './20261229122805_play_free/migration.sql';
 
   export default {
     migrations: {
@@ -60,7 +61,8 @@ import m0029 from './20261227200409_owned_appliances/migration.sql';
 "20261122171758_story_marks": m0026,
 "20261122235803_school": m0027,
 "20261129001131_pair_game_moves": m0028,
-"20261227200409_owned_appliances": m0029
+"20261227200409_owned_appliances": m0029,
+"20261229122805_play_free": m0030
 }
   }
   

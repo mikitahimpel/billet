@@ -12,10 +12,12 @@ import type {
 } from "@billet/contracts-http-api/cat";
 import { Metrics } from "@billet/backend-metrics/metrics";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
+import type { PlayCommand } from "@billet/backend-pair-room/play";
 import type { RoomDecision } from "@billet/backend-pair-room/room-decision";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
-import { InvalidNote, NotesNotFound, NotesUnavailable } from "./notes-error.ts";
+import { InvalidNote, NotesNotFound, NotesUnavailable, PlusNeeded } from "./notes-error.ts";
 import { PairRooms } from "./pair-rooms.ts";
+import { PlayAccess, playPassFor } from "./play-access.ts";
 
 const directoryUnavailable = () => new NotesUnavailable({ reason: "directory-unavailable" });
 
@@ -41,11 +43,18 @@ export class CatService extends Context.Service<
       userId: UserId,
       request: SaveCatRequest,
     ) => Effect.Effect<CatResponse, NotesNotFound | NotesUnavailable>;
-    /** Appends one entry, or answers with the one already stored under its `id`. */
+    /**
+     * Appends one entry, or answers with the one already stored under its `id`. `appVersion`
+     * decides, with the pair's Plus, whether a hide may start a new game of Hide & seek.
+     */
     readonly record: (
       userId: UserId,
       request: RecordCatEventRequest,
-    ) => Effect.Effect<RecordCatEventResponse, NotesNotFound | InvalidNote | NotesUnavailable>;
+      appVersion: string,
+    ) => Effect.Effect<
+      RecordCatEventResponse,
+      NotesNotFound | InvalidNote | PlusNeeded | NotesUnavailable
+    >;
     readonly journal: (
       userId: UserId,
       afterSeq: number,
@@ -61,12 +70,13 @@ export class CatService extends Context.Service<
   static readonly layer: Layer.Layer<
     CatService,
     never,
-    PairingRepository | PairRooms | SecureRandom.SecureRandom | Metrics
+    PairingRepository | PairRooms | PlayAccess | SecureRandom.SecureRandom | Metrics
   > = Layer.effect(
     CatService,
     Effect.gen(function* () {
       const pairing = yield* PairingRepository;
       const rooms = yield* PairRooms;
+      const access = yield* PlayAccess;
       const random = yield* SecureRandom.SecureRandom;
       const metrics = yield* Metrics;
 
@@ -124,6 +134,26 @@ export class CatService extends Context.Service<
         return yield* view(pairId);
       });
 
+      // A hide is Hide & seek's start: it claims the pair's free game, keyed on the entry's id so
+      // a retry of the same hide goes again. A find is never checked.
+      const claimHide = Effect.fn("CatService.claimHide")(function* (
+        pairId: PairId,
+        userId: UserId,
+        request: RecordCatEventRequest,
+        appVersion: string,
+      ) {
+        const pass = yield* playPassFor(access, userId, pairId, appVersion);
+        const claim: PlayCommand = { _tag: "Claim", game: "mischief", ref: request.id, pass };
+        const first = yield* rooms.play(pairId, userId, claim);
+        const result =
+          first._tag === "Refused" && first.reason === "NotOpen"
+            ? yield* openRoom(pairId).pipe(Effect.andThen(rooms.play(pairId, userId, claim)))
+            : first;
+        if (result._tag === "Refused" && result.reason === "NeedsPlus") {
+          return yield* Effect.fail(new PlusNeeded());
+        }
+      });
+
       // A care game or a cooked dish, once per journal entry. An unknown game id names nothing.
       const recordGame = (userId: UserId, pairId: PairId, entry: CatEntry) => {
         const event = entry.event;
@@ -140,8 +170,15 @@ export class CatService extends Context.Service<
       const record = Effect.fn("CatService.record")(function* (
         userId: UserId,
         request: RecordCatEventRequest,
-      ): Effect.fn.Return<RecordCatEventResponse, NotesNotFound | InvalidNote | NotesUnavailable> {
+        appVersion: string,
+      ): Effect.fn.Return<
+        RecordCatEventResponse,
+        NotesNotFound | InvalidNote | PlusNeeded | NotesUnavailable
+      > {
         const pairId = yield* pairOf(userId);
+        if (request.event._tag === "MouseHidden") {
+          yield* claimHide(pairId, userId, request, appVersion);
+        }
         const decision = yield* rooms.recordCatEvent(pairId, userId, request);
         if (decision._tag === "Rejected") {
           switch (decision.rejection._tag) {

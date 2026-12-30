@@ -98,6 +98,7 @@ import {
   type PairGamesCommand,
   type PairGamesResult,
 } from "@billet/backend-pair-room/pair-games";
+import { PlayRoom, type PlayCommand, type PlayResult } from "@billet/backend-pair-room/play";
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
 import { EconomyTapLive } from "./economy-sink-live.ts";
 import { PairRoomLive } from "./pair-room-runtime.ts";
@@ -606,6 +607,18 @@ export class PairRoom extends DurableObject {
     // A retried move hands its push over again; enqueueing the same id twice sends it once.
     if (turn !== undefined) await this.enqueueDeliveries(gameTurnDeliveryId(turn));
     return result;
+  }
+
+  /** Runs one command on the pair's free games for `by`. Nothing is pushed. */
+  async play(by: UserId, command: PlayCommand): Promise<PlayResult> {
+    return (await this.runtime).runPromise(
+      PlayRoom.use((play) => play.run(by, command)).pipe(
+        Effect.withSpan(`PairRoom.play.${command._tag}`, {
+          root: true,
+          attributes: this.spanAttributes,
+        }),
+      ),
+    );
   }
 
   /**
@@ -1330,6 +1343,7 @@ export class PairRoom extends DurableObject {
     await (await this.runtime).runPromise(StoryRoom.use((story) => story.forget));
     await (await this.runtime).runPromise(SchoolRoom.use((school) => school.forget));
     await (await this.runtime).runPromise(PairGamesRoom.use((games) => games.forget));
+    await (await this.runtime).runPromise(PlayRoom.use((play) => play.forget));
     await (await this.runtime).runPromise(GuessRoom.use((guess) => guess.forget));
     await (await this.runtime).runPromise(RiddleRoom.use((riddles) => riddles.forget));
     await this.run((room) => room.forgetLists, "PairRoom.forgetLists");

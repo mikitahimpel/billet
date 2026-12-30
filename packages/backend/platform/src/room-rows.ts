@@ -310,3 +310,10 @@ export const StoredPairGameMove = Schema.Struct({
   args: Schema.String,
   at: Schema.Int,
 });
+
+/** What a `play_free` row holds. */
+export const StoredPlayFree = Schema.Struct({
+  game: Schema.String,
+  ref: Schema.String,
+  at: Schema.Int,
+});

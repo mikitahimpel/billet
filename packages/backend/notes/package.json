@@ -37,7 +37,10 @@
     "./pair-games-routes": "./src/pair-games-routes.ts",
     "./pair-games-service": "./src/pair-games-service.ts",
     "./story-routes": "./src/story-routes.ts",
-    "./story-service": "./src/story-service.ts"
+    "./story-service": "./src/story-service.ts",
+    "./play-access": "./src/play-access.ts",
+    "./play-routes": "./src/play-routes.ts",
+    "./play-service": "./src/play-service.ts"
   },
   "scripts": {
     "lint": "oxlint .",

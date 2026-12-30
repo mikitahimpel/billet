@@ -40,7 +40,7 @@ describe("room migrations", () => {
     await runInDurableObject(room("fresh"), (_, state) => {
       expect(tables(state.storage)).toEqual(expect.arrayContaining(["room", "note"]));
       expect(tables(state.storage)).not.toContain("room_probe");
-      expect(history(state.storage)).toHaveLength(30);
+      expect(history(state.storage)).toHaveLength(31);
     });
   });
 
@@ -203,6 +203,7 @@ describe("room migrations", () => {
         "owned_postage",
         "pair_game_moves",
         "placement",
+        "play_free",
         "reaction",
         "riddle_guesses",
         "riddle_series",
@@ -215,7 +216,7 @@ describe("room migrations", () => {
         "wallet",
         "wish",
       ]);
-      expect(history(state.storage)).toHaveLength(30);
+      expect(history(state.storage)).toHaveLength(31);
     });
   });
 });

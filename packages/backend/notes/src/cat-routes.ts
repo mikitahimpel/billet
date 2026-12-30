@@ -16,9 +16,10 @@ import {
   SaveCatRequest,
   SetCatNudgesRequest,
 } from "@billet/contracts-http-api/cat";
+import { clientInfoOf } from "@billet/contracts-http-api/client-info";
 import { routes } from "@billet/contracts-http-api/routes";
 import { CatService } from "./cat-service.ts";
-import type { InvalidNote, NotesNotFound, NotesUnavailable } from "./notes-error.ts";
+import type { InvalidNote, NotesNotFound, NotesUnavailable, PlusNeeded } from "./notes-error.ts";
 
 /** A cat request is a name, a look and a few numbers. */
 const bodySizeLimit = ByteSize.kibibytes(2);
@@ -42,7 +43,7 @@ const respondJournal = HttpServerResponse.schemaJson(CatJournalResponse);
 const respondCatFailures = <R>(
   effect: Effect.Effect<
     HttpServerResponse.HttpServerResponse,
-    RouteFailure | NotesNotFound | InvalidNote | NotesUnavailable,
+    RouteFailure | NotesNotFound | InvalidNote | PlusNeeded | NotesUnavailable,
     R
   >,
 ) =>
@@ -50,6 +51,8 @@ const respondCatFailures = <R>(
     Effect.catchTags({
       NotesNotFound: () => respondError(ApiError.cases.NotFound.make({}), { status: 404 }),
       InvalidNote: () => respondError(ApiError.cases.InvalidRequest.make({}), { status: 400 }),
+      // Only a caller at 1.2 or later is refused, and `ApiError` gains no case for it.
+      PlusNeeded: () => respondError(ApiError.cases.InvalidRequest.make({}), { status: 403 }),
       NotesUnavailable: (error) =>
         Effect.logError("cat unavailable", error).pipe(
           Effect.andThen(respondError(ApiError.cases.Unavailable.make({}), { status: 503 })),
@@ -92,7 +95,8 @@ export const CatRoutes = HttpRouter.use((router) =>
         const { userId } = yield* principal;
         const request =
           yield* HttpServerRequest.schemaBodyJson(RecordCatEventRequest).pipe(limited);
-        return yield* respondRecord(yield* cat.record(userId, request));
+        const { appVersion } = clientInfoOf((yield* HttpServerRequest.HttpServerRequest).headers);
+        return yield* respondRecord(yield* cat.record(userId, request, appVersion));
       }).pipe(respondCatFailures),
     );
 

@@ -2,6 +2,7 @@ import { Clock, Context, Effect, Layer, Schema, Semaphore } from "effect";
 import { EpochMillis, UserId } from "@billet/contracts-domain/ids";
 import { StoryId, StoryMark, StoryMarkKind } from "@billet/contracts-domain/story";
 import { StoryMarkRequest, StoryResponse } from "@billet/contracts-http-api/story";
+import { claimPlay, PlayFreeStore, PlayPass } from "./play.ts";
 import { RoomStore } from "./room-store.ts";
 
 /** Marks one member may hold in one episode, and in all. */
@@ -82,16 +83,20 @@ export class StoryStore extends Context.Service<
   }
 >()("@billet/backend-pair-room/StoryStore") {}
 
+/** A mark's `pass` says whether the first mark of a new case may go; none is `open`. */
 export const StoryCommand = Schema.TaggedUnion({
   View: {},
-  Mark: { episode: StoryId, kind: StoryMarkKind, ref: StoryId },
+  Mark: { episode: StoryId, kind: StoryMarkKind, ref: StoryId, pass: Schema.optionalKey(PlayPass) },
 });
 export type StoryCommand = typeof StoryCommand.Type;
 
-/** The caller's marks after a command, that the room is not open, or that the member holds too many. */
+/**
+ * The caller's marks after a command, that the room is not open, that the member holds too many,
+ * or that a new case needs Plus.
+ */
 export const StoryResult = Schema.TaggedUnion({
   Done: { view: StoryResponse },
-  Refused: { reason: Schema.Literals(["NotOpen", "Full"]) },
+  Refused: { reason: Schema.Literals(["NotOpen", "Full", "NeedsPlus"]) },
 });
 export type StoryResult = typeof StoryResult.Type;
 
@@ -99,6 +104,7 @@ export type StoryResult = typeof StoryResult.Type;
 export class StoryRoom extends Context.Service<StoryRoom>()("@billet/backend-pair-room/StoryRoom", {
   make: Effect.gen(function* () {
     const store = yield* StoryStore;
+    const free = yield* PlayFreeStore;
     const room = yield* RoomStore;
     const lock = yield* Semaphore.make(1);
 
@@ -112,18 +118,27 @@ export class StoryRoom extends Context.Service<StoryRoom>()("@billet/backend-pai
         if (command._tag === "View") {
           return StoryResult.cases.Done.make({ view: storyView(rows, by) });
         }
-        const { _tag, ...request } = command;
+        const { _tag, pass = "open", ...request } = command;
         const decision = decideStory(rows, by, request, yield* Clock.currentTimeMillis);
         switch (decision._tag) {
           case "Keep":
             return StoryResult.cases.Done.make({ view: storyView(rows, by) });
           case "Full":
             return StoryResult.cases.Refused.make({ reason: "Full" });
-          case "Write":
+          case "Write": {
+            // A case is one game: the first mark of it by either member starts it.
+            const begins = !rows.some((row) => row.episode === request.episode);
+            if (begins) {
+              const claim = yield* claimPlay(free, "story", request.episode, pass);
+              if (claim._tag === "NeedsPlus") {
+                return StoryResult.cases.Refused.make({ reason: "NeedsPlus" });
+              }
+            }
             yield* store.put(decision.write);
             return StoryResult.cases.Done.make({
               view: storyView([...rows, decision.write], by),
             });
+          }
         }
       }).pipe(lock.withPermits(1));
 
