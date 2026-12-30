@@ -8,7 +8,18 @@ so the App Store build shows the released cat unchanged.
 The body comes from the mochi-base pipeline: the released cat's shape and fur, rigged to a 33-bone skeleton
 (`out/old/rig/skeleton.json`), fur bound to the body mesh's triangles, the collar and bell as rigid unbound sets. In
 the r6 export the flanks, rump and thighs carry the released cat's own fur (mochi-base `fur/body_from_old.py`); the
-fur trained there before was blotchy and smeared.
+fur trained there before was blotchy and smeared. The r8 export cleans what showed on the one body
+(mochi-base, each step on the export before it):
+
+- `fur/backing.py`: an opaque flat splat under the tail's fur on each of its triangles, 1.2 mm under the skin and
+  coloured as the fur over it. The released tail's fur is thin in places (faint outer hairs, gaps where it curls), and
+  the room showed through it as pale specks; now the gaps show the tail's own colour, stripes included.
+- `fur/collar_clean.py`: the collar band's baked dark smudges take the colour of the clean red around them, and its
+  grey fringe over the fur the colour of that fur. The bell and its loop are left as they are.
+- `fur/throat_clean.py`: the throat splats under the jaw, which came over from the released chin, take the colour of
+  the fur around them, so they no longer lay a pale smear on the grey sides of her neck.
+
+![The tail, collar and throat before and after r8](../images/mochi-one/fur-r8-before-after.webp)
 
 ## What she does in Labs mode
 
@@ -85,8 +96,8 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 
 ```sh
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
-  --export ~/Developer/mochi-base/fur/out/oldshape/r6/app \
-  --clips ~/Developer/mochi-base/out/old/clips/ground
+  --export ~/Developer/mochi-base/fur/out/oldshape/r8/app \
+  --clips <dir>   # out/old/clips/ground, with sphinx_to_sleep and sleep_to_sphinx from out/old/clips/face
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
 ```
 
@@ -111,6 +122,6 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 - Lid bones, so she blinks.
 - A phone run: splats draw only on iOS 27 devices with Apple7 GPUs. Frame time and memory (about 189k splats).
 - The stills (hero, portraits, coat pickers, widgets) still come from the old models.
-- Fur faults left in r6: a 1–2 mm gap on her right shoulder where the white bib shows through from behind (a few
+- Fur faults left in r8: a 1–2 mm gap on her right shoulder where the white bib shows through from behind (a few
   pixels, seen from above and behind), and a few pale broad patches on her rump while she sits. Both need a fix in
   mochi-base and a new export.
