@@ -14,7 +14,7 @@ public enum CatSeats {
   /// Read off each model by `tools/cat-motion/run.sh seats`.
   static let surfaces: [String: Double] = [
     "armchair": 0.172,
-    "armchair-round": 0.163,
+    "armchair-round": 0.1627,
     "beanbag": 0.121,
     "beanbag-sage": 0.118,
     "beanbag-terracotta": 0.125,

@@ -32,6 +32,18 @@ Clips meeting in a pose don't quite agree on it (the sit that `stand_to_sit` end
 
 Her eyes don't blink: the rig has no lid bones.
 
+## On the ground
+
+Her one body's soles end at its origin: in every pose she rests in, the lowest point of its posed mesh is within
+2 mm (model) of it, and the clips are kept on the ground frame by frame (mochi-base `fur/ground_clips.py` lowers a
+frame whose lowest vertex is above the floor by the root's shift; `sit_to_sphinx` and `sphinx_to_stand` lifted her
+up to 7.6 mm mid-way). The Home room stands her origin `CatSeats.gap` (9 mm) above the floor and every seat, where
+the released bodies' fur reaches; so there the one body is drawn that much lower (`CatRoom.catLift`), the Bedroom
+stands her on its surfaces. `CatContactTests` poses the shipped body by its clips and checks, at each place she rests
+(floor, donut bed's dish, window seat, cat tree, the shop's seats, the Bedroom's floor, bed and cat bed), that she
+floats at most 1 mm and sinks at most 2 mm, in the room. Her splat contact shadow (`CatContactShadow`) lies on the
+same surface.
+
 ## Correctives
 
 `MochiOne.correctives` (`MOCORR1`, written by mochi-base `fur/export_newbase.py`) holds pose-space offsets for the
@@ -72,7 +84,7 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 ```sh
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
   --export ~/Developer/mochi-base/fur/out/oldshape/r6/app \
-  --clips ~/Developer/mochi-base/out/old/clips/final
+  --clips ~/Developer/mochi-base/out/old/clips/ground
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
 ```
 

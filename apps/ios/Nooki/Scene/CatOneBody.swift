@@ -76,6 +76,8 @@ final class CatOneBody {
     let library: ClipLibrary
     /// The rest pose she is in, or on her way to.
     private(set) var shown: String
+    /// Each bone's move from its rest, model space, as last skinned: what her mesh and splats were posed by.
+    private(set) var bones: [Pose] = []
 
     private let skinner: SplatSkinner?
     /// The hip fold's pose-space shapes, weighed each frame by how her thighs and shins are turned.
@@ -479,6 +481,7 @@ final class CatOneBody {
             }
             world[bone] = posed
         }
+        bones = world
         let weights = correctives?.weights { name in boneNames.firstIndex(of: name).map { pose.bones[$0].q } } ?? []
         skinner?.run(world.map(DualQuat.init), correctives: weights, paced: paced)
         mesh?.update(world)
