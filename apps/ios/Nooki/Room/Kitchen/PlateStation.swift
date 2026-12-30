@@ -29,6 +29,7 @@ final class PlateStation: KitchenStation {
     private var tokens: [(garnish: Garnish, model: Entity, home: SIMD3<Float>)] = []
     private var dragging: Int?
     private var trail: [(point: SIMD3<Float>, at: TimeInterval)] = []
+    private var press: (point: CGPoint, at: TimeInterval)?
     private var flights: [(index: Int, flight: Flight, then: Landing)] = []
     private var shaker: (lastX: Float, direction: Float, shakes: Int)?
     private var stackTop: Float
@@ -60,7 +61,7 @@ final class PlateStation: KitchenStation {
             root.addChild(model)
             parts.append(Part(food: food, home: home, model: model))
         }
-        kit.deck.say("Plate it: " + ticket.map(\.title).joined(separator: ", then "))
+        kit.deck.say("Tap in order: " + ticket.map(\.title).joined(separator: ", then "))
     }
 
     /// Batter and dough are cooked by the time they are plated; a raw bread is served sliced.
@@ -79,9 +80,11 @@ final class PlateStation: KitchenStation {
     var cue: GameCue? {
         switch state {
         case .placing(let ticket):
-            guard ticket.placed == 0, ticket.mistakes == 0, let next = ticket.next,
-                  let part = parts.first(where: { $0.food == next }) else { return nil }
-            return GameCue(step: 60, gesture: .drag(to: plate), at: part.home)
+            // The ticket's next food, shown again whenever the player waits (`GameCoach`).
+            guard let next = ticket.next, let part = parts.first(where: { $0.food == next && !$0.onPlate }) else {
+                return nil
+            }
+            return GameCue(step: 60 + ticket.placed, gesture: .tap, at: part.home)
         case .garnishing:
             guard let jar = tokens.first(where: { $0.garnish == .sprinkles }) else { return nil }
             return GameCue(step: 61, gesture: .rub, at: jar.home + [0, 0.02, 0])
@@ -105,6 +108,7 @@ final class PlateStation: KitchenStation {
             if let nearest, touch.distance(to: parts[nearest].home) < Self.reach * 2 {
                 dragging = nearest
                 trail = []
+                press = (touch.point, ProcessInfo.processInfo.systemUptime)
             }
         case .garnishing:
             let hit = tokens.min { touch.distance(to: $0.home) < touch.distance(to: $1.home) }
@@ -158,15 +162,23 @@ final class PlateStation: KitchenStation {
         }
         guard let dragging else { return }
         self.dragging = nil
+        let tapped = isTap(touch)
+        press = nil
         let model = parts[dragging].model
         let over = simd_distance(SIMD2(model.position.x, model.position.z), SIMD2(plate.x, plate.z)) < Self.reach * 1.6
-        if over || thrownAtPlate(from: model.position) {
+        if over || tapped || thrownAtPlate(from: model.position) {
             let flight = Flight(model, to: stackPose(for: model), duration: over ? 0.2 : 0.45,
                                 height: over ? 0.01 : 0.05)
             flights.append((dragging, flight, .place))
         } else {
             flights.append((dragging, Flight(model, to: homePose(dragging), duration: 0.3), .home))
         }
+    }
+
+    /// A tap on a food sends it to the plate, as a drag there does.
+    private func isTap(_ touch: GameTouch?) -> Bool {
+        guard let press, let touch else { return false }
+        return KitchenGesture.isTap(from: press.point, at: press.at, to: touch.point)
     }
 
     /// Whether the finger was moving toward the plate fast enough, as it let go, for the part to fly there.

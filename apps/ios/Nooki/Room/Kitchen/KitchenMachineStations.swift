@@ -96,7 +96,7 @@ final class FryStation: KitchenStation {
         let sides = food == .egg ? 1 : 2
         state = HeatMachine.start(.fry(sides: sides))
         ringGlow(true)
-        kit.deck.say("When it turns golden, flick up to toss it")
+        kit.deck.say("When it turns golden, tap or flick up to toss it")
     }
 
     private var foodHome: SIMD3<Float> { [panX.x, ring.y + KitchenSizes.panFloor, ring.z] }
@@ -107,8 +107,8 @@ final class FryStation: KitchenStation {
 
     var cue: GameCue? {
         // Shown when it is time, not before: the hand teaches the moment as well as the move.
-        guard case .cooking(let pan) = state, pan.inWindow, !pan.airborne, pan.sides.isEmpty else { return nil }
-        return GameCue(step: 30, gesture: .drag(to: foodHome + [0, 0.07, 0]), at: foodHome + [0, 0.01, 0.02])
+        guard case .cooking(let pan) = state, pan.inWindow, !pan.airborne else { return nil }
+        return GameCue(step: 30 + pan.sides.count, gesture: .tap, at: foodHome + [0, 0.01, 0.02])
     }
 
     func began(_ touch: GameTouch) {
@@ -124,7 +124,12 @@ final class FryStation: KitchenStation {
         tossUp()
     }
 
-    func ended(_ touch: GameTouch?) { start = nil }
+    /// A tap tosses as a flick does.
+    func ended(_ touch: GameTouch?) {
+        defer { start = nil }
+        guard let start, let touch else { return }
+        if KitchenGesture.isTap(from: start.point, at: start.at, to: touch.point) { tossUp() }
+    }
 
     private func slidePan(_ touch: GameTouch) {
         guard let point = touch.onPlane(y: ring.y) else { return }
@@ -241,7 +246,7 @@ final class BakeStation: KitchenStation {
     private let door: Entity?
     private let window: Entity?
     private var angle = Spring<SIMD2<Float>>(scalar: 0, stiffness: 160, damping: 14)
-    private var grab: (point: CGPoint, from: Float)?
+    private var grab: (point: CGPoint, from: Float, at: TimeInterval)?
     private var opened = false
     private let tray: Entity
     private let looks: [HeatLook]
@@ -277,7 +282,7 @@ final class BakeStation: KitchenStation {
         }
         self.looks = looks
         puffs = Puffs(under: root)
-        kit.deck.say("Pull the door down when it turns golden")
+        kit.deck.say("When it turns golden, tap the oven or pull the door down")
     }
 
     private var handlePoint: SIMD3<Float> { oven + [0, 0.09, 0.075] }
@@ -300,8 +305,9 @@ final class BakeStation: KitchenStation {
     func act() { open() }
 
     func began(_ touch: GameTouch) {
-        guard !opened, touch.distance(to: handlePoint) < 0.07 else { return }
-        grab = (touch.point, angle.x)
+        // Anywhere on the oven: the whole front is the handle.
+        guard !opened, touch.distance(to: oven + [0, 0.05, 0.07]) < 0.14 else { return }
+        grab = (touch.point, angle.x, ProcessInfo.processInfo.systemUptime)
     }
 
     func moved(_ touch: GameTouch) {
@@ -313,9 +319,14 @@ final class BakeStation: KitchenStation {
     }
 
     func ended(_ touch: GameTouch?) {
-        guard grab != nil else { return }
-        grab = nil
+        guard let grab else { return }
+        self.grab = nil
         guard !opened else { return }
+        // A tap on the oven opens it as a pull does.
+        if let touch, KitchenGesture.isTap(from: grab.point, at: grab.at, to: touch.point) {
+            open()
+            return
+        }
         // Let go before the catch, it swings shut.
         angle.goal = 0
         kit.feel.land(0.3)
@@ -401,7 +412,7 @@ final class MixStation: KitchenStation {
     private var lever: (point: CGPoint, from: Double)?
     private var notch = 0
     private var parts: [(model: Entity, home: SIMD3<Float>)] = []
-    private var holding: (index: Int, start: CGPoint)?
+    private var holding: (index: Int, start: CGPoint, at: TimeInterval)?
     private var flying: [(index: Int, flight: Flight, into: Bool)] = []
     private let batter: Entity
     private var lumpy: Entity?
@@ -442,7 +453,7 @@ final class MixStation: KitchenStation {
             parts.append((model, home))
         }
         let first = foods.first?.title.lowercased() ?? "first part"
-        kit.deck.say("Flick the \(first) into the bowl, then set the speed")
+        kit.deck.say("Tap the \(first) to drop it in, then set the speed")
     }
 
     /// How a part waits on the island: the batter in its bowl, an egg whole, fruit cut.
@@ -476,7 +487,7 @@ final class MixStation: KitchenStation {
     var cue: GameCue? {
         guard let mixer = mixerState else { return nil }
         if mixer.added < mixer.ready, mixer.waiting, parts.indices.contains(mixer.added), holding == nil {
-            return GameCue(step: 40 + mixer.added, gesture: .drag(to: bowl + [0, 0.05, 0]), at: parts[mixer.added].home)
+            return GameCue(step: 40 + mixer.added, gesture: .tap, at: parts[mixer.added].home)
         }
         guard !touched else { return nil }
         return GameCue(step: 49, gesture: .drag(to: mixer.added > 0 ? bowl + [0.06, 0, 0.04] : bowl),
@@ -487,7 +498,7 @@ final class MixStation: KitchenStation {
         guard let mixer = mixerState else { return }
         if parts.indices.contains(mixer.added), touch.distance(to: parts[mixer.added].home) < 0.05,
            !flying.contains(where: { $0.index == mixer.added }) {
-            holding = (mixer.added, touch.point)
+            holding = (mixer.added, touch.point, ProcessInfo.processInfo.systemUptime)
             return
         }
         touched = true
@@ -518,6 +529,11 @@ final class MixStation: KitchenStation {
         lever = nil
         guard let holding else { return }
         self.holding = nil
+        // A tap on the food drops it in, as a flick does.
+        if let touch, KitchenGesture.isTap(from: holding.start, at: holding.at, to: touch.point) {
+            throwIn(holding.index)
+            return
+        }
         let model = parts[holding.index].model
         var home = model.transform
         home.translation = parts[holding.index].home
@@ -551,7 +567,7 @@ final class MixStation: KitchenStation {
         }
         let following = index + 1
         guard foods.indices.contains(following) else { return }
-        kit.deck.say("Now mix, then flick in the \(foods[following].title.lowercased())")
+        kit.deck.say("Now mix, then tap the \(foods[following].title.lowercased()) to add it")
     }
 
     func update(_ dt: Float) -> StepResult? {
