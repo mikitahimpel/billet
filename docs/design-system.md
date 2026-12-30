@@ -460,13 +460,8 @@ Every piece of glass in the app's chrome is one of these. `Tokens/Glass.swift` h
 
 | Role | Where | Glass | Tint | Rim | Shadow | Ink |
 | --- | --- | --- | --- | --- | --- | --- |
-<<<<<<< HEAD
 | `control` | header buttons, coin pill, the pet, a sheet's close over a canvas | regular, interactive | none | 1 pt `Ink.glassRim` | the system's own | `Ink.glassGlyph` |
-| `bar` | tab bar, Living room \| Bedroom switch, a label over the scene | regular | none | 1 pt `Ink.glassRim` | the system's own | `glassGlyph`; unselected `glassGlyphSecondary`; selected on `Ink.glassSelection` |
-=======
-| `control` | header buttons, coin pill, the pet, a sheet's close over a canvas | regular, interactive | `Ink.glassFill` | 1 pt `Ink.glassRim` | the system's own | `Ink.glassGlyph` |
-| `bar` | tab bar, Photos \| Board switch, a label over the scene | regular | `Ink.glassFill` | 1 pt `Ink.glassRim` | the system's own | `glassGlyph`; unselected `glassGlyphSecondary`; selected on `Ink.glassSelection` |
->>>>>>> 20e4156a (feat(ios): the World's room is a menu in the header)
+| `bar` | tab bar, Photos \| Board switch, a label over the scene | regular | none | 1 pt `Ink.glassRim` | the system's own | `glassGlyph`; unselected `glassGlyphSecondary`; selected on `Ink.glassSelection` |
 | accent | the "+" beside the tab bar | prominent, interactive | honey | the system's own | the system's own | `Ink.heroInk` |
 | badge | counts, Lv., heart and crown, the partner's mood | none, solid | honey, blush or `Ink.surface` | 1.5 pt `Ink.glassFill` | none | `Ink.heroInk` |
 | lens | the tab bar's selection while a finger holds it (`glassLens`), over the bar and outside its group | clear | none | the system's own | the system's own | what shows through it |

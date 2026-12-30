@@ -459,7 +459,13 @@ struct HomeView: View {
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {
-                            RoomMenu(state: state, select: select).transition(.opacity)
+                            // The room's menu, and the cat's needs at the row's other end: both belong to the World.
+                            HStack(spacing: GlassMetrics.gap) {
+                                RoomMenu(state: state, select: select)
+                                Spacer(minLength: 0)
+                                if room.game == nil, !arranging { petButton }
+                            }
+                            .transition(.opacity)
                         } else if state.tab == .moments {
                             MomentsSwitch(state: state).transition(.opacity)
                         } else if state.tab == .shop {
@@ -484,7 +490,7 @@ struct HomeView: View {
                     .opacity(arranging ? 0 : 1)
                     .allowsHitTesting(!arranging)
                     .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { tabBarTop = $0 }
-                    .padding(.horizontal, Space.l)
+                    .padding(.horizontal, TabMetrics.side)
                     .environment(\.glassRendering, barGlass)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -570,6 +576,15 @@ struct HomeView: View {
         }
     }
 
+    private var petButton: some View {
+        PetButton(state: state, needs: { room }) { game in
+            state.care.played(game)
+            room.play(game)
+        } onSheet: { shown in
+            petSheetShown = shown
+        }
+    }
+
     private var petControls: some View {
         let hunting = state.mischiefOn && state.mischief.isHunting
         return VStack(alignment: .leading, spacing: Space.m) {
@@ -588,16 +603,11 @@ struct HomeView: View {
                     .transition(.opacity)
             }
             HStack(alignment: .bottom) {
-                PetButton(state: state, needs: { room }) { game in
-                    state.care.played(game)
-                    room.play(game)
-                } onSheet: { shown in
-                    petSheetShown = shown
-                }
-                Spacer(minLength: 0)
                 if let showcase = room.showcase { ShowcaseLabel(label: showcase) }
+                Spacer(minLength: 0)
+                // Over the "+", centred on it and as far above it as the bar is beside it: one column of glass.
                 let waiting = state.decor.state.closetCount
-                VStack(alignment: .trailing, spacing: Space.s) {
+                VStack(spacing: GlassMetrics.gap) {
                     if BedroomLights.showsSwitch(in: state.room.scene, at: lightsClock) { lightsButton }
                     GlassIconButton(
                         symbol: "sofa.fill", label: "Decorate", badge: waiting > 0 ? .count(waiting) : .none
@@ -605,13 +615,13 @@ struct HomeView: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityIdentifier("decorate")
                 }
+                .frame(width: TabBar.height)
             }
-            .padding(.horizontal, Space.xs)
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { petControlsTop = $0 }
         .onDisappear { petControlsTop = nil }
-        .padding(.horizontal, Space.m)
-        .padding(.bottom, 94)
+        .padding(.horizontal, TabMetrics.side)
+        .padding(.bottom, TabBar.height + GlassMetrics.gap)
         .transition(.opacity)
         .task(id: homecoming) {
             guard homecoming != nil else { return }
