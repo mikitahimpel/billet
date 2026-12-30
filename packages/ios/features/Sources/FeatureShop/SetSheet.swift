@@ -26,7 +26,7 @@
 
     var body: some View {
       BilletSheet(pieces.name, size: .fit) {
-        VStack(alignment: .leading, spacing: Space.l) {
+        VStack(alignment: .leading, spacing: Space.item) {
           HStack(spacing: Space.s) {
             if let quote, quote.sum > quote.price {
               Chip(
@@ -45,6 +45,15 @@
 
           GroupedSection(inset: 56 + Space.m + Space.l) {
             ForEach(items) { item in row(item) }
+          }
+
+          if quote != nil, !affordable {
+            Text(
+              "Earn coins by answering today's question, keeping your streak and opening the daily gift."
+            )
+            .font(.ourioCaption)
+            .foregroundStyle(Ink.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
           }
         }
       } primary: {
@@ -116,40 +125,29 @@
       .accessibilityElement(children: .combine)
     }
 
-    private var actions: some View {
-      VStack(spacing: Space.s) {
-        if let quote {
-          Button(action: buy) {
-            HStack(spacing: Space.s) {
-              if affordable {
-                Text("Buy the set for")
-                CoinPrice(price: quote.price, was: quote.sum)
-              } else {
-                Image(systemName: "plus.circle.fill")
-                Text("Need \(state.shop.shortBy(quote.price)) more coins").monospacedDigit()
-              }
+    @ViewBuilder private var actions: some View {
+      if let quote {
+        Button(action: buy) {
+          HStack(spacing: Space.s) {
+            if affordable {
+              Text("Buy the set for")
+              CoinPrice(price: quote.price, was: quote.sum)
+            } else {
+              Image(systemName: "plus.circle.fill")
+              Text("Need \(state.shop.shortBy(quote.price)) more coins").monospacedDigit()
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity)
           }
-          .buttonStyle(PrimaryButtonStyle())
-          if !affordable {
-            Text(
-              "Earn coins by answering today's question, keeping your streak and opening the daily gift."
-            )
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textSecondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-          }
-        } else {
-          Label("The whole set is in your closet", systemImage: "checkmark.circle.fill")
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textSecondary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .frame(maxWidth: .infinity)
         }
+        .buttonStyle(PrimaryButtonStyle())
+      } else {
+        Label("The whole set is in your closet", systemImage: "checkmark.circle.fill")
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .frame(maxWidth: .infinity, minHeight: Size.button)
       }
-      .frame(maxWidth: .infinity)
     }
 
     private func buy() {

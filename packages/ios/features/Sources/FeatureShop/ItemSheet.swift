@@ -35,31 +35,31 @@
 
     public var body: some View {
       BilletSheet(item.name, size: .fit) {
-        VStack(alignment: .leading, spacing: Space.l) {
-          HStack(spacing: Space.s) {
-            item.rarity.chip
-            if isDeal, !owned {
-              Chip(
-                "−\(Int(((1 - Double(cost) / Double(item.price)) * 100).rounded()))%", style: .honey
-              )
-            } else if item.isNew, !owned {
-              Chip("New", style: .honey)
-            }
-          }
-
+        VStack(alignment: .leading, spacing: Space.item) {
+          badges
           stage
-
-          VStack(alignment: .leading, spacing: Space.m) {
-            if let mood = item.mood {
-              MochiReaction(name: state.petName, mood: mood, avatar: state.coatAvatarName)
-            }
-            Text(item.blurb)
-              .font(.ourioCallout)
-              .foregroundStyle(Ink.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+          if let mood = item.mood {
+            MochiReaction(name: state.petName, mood: mood, avatar: state.coatAvatarName)
           }
-
-          actions
+          Text(item.blurb)
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+          if !owned, !affordable {
+            Text(
+              "Earn coins by answering today's question, keeping your streak and opening the daily gift."
+            )
+            .font(.ourioCaption)
+            .foregroundStyle(Ink.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+      } primary: {
+        actions
+      } secondary: {
+        if owned {
+          SecondaryButton("Not now", style: .quiet) { send(.notNowTapped) }
+            .accessibilityHint("Keeps it in your closet and closes this")
         }
       }
       .onAppear { state.shop.viewed(item) }
@@ -115,56 +115,51 @@
 
     // MARK: Actions
 
+    private var badges: some View {
+      HStack(spacing: Space.s) {
+        item.rarity.chip
+        if isDeal, !owned {
+          Chip(
+            "−\(Int(((1 - Double(cost) / Double(item.price)) * 100).rounded()))%", style: .honey)
+        } else if item.isNew, !owned {
+          Chip("New", style: .honey)
+        }
+      }
+    }
+
+    /// 3D beside the buy, one row; at the accessibility sizes the buy takes the full width under 3D, as
+    /// beside it its words don't fit.
     private var actions: some View {
-      // At the accessibility sizes the buy button takes the full width under 3D: beside it, its words don't fit.
       let row =
         typeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))
-      return VStack(spacing: Space.s) {
-        row {
-          // A short word beside the cube, so the primary button keeps its label on one line on a small phone.
-          Button(action: reveal) {
-            Label("3D", systemImage: "cube")
-              .lineLimit(1)
-              .fixedSize()
-          }
-          .accessibilityLabel("Preview in 3D")
-          .buttonStyle(SecondaryButtonStyle(fullWidth: false))
-          .disabled(!showsPlaceholder || !turntable.isDrawn)
-          .accessibilityHint("Drag the item to turn it")
-
-          if owned {
-            Button {
-              send(.placeNowTapped)
-            } label: {
-              Label("Place now", systemImage: "house.fill")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(PrimaryButtonStyle())
-          } else {
-            Button(action: buy) { buyLabel.frame(maxWidth: .infinity) }
-              .buttonStyle(PrimaryButtonStyle())
-          }
+      return row {
+        // A short word beside the cube, so the primary button keeps its label on one line on a small phone.
+        Button(action: reveal) {
+          Label("3D", systemImage: "cube")
+            .lineLimit(1)
+            .fixedSize()
         }
+        .accessibilityLabel("Preview in 3D")
+        .buttonStyle(SecondaryButtonStyle(fullWidth: false))
+        .disabled(!showsPlaceholder || !turntable.isDrawn)
+        .accessibilityHint("Drag the item to turn it")
+
         if owned {
-          Button("Not now") { send(.notNowTapped) }
-            .font(.ourioCallout)
-            .foregroundStyle(Ink.textSecondary)
-            .frame(minHeight: Size.control)
-            .accessibilityHint("Keeps it in your closet and closes this")
-        } else if !affordable {
-          Text(
-            "Earn coins by answering today's question, keeping your streak and opening the daily gift."
-          )
-          .font(.ourioCaption)
-          .foregroundStyle(Ink.textSecondary)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
+          Button {
+            send(.placeNowTapped)
+          } label: {
+            Label("Place now", systemImage: "house.fill")
+              .lineLimit(1)
+              .minimumScaleFactor(0.8)
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(PrimaryButtonStyle())
+        } else {
+          Button(action: buy) { buyLabel.frame(maxWidth: .infinity) }
+            .buttonStyle(PrimaryButtonStyle())
         }
       }
-      .frame(maxWidth: .infinity)
       .animation(Motion.spring(Motion.quick), value: owned)
     }
 
@@ -220,7 +215,7 @@
         .clipShape(.circle)
         .accessibilityHidden(true)
 
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
           Text("\(name) feels \(mood.lowercased())")
             .font(.ourioHeadline)
             .foregroundStyle(Ink.text)
