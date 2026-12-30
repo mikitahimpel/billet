@@ -9,6 +9,9 @@ const cream = hex(0xf4e7d4);
 const coral = hex(0xe8826a);
 const steel = hex(0xd9e0e6);
 const steelShade = hex(0xaab4bd);
+const steelEdge = hex(0xf5f8fa);
+const brass = hex(0xb8893f);
+const brassLight = hex(0xe3c27c);
 const charcoal = hex(0x3d3a38);
 const slate = hex(0x5a6268);
 const walnut = hex(0x5b3a28);
@@ -91,53 +94,64 @@ export function board() {
 
 // Standing on its edge, blade toward -x: the chop game holds it this way; the app lays it down.
 export function knife() {
-  const length = 0.72;
-  const height = 0.19;
+  const length = 0.74;
+  const height = 0.2;
   const blade = surface("knife_blade", {
-    rings: 40,
+    rings: 72,
     segs: 24,
-    shape: (u, v) => bladeShape({ length, height, thick: 0.012 })(u, v),
+    shape: (u, v) => bladeShape({ length, height, thick: 0.016 })(u, v),
     paint: (p) => {
+      // A bright bevel along the edge, a fine line where it meets the flat, a darker spine.
       const h = p[2] / height;
-      let c = mix(hex(0xf6f9fb), steel, smooth(0.02, 0.22, h));
-      c = mix(c, steelShade, smooth(0.75, 0.95, h) * 0.5);
-      return mix(c, steelShade, fbm(p, 30) * 0.15);
+      let c = mix(steelEdge, steel, smooth(0.17, 0.2, h));
+      c = mix(c, slate, (1 - smooth(0.0, 0.02, Math.abs(h - 0.2))) * 0.45);
+      c = mix(c, steelShade, smooth(0.8, 0.98, h) * 0.55);
+      return mix(c, steelShade, fbm(p, 40) * 0.08);
     },
   });
   const bolster = tube("knife_bolster", {
-    x0: -0.01,
-    x1: 0.05,
-    rings: 10,
-    segs: 20,
-    radius: (v) => {
-      const k = capped(v, 4);
-      return [0.11 * k * (1 - 0.15 * v), 0.03 * k];
-    },
-    at: [0, 0, 0.095],
-    paint: () => steelShade,
-  });
-  const handle = tube("knife_handle", {
-    x0: 0.04,
-    x1: 0.5,
-    rings: 26,
+    x0: -0.004,
+    x1: 0.04,
+    rings: 12,
     segs: 24,
     radius: (v) => {
-      const k = capped(v, 5);
-      const swell = 1 + 0.1 * Math.sin(Math.PI * v) - 0.05 * smooth(0.6, 1, v);
-      return [0.05 * k * swell, 0.034 * k * swell];
+      const k = capped(v, 10);
+      return [0.104 * k * (1 - 0.12 * v), 0.024 * k];
     },
-    bend: (v) => [-0.01 * v * v + 0.003, 0],
-    at: [0, 0, 0.09],
+    at: [0, 0, 0.1],
+    paint: () => steelShade,
+  });
+  const handle = surface("knife_handle", {
+    rings: 40,
+    segs: 28,
+    shape: (u, v) => {
+      // A rounded-rectangle section, a little fuller in the middle and rising to a heel at the end.
+      const x0 = 0.035;
+      const x1 = 0.47;
+      const k = capped(v, 6);
+      const swell = 1 + 0.08 * Math.sin(Math.PI * v) + 0.06 * smooth(0.75, 1, v);
+      const a = u * TAU;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const n = 3.2;
+      const zr = 0.062 * k * swell;
+      const yr = 0.032 * k * swell;
+      return [
+        x0 + (x1 - x0) * v,
+        yr * Math.sign(s) * Math.pow(Math.abs(s), 2 / n),
+        0.1 + 0.012 * smooth(0.7, 1, v) + zr * Math.sign(c) * Math.pow(Math.abs(c), 2 / n),
+      ];
+    },
     paint: (p) => {
       let c = grain(p, walnut, walnutLight);
-      for (const rx of [0.12, 0.26, 0.4]) {
-        const d = Math.hypot(p[0] - rx, p[2] - 0.09);
-        if (d < 0.016) c = mix(steel, steelShade, d / 0.016);
+      for (const rx of [0.12, 0.25, 0.38]) {
+        const d = Math.hypot(p[0] - rx, p[2] - 0.1);
+        if (d < 0.016) c = mix(brassLight, brass, d / 0.016);
       }
       return c;
     },
   });
-  return [{ name: "knife", objects: [finish(blade), finish(bolster), finish(handle)], tris: 900 }];
+  return [{ name: "knife", objects: [finish(blade), finish(bolster), finish(handle)], tris: 2400 }];
 }
 
 export function bowl() {
