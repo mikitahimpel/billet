@@ -11,7 +11,9 @@ nix run .#testflight -- [--server dev|prod] [--payments none|storekit] [--labs] 
 The steps are in [`apps/ios/scripts/testflight/testflight.sh`](../apps/ios/scripts/testflight/testflight.sh);
 XcodeGen, Node and sentry-cli come pinned from `flake.nix`, Xcode is the one in `.xcode-version`.
 The source is the newest commit on `origin/main`, or `--commit`, which must be on main; it is copied
-out of git, so local changes never ship. `--no-upload` stops after the archive check.
+out of git, so local changes never ship. `--no-upload` stops after the archive check. The
+store is StoreKit unless `--payments none`; it sells only while the server's `payments` flag is on
+([payments.md](payments.md#three-builds-none-mock-and-storekit)).
 
 ### On GitHub Actions
 

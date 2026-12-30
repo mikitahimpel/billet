@@ -1,15 +1,16 @@
 import Design
 import FeaturePuzzles
 import FeatureQuiz
+import FeatureRecap
 import FeatureShop
 import ProfileInterface
 import FeatureUs
 import SwiftUI
 import UsInterface
 
-/// The Us tab's Games shelf: a poster for each game, which opens the game's sheet, under the couple quiz's card and
-/// the feature modules' cards. Their sheets hang here, on a view that is always drawn, so they stay open while a
-/// card reloads.
+/// The Us tab's Games shelf: a poster for each game, which opens the game's sheet, under the weekly recap's and the
+/// couple quiz's cards and the feature modules' cards. Their sheets hang here, on a view that is always drawn, so they
+/// stay open while a card reloads.
 struct UsGamesSection: View {
     let state: HomeState
 
@@ -20,6 +21,7 @@ struct UsGamesSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var showsQuiz = false
+    @State private var showsRecap = false
     @State private var openModule: OpenModule?
     /// The module whose sheet is up, kept past the sheet item so it hears that its sheet went down.
     @State private var shownModule: String?
@@ -37,6 +39,13 @@ struct UsGamesSection: View {
         #endif
         return session?.quiz(events: state.events)
     }
+
+    private var recap: RecapModel? {
+        #if DEBUG
+        if UsDemo.isOn { return UsDemo.recap }
+        #endif
+        return session?.recap(events: state.events)
+    }
     private var moduleContext: ModuleContext { .home(state, session: session, plus: plus) }
 
     /// The partner's name only when this phone has it, for copy that says "your partner" otherwise.
@@ -47,6 +56,9 @@ struct UsGamesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
+            if let recap {
+                RecapCard(model: recap, cat: state.petName) { showsRecap = true }
+            }
             if let quiz {
                 QuizCard(model: quiz, partner: knownPartner) { showsQuiz = true }
             }
@@ -125,6 +137,11 @@ struct UsGamesSection: View {
                 UsQuizSheet(state: state, model: quiz, partner: knownPartner)
             }
         }
+        .sheet(isPresented: $showsRecap) {
+            if let recap {
+                UsRecapSheet(state: state, model: recap)
+            }
+        }
         .sheet(item: $openModule, onDismiss: moduleClosed) { open in
             if let module = modules.first(where: { $0.key == open.key }) {
                 module.sheet(moduleContext)
@@ -132,6 +149,7 @@ struct UsGamesSection: View {
         }
         .task(id: session?.isPaired) {
             quiz?.send(.appeared)
+            recap?.send(.appeared)
             for module in modules { module.appeared() }
             await whoKnows.load()
             await drawGuess.load()

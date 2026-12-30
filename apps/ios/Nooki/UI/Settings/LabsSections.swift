@@ -171,6 +171,8 @@ struct LabsSections: View {
                        footer: testToolsFooter) {
             ToggleRow("Show all hints now", symbol: "lightbulb.max.fill", tint: UsTint.sun.color,
                       isOn: $showAllHints)
+            ToggleRow("Sell coin packs", symbol: "cart.fill", tint: UsTint.honey.color, isOn: coinPacksOverride)
+                .accessibilityIdentifier("labsCoinPacks")
             if let session {
                 LabsCoinsRows(shop: state.shop, purchases: session.purchases)
                 if let plus {
@@ -191,7 +193,10 @@ struct LabsSections: View {
     }
 
     private var testToolsFooter: String {
-        var text = "All hints show at once from the next launch. Coins come from the dev server's mock store, into the "
+        let seller = AppPayments.isMock ? "the mock store" : "StoreKit's sandbox"
+        var text = "All hints show at once from the next launch. Sell coin packs opens the Coins sheet's packs on this "
+            + "phone before the server's payments flag is on: \(seller) sells them, and only the dev server "
+            + "credits them. Coins come from the dev server's mock store, into the "
             + "pair's wallet. Ourio Plus comes from the same store, for this account: a year brings a parcel at once, "
             + "the free week none until the next payment, and ending it keeps everything chosen or placed."
         if let session, let demo = session.demoPartner { text += " " + demoFooter(paired: demo, hasPartner: session.isPaired) }
@@ -219,6 +224,10 @@ struct LabsSections: View {
         Binding(
             get: { RoomShell(remoteVariant: roomShellLabs) },
             set: { roomShellLabs = $0?.remoteVariant ?? "" })
+    }
+
+    private var coinPacksOverride: Binding<Bool> {
+        Binding(get: { state.rooms.labsCoinPacks }, set: { state.rooms.labsCoinPacks = $0 })
     }
 
     private func modeOverride(_ mode: GameMode) -> Binding<Bool?> {

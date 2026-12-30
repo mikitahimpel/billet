@@ -5,7 +5,14 @@ import {
   ActivityItem,
   ActivityTarget,
 } from "@billet/contracts-domain/activity";
-import { CatEntry, CatEvent, CatNeeds, CatProfile, CatTemper } from "@billet/contracts-domain/cat";
+import {
+  CatEntry,
+  CatEvent,
+  CatNeeds,
+  CatProfile,
+  CatTemper,
+  drawGuessGame,
+} from "@billet/contracts-domain/cat";
 import { DateIdea } from "@billet/contracts-domain/date-ideas";
 import { DeliveryLane } from "@billet/contracts-domain/delivery-lane";
 import {
@@ -139,6 +146,7 @@ import {
   RestoreStreakRequest,
   StreakResponse,
 } from "@billet/contracts-http-api/streak";
+import { WeeklyRecapResponse } from "@billet/contracts-http-api/recap";
 import {
   ListReactionsResponse,
   ReactRequest,
@@ -328,6 +336,10 @@ const readingNook = Schema.decodeSync(PieceSetId)("reading-nook");
 const cozyAutumn = Schema.decodeSync(CollectionId)("cozy-autumn");
 const giftDay = Schema.decodeSync(LocalDay)("2026-11-05");
 const dayBeforeGift = Schema.decodeSync(LocalDay)("2026-11-04");
+const recapWeek = {
+  first: Schema.decodeSync(LocalDay)("2026-12-21"),
+  last: Schema.decodeSync(LocalDay)("2026-12-27"),
+};
 const earnRef = Schema.decodeSync(EarnRef);
 const earnEntry = decodeCoinEntry({
   id: "earn:6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
@@ -1655,6 +1667,77 @@ export const catalog: ReadonlyArray<Fixture> = [
       lastDay: dayBeforeGift,
       marks: [{ user: alice, day: giftDay }],
     },
+  }),
+  fixture("WeeklyRecapResponse", WeeklyRecapResponse, {
+    default: {
+      _tag: "Ready",
+      week: recapWeek,
+      counts: {
+        drawings: 5,
+        photos: 2,
+        words: 4,
+        games: 9,
+        care: 14,
+        pieces: 1,
+        daysTogether: 5,
+        quizzes: 1,
+      },
+      insights: {
+        _tag: "Active",
+        lines: [
+          { _tag: "BusiestEvening", weekday: 4 },
+          { _tag: "TopGame", game: drawGuessGame, rounds: 6 },
+          { _tag: "MostNotes", notes: 11 },
+          { _tag: "NoteKind", kind: "Drawing" },
+        ],
+      },
+    },
+    offered: {
+      _tag: "Ready",
+      week: recapWeek,
+      counts: {
+        drawings: 0,
+        photos: 0,
+        words: 3,
+        games: 0,
+        care: 2,
+        pieces: 0,
+        daysTogether: 2,
+        quizzes: 0,
+      },
+      insights: { _tag: "Offered" },
+    },
+    closed: {
+      _tag: "Ready",
+      week: recapWeek,
+      counts: {
+        drawings: 1,
+        photos: 0,
+        words: 0,
+        games: 2,
+        care: 0,
+        pieces: 0,
+        daysTogether: 1,
+        quizzes: 0,
+      },
+      insights: { _tag: "Closed" },
+    },
+    "nothing-clear": {
+      _tag: "Ready",
+      week: recapWeek,
+      counts: {
+        drawings: 1,
+        photos: 1,
+        words: 1,
+        games: 1,
+        care: 1,
+        pieces: 0,
+        daysTogether: 1,
+        quizzes: 0,
+      },
+      insights: { _tag: "Active", lines: [] },
+    },
+    quiet: { _tag: "Quiet", week: recapWeek },
   }),
   fixture("StreakResponse", StreakResponse, {
     default: { streak: { days: 4, best: 4, lastDay: giftDay } },

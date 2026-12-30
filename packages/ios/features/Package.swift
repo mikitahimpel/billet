@@ -96,6 +96,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("FeatureStoryTests", ["FeatureStory", "StoryInterface", "BilletKit", "Transport", "Wire"]),
   ("FeatureDecorTests", ["FeatureDecor", "DecorInterface", "Persistence", "Transport", "Wire"]),
   ("QuizInterfaceTests", ["QuizInterface", "BilletKit", "Wire"]),
+  ("RecapInterfaceTests", ["RecapInterface", "BilletKit", "Wire"]),
   ("TiersInterfaceTests", ["TiersInterface", "BilletKit", "Wire"]),
   ("DrawInterfaceTests", ["DrawInterface", "BilletKit", "Wire"]),
   ("WhatsNewInterfaceTests", ["WhatsNewInterface", "BilletKit"]),
@@ -283,6 +284,14 @@ let quiz: Target = .target(
   name: "FeatureQuiz",
   dependencies: dependencies(["QuizInterface", "BilletKit", "Design", "Transport", "Wire"]))
 
+// The weekly recap in the Us tab (docs/weekly-recap.md): the machine and its words in the
+// interface, so they test on Linux; the model and the views in the feature.
+let recapInterface: Target = .target(
+  name: "RecapInterface", dependencies: dependencies(["BilletKit", "Wire"]))
+let recap: Target = .target(
+  name: "FeatureRecap",
+  dependencies: dependencies(["RecapInterface", "BilletKit", "Design", "Transport", "Wire"]))
+
 // Tier lists for two, the first feature module (docs/modules.md, docs/tier-lists.md): the wire
 // types, the routes, the board and the machine in the interface, so they test on Linux; the
 // client, the model and the views in the feature.
@@ -320,6 +329,7 @@ let products =
     "PackInterface", "FeaturePack", "PuzzlesInterface", "FeaturePuzzles", "QuizInterface",
     "FeatureQuiz", "TiersInterface", "FeatureTiers", "WhatsNewInterface", "FeatureWhatsNew",
     "WidgetOffersInterface", "FeatureWidgetOffers", "KitchenInterface", "FeatureKitchen",
+    "RecapInterface", "FeatureRecap",
   ]
 
 let package = Package(
@@ -342,7 +352,8 @@ let package = Package(
       school, mischiefInterface,
       mischief, raidInterface, raid, foldInterface, fold, packInterface, pack,
       puzzlesInterface, puzzles, quizInterface, quiz, tiersInterface, tiers, whatsNewInterface,
-      whatsNew, widgetOffersInterface, widgetOffers, kitchenInterface, kitchen,
+      whatsNew, widgetOffersInterface, widgetOffers, kitchenInterface, kitchen, recapInterface,
+      recap,
     ]
     + tests.map { .testTarget(name: $0.name, dependencies: dependencies($0.dependencies)) }
     + [usTests, shopTests, onboardingTests, serverSyncTests],
@@ -357,5 +368,6 @@ let package = Package(
       "FeatureOnboardingTests", "FeatureOnboarding",
       "WidgetBridge", "WidgetBridgeTests", "WidgetUI", "FeatureUs", "FeatureUsTests", "FeatureShop",
       "FeatureShopTests", "FeatureQuiz", "FeatureTiers", "FeatureWhatsNew", "FeatureWidgetOffers",
+      "FeatureRecap",
     ])
 #endif

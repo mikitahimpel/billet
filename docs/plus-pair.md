@@ -18,7 +18,7 @@ behind their own flag ([Age](#age-work)).
 | **1. Question packs and the pair report.** The reading of the quiz (themes, where you differ, something to talk about and an idea to try for each), and a new quiz pack each month | the first pack's answers | the reading of every pack, every pack after the first | the reading's data (`PairReport`, `prompt`) exists; packs, `talk` lines and screens do not |
 | **2. Cat looks.** Extra coats and a wardrobe; the monthly parcel and room for more | three coats | three more coats, wardrobe pieces, a parcel a month, 12 pieces placed and 9 photos | parcel and room space **built** (Plus v2); tuxedo, black and calico coats in `CatCoat` but hidden ("read badly" on dark cards); wardrobe not built |
 | **3. Widget styles.** Extra looks for the widgets | every widget and look there is today | more styles | widgets built; no style setting |
-| **4. Weekly recap.** One card a week for the pair: what you did together, with a few plain insights | — | yes | not built; every number it needs is already counted |
+| **4. Weekly recap.** One card a week for the pair: what you did together, with a few plain insights ([weekly-recap.md](weekly-recap.md)) | the week's counts | the few insights | designed; behind `weekly-recap` |
 | Coins | earned; packs as small one-off buys | the same | packs built behind `payments` |
 
 Nothing free today becomes Plus. Price: **$4.99 a month, $39.99 a year, 7 days free on the yearly
@@ -31,7 +31,7 @@ partners (`plusProducts`, already at these prices).
 | --- | --- | --- | --- |
 | **1 (stage 1)** | the reading of the couple quiz + the parcel + room space | the quiz and report screens in the app, `talk` lines, server routes, the new paywall copy | the parcel and space are built; the quiz's scoring is built; the report is the one Plus item a person understands at the paywall |
 | **1b (stage 2)** | the same | the quiz and paywall at the end of onboarding, the age work | needs the experiment and the age work, not new content |
-| 2 | + weekly recap | a server job per pair, one card | data exists; no art |
+| 2 | + weekly recap | one card, computed on read from the room ([weekly-recap.md](weekly-recap.md)) | data exists; no art |
 | 3 | + widget styles | a style setting shared through the App Group, 3–4 looks | art per style and size |
 | 4 | + cat looks | fix the three hidden coats; wardrobe needs models and attachment points on the cat | the most art and animation work |
 | 5 | + a pack a month | writing 10 questions with lines, monthly | an ongoing cost, not a build cost; start only when there are subscribers to keep |
@@ -401,7 +401,7 @@ Small PRs; sizes are lines changed, roughly. Host = the pc, Mac = Xcode.
 | 8 | iOS: Declared Age Range, PermissionKit ask, AppTransaction report, the consent states | M, ~600 | Mac | 2 |
 | 9 | iOS + backend: `onboarding-quiz`, `onboarding-paywall` in the registry and `Experiments`; quiz, What you get and paywall pages in `OnboardingFlow` | M, ~700 | Mac | 2 |
 | 10 | landing: the web quiz's paywall copy (side by side is now free) and `talk` on the site. Not merged without the owner | S, ~100 | host | 2 |
-| later | weekly recap · widget styles · coats and wardrobe · a pack a month | each its own design | — | 2+ |
+| later | weekly recap ([weekly-recap.md](weekly-recap.md)) · widget styles · coats and wardrobe · a pack a month | each its own design | — | 2+ |
 
 1, 3 and 6 can start at once; 2 after 1; 4 and 5 after 2; 7 after 6; 8 after 7; 9 after 4, 5
 and 8. App Review notes for the build list every flag-gated surface (2.3.1), the shared
