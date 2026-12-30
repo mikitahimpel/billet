@@ -47,8 +47,8 @@ import Testing
   }
 
   @Test func appliancePricesMatchTheDoc() {
-    #expect(Appliance.allCases.map(\.price) == [90, 120, 160, 240])
-    #expect(Appliance.allCases.map(\.price).reduce(0, +) == 610)
+    #expect(Appliance.allCases.map(\.price) == [600, 800, 1200, 1600])
+    #expect(Appliance.allCases.map(\.price).reduce(0, +) == 4200)
   }
 }
 

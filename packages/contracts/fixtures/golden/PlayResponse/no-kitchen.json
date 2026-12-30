@@ -1,0 +1,9 @@
+{
+  "games": [
+    {
+      "access": "locked",
+      "game": "checkers"
+    }
+  ],
+  "plus": "offered"
+}

@@ -1145,9 +1145,39 @@ export const catalog: ReadonlyArray<Fixture> = [
         { game: "mischief", access: "freeGameLeft" },
         { game: "story", access: "locked" },
       ],
+      kitchen: {
+        recipes: [
+          { recipe: 0, access: "free" },
+          { recipe: 8, access: "locked" },
+        ],
+        appliances: [
+          { appliance: "stove", access: "owned" },
+          { appliance: "mixer", access: "buyable" },
+        ],
+      },
     },
-    plus: { plus: "active", games: [{ game: "checkers", access: "plus" }] },
-    closed: { plus: "closed", games: [{ game: "checkers", access: "free" }] },
+    plus: {
+      plus: "active",
+      games: [{ game: "checkers", access: "plus" }],
+      kitchen: {
+        recipes: [{ recipe: 8, access: "plus" }],
+        appliances: [
+          { appliance: "stove", access: "owned" },
+          { appliance: "mixer", access: "plus" },
+        ],
+      },
+    },
+    closed: {
+      plus: "closed",
+      games: [{ game: "checkers", access: "free" }],
+      kitchen: {
+        recipes: [{ recipe: 8, access: "free" }],
+        appliances: [{ appliance: "mixer", access: "buyable" }],
+      },
+    },
+    // A server before the kitchen's Plus items: a phone reads every recipe as free and every
+    // appliance it has not bought as for sale.
+    "no-kitchen": { plus: "offered", games: [{ game: "checkers", access: "locked" }] },
   }),
   fixture("PairGameMoveRequest", PairGameMoveRequest, {
     start: { game: "sudoku", round: sudokuRound, id: sudokuStart.id, kind: "start", args: [] },

@@ -90,19 +90,21 @@ a burn swaps in the burnt one with smoke.
 
 ## Appliances
 
-Bought in the Shop's Kitchen section for coins, one-time and the pair's, like a stamp
-([economy.md](economy.md#stamps-and-seals)). Each stands in the kitchen once owned.
+Ourio Plus brings every appliance; without it each is bought in the Shop's Kitchen section for
+coins, one-time and the pair's, like a stamp ([economy.md](economy.md#stamps-and-seals)). Each
+stands in the kitchen while the pair has it, bought or through Plus.
 
 | Appliance | Coins | Opens | Why the price |
 | --- | --- | --- | --- |
-| Stove (with pan and pot) | 90 | pancakes, egg on toast, soup | a mid piece, about a week of full play; the first unlock |
-| Blender | 120 | smoothie | |
-| Stand mixer | 160 | cake (with the oven) | |
-| Oven | 240 | cookies, fish, cake | the big one, about three weeks |
+| Stove (with pan and pot) | 600 | pancakes, egg on toast, soup | about 46 days of an active pair's coins; the first unlock |
+| Blender | 800 | smoothie | about 62 days |
+| Stand mixer | 1200 | cake (with the oven) | about 92 days |
+| Oven | 1600 | cookies, fish, cake | about 123 days, the big one |
 
-All four are 610 coins, about seven weeks of full play, against the pricing anchor's "a premium
-piece in four weeks or more". Free tools (cutting board, knife, bowl, whisk, plates, glass) are in
-every kitchen.
+The prices are the owner's (30 Dec 2026, #1247): very high on purpose, so coins are the long way
+round and Plus the short one. An active pair earns about 13 coins a day (economy.md's most, and
+prod's minted coins per pair over 14 days), so all four are 4200 coins, about 11 months. Free
+tools (cutting board, knife, bowl, whisk, plates, glass) are in every kitchen.
 
 **Wire.** A new order offer, `Appliance { appliance }`, on `POST /v1/shop/orders`, as `Postage`:
 idempotent by order id, refused while the balance is short or once owned, ledger `ref`
@@ -112,6 +114,28 @@ They are left out of `coin-pacing.test.ts` and `coin-packs-economy.test.ts`, whi
 pieces, inks and postage the packs were sized against; add them there when the owner sets the
 pack sizes again. Appliances are not in Plus parcels and not kept through a re-pairing. The
 server does not check a dish against appliances: what a pair cooks is cosmetic.
+
+### Ourio Plus
+
+The kitchen's Plus goes through the same access as the chest's games
+([games-in-room.md](games-in-room.md#server)). Which items is data, in
+`packages/contracts/domain/src/kitchen.ts`: `plusAppliances` holds all four, `plusRecipes` is
+empty until the owner picks recipes. `GET /v1/play` answers `kitchen`: every recipe id and every
+appliance with its access.
+
+- **Appliances are never locked.** Each is `owned` (bought, the pair's for good), `plus` (the
+  pair has Plus: trial, active, ending or grace; it cooks with it without buying) or `buyable`
+  (neither: sold at the price above). Buying needs no Plus. When Plus ends, an appliance the pair
+  did not buy goes back to `buyable` and no new dish uses it; a dish already cooking is finished,
+  as the phone takes the appliances when the dish starts; a bought one stays.
+- **Recipes** are `free`, `plus` or `locked`, as a game without its free first one: a listed
+  recipe is `plus` with Plus, `free` wherever Plus is closed (the Plus gate; `play-place` off or a
+  build below 1.2 answer 404, read as all free) and `locked` where Plus is offered and the pair
+  has none. The server knows no recipes, so a locked recipe is the phone's alone.
+
+On the Shop's shelf a `buyable` appliance shows its price and "Free with Ourio Plus", which opens
+the Plus sheet at the place `kitchen`; a `plus` one shows "With Ourio Plus". A locked recipe in
+the book opens its page (what Plus adds, "See Ourio Plus", "Not now").
 
 ## Sending a dish
 

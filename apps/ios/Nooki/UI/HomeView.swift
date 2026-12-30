@@ -27,6 +27,7 @@ import WidgetBridge
 import WidgetKit
 import WidgetOffersInterface
 import FeatureWidgetOffers
+import KitchenInterface
 import Wire
 
 struct HomeView: View {
@@ -141,8 +142,9 @@ struct HomeView: View {
         .modifier(KitchenPresenting(state: state, room: room, session: session))
         .onChange(of: playShown, initial: true) { _, shown in playPlace.send(.shown(shown)) }
         .environment(\.playGate, PlayGate(access: session?.playAccess.state ?? .unknown))
-        .task(id: gamesInRoom && session?.isPaired == true) {
-            guard gamesInRoom else { return }
+        .environment(\.kitchenGate, session?.playAccess.state.kitchenGate ?? KitchenGate())
+        .task(id: (gamesInRoom || state.kitchenOn) && session?.isPaired == true) {
+            guard gamesInRoom || state.kitchenOn else { return }
             session?.playAccess.send(.ask)
         }
     }
