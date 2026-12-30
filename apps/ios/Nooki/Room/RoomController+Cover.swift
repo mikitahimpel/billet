@@ -11,8 +11,6 @@ extension RoomController {
     static let settleFrames = 8
     /// How often the room's pixels are read while the cover waits: a read is a few milliseconds of the main thread.
     static let pixelReadInterval: CFTimeInterval = 0.1
-    /// The Living room's picture is kept at most this often.
-    static let keepEvery: TimeInterval = 60
 
     static func makeCover(initial: RoomCoverMachine.State) -> Store<RoomCoverMachine> {
         Store(initial: initial, changed: { state in
@@ -59,11 +57,6 @@ extension RoomController {
         if !full { settleFrom = nil }
     }
 
-    /// Going to the background: the Living room as it is now is kept for the next launch.
-    func coverWentAway() {
-        keepPicture(force: true)
-    }
-
     /// Checks on every screen refresh until the room has drawn whole, or the cover has moved on.
     private func watch(_ wait: Int) {
         var lastRead: CFTimeInterval = 0
@@ -77,8 +70,6 @@ extension RoomController {
             }
             guard let self, self.isWaiting(on: wait), self.hasDrawnWhole(readingPixels: true) else { return }
             SceneTrace.event("cover drew", "\(self.coverTarget)")
-            // Read before the lift: the pixels are the room's view alone, whatever stands over it.
-            self.keepPicture(force: false)
             self.cover.send(.drew)
             self.emit.yield(.drew(self.coverTarget))
         }
@@ -111,19 +102,6 @@ extension RoomController {
         case .city: city != nil
         case .board: board != nil
         }
-    }
-
-    /// Keeps the Living room for the next launch, when it is drawn and its pixels can be read; `force` skips the
-    /// interval, for the last look before the background.
-    private func keepPicture(force: Bool) {
-        guard !isStandIn, shown == .home, home?.isReady == true else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        if !force, let keptAt, now - keptAt < Self.keepEvery { return }
-        guard let image = pixels.picture()?.cgImage else { return }
-        keptAt = now
-        let coat = CatCoat.current(in: defaults)
-        let kept = keptPicture
-        Task { await kept.save(image, for: coat) }
     }
 
     /// Drops the picture once the cover has gone, so it holds no memory while the room is live.

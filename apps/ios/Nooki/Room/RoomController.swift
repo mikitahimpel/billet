@@ -52,16 +52,11 @@ final class RoomController: RoomControlling, CatStatusProviding {
     @ObservationIgnored let cover: Store<RoomCoverMachine>
     /// The picture the cover shows, while it stands.
     var picture: RoomPicture?
-    /// A picture kept from an earlier launch covers this one: the shell needs no splash.
-    @ObservationIgnored let coversLaunch: Bool
-    @ObservationIgnored let keptPicture: RoomKeptPicture
     /// The room the cover waits on, and whether its view has its full size again after a point.
     @ObservationIgnored var coverTarget: RoomScene = .home
     @ObservationIgnored var roomSized = false
     /// The room and its frame count when the wait began to count frames drawn at full size.
     @ObservationIgnored var settleFrom: (room: ObjectIdentifier, frame: Int, drawn: Int)?
-    /// When the Living room's picture was last kept, so a busy session doesn't write it again and again.
-    @ObservationIgnored var keptAt: TimeInterval?
     @ObservationIgnored private var publishedNeeds: CatNeedsGlance?
     /// The spots last told to the shell, so it hears only a change.
     @ObservationIgnored var spotsTold = MischiefSpotMap()
@@ -117,20 +112,15 @@ final class RoomController: RoomControlling, CatStatusProviding {
 
     /// `usesStandIn` leaves the real room out (UI tests, where RealityKit can't draw) and gives games a bare one.
     init(usesStandIn: Bool = UserDefaults.standard.bool(forKey: "uitestNoRoom"), catLife: CatLife = CatRoom.catLife,
-         defaults: UserDefaults = .standard, keptPicture: RoomKeptPicture = .live) {
+         defaults: UserDefaults = .standard) {
         self.usesStandIn = usesStandIn
         // On unless Labs puts the room back on a `RealityView`, which draws every frame the screen offers.
         ownLoop = PerfLabMachine.State.saved(in: defaults).isOn(.ownLoop)
         self.catLife = catLife
         self.defaults = defaults
-        self.keptPicture = keptPicture
         (events, emit) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(8))
-        let kept = usesStandIn
-            ? nil
-            : LaunchSignposts.interval("room picture") { keptPicture.load(for: CatCoat.current(in: defaults)) }
-        picture = kept.map(RoomPicture.kept)
-        coversLaunch = kept != nil
-        cover = Self.makeCover(initial: usesStandIn ? .live(wait: 0) : RoomCoverMachine.launch(pictured: kept != nil))
+        // A launch has no picture of the room: the shell's splash stands over it until it has drawn whole.
+        cover = Self.makeCover(initial: usesStandIn ? .live(wait: 0) : RoomCoverMachine.launch(pictured: false))
     }
 
     // MARK: Loading
