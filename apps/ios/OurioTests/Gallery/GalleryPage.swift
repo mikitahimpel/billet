@@ -100,6 +100,14 @@ enum GalleryPage: String, CaseIterable, Sendable {
                 GlassMenuButton("Bedroom", badge: true) { Button("Living room") {} }
             }
         }
+        GlassGroup {
+            VStack(alignment: .leading, spacing: Space.s) {
+                PlaceSwitch("Room", places: [(0, "Living room"), (1, "Bedroom"), (2, "Kitchen")],
+                            selection: .constant(0), identifier: "rooms", badge: true)
+                PlaceSwitch("Moments", places: [(0, "Photos"), (1, "Board")], selection: .constant(1),
+                            identifier: "moments")
+            }
+        }
         ActionRow {
             SecondaryButton("Later", fullWidth: false) {}
             PrimaryButton("Answer now", fullWidth: false) {}

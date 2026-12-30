@@ -29,7 +29,7 @@ struct MoodHeaderButton: View {
     var body: some View {
         GlassIconButton(label: "How are you?", action: action) {
             // Without a mood of your own the button asks, as a glyph: the plain mood face is a cat, and the header's
-            // one cat is Mochi's portrait beside the room menu.
+            // one cat is Mochi's portrait beside the room switch.
             if let mine {
                 MoodArt(mood: mine.mood, size: 30)
             } else {

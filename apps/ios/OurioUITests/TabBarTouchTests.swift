@@ -192,7 +192,7 @@ final class TabBarTouchTests: XCTestCase {
             app.buttons[tab].tap()
             Thread.sleep(forTimeInterval: 1.5)
             // By its identifier: on World a query by the label once matched the header's merged glass, from the Inbox
-            // over the room menu.
+            // over the room switch.
             let inbox = app.buttons.matching(identifier: "inbox").firstMatch
             let coins = app.buttons["coins"].firstMatch
             let couple = app.buttons["Couple"].firstMatch

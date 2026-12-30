@@ -2,7 +2,7 @@ import FeatureShop
 import SwiftUI
 import Design
 
-/// Nothing sits in it but what a tab hangs under it (the World's room menu), which shares its glass container.
+/// Nothing sits in it but what a tab hangs under it (the World's room switch), which shares its glass container.
 struct AppHeader<Below: View>: View {
     let state: HomeState
     /// The wait for a partner, while the account has none: the partner's avatar is then the invite.
