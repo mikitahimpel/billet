@@ -28,6 +28,10 @@ final class ItemTurntable: ItemPreview {
     @ObservationIgnored private var isModelReady = false
     @ObservationIgnored private var framesDrawn = 0
     @ObservationIgnored private var shown: Float = 0
+    /// Seconds since the reveal began; the model holds the still's pose until the still is gone.
+    @ObservationIgnored private var sinceReveal: Float = 0
+    /// The still's fade in the item sheet: 0.5 s of delay and 0.3 s of fade (`ItemSheet.reveal`).
+    private static let stillGone: Float = 0.8
 
     /// Vertical padding the still gets inside the stage; the camera allows for it.
     static let thumbnailInset = ItemStage.thumbnailInset
@@ -66,7 +70,9 @@ final class ItemTurntable: ItemPreview {
                 shown = min(shown + delta / 0.35, 1)
                 pivot.components.set(OpacityComponent(opacity: shown))
             }
-            if isRevealed, shown >= 1, !isDragging, delta.isFinite { angle += 0.4 * delta }
+            if isRevealed, delta.isFinite { sinceReveal += delta }
+            let stillShowing = sinceReveal < Self.stillGone
+            if isRevealed, shown >= 1, !stillShowing, !isDragging, delta.isFinite { angle += 0.4 * delta }
             pivot.orientation = .y(angle)
             if hop < 1, delta.isFinite {
                 hop = min(hop + delta / 0.6, 1)
@@ -93,6 +99,10 @@ final class ItemTurntable: ItemPreview {
         do {
             let model = try await Entity(named: name, in: .main)
             pivot.addChild(model)
+            // The pieces are modelled round their own origin, not their middle, so the model is moved to stand on the
+            // turntable's axis: turning then keeps it in the middle of the stage instead of swinging it to one side.
+            let modelled = model.visualBounds(relativeTo: pivot)
+            model.position -= SIMD3<Float>(modelled.center.x, 0, modelled.center.z)
             let bounds = model.visualBounds(relativeTo: pivot)
             frame(bounds)
             pivot.addChild(Self.makeShadow(under: bounds))
@@ -109,12 +119,14 @@ final class ItemTurntable: ItemPreview {
     }
 
     /// The thumbnail's camera from Tools/make_items.py: a 70 mm lens on a 36 mm sensor, looking along (0.55, -1, 0.62)
-    /// in Blender (the export mirrors x and turns z up into y), backed off until the bounds' sphere fits with 20% to
-    /// spare. The stage is a little taller than the still, so the field of view widens by that much.
+    /// in Blender, backed off until the bounds' sphere fits with 20% to spare. The export only turns z up into y (the
+    /// root's -90° about x), so Blender's (x, y, z) is (x, z, -y) here, with x kept: a mirrored x put the camera on the
+    /// item's other side, and the still and the model showed two different towers while one gave way to the other.
+    /// The stage is a little taller than the still, so the field of view widens by that much.
     private func frame(_ bounds: BoundingBox) {
         let half = atan(Float(18) / 70)
         let radius = simd_length(bounds.extents) / 2
-        let direction = simd_normalize(SIMD3<Float>(-0.55, 0.62, 1))
+        let direction = simd_normalize(SIMD3<Float>(0.55, 0.62, 1))
         let distance = radius / sin(half) * 1.2
         let still = Self.stageHeight - 2 * Float(Self.thumbnailInset)
         camera.camera.fieldOfViewInDegrees = 2 * atan(tan(half) * Self.stageHeight / still) * 180 / .pi
