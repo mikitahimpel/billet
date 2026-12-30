@@ -5,5 +5,19 @@
       "game": "checkers"
     }
   ],
+  "kitchen": {
+    "appliances": [
+      {
+        "access": "plus",
+        "appliance": "mixer"
+      }
+    ],
+    "recipes": [
+      {
+        "access": "plus",
+        "recipe": 8
+      }
+    ]
+  },
   "plus": "active"
 }
