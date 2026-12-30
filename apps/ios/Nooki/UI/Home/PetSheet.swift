@@ -39,7 +39,8 @@ struct PetButton: View {
             hints.done(PetHint())
             hints.done(NeedsHint())
         } label: {
-            PetPortrait(coat: CatCoat.current(), size: 58)
+            // A header control: as tall as the others, her ring around the portrait.
+            PetPortrait(coat: CatCoat.current(), size: Size.control - 2 * Space.xs)
                 .padding(Space.xs)
                 .overlay {
                     // Her four needs, an arc each; the sheet a tap opens says the rest.
@@ -65,18 +66,6 @@ struct PetButton: View {
                     }
                     .animation(reduceMotion ? Motion.fade() : Motion.spring(), value: cue)
                 }
-                .overlay(alignment: .bottom) {
-                    // Names the button: what she asks for, or simply that her needs are here.
-                    Text(cue?.ask ?? "Needs")
-                        .font(.ourioMicro)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 7)
-                        .frame(height: 17)
-                        .glassBadge()
-                        .contentTransition(.opacity)
-                        .offset(y: 8)
-                }
                 .keyframeAnimator(initialValue: 1.0, trigger: state.care.petPulse) { view, scale in
                     view.scaleEffect(scale)
                 } keyframes: { _ in
@@ -88,10 +77,10 @@ struct PetButton: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .buttonStyle(PressScaleStyle())
-        // Above the portrait, the arrow down at it, so the hint never covers her.
-        .hint(PetHint(), arrowEdge: .bottom, target: Circle())
-        .hint(NeedsHint(), arrowEdge: .bottom, target: Circle())
-        .hint(TreatHint(), arrowEdge: .bottom, target: Circle())
+        // Under the portrait, the arrow up at it, so the hint never covers her or the header.
+        .hint(PetHint(), arrowEdge: .top, target: Circle())
+        .hint(NeedsHint(), arrowEdge: .top, target: Circle())
+        .hint(TreatHint(), arrowEdge: .top, target: Circle())
         .accessibilityLabel("\(state.petName)'s needs")
         .accessibilityValue(current.map(Self.spoken) ?? "")
         .accessibilityHint(state.pronouns.say(.opensNeeds))

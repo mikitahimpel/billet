@@ -10,16 +10,17 @@ final class RoomReturnTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoHints", "YES"]
         app.launch()
 
-        let room = app.buttons["roomSwitch.Room"]
-        XCTAssertTrue(room.waitForExistence(timeout: 60))
+        let menu = app.buttons["roomMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 60))
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.otherElements["launch-splash"])
         wait(for: [gone], timeout: 60)
         Thread.sleep(forTimeInterval: 3)
         let before = try XCTUnwrap(FloorPixels(app.screenshot().image))
         XCTAssertGreaterThan(before.shade, 0.05, "the room never drew")
 
-        for kind in ["Room", "City"] {
-            app.buttons["roomSwitch.\(kind)"].tap()
+        for kind in ["Living room", "Bedroom"] {
+            menu.tap()
+            app.buttons[kind].firstMatch.tap()
             Thread.sleep(forTimeInterval: 3)
             app.buttons["Shop"].tap()
             Thread.sleep(forTimeInterval: 10)

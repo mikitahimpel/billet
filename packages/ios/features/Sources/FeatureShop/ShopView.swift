@@ -223,7 +223,7 @@
   }
 
   /// The Shop's shelves on one glass bar in the header's slot under its controls, the same control, size and place
-  /// as the World's room switch; the shelves scroll sideways inside it, so the page never shows between them.
+  /// as the Moments switch; the shelves scroll sideways inside it, so the page never shows between them.
   public struct ShopChips: View {
     let state: any ShopHost
 

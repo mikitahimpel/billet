@@ -9,7 +9,7 @@ struct HuntStrip: View {
     let state: HomeState
     /// The room on screen.
     let room: MischiefRoom
-    /// Switches to the room the mouse is in, through the room switch's own way.
+    /// Switches to the room the mouse is in, through the room menu's own way.
     var goTo: (MischiefRoom) -> Void
     @Environment(\.haptics) private var haptics
 

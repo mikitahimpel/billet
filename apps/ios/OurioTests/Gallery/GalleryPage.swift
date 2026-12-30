@@ -94,6 +94,12 @@ enum GalleryPage: String, CaseIterable, Sendable {
                 GlassIconButton(symbol: "tray.fill", label: "Inbox", badge: .count(12)) {}
             }
         }
+        GlassGroup {
+            HStack(spacing: GlassMetrics.gap) {
+                GlassMenuButton("Living room") { Button("Bedroom") {} }
+                GlassMenuButton("Bedroom", badge: true) { Button("Living room") {} }
+            }
+        }
         ActionRow {
             SecondaryButton("Later", fullWidth: false) {}
             PrimaryButton("Answer now", fullWidth: false) {}
