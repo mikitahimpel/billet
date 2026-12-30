@@ -112,4 +112,13 @@ import UsInterface
     #expect(copy.days == 0)
     #expect(line.lead + line.rest == "You missed a day. You can bring the flame back once a month.")
   }
+
+  @Test func aBadgeIsReachedOnlyOnTheLitDayItNames() {
+    let lit = copy(LoveStreak(count: 7, lastDay: Self.day(0), best: 7), daysTogether: 40)
+    #expect(lit.badgeReached == 7)
+    let between = copy(LoveStreak(count: 8, lastDay: Self.day(0), best: 8), daysTogether: 40)
+    #expect(between.badgeReached == nil)
+    let waiting = copy(LoveStreak(count: 7, lastDay: Self.day(-1), best: 7), daysTogether: 40)
+    #expect(waiting.badgeReached == nil)
+  }
 }

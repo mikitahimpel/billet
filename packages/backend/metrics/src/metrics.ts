@@ -20,12 +20,17 @@ export interface MetricEvent {
   readonly client?: { readonly appVersion: string; readonly os: string } | undefined;
   /** The app's `ClientEventId`: a retried report carries the same one, and queries count it once. */
   readonly eventId?: string | undefined;
+  /**
+   * For what the server records: events with the same key count once, however often a retry or
+   * the partner's call records them again. It names the round or match, never a person.
+   */
+  readonly onceKey?: string | undefined;
 }
 
 const pendingOf = (
-  { userId, pairId, name, detail, value, client, eventId }: MetricEvent,
+  { userId, pairId, name, detail, value, client, eventId, onceKey }: MetricEvent,
   at: number,
-): PendingEvent => ({ userId, pairId, name, detail, value, client, eventId, at });
+): PendingEvent => ({ userId, pairId, name, detail, value, client, eventId, onceKey, at });
 
 /**
  * Events go to Basin (`EventStore`); installs' first launches to D1. Nothing here fails: a lost

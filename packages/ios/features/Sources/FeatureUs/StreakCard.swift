@@ -2,6 +2,7 @@ import Design
 import MomentsInterface
 import ProfileInterface
 import SwiftUI
+import Transport
 import UsInterface
 import WidgetInterface
 import WidgetUI
@@ -13,14 +14,13 @@ struct StreakCard: View {
   let store: StreakStore
   let daysTogether: Int?
   let partner: PartnerWords
+  let events: EventReporter
 
   var body: some View {
     // Ticks each minute so the midnight rollover shows while the tab is open.
     TimelineView(.periodic(from: .now, by: 60)) { context in
       StreakHero(
-        copy: StreakCopy(
-          streak: store.streak, on: context.date, daysTogether: daysTogether, partner: partner,
-          cat: CatProfile.name()),
+        copy: copy(on: context.date),
         restorable: store.streak.count,
         restore: { Task { await store.restore() } }
       ) {
@@ -28,6 +28,21 @@ struct StreakCard: View {
           PairToPlayButton(fullWidth: true)
         #endif
       }
+    }
+    .onAppear(perform: reportSeen)
+  }
+
+  private func copy(on date: Date) -> StreakCopy {
+    StreakCopy(
+      streak: store.streak, on: date, daysTogether: daysTogether, partner: partner,
+      cat: CatProfile.name())
+  }
+
+  /// Each time Us shows the card; on a badge's day also the badge, as `day-7`.
+  private func reportSeen() {
+    events(.streakOpened)
+    if let badge = copy(on: .now).badgeReached {
+      events(.streakMilestoneSeen, detail: "day-\(badge)")
     }
   }
 }
