@@ -83,12 +83,36 @@ struct CoinPillAnchor: PreferenceKey {
     }
 }
 
-/// Not glass themselves, so the photos stay sharp.
+/// Not glass themselves, so the photos stay sharp. Without a partner yet, their place is `PartnerInviteSlot`.
 struct CoupleButton: View {
     let state: HomeState
+    let invite: PartnerWait?
     var action: () -> Void
 
     var body: some View {
+        if let invite {
+            waiting(invite)
+        } else {
+            couple
+        }
+    }
+
+    private func waiting(_ wait: PartnerWait) -> some View {
+        HStack(spacing: -Space.m) {
+            Button(action: action) {
+                Monogram(partner: state.viewer, profile: state.profile, size: Size.control, onGlass: true)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityLabel("Couple")
+            .accessibilityHint("Opens your profile")
+            PartnerInviteSlot(
+                wait: wait, partner: state.partnerWords.subject, possessive: state.partnerWords.possessive)
+        }
+        .frame(height: Size.control)
+    }
+
+    private var couple: some View {
         Button(action: action) {
             HStack(spacing: -Space.m) {
                 Monogram(partner: state.partners.0, profile: state.profile, size: Size.control, onGlass: true)

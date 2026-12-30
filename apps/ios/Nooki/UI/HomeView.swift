@@ -452,7 +452,7 @@ struct HomeView: View {
             // view runs full-bleed under both and only its content is inset.
             .bars(fades: !showsRoom, softEdges: perfLab.isOn(.scrollEdges)) {
                 if hud != .hidden {
-                    AppHeader(state: state, erase: {
+                    AppHeader(state: state, invite: waitsForPartner ? partnerWait : nil, erase: {
                         room.stop()
                         HomeState.eraseAll()
                         state = HomeState(stores: .live(events: state.events, directory: AppGroup.container))
@@ -583,8 +583,8 @@ struct HomeView: View {
             }
             // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
             if !hunting { offerCards }
-            if waitsForPartner {
-                PartnerWaitControls(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
+            if waitsForPartner, partnerWait.isAsking {
+                CatAskBubble(wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
                     .transition(.opacity)
             }
             HStack(alignment: .bottom) {

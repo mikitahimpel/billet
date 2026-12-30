@@ -5,6 +5,8 @@ import Design
 /// Nothing sits in it but what a tab hangs under it (the World's room menu), which shares its glass container.
 struct AppHeader<Below: View>: View {
     let state: HomeState
+    /// The wait for a partner, while the account has none: the partner's avatar is then the invite.
+    let invite: PartnerWait?
     var erase: () -> Void
     @ViewBuilder var below: Below
     @State private var pairing = false
@@ -28,7 +30,7 @@ struct AppHeader<Below: View>: View {
                         .accessibilityHint("Shows your coins, how to get more and where they went")
                         .accessibilityIdentifier("coins")
 
-                    CoupleButton(state: state) { state.showsProfile = true }
+                    CoupleButton(state: state, invite: invite) { state.showsProfile = true }
                 }
                 .frame(height: Size.control)
                 below

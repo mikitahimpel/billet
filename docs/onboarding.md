@@ -63,14 +63,15 @@ About half of signed-in accounts never pair, and 40% leave the invite page with 
 like a paired one: inviting again was the avatars, Profile, "Invite your partner", "Get a code", "Send the link",
 and closing that sheet dropped the shown code, so the next one replaced a link the partner might already have.
 
-![The strip with the invite out, the cat asking, the strip with no invite](images/pairing/without-a-partner.webp)
+![The partner's empty avatar in the header, with the invite out and without](images/pairing/without-a-partner.webp)
 
-- **The strip:** while the account is signed in, past onboarding and unpaired, a glass strip over the room, above
-  the cat's portrait, reads "Mochi is waiting for your partner" (the partner's name when this phone has one). Its
-  Invite pill opens the share sheet with the link at once, making a code first when none is out
-  (`InviteSendMachine`); with a code out it reads "Your invite is out" and Send again. A code that can't be made
-  opens the pairing sheet, which says why. The rest of the strip opens the pairing sheet, for the code or the
-  partner's code. It goes as soon as the account is paired.
+- **The partner's avatar is the invite:** while the account is signed in, past onboarding and unpaired, the header
+  shows this phone's avatar and, in the partner's place, an empty glass avatar with a plus (`PartnerInviteSlot`).
+  A tap opens the share sheet with the link at once, making a code first when none is out (`InviteSendMachine`);
+  with a code out the plus is a paper plane and a tap sends it again. A code that can't be made opens the pairing
+  sheet, which says why. A long press offers "Enter your partner's code", which opens the pairing sheet; so does
+  Profile's "Invite your partner". Nothing else sits over the room for it, and the slot becomes the partner's
+  avatar as soon as the account is paired.
 - **The pairing sheet keeps a shown code** when it closes: the partner may have the link already, and a new code
   replaces it on the server. "I have their code instead" under it goes back to the choice.
 - **The cat asks** (`CatAskMachine`, `PartnerWait`): at most once a day, after the first care of the day (a pet, a
@@ -83,6 +84,6 @@ and closing that sheet dropped the shown code, so the next one replaced a link t
   the first, third and seventh day after the account was first seen unpaired, and none after. Only the next is
   pending; it is planned again each time the app leaves the front and taken back once paired (`InviteReminder`).
   A tap is `PushOpened` `invite`.
-- **The funnel:** `InviteCreated` (server) → `InviteShared` (the share sheet's answer, from onboarding, the strip,
-  the cat's line or the sheet) → `InviteLinkOpened` → `PairClaimed`. The strip and the line need no event of their
+- **The funnel:** `InviteCreated` (server) → `InviteShared` (the share sheet's answer, from onboarding, the avatar's invite,
+  the cat's line or the sheet) → `InviteLinkOpened` → `PairClaimed`. The avatar and the line need no event of their
   own: their shares are `InviteShared`, and the line's own steps are the hint events above.

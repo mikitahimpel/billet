@@ -28,7 +28,7 @@ final class PartnerWait {
     @ObservationIgnored var screenClear = false
     private var askState = CatAskMachine.State.off
     private var sendState = InviteSendMachine.State.idle
-    /// The pairing sheet, opened from the strip or when a code could not be made.
+    /// The pairing sheet, opened from the invite's long press or when a code could not be made.
     private(set) var showsPairing = false
 
     init(defaults: UserDefaults = .standard, now: @escaping @Sendable () -> Date = { .now }) {
@@ -159,9 +159,52 @@ final class PartnerWait {
     }
 }
 
-/// Over the room, above the cat's portrait: the cat waits for the partner, with Invite one tap away; once a day the
-/// cat says it instead, as a line over the portrait.
-struct PartnerWaitControls: View {
+/// The partner's place in the header while the account has none: an empty avatar with a plus that sends the invite,
+/// a paper plane once one is out. A long press offers the other way in, the partner's code.
+struct PartnerInviteSlot: View {
+    let wait: PartnerWait
+    /// `PartnerWords.subject`: "Ilya", "your partner".
+    let partner: String
+    /// `PartnerWords.possessive`: "Ilya's", "your partner's".
+    let possessive: String
+
+    @Environment(\.haptics) private var haptics
+
+    var body: some View {
+        Button {
+            haptics.play(.confirm)
+            wait.inviteTapped()
+        } label: {
+            ZStack {
+                if wait.isGettingCode {
+                    ProgressView()
+                        .tint(Ink.glassGlyph)
+                } else {
+                    Image(systemName: wait.inviteOut ? "paperplane.fill" : "plus")
+                        .font(.ourioHeadline)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .foregroundStyle(Ink.glassGlyph)
+            .frame(width: Size.control, height: Size.control)
+            // The glass sits behind the glyph and takes no touch itself: over the RealityKit room a glass view on the
+            // control swallows the tap.
+            .background { Color.clear.glass(.circle, role: .control).allowsHitTesting(false) }
+            .contentShape(.circle)
+        }
+        .buttonStyle(PressScaleStyle())
+        .disabled(wait.isGettingCode)
+        .contextMenu {
+            Button("Enter \(possessive) code", systemImage: "keyboard") { wait.pairingShown(true) }
+        }
+        .accessibilityLabel(wait.inviteOut ? "Send the invite again" : "Invite \(partner)")
+        .accessibilityHint("Sends a link with your code")
+        .accessibilityIdentifier("partner-invite")
+    }
+}
+
+/// Over the room, above the cat's portrait: once a day the cat asks for the partner, with Invite one tap away.
+struct CatAskBubble: View {
     let wait: PartnerWait
     let cat: String
     /// `PartnerWords.subject`: "Ilya", "your partner".
@@ -170,54 +213,8 @@ struct PartnerWaitControls: View {
     @Environment(\.haptics) private var haptics
 
     var body: some View {
-        Group {
-            if wait.isAsking {
-                askBubble.transition(.opacity)
-            } else {
-                strip.transition(.opacity)
-            }
-        }
-        .animation(Motion.fade(), value: wait.isAsking)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-    }
-
-    private var strip: some View {
-        HStack(spacing: Space.s) {
-            Button { wait.pairingShown(true) } label: {
-                HStack(spacing: Space.s) {
-                    Image(systemName: "pawprint.fill")
-                        .font(.ourioCallout)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("\(cat) is waiting for \(partner)")
-                            .font(.ourioCallout.weight(.semibold))
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if wait.inviteOut {
-                            Text("Your invite is out")
-                                .font(.ourioCaption)
-                                .foregroundStyle(Ink.glassGlyphSecondary)
-                        }
-                    }
-                }
-                .foregroundStyle(Ink.glassGlyph)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(PressScaleStyle())
-            .accessibilityHint("Shows your code, or lets you enter your partner's")
-            .accessibilityIdentifier("partner-wait")
-
-            inviteButton(title: wait.inviteOut ? String(localized: "Send again") : String(localized: "Invite")) {
-                haptics.play(.confirm)
-                wait.inviteTapped()
-            }
-            .accessibilityIdentifier("partner-wait-invite")
-        }
-        .padding(.leading, Space.l)
-        .padding(.trailing, Space.xs)
-        .padding(.vertical, Space.xs)
-        .glass(.capsule, role: .bar)
+        askBubble
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var askBubble: some View {
