@@ -202,7 +202,7 @@ final class FryStation: KitchenStation {
         if case .cooking(let pan) = state {
             if !burnt { look.show(brown: pan.brown, flipped: flipped) }
             kit.feel.hum(pan.airborne ? 0 : Float(0.15 + pan.brown * 0.35), sharpness: 0.6)
-            let label = pan.inWindow ? "Golden! Toss it" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Browning")
+            let label = pan.inWindow ? "Toss it!" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Browning")
             kit.deck.show(min(pan.brown, 1), label)
             if pan.brown > GoldenWindow.end, Float.random(in: 0...1) < 0.1 {
                 puffs.rise(at: foodHome + [0, 0.008, 0], color: 0xB8AFA6, size: 0.006)

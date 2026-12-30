@@ -456,8 +456,10 @@ private struct KitchenResultSheet: View {
     var body: some View {
         BilletSheet(result.line(pronouns: CatProfile.pronouns()), size: .fit) {
             GroupedSection {
-                Row(result.careLabel, symbol: result.game.symbol) { EmptyView() }
-                    .accessibilityIdentifier("game.care")
+                Row(result.careLabel, symbol: result.game.symbol) {
+                    if result.game == .cook { stars }
+                }
+                .accessibilityIdentifier("game.care")
                 // Tasting a dish earns nothing, and says so by leaving the coins out.
                 if result.coins > 0 {
                     Row("Coins", symbol: "star.circle.fill") {
@@ -486,6 +488,15 @@ private struct KitchenResultSheet: View {
                 SecondaryButton("Cook again", style: .quiet, action: again)
             }
         }
+    }
+
+    /// The dish's stars: the cook's score is its stars out of three (`CookStage.finish`).
+    private var stars: some View {
+        let count = min(max(Int((Double(result.score) * 3 / 100).rounded()), 0), 3)
+        return Text(String(repeating: "★", count: count) + String(repeating: "☆", count: 3 - count))
+            .font(.ourioHeadline)
+            .foregroundStyle(Ink.text)
+            .accessibilityLabel("\(count) of 3 stars")
     }
 }
 
