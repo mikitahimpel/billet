@@ -422,8 +422,8 @@ export const makeWorld = (pairs: ReadonlyArray<readonly [PairId, UserId, UserId]
       roomOf(pairId).settled.pipe(
         Effect.map((state) => (state._tag === "Active" ? shopOf(state) : null)),
       ),
-    order: (pairId, by, id, offer, utcOffsetSeconds, terms) =>
-      roomOf(pairId).order(by, id, offer, utcOffsetSeconds, terms),
+    order: (pairId, by, id, offer, utcOffsetSeconds, terms, pass) =>
+      roomOf(pairId).order(by, id, offer, utcOffsetSeconds, terms, pass),
     openGift: (pairId, by, utcOffsetSeconds) => roomOf(pairId).openGift(by, utcOffsetSeconds),
     claimBonus: (pairId, by, collection) => roomOf(pairId).claimBonus(by, collection),
     earn: (pairId, by, event, utcOffsetSeconds) => roomOf(pairId).earn(by, event, utcOffsetSeconds),

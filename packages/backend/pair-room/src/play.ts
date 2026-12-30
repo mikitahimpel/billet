@@ -1,7 +1,20 @@
 import { Clock, Context, Effect, Layer, Schema, Semaphore } from "effect";
 import { EpochMillis, type UserId } from "@billet/contracts-domain/ids";
 import type { PairGameKind } from "@billet/contracts-domain/pair-game";
-import { PlayGame, type PlayAccess, type PlayPlus } from "@billet/contracts-http-api/play";
+import {
+  ApplianceId,
+  plusAppliances,
+  plusRecipes,
+  recipeIds,
+  type RecipeId,
+} from "@billet/contracts-domain/kitchen";
+import {
+  PlayGame,
+  type KitchenAccess,
+  type PlayAccess,
+  type PlayKitchen,
+  type PlayPlus,
+} from "@billet/contracts-http-api/play";
 import { RoomStore } from "./room-store.ts";
 
 /**
@@ -58,6 +71,55 @@ export const playAccessOf = (plus: PlayPlus, used: boolean): PlayAccess => {
       return used ? "locked" : "freeGameLeft";
   }
 };
+
+/** A kitchen recipe's or appliance's access; `listed`: it is part of Plus. */
+export const kitchenAccessOf = (plus: PlayPlus, listed: boolean): KitchenAccess => {
+  if (!listed) return "free";
+  switch (plus) {
+    case "active":
+      return "plus";
+    case "closed":
+      return "free";
+    case "offered":
+      return "locked";
+  }
+};
+
+/** Which recipes and appliances are part of Plus: the contract's lists, or a test's. */
+export interface KitchenPlusLists {
+  readonly recipes: ReadonlyArray<RecipeId>;
+  readonly appliances: ReadonlyArray<ApplianceId>;
+}
+
+export const kitchenPlusLists: KitchenPlusLists = {
+  recipes: plusRecipes,
+  appliances: plusAppliances,
+};
+
+/** Every recipe, then every appliance, with its access for a pair whose Plus is `plus`. */
+export const playKitchenOf = (
+  plus: PlayPlus,
+  lists: KitchenPlusLists = kitchenPlusLists,
+): PlayKitchen => ({
+  recipes: recipeIds.map((recipe) => ({
+    recipe,
+    access: kitchenAccessOf(plus, lists.recipes.includes(recipe)),
+  })),
+  appliances: ApplianceId.literals.map((appliance) => ({
+    appliance,
+    access: kitchenAccessOf(plus, lists.appliances.includes(appliance)),
+  })),
+});
+
+/**
+ * Pure. Whether an order of `appliance` under `pass` is refused: a Plus appliance, where Plus is
+ * offered and the pair has none. A pass of `open` or `plus`, or none, refuses nothing.
+ */
+export const applianceNeedsPlus = (
+  appliance: ApplianceId,
+  pass: PlayPass | undefined,
+  listed: ReadonlyArray<ApplianceId> = plusAppliances,
+): boolean => pass === "metered" && listed.includes(appliance);
 
 /** The Plus game a pair game is, if it is one. The kitchen stays free. */
 export const playGameOfPairGame = (kind: PairGameKind): PlayGame | undefined => {

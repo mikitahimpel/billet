@@ -113,6 +113,23 @@ pieces, inks and postage the packs were sized against; add them there when the o
 pack sizes again. Appliances are not in Plus parcels and not kept through a re-pairing. The
 server does not check a dish against appliances: what a pair cooks is cosmetic.
 
+### Ourio Plus
+
+Recipes and appliances can be part of Ourio Plus, through the same access as the chest's games
+([games-in-room.md](games-in-room.md#server)). Which ones is data: `plusRecipes` and
+`plusAppliances` in `packages/contracts/domain/src/kitchen.ts`, both empty, so nothing is locked
+until the owner lists some. `GET /v1/play` answers `kitchen`: every recipe id and every appliance
+with `free`, `plus` or `locked`. A listed item is `plus` for a pair with Plus, `free` wherever
+Plus is closed (the Plus gate; `play-place` off or a build below 1.2 answer 404, read as all
+free), and `locked` where Plus is offered and the pair has none; there is no free first one. An
+item not listed is always `free`.
+
+An order of a listed appliance carries the buyer's pass into the room; `metered` refuses it
+(`NeedsPlus`, a 403 `InvalidRequest`), and an appliance the pair owns stays owned. The server
+knows no recipes, so a locked recipe is the phone's alone. The recipe book and the Shop's shelf
+open a locked item's page (what Plus adds, "See Ourio Plus", "Not now"), and its Plus sheet
+reports the place `kitchen`.
+
 ## Sending a dish
 
 No new route and no new table: a new kind, `kitchen`, on the `/v1/pair-games` move log, and the

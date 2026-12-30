@@ -34,7 +34,7 @@ import type { RiddleCommand, RiddleResult } from "@billet/backend-pair-room/ridd
 import type { SchoolCommand, SchoolResult } from "@billet/backend-pair-room/school";
 import type { StoryCommand, StoryResult } from "@billet/backend-pair-room/story";
 import type { PairGamesCommand, PairGamesResult } from "@billet/backend-pair-room/pair-games";
-import type { PlayCommand, PlayResult } from "@billet/backend-pair-room/play";
+import type { PlayCommand, PlayPass, PlayResult } from "@billet/backend-pair-room/play";
 import type { ListsResult } from "@billet/backend-pair-room/lists";
 import type { CatNudgesSaved } from "@billet/backend-pair-room/cat-nudge";
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
@@ -104,6 +104,7 @@ export class PairRooms extends Context.Service<
       offer: ShopOffer,
       utcOffsetSeconds?: number,
       terms?: PriceTerms,
+      pass?: PlayPass,
     ) => Effect.Effect<RoomDecision, NotesUnavailable>;
     /** Opens the pair's gift of the local day, once a day for the pair. */
     readonly openGift: (

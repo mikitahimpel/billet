@@ -140,6 +140,8 @@ export const RoomRejection = Schema.TaggedUnion({
   PriceChanged: { price: Schema.Int },
   /** An order the catalog does not sell now: an unknown piece, or a featured set out of its week. */
   NotOffered: {},
+  /** An order of a Plus appliance by a pair without Plus, where Plus is offered. */
+  NeedsPlus: {},
   /** A reaction to a note the room does not hold. */
   NoteNotFound: {},
   /** A reaction to the reactor's own note. */

@@ -234,6 +234,17 @@ describe("unlocking a stamp or a seal", () => {
     });
   });
 
+  it("sells an appliance to a pair without Plus while no appliance is part of Plus", () => {
+    const metered = RoomCommand.cases.Order.make({
+      id: uuid(1),
+      by: alice,
+      offer: { _tag: "Appliance", appliance: "oven" },
+      at: monday,
+      pass: "metered",
+    });
+    expect(accept(rich, metered).state.appliances).toEqual(["oven"]);
+  });
+
   it("refuses one the pair has, one the balance cannot pay, a raised price and a stranger", () => {
     const owned = accept(rich, order(1, { _tag: "Postage", postage: "stamp-moon" })).state;
     expect(

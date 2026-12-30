@@ -20,6 +20,7 @@ import { LayoutChange } from "@billet/contracts-domain/decor";
 import { CollectionId, RoomItemId, ShopOffer } from "@billet/contracts-domain/shop";
 import { PriceTerms } from "@billet/contracts-domain/shop-catalog";
 import { PresenceState } from "@billet/contracts-realtime/client-message";
+import { PlayPass } from "./play.ts";
 import { RiddleReward, RiddleWrite } from "./riddle-rules.ts";
 
 /** Who claimed the invite, and when. */
@@ -81,6 +82,8 @@ export const RoomCommand = Schema.TaggedUnion({
     at: EpochMillis,
     utcOffsetSeconds: Schema.optionalKey(UtcOffsetSeconds),
     terms: Schema.optionalKey(PriceTerms),
+    /** The buyer's pass, for a Plus appliance; `metered` refuses it. Absent, nothing is locked. */
+    pass: Schema.optionalKey(PlayPass),
   },
   /**
    * Stands a piece in the room, moves it, or takes it back to the closet. `id` is applied once, in the

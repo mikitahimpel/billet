@@ -10,6 +10,8 @@ import { principalOf, respondFailures, type RouteFailure } from "@billet/backend
 import { CoinEntryId } from "@billet/contracts-domain/coins";
 import { MediaKey } from "@billet/contracts-domain/ids";
 import { ApiError } from "@billet/contracts-http-api/api-error";
+import { clientInfoOf } from "@billet/contracts-http-api/client-info";
+import type { PairId } from "@billet/contracts-domain/pair-id";
 import {
   BuyRequest,
   BuyResponse,
@@ -51,9 +53,11 @@ import type {
   PriceChanged,
   NotesNotFound,
   NotesUnavailable,
+  PlusNeeded,
 } from "./notes-error.ts";
 import { contentTypeOf } from "./image-type.ts";
 import { NotesService } from "./notes-service.ts";
+import { PlayAccess, playPassFor } from "./play-access.ts";
 
 /** A rendered note or resized photo fits; a Worker holds the whole image in memory. */
 export const imageSizeLimit = ByteSize.mebibytes(10);
@@ -122,6 +126,7 @@ const respondNotesFailures = <R>(
     | GiftTaken
     | BonusTaken
     | CatNotAdopted
+    | PlusNeeded
     | NotesUnavailable,
     R
   >,
@@ -148,6 +153,8 @@ const respondNotesFailures = <R>(
       BonusTaken: ({ collection }) =>
         respondError(ApiError.cases.BonusTaken.make({ collection }), { status: 409 }),
       CatNotAdopted: () => respondError(ApiError.cases.CatNotAdopted.make({}), { status: 409 }),
+      // As a refused game start: only a caller at 1.2 or later meets it; `ApiError` has no case.
+      PlusNeeded: () => respondError(ApiError.cases.InvalidRequest.make({}), { status: 403 }),
       NotesUnavailable: (error) =>
         Effect.logError("notes unavailable", error).pipe(
           Effect.andThen(respondError(ApiError.cases.Unavailable.make({}), { status: 503 })),
@@ -159,6 +166,7 @@ const respondNotesFailures = <R>(
 export const NotesRoutes = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const notes = yield* NotesService;
+    const access = yield* PlayAccess;
     const principal = principalOf(yield* AuthService);
 
     yield* router.add(
@@ -272,7 +280,10 @@ export const NotesRoutes = HttpRouter.use((router) =>
         const request = yield* HttpServerRequest.schemaBodyJson(OrderRequest).pipe(
           Effect.provideService(HttpIncomingMessage.MaxBodySize, buySizeLimit),
         );
-        return yield* respondOrder(yield* notes.order(userId, request), { headers: shopHeaders });
+        const { appVersion } = clientInfoOf((yield* HttpServerRequest.HttpServerRequest).headers);
+        const passFor = (pairId: PairId) => playPassFor(access, userId, pairId, appVersion);
+        const ordered = yield* notes.order(userId, request, passFor);
+        return yield* respondOrder(ordered, { headers: shopHeaders });
       }).pipe(respondNotesFailures),
     );
 

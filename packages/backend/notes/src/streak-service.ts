@@ -89,6 +89,7 @@ export class StreakService extends Context.Service<
                 case "NotSold":
                 case "OfferOwned":
                 case "NotOffered":
+                case "NeedsPlus":
                 case "NoteNotFound":
                 case "OwnNote":
                 case "NotReactable":

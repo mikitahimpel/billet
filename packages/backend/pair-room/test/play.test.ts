@@ -5,12 +5,15 @@ import type { EpochMillis } from "@billet/contracts-domain/ids";
 import type { PlayPlus } from "@billet/contracts-http-api/play";
 import { RoomStore } from "../src/room-store.ts";
 import {
+  applianceNeedsPlus,
   decidePlayClaim,
+  kitchenAccessOf,
   type PlayFreeRow,
   type PlayPass,
   PlayRoom,
   playAccessOf,
   playGameOfPairGame,
+  playKitchenOf,
 } from "../src/play.ts";
 import { memoryPlayFree } from "./memory-play-store.ts";
 import { active, alice, bob, mallory, vacant } from "./samples.ts";
@@ -84,6 +87,66 @@ describe("playAccessOf", () => {
     expect(playGameOfPairGame("keys")).toBe("keys");
     expect(playGameOfPairGame("checkers")).toBe("checkers");
     expect(playGameOfPairGame("kitchen")).toBeUndefined();
+  });
+});
+
+describe("kitchenAccessOf", () => {
+  const table: ReadonlyArray<readonly [PlayPlus, boolean, string]> = [
+    ["active", false, "free"],
+    ["active", true, "plus"],
+    ["closed", false, "free"],
+    ["closed", true, "free"],
+    ["offered", false, "free"],
+    ["offered", true, "locked"],
+  ];
+
+  it.each(table)("Plus %s, listed %s: %s", (plus, listed, access) => {
+    expect(kitchenAccessOf(plus, listed)).toBe(access);
+  });
+});
+
+describe("playKitchenOf", () => {
+  it("lists every recipe by id and every appliance, all free while nothing is Plus", () => {
+    const kitchen = playKitchenOf("offered");
+    expect(kitchen.recipes.map((entry) => entry.recipe)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(kitchen.appliances.map((entry) => entry.appliance)).toEqual([
+      "stove",
+      "blender",
+      "mixer",
+      "oven",
+    ]);
+    const accesses = [...kitchen.recipes, ...kitchen.appliances].map((entry) => entry.access);
+    expect(new Set(accesses)).toEqual(new Set(["free"]));
+  });
+
+  it("locks only the listed items for a pair offered Plus", () => {
+    const lists = { recipes: [7, 8], appliances: ["mixer" as const] };
+    const kitchen = playKitchenOf("offered", lists);
+    const locked = kitchen.recipes.filter((entry) => entry.access === "locked");
+    expect(locked.map((entry) => entry.recipe)).toEqual([7, 8]);
+    expect(kitchen.appliances.filter((entry) => entry.access === "locked")).toEqual([
+      { appliance: "mixer", access: "locked" },
+    ]);
+    expect(playKitchenOf("active", lists).recipes[7]).toEqual({ recipe: 7, access: "plus" });
+    expect(playKitchenOf("closed", lists).recipes[7]).toEqual({ recipe: 7, access: "free" });
+  });
+});
+
+describe("applianceNeedsPlus", () => {
+  const table: ReadonlyArray<readonly [PlayPass | undefined, boolean, boolean]> = [
+    ["metered", true, true],
+    ["metered", false, false],
+    ["plus", true, false],
+    ["open", true, false],
+    [undefined, true, false],
+  ];
+
+  it.each(table)("pass %s, listed %s: refused %s", (pass, listed, refused) => {
+    expect(applianceNeedsPlus("oven", pass, listed ? ["oven"] : [])).toBe(refused);
+  });
+
+  it("refuses nothing while no appliance is Plus", () => {
+    expect(applianceNeedsPlus("oven", "metered")).toBe(false);
   });
 });
 

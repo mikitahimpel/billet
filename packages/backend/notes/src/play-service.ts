@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Option } from "effect";
 import type { UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import { PlayGame, type PlayResponse } from "@billet/contracts-http-api/play";
-import { playAccessOf, type PlayResult } from "@billet/backend-pair-room/play";
+import { playAccessOf, playKitchenOf, type PlayResult } from "@billet/backend-pair-room/play";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { annotateRefs } from "@billet/backend-observability/opaque-ref";
 import { NotesNotFound, NotesUnavailable } from "./notes-error.ts";
@@ -11,7 +11,10 @@ import { PlayAccess } from "./play-access.ts";
 
 const directoryUnavailable = () => new NotesUnavailable({ reason: "directory-unavailable" });
 
-/** The chest's Plus games for the caller's pair. No partner, or the place off, is `NotesNotFound`. */
+/**
+ * The chest's Plus games and the kitchen's Plus items for the caller's pair. No partner, or the
+ * place off, is `NotesNotFound`.
+ */
 export class PlayService extends Context.Service<
   PlayService,
   {
@@ -77,7 +80,7 @@ export class PlayService extends Context.Service<
           game,
           access: playAccessOf(plus, used.has(game)),
         }));
-        return { plus, games };
+        return { plus, games, kitchen: playKitchenOf(plus) };
       });
 
       return PlayService.of({ view });

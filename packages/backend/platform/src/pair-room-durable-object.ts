@@ -98,7 +98,12 @@ import {
   type PairGamesCommand,
   type PairGamesResult,
 } from "@billet/backend-pair-room/pair-games";
-import { PlayRoom, type PlayCommand, type PlayResult } from "@billet/backend-pair-room/play";
+import {
+  PlayRoom,
+  type PlayCommand,
+  type PlayPass,
+  type PlayResult,
+} from "@billet/backend-pair-room/play";
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
 import { EconomyTapLive } from "./economy-sink-live.ts";
 import { PairRoomLive } from "./pair-room-runtime.ts";
@@ -1249,9 +1254,10 @@ export class PairRoom extends DurableObject {
     offer: ShopOffer,
     utcOffsetSeconds?: number,
     terms?: PriceTerms,
+    pass?: PlayPass,
   ): Promise<RoomDecision> {
     const decision = await this.run(
-      (room) => room.order(by, id, offer, utcOffsetSeconds, terms),
+      (room) => room.order(by, id, offer, utcOffsetSeconds, terms, pass),
       "PairRoom.order",
     );
     return this.afterCoins(decision, by);

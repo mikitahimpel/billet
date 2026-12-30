@@ -79,6 +79,7 @@ export class ReactionService extends Context.Service<
             case "NotSold":
             case "OfferOwned":
             case "NotOffered":
+            case "NeedsPlus":
             case "GiftTaken":
             case "CollectionIncomplete":
             case "LayoutRefused":
