@@ -193,6 +193,7 @@ export const roundups: Roundup[] = [
         },
         see: [
           { href: "/best-couple-widget-apps/", label: "the full couple widget list" },
+          { href: "/love-notes-widget-for-couples/", label: "love notes widgets" },
           { href: "/features/widgets-and-notifications/", label: "Ourio's six widgets" },
         ],
       },
@@ -737,6 +738,7 @@ export const roundups: Roundup[] = [
         see: [
           { href: "/questions-to-ask-your-partner/", label: "150 questions to ask your partner" },
           { href: "/date-night-ideas-at-home/", label: "date night ideas at home" },
+          { href: "/long-distance-couple-games/", label: "long distance couple games" },
         ],
       },
     ],
@@ -775,6 +777,321 @@ export const roundups: Roundup[] = [
         question: "Which couple game apps work on Android?",
         answer:
           "Paired, Plato, Lovewick and Evergreen are on Google Play. GamePigeon runs only in iMessage, and Ourio is iPhone-only for now.",
+      },
+    ],
+    updated: december30,
+    rows: ["games", "questions", "chat"],
+    feature: { slug: "games", label: "Ourio's couples games" },
+  },
+  {
+    slug: "love-notes-widget-for-couples",
+    title: "Love notes widget for couples: 7 iPhone apps compared",
+    description:
+      "7 apps that put a love note on your partner's iPhone screen: Ourio, noteit, lovelee, Loveya and more. Typed or drawn, Lock Screen or Home Screen, with prices.",
+    summary:
+      "Seven iPhone apps that show your partner's love notes in a widget, by where the note appears and what it costs.",
+    label: "Love notes widgets",
+    h1: "Love notes widgets for couples: 7 apps for iPhone",
+    lead: "The best love notes widget depends on where you want the note to appear and whether you type or draw it. Ourio shows typed notes on the Lock Screen and drawn ones on the Lock Screen or Home Screen. noteit and lovelee put notes and drawings on the Home Screen, and Love Notes Widget by PumPum shows typed notes on either. We compared 7 apps for iPhone.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play; Android says Yes only where we found the app on Google Play. The rest is ordered by number of App Store ratings, with the apps few people have rated at the end.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Notes on the Lock Screen: typed ones in the Note widget, handwritten ones in the Drawing widget, which also comes in three Home Screen sizes.",
+      },
+      {
+        app: "noteit",
+        bestFor: "Pictures and drawings on the Home Screen when one of you has Android.",
+      },
+      {
+        app: "Note Widget - Love Drawing",
+        bestFor: "Text, picture and video widgets for a partner and friends in the same app.",
+      },
+      {
+        app: "lovelee",
+        bestFor: "Letters, doodles and photos next to a daily question and small games.",
+      },
+      {
+        app: "Loveya",
+        bestFor:
+          "Handwritten notes your partner can watch being drawn and draw a reply on. It needs iOS 26.",
+      },
+      {
+        app: "Love Notes Widget by PumPum",
+        bestFor:
+          "Typed notes and nothing else. Its last update was in March 2025, so try it before you rely on it.",
+      },
+      {
+        app: "LoveSketch",
+        bestFor: "Up to two drawn notes a day on the Home Screen without paying.",
+      },
+    ],
+    sections: [
+      {
+        id: "where",
+        heading: "Typed or drawn, Lock Screen or Home Screen",
+        body: [
+          "For typed notes on the Lock Screen, pick Ourio or Love Notes Widget by PumPum. For drawn notes on the Home Screen, all of these except PumPum's app work, and the differences are price and what else is in the app.",
+          "A Lock Screen widget is seen every time your partner picks up the phone, but it's small and iOS shows it in one tint. A Home Screen widget has room for color and longer notes, and it's only seen after unlocking.",
+        ],
+        table: {
+          caption: "Love notes apps for iPhone: what you send, where it shows and the price.",
+          head: ["App", "What you send", "Where it shows", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "A typed note of up to 120 characters, or a drawing",
+              "Notes: Lock Screen. Drawings: Lock Screen and Home Screen",
+              price("Ourio"),
+            ],
+            ["noteit", "A note, picture or drawing", "Home Screen", price("noteit")],
+            [
+              "Note Widget - Love Drawing",
+              "Text, a picture, a video or a drawing",
+              "Home Screen",
+              price("Note Widget - Love Drawing"),
+            ],
+            ["lovelee", "A letter, doodle or photo", "Home Screen", price("lovelee")],
+            [
+              "Loveya",
+              "A handwritten note, or a photo you write on",
+              "Home Screen",
+              price("Loveya"),
+            ],
+            [
+              "Love Notes Widget by PumPum",
+              "A typed note",
+              "Home Screen and Lock Screen",
+              price("Love Notes Widget by PumPum"),
+            ],
+            ["LoveSketch", "A drawing", "Home Screen", price("LoveSketch")],
+          ],
+        },
+      },
+      {
+        id: "setup",
+        heading: "How to put your partner's note on your Lock Screen with Ourio",
+        body: [
+          "Each of you adds the widget on your own iPhone, because no app can add it for you. You both need iOS 18 or later.",
+        ],
+        bullets: [
+          "Install Ourio on both iPhones and pair them with one code.",
+          "Touch and hold the Lock Screen, tap Customize and choose Lock Screen.",
+          "Tap the widget area under the clock, pick Ourio and choose the wide Note widget.",
+          "Write a note in Ourio. Your partner gets a notification, and the Note widget shows your latest note with your name under it.",
+          "For a note on the Home Screen, write it by hand on the drawing canvas and add the Drawing widget there.",
+        ],
+        see: [
+          { href: "/features/lock-screen-drawings/", label: "how Lock Screen drawings work" },
+          { href: "/lock-screen-drawing-ideas/", label: "ideas for what to draw" },
+        ],
+      },
+      {
+        id: "what-to-write",
+        heading: "What to write in a love note this short",
+        body: [
+          "One specific thing beats a long message. The wide Lock Screen widget has room for about three lines, so write what your partner can read at a glance:",
+        ],
+        bullets: [
+          "Something from today: “You were great in that meeting. I heard all of it through the wall.”",
+          "Something to look forward to: “Friday, 7 pm. Wear the green jacket.”",
+          "A thank you with a reason: “Thanks for the coffee. I found it at 9:40, still warm.”",
+          "A small promise: “Dishes are mine tonight.”",
+          "A goodnight they'll read in the morning: “Good morning from last night's me.”",
+        ],
+      },
+    ],
+    questions: [
+      {
+        question: "What is the best love notes widget app for couples?",
+        answer:
+          "For notes on the Lock Screen, Ourio. For pictures and drawings on the Home Screen, noteit has the most App Store ratings of the 7 and is on Android too. For handwritten notes that replay as they were drawn, Loveya, if you both have iOS 26.",
+      },
+      {
+        question: "Can I send a note to my partner's Lock Screen?",
+        answer:
+          "Yes, if they add a widget for it. In Ourio, the Note widget shows your latest typed note on their Lock Screen and the Drawing widget shows your latest drawing. Love Notes Widget by PumPum also has a Lock Screen widget.",
+      },
+      {
+        question: "Can I put Ourio's typed notes on the Home Screen?",
+        answer:
+          "No, the Note widget is for the Lock Screen only. To get a note onto your partner's Home Screen, write it by hand on the drawing canvas: the Drawing widget comes in small, medium and large.",
+      },
+      {
+        question: "Do old notes disappear?",
+        answer:
+          "Not in Ourio. The widget shows only the latest note, and all of them stay in the app, grouped by month. LoveSketch keeps the full drawing history for Premium.",
+      },
+      {
+        question: "Is there a free love notes widget?",
+        answer:
+          "Yes. You can send notes and drawings in Ourio for free, and Love Notes Widget by PumPum lists no in-app purchases. LoveSketch is free for one canvas and two sends a day. The other four are free to download and sell a subscription.",
+      },
+      {
+        question: "Which love notes apps work on Android?",
+        answer:
+          "We found noteit and lovelee on Google Play. Ourio is iPhone-only for now, so both of you need an iPhone.",
+      },
+    ],
+    updated: december30,
+    rows: ["widgets", "drawing", "questions", "games"],
+    feature: { slug: "widgets-and-notifications", label: "Ourio's widgets" },
+  },
+  {
+    slug: "long-distance-couple-games",
+    title: "Long distance couple games: 6 apps to play apart",
+    description:
+      "6 game apps for long distance couples on iPhone: Ourio, Words With Friends, GamePigeon, Couple Game, Plato and Couppy. Which need you both online, with prices.",
+    summary:
+      "Six iPhone game apps for long distance couples, split by whether you both have to be online at once.",
+    label: "Long distance couple games",
+    h1: "Long distance couple games: 6 apps to play apart",
+    lead: "The best long distance couple games depend on whether you're free at the same time. If you're in different time zones, pick games you play in turns: Ourio, Words With Friends, GamePigeon or Couple Game. If you can both be online, Couppy runs live games by room code and Plato has about 50 games with chat. We compared 6 apps for iPhone.",
+    method:
+      "We make Ourio, so it's first and you should read this as our view. The other apps' facts come from their US App Store pages, websites and Google Play; Android says Yes only where we found the app on Google Play. The rest is ordered by how well it works when you're not free at the same time.",
+    picks: [
+      {
+        app: "Ourio",
+        bestFor:
+          "Games about the two of you, in turns: a daily quiz, Draw & guess, tier lists and a couple quiz.",
+      },
+      {
+        app: "Words With Friends",
+        bestFor:
+          "One long word game you each move in when you have a minute, on iPhone and Android.",
+      },
+      {
+        app: "GamePigeon",
+        bestFor: "Chess, Sea Battle and 8-Ball inside iMessage, if you both have an iPhone.",
+      },
+      {
+        app: "Couple Game",
+        bestFor: "Quizzes where you each answer, then guess what the other said.",
+      },
+      {
+        app: "Plato",
+        bestFor: "A game evening with voice chat in the same app, on iPhone and Android.",
+      },
+      {
+        app: "Couppy",
+        bestFor:
+          "Quick live games during a video call. It has few ratings so far, and they're low.",
+      },
+    ],
+    sections: [
+      {
+        id: "time-zones",
+        heading: "Games for couples in different time zones",
+        body: [
+          "Choose games that wait for you. In a turn-based game you play your part before work, and your partner plays theirs when they wake up, so an eight-hour difference costs you nothing. Live games are better kept for a call you've already planned.",
+        ],
+        table: {
+          caption: "Long distance couple games: how you play, what you play and the price.",
+          head: ["App", "Both online at once?", "What you play", "Price"],
+          rows: [
+            [
+              "Ourio",
+              "No, you take turns",
+              "Who knows who, Draw & guess, tier lists, a couple quiz",
+              price("Ourio"),
+            ],
+            [
+              "Words With Friends",
+              "No, you take turns",
+              "A crossword-style word game",
+              price("Words With Friends"),
+            ],
+            [
+              "GamePigeon",
+              "No, each move is an iMessage",
+              "24 games, like Chess, Sea Battle and Word Hunt",
+              price("GamePigeon"),
+            ],
+            [
+              "Couple Game",
+              "No, you answer and wait for your partner",
+              "Quizzes about each other",
+              price("Couple Game"),
+            ],
+            [
+              "Plato",
+              "Its store page doesn't say which games wait for a turn",
+              "About 50 games, like Pool, Ludo and Werewolf",
+              price("Plato"),
+            ],
+            [
+              "Couppy",
+              "Yes, in its Distance mode",
+              "More than 50 short games, like Battleship and Connect 4",
+              price("Couppy"),
+            ],
+          ],
+        },
+        see: [
+          { href: "/long-distance-date-ideas/", label: "long distance date ideas" },
+          { href: "/long-distance-couples-apps/", label: "apps for long distance couples" },
+        ],
+      },
+      {
+        id: "week",
+        heading: "How to play every day without scheduling it",
+        body: [
+          "Give each kind of game its own moment. A daily one keeps you in touch, a slow one is always open, and a live one gives the weekly call something to do.",
+        ],
+        bullets: [
+          "Every day: five questions of Ourio's Who knows who. One answers, the other guesses, and the answers open together.",
+          "All week: one game of Words With Friends, or Chess in GamePigeon, with no deadline.",
+          "When something funny happens: draw it as a Draw & guess riddle and let your partner find it later.",
+          "On the weekend call: a live game in Couppy or Plato, or a tier list you fill in and then argue about.",
+        ],
+      },
+      {
+        id: "no-app",
+        heading: "Long distance games that need no app",
+        body: ["A call or a chat is enough for these:"],
+        bullets: [
+          "Twenty questions: one thinks of a thing, the other has 20 yes-or-no questions.",
+          "Two truths and a lie, about your week apart.",
+          "Photo hunt: name a color or a shape, and you both have ten minutes to photograph it.",
+          "Same recipe, two kitchens: cook it on video and compare the plates.",
+        ],
+        see: [
+          { href: "/questions-to-ask-your-partner/", label: "150 questions to ask your partner" },
+        ],
+      },
+    ],
+    questions: [
+      {
+        question: "What games can long distance couples play on their phones?",
+        answer:
+          "Quizzes about each other in Ourio or Couple Game, a word game in Words With Friends, iMessage classics like 8-Ball and Sea Battle in GamePigeon, and live games in Plato or Couppy.",
+      },
+      {
+        question: "What can we play if we're in different time zones?",
+        answer:
+          "Turn-based games. Ourio, Words With Friends, GamePigeon and Couple Game don't need you both online at once: you play your part, and your partner plays theirs later.",
+      },
+      {
+        question: "Are there free games for long distance couples?",
+        answer:
+          "Yes. Ourio's four games are free, and the other 5 apps are free to download. They sell coins, packs or a subscription.",
+      },
+      {
+        question: "What can we play live during a video call?",
+        answer:
+          "Couppy's Distance mode connects two phones with a room code, and Plato has multiplayer games with its own voice chat. Twenty questions and two truths and a lie need only the call.",
+      },
+      {
+        question: "Which long distance couple games work on Android?",
+        answer:
+          "We found Words With Friends and Plato on Google Play. GamePigeon runs in iMessage, and Ourio is iPhone-only for now, so both of you need an iPhone for those.",
+      },
+      {
+        question: "How do you make long distance feel less like only texting?",
+        answer:
+          "Do something small together every day that isn't a conversation: a quiz question, one move in a game or a drawing on each other's Lock Screens. It gives you something to talk about besides how the day went.",
       },
     ],
     updated: december30,
@@ -941,6 +1258,7 @@ export const roundups: Roundup[] = [
         },
         see: [
           { href: "/long-distance-date-ideas/", label: "long distance date ideas" },
+          { href: "/long-distance-couple-games/", label: "long distance couple games" },
           { href: "/long-distance-relationship-app/", label: "how Ourio works for long distance" },
         ],
       },

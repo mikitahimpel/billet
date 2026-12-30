@@ -208,7 +208,14 @@ export const featureList: Feature[] = [
         heading: "A canvas that is their Lock Screen",
         body: [
           "You see exactly where your doodle will sit next to the clock. Set the background to a paper color or to a photo from your Moments, then draw over it.",
+        ],
+      },
+      {
+        id: "draw-together",
+        heading: "Draw together, live",
+        body: [
           "If you both have the canvas open at the same time, you see each other's strokes as they happen, with “is drawing…” at the top. It's the closest thing to sitting next to each other with one sheet of paper.",
+          "Try it on a call: one starts a picture, the other finishes it. If you're not free at the same time, send your drawing as usual and it waits in the widget.",
         ],
       },
       {
@@ -377,6 +384,7 @@ export const featureList: Feature[] = [
       "widgets-and-notifications",
       "moments",
       "games",
+      "love-notes-widget-for-couples",
       "best-couple-widget-apps",
     ],
   },
@@ -1243,6 +1251,7 @@ export const featureList: Feature[] = [
     ],
     related: [
       "couples-games-app",
+      "long-distance-couple-games",
       "daily-questions-app-for-couples",
       "questions-to-ask-your-partner",
       "love-streak",
@@ -1410,6 +1419,7 @@ export const featureList: Feature[] = [
       "lock-screen-drawings",
       "room-and-mochi",
       "moments",
+      "love-notes-widget-for-couples",
       "best-couple-widget-apps",
       "apps-like-locket",
     ],
@@ -1506,6 +1516,7 @@ export const longDistance: Feature = {
     "questions-to-ask-your-partner",
     "long-distance-date-ideas",
     "calendar-and-countdown",
+    "long-distance-couple-games",
     "long-distance-couples-apps",
   ],
 };
