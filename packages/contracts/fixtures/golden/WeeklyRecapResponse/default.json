@@ -1,0 +1,39 @@
+{
+  "_tag": "Ready",
+  "counts": {
+    "care": 14,
+    "daysTogether": 5,
+    "drawings": 5,
+    "games": 9,
+    "photos": 2,
+    "pieces": 1,
+    "quizzes": 1,
+    "words": 4
+  },
+  "insights": {
+    "_tag": "Active",
+    "lines": [
+      {
+        "_tag": "BusiestEvening",
+        "weekday": 4
+      },
+      {
+        "_tag": "TopGame",
+        "game": "draw-guess",
+        "rounds": 6
+      },
+      {
+        "_tag": "MostNotes",
+        "notes": 11
+      },
+      {
+        "_tag": "NoteKind",
+        "kind": "Drawing"
+      }
+    ]
+  },
+  "week": {
+    "first": "2026-12-21",
+    "last": "2026-12-27"
+  }
+}

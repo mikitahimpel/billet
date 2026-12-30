@@ -23,7 +23,7 @@ SCRIPTS=$REPO/apps/ios/scripts/testflight
 ARCHIVE=$WORK/Billet.xcarchive
 
 server=dev
-payments=none
+payments=storekit
 labs=NO
 build=""
 commit=""

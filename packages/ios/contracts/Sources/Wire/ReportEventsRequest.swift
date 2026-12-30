@@ -112,6 +112,9 @@ public enum ClientEventName: String, Codable, Hashable, Sendable, CaseIterable {
   case quizFinished = "QuizFinished"
   /// The detail is `side-by-side` or `reading`.
   case reportOpened = "ReportOpened"
+  /// The weekly recap's card drew a week, once per week per phone; its sheet opened.
+  case recapShown = "RecapShown"
+  case recapOpened = "RecapOpened"
 }
 
 /// Why a purchase did not complete, as the only words that leave the phone.
@@ -223,7 +226,7 @@ extension ClientEventName {
     case .purchaseFailed:
       ClientEventRule(detail: .oneOf(PurchaseFailure.allCases.map(\.rawValue)), required: true)
     case .paywallSkipped, .quizStarted, .quizFinished: ClientEventRule(detail: .id, required: true)
-    case .whatYouGetShown: ClientEventRule(detail: .none)
+    case .whatYouGetShown, .recapShown, .recapOpened: ClientEventRule(detail: .none)
     case .reportOpened:
       ClientEventRule(detail: .oneOf(["side-by-side", "reading"]), required: true)
     }

@@ -3,8 +3,9 @@ import KitchenInterface
 import RealityKit
 import UIKit
 
-/// Plate: the parts wait along the back of the island; drag each onto the plate in the ticket's order
-/// (`PlateMachine`). A part out of turn slides back. Then one tap on a garnish, or No garnish.
+/// Plate: the parts wait at the island's left end; drag each onto the plate in the ticket's order, or flick it at the
+/// plate and it lands there with a squash (`PlateMachine`). A part out of turn bounces back. Then the last touch: a
+/// tap drops the herbs or the heart on, and the sprinkle jar is shaken over the plate.
 @MainActor
 final class PlateStation: KitchenStation {
     private struct Part {
@@ -15,32 +16,51 @@ final class PlateStation: KitchenStation {
     }
 
     private static let reach: Float = 0.035
-    private let deck: GameDeck
+    /// Metres a second along the island, toward the plate, that make a release a throw.
+    private static let throwSpeed: Float = 0.25
+    /// Shakes of the jar (changes of direction over the plate) that sprinkle the dish.
+    private static let shakes = 3
+    private let kit: StationKit
     private let root: Entity
     private let plate: SIMD3<Float>
+    private let inGlass: Bool
     private var state: PlateMachine.State
     private var parts: [Part] = []
-    private var garnishes: [(Garnish, Entity)] = []
+    private var tokens: [(garnish: Garnish, model: Entity, home: SIMD3<Float>)] = []
     private var dragging: Int?
-    private var sliding: [(Int, Float)] = []
+    private var trail: [(point: SIMD3<Float>, at: TimeInterval)] = []
+    private var flights: [(index: Int, flight: Flight, then: Landing)] = []
+    private var shaker: (lastX: Float, direction: Float, shakes: Int)?
+    private var stackTop: Float
+    private let puffs: Puffs
     private var result: StepResult?
     private var reported = false
 
+    private enum Landing {
+        case place, home, garnish(Garnish)
+    }
+
     /// `looks`: how each part looks now, from the steps before.
-    init(ticket: [Food], looks: [Food: FoodState], inGlass: Bool, under parent: Entity, deck: GameDeck) {
-        self.deck = deck
-        root = parent.group()
+    init(ticket: [Food], looks: [Food: FoodState], inGlass: Bool, kit: StationKit) {
+        self.kit = kit
+        self.inGlass = inGlass
+        root = kit.parent.group()
         plate = KitchenPlaces.board
-        root.kitchenModel(at: plate) { b, f in KitchenProps.add(inGlass ? .glass : .plate, to: &b, in: f) }
+        root.group(at: plate).addChild(KitchenArt.part(.tool(inGlass ? .glass : .plate), inGlass ? "glass" : "plate"))
+        stackTop = plate.y + (inGlass ? KitchenSizes.glassHeight * 0.6 : KitchenSizes.plateFloor)
         state = PlateMachine.start(ticket)
+        puffs = Puffs(under: root)
         // The parts wait at the island's left end, clear of the board's plate and of the hob on the right.
         let row = KitchenPlaces.board + [-0.13, 0, -0.04]
         for (i, food) in ticket.enumerated().reversed() {
             let home = row + [Float(i % 2) * 0.05, 0, Float(i / 2) * 0.05 + Float(i % 2) * 0.03]
-            let look = Self.plateLook(looks[food] ?? .raw, food: food)
-            parts.append(Part(food: food, home: home, model: root.food(food, look, at: home, scale: 0.7)))
+            let model = FoodLook.make(food, Self.plateLook(looks[food] ?? .raw, food: food))
+            model.scale = .init(repeating: 0.6)
+            model.position = home
+            root.addChild(model)
+            parts.append(Part(food: food, home: home, model: model))
         }
-        deck.say("Plate it: " + ticket.map(\.title).joined(separator: ", then "))
+        kit.deck.say("Plate it: " + ticket.map(\.title).joined(separator: ", then "))
     }
 
     /// Batter and dough are cooked by the time they are plated; a raw bread is served sliced.
@@ -53,7 +73,7 @@ final class PlateStation: KitchenStation {
     }
 
     var focus: [SIMD3<Float>] {
-        [plate + [-0.08, 0, 0.05], plate + [0.22, 0, 0.05], plate + [0.05, 0.1, -0.06]]
+        [plate + [-0.17, 0, 0.05], plate + [0.18, 0, 0.05], plate + [0.0, 0.1, -0.06]]
     }
 
     var cue: GameCue? {
@@ -63,7 +83,8 @@ final class PlateStation: KitchenStation {
                   let part = parts.first(where: { $0.food == next }) else { return nil }
             return GameCue(step: 60, gesture: .drag(to: plate), at: part.home)
         case .garnishing:
-            return garnishes.first.map { GameCue(step: 61, gesture: .tap, at: $0.1.position) }
+            guard let jar = tokens.first(where: { $0.garnish == .sprinkles }) else { return nil }
+            return GameCue(step: 61, gesture: .rub, at: jar.home + [0, 0.02, 0])
         case .done:
             return nil
         }
@@ -77,47 +98,113 @@ final class PlateStation: KitchenStation {
     func assistAct() { garnish(.none) }
 
     func began(_ touch: GameTouch) {
-        guard let point = touch.onPlane(y: KitchenPlaces.islandTop) else { return }
         switch state {
         case .placing:
-            dragging = parts.indices.filter { !parts[$0].onPlate }
-                .min { simd_distance(parts[$0].home, point) < simd_distance(parts[$1].home, point) }
-            if let dragging, simd_distance(parts[dragging].home, point) > Self.reach * 2 { self.dragging = nil }
+            let open = parts.indices.filter { i in !parts[i].onPlate && !flights.contains { $0.index == i } }
+            let nearest = open.min { touch.distance(to: parts[$0].home) < touch.distance(to: parts[$1].home) }
+            if let nearest, touch.distance(to: parts[nearest].home) < Self.reach * 2 {
+                dragging = nearest
+                trail = []
+            }
         case .garnishing:
-            let hit = garnishes.min { simd_distance($0.1.position, point) < simd_distance($1.1.position, point) }
-            if let hit, simd_distance(hit.1.position, point) < Self.reach * 1.5 { garnish(hit.0) }
+            let hit = tokens.min { touch.distance(to: $0.home) < touch.distance(to: $1.home) }
+            guard let hit, touch.distance(to: hit.home) < Self.reach * 1.5 else { return }
+            switch hit.garnish {
+            case .sprinkles:
+                shaker = (hit.model.position.x, 0, 0)
+            case .herb, .heart:
+                drop(hit.garnish)
+            case .none:
+                break
+            }
         case .done:
             return
         }
     }
 
     func moved(_ touch: GameTouch) {
-        guard let dragging, let point = touch.onPlane(y: KitchenPlaces.islandTop) else { return }
-        parts[dragging].model.position = point + [0, 0.02, 0]
+        guard let point = touch.onPlane(y: KitchenPlaces.islandTop + 0.03) else { return }
+        if let dragging {
+            parts[dragging].model.position = point
+            trail.append((point, ProcessInfo.processInfo.systemUptime))
+            if trail.count > 6 { trail.removeFirst() }
+            return
+        }
+        guard var shaking = shaker, let jar = tokens.first(where: { $0.garnish == .sprinkles }) else { return }
+        jar.model.position = point + [0, 0.04, 0]
+        let direction = (point.x - shaking.lastX).sign == .minus ? Float(-1) : 1
+        if abs(point.x - shaking.lastX) > 0.006 {
+            if shaking.direction != 0, direction != shaking.direction {
+                shaking.shakes += 1
+                kit.feel.tick(0.6)
+                let tones: [UInt32] = [0xE5484D, 0xF2C94C, 0x7FA7D9]
+                puffs.splash(at: jar.model.position + [0, -0.01, 0], color: tones[shaking.shakes % tones.count],
+                             count: 5, speed: 0.03, size: 0.0015)
+            }
+            shaking.direction = direction
+            shaking.lastX = point.x
+        }
+        shaker = shaking
+        if shaking.shakes >= Self.shakes { finishShaking() }
     }
 
     func ended(_ touch: GameTouch?) {
-        guard let dragging else { return }
-        self.dragging = nil
-        let over = simd_distance(parts[dragging].model.position - [0, 0.02, 0], plate) < Self.reach * 1.6
-        guard over else {
-            sliding.append((dragging, 0))
+        if shaker != nil {
+            shaker = nil
+            if let jar = tokens.first(where: { $0.garnish == .sprinkles }), case .garnishing = state {
+                sendHome(jar)
+            }
             return
         }
-        let (next, outputs) = PlateMachine.transition(state, .placed(parts[dragging].food))
+        guard let dragging else { return }
+        self.dragging = nil
+        let model = parts[dragging].model
+        let over = simd_distance(SIMD2(model.position.x, model.position.z), SIMD2(plate.x, plate.z)) < Self.reach * 1.6
+        if over || thrownAtPlate(from: model.position) {
+            let flight = Flight(model, to: stackPose(for: model), duration: over ? 0.2 : 0.45,
+                                height: over ? 0.01 : 0.05)
+            flights.append((dragging, flight, .place))
+        } else {
+            flights.append((dragging, Flight(model, to: homePose(dragging), duration: 0.3), .home))
+        }
+    }
+
+    /// Whether the finger was moving toward the plate fast enough, as it let go, for the part to fly there.
+    private func thrownAtPlate(from point: SIMD3<Float>) -> Bool {
+        guard let first = trail.first, let last = trail.last, last.at - first.at > 0.01 else { return false }
+        let velocity = (last.point - first.point) / Float(last.at - first.at)
+        let toPlate = simd_normalize(SIMD3(plate.x - point.x, 0, plate.z - point.z))
+        return simd_dot(SIMD3(velocity.x, 0, velocity.z), toPlate) > Self.throwSpeed
+    }
+
+    private func stackPose(for model: Entity) -> Transform {
+        var pose = model.transform
+        let placed = Float(parts.filter(\.onPlate).count)
+        pose.translation = [plate.x + (placed.truncatingRemainder(dividingBy: 2)) * 0.012 - 0.006, stackTop, plate.z]
+        return pose
+    }
+
+    private func homePose(_ index: Int) -> Transform {
+        var pose = parts[index].model.transform
+        pose.translation = parts[index].home
+        return pose
+    }
+
+    private func place(_ index: Int) {
+        let (next, outputs) = PlateMachine.transition(state, .placed(parts[index].food))
         state = next
         for output in outputs {
             switch output {
             case .accepted:
-                parts[dragging].onPlate = true
-                let placed = parts.filter(\.onPlate).count
-                parts[dragging].model.position = plate + [Float(placed % 2) * 0.012 - 0.006, 0.004 + Float(placed) * 0.004, 0]
-                deck.tap(0.7)
+                parts[index].onPlate = true
+                stackTop += 0.005
+                kit.feel.land(0.7)
                 if case .garnishing = state { offerGarnishes() }
             case .refused:
-                deck.thump()
-                deck.say("Not yet: follow the ticket", for: 2)
-                sliding.append((dragging, 0))
+                kit.feel.thump()
+                kit.deck.say("Not yet: follow the ticket", for: 2)
+                let back = Flight(parts[index].model, to: homePose(index), duration: 0.45, height: 0.04, spin: 1)
+                flights.append((index, back, .home))
             case .finished:
                 break
             }
@@ -125,28 +212,47 @@ final class PlateStation: KitchenStation {
     }
 
     private func offerGarnishes() {
-        deck.say("A last touch?")
-        let row = KitchenPlaces.board + [0.06, 0, 0.05]
-        for (i, garnish) in [Garnish.herb, .heart, .sprinkles].enumerated() {
-            let token = root.kitchenModel(at: row + [Float(i) * 0.045, 0, 0]) { b, f in
-                switch garnish {
-                case .herb:
-                    for j in 0..<3 {
-                        b.box([0.014, 0.002, 0.006], at: f.point([0, 0.003, Float(j) * 0.005]), rotation: f.rotation(.y(Float(j))),
-                              KitchenFoodMesh.leafLight, roughness: 0.7)
-                    }
-                case .heart:
-                    for side: Float in [-1, 1] { b.sphere(radius: 0.006, at: f.point([side * 0.0045, 0.008, 0]), 0xE5484D) }
-                    b.box([0.009, 0.009, 0.004], at: f.point([0, 0.004, 0]), rotation: f.rotation(.z(.pi / 4)), 0xE5484D)
-                case .sprinkles:
-                    b.cylinder(height: 0.024, radius: 0.008, at: f.point([0, 0.012, 0]), KitchenTone.glass, roughness: 0.1)
-                    b.cylinder(height: 0.004, radius: 0.0085, at: f.point([0, 0.026, 0]), KitchenTone.coral)
-                case .none:
-                    break
-                }
-            }
-            garnishes.append((garnish, token))
+        kit.deck.say("A last touch? Tap one, or shake the sprinkles")
+        // In front of the plate, on the island's free strip: the hob and its pan stand to the right.
+        let row = KitchenPlaces.board + [-0.045, 0, 0.072]
+        let models: [(Garnish, Entity)] = [
+            (.herb, KitchenArt.part(.garnish, "herb")), (.heart, KitchenArt.part(.garnish, "heart")),
+            (.sprinkles, KitchenArt.part(.tool(.shaker), "shaker")),
+        ]
+        for (i, (garnish, model)) in models.enumerated() {
+            let home = row + [Float(i) * 0.045, 0, 0]
+            let token = root.group(at: home)
+            token.addChild(model)
+            if garnish != .sprinkles { token.scale = .init(repeating: 1.6) }
+            tokens.append((garnish, token, home))
         }
+    }
+
+    /// A tapped garnish flies onto the dish.
+    private func drop(_ garnish: Garnish) {
+        guard let index = tokens.firstIndex(where: { $0.garnish == garnish }) else { return }
+        let token = tokens[index].model
+        var onto = token.transform
+        onto.translation = [plate.x + 0.004, stackTop + 0.004, plate.z + 0.004]
+        onto.scale = .one
+        flights.append((-1, Flight(token, to: onto, duration: 0.4, height: 0.04), .garnish(garnish)))
+        kit.feel.tick(0.7)
+    }
+
+    private func finishShaking() {
+        shaker = nil
+        if let jar = tokens.first(where: { $0.garnish == .sprinkles }) {
+            let sprinkles = KitchenArt.part(.garnish, "sprinkles")
+            sprinkles.position = [plate.x, stackTop + 0.002, plate.z]
+            root.addChild(sprinkles)
+            sendHome(jar)
+        }
+        garnish(.sprinkles)
+    }
+
+    private func sendHome(_ token: (garnish: Garnish, model: Entity, home: SIMD3<Float>)) {
+        let home = Transform(scale: token.model.scale, translation: token.home)
+        flights.append((-1, Flight(token.model, to: home, duration: 0.3), .home))
     }
 
     private func garnish(_ garnish: Garnish) {
@@ -154,22 +260,31 @@ final class PlateStation: KitchenStation {
         state = next
         for case .finished(let done) in outputs {
             result = done
-            deck.cheer()
-            deck.tap(0.9)
+            kit.deck.cheer()
+            kit.feel.land(0.9)
         }
     }
 
     func update(_ dt: Float) -> StepResult? {
-        sliding = sliding.compactMap { index, time in
-            let t = time + dt
-            let part = parts[index]
-            part.model.position += (part.home - part.model.position) * min(dt * 10, 1)
-            return t < 0.4 ? (index, t) : nil
+        puffs.update(dt)
+        var landed: [(Int, Landing)] = []
+        flights = flights.compactMap { entry in
+            var entry = entry
+            guard entry.flight.step(dt) else { return entry }
+            landed.append((entry.index, entry.then))
+            return nil
+        }
+        for (index, then) in landed {
+            switch then {
+            case .place: place(index)
+            case .home: break
+            case .garnish(let garnish): self.garnish(garnish)
+            }
         }
         if case .placing(let ticket) = state {
-            deck.show(Double(ticket.placed) / Double(max(ticket.ticket.count, 1)), "On the plate")
+            kit.deck.show(Double(ticket.placed) / Double(max(ticket.ticket.count, 1)), "On the plate")
         }
-        guard let result, !reported else { return nil }
+        guard let result, !reported, flights.isEmpty else { return nil }
         reported = true
         return result
     }

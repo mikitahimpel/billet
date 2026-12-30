@@ -1468,3 +1468,22 @@ describe("PairRoom realtime across eviction", () => {
     expect(live(b.frames)).toHaveLength(maxFramesPerSecond);
   });
 });
+
+describe("PairRoom weekly recap", () => {
+  const week = 7 * 86_400_000;
+
+  it("has no tally before the room opens", async () => {
+    expect(await newRoom().recapTally(testNowOf(env) + week)).toBeNull();
+  });
+
+  it("counts the pair's notes from SQLite for the week before, and the days both were here", async () => {
+    const room = await openRoom();
+    await room.sendNote(alice, photo());
+    await room.sendNote(bob, photo());
+    await room.sendNote(bob, text(freeInk));
+    const tally = await room.recapTally(testNowOf(env) + week);
+    expect(tally?.counts).toMatchObject({ photos: 2, words: 1, daysTogether: 1 });
+    expect(tally?.moments).toBe(3);
+    expect(await room.recapTally(testNowOf(env))).toMatchObject({ moments: 0 });
+  });
+});

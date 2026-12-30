@@ -1,6 +1,6 @@
 #!/bin/bash
-# Contact sheets of every kitchen prop, food state and dish, from the app's own builders:
-# tools/kitchen-props/run.sh <out-dir> [props|foods|dishes|kitchen ...] [--tile <px>]. Takes the Mac's build lock.
+# Contact sheets of the kitchen's furniture and the whole corner, from the app's own builders:
+# tools/kitchen-props/run.sh <out-dir> [props|kitchen ...] [--tile <px>]. Takes the Mac's build lock.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 build="$HOME/Library/Caches/kitchen-props/build"

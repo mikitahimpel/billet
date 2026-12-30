@@ -26,6 +26,59 @@ enum CookingKitchen {
         for (at, width, depth) in CookingKitchenLayout.blobs {
             k.contactBlob(at: at, width: width, depth: depth, lift: 0.0026)
         }
+        for fixture in CookingKitchenLayout.fixtures(owned: owned) {
+            let model = KitchenArt.parts(fixture.asset, fixture.parts)
+            model.name = fixtureName(fixture.name)
+            model.position = fixture.frame.point(.zero)
+            model.orientation = fixture.frame.rotation(fixture.tilt)
+            k.addChild(model)
+        }
+        // The oven's window and the blender's jar are glass: what bakes and blends shows through.
+        k.findEntity(named: fixtureName("oven"))?.kitchenPart("window")?.kitchenOpacity(0.45)
+        k.findEntity(named: fixtureName("blender"))?.kitchenPart("jar")?.kitchenOpacity(0.4)
         return root
+    }
+
+    /// The name a fixed piece of the kitchen goes by, for a step to find it.
+    static func fixtureName(_ name: String) -> String { "kitchen.\(name)" }
+}
+
+extension CookingKitchenLayout {
+    /// One of the kitchen's baked models standing in it: which, where, and any turn of its own (the knife lies flat).
+    struct Fixture {
+        let name: String
+        let asset: KitchenAsset
+        let parts: [String]
+        let frame: KitchenFrame
+        var tilt = simd_quatf(angle: 0, axis: [0, 1, 0])
+    }
+
+    /// The tools and the bought appliances in their places; the steps find them by name to move their parts.
+    static func fixtures(owned: Set<Appliance>) -> [Fixture] {
+        var fixtures = [
+            Fixture(name: "board", asset: .tool(.board), parts: ["board"], frame: board),
+            // Lying on its side on the board's front edge, the edge toward the player.
+            Fixture(name: "knife", asset: .tool(.knife), parts: ["knife"], frame: board.moved([0.03, 0.0015, 0.045]),
+                    tilt: simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])),
+            Fixture(name: "bowl", asset: .tool(.bowl), parts: ["bowl"],
+                    frame: KitchenFrame(at: [0.04, counterTop, backZ + 0.07])),
+            Fixture(name: "whisk", asset: .tool(.whisk), parts: ["whisk"],
+                    frame: KitchenFrame(at: [0.04, counterTop + 0.006, backZ + 0.07])),
+        ]
+        let parts: [Appliance: [String]] = [
+            .stove: ["hob", "ring0", "ring1", "knob0", "knob1"], .oven: ["body", "door", "window", "rack"],
+            .mixer: ["body", "bowl", "beater", "knob"], .blender: ["base", "button", "jar", "lid", "blades"],
+        ]
+        for appliance in Appliance.allCases where owned.contains(appliance) {
+            fixtures.append(Fixture(name: appliance.rawValue, asset: .appliance(appliance),
+                                    parts: parts[appliance] ?? [], frame: spot(appliance)))
+        }
+        if owned.contains(.stove) {
+            fixtures.append(Fixture(name: "pan", asset: .tool(.pan), parts: ["pan"],
+                                    frame: hob.moved([KitchenSizes.hobRings[0].x, 0.012, 0], yaw: .pi)))
+            fixtures.append(Fixture(name: "pot", asset: .tool(.pot), parts: ["pot", "lid"],
+                                    frame: KitchenFrame(at: [0.16, counterTop, backZ + 0.07])))
+        }
+        return fixtures
     }
 }

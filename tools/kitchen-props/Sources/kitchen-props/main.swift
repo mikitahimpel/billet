@@ -4,8 +4,9 @@ import Metal
 import SceneKit
 import simd
 
-// Renders every kitchen prop, every food in each state and every plated dish from the app's own builders into
-// contact sheets: kitchen-props <out-dir> [--tile 360]. Each subject is lit by one warm key light and a soft fill on
+// Renders the kitchen's furniture and the whole corner from the app's own builders into
+// contact sheets (food, tools and appliances are baked models: tools/kitchen-art): kitchen-props <out-dir>
+// [--tile 360]. Each subject is lit by one warm key light and a soft fill on
 // a warm ground that catches its shadow, from the three-quarter view a player sees the counter from.
 
 struct Subject {
@@ -207,31 +208,6 @@ let props = Sheet(name: "props", columns: 5, rowTitles: nil, columnTitles: nil, 
     Subject(title: prop.title) { KitchenProps.add(prop, to: &$0, in: origin) }
 })
 
-let foods = Sheet(
-    name: "foods", columns: FoodState.allCases.count, rowTitles: Food.allCases.map(\.title),
-    columnTitles: FoodState.allCases.map { $0.rawValue.capitalized },
-    subjects: Food.allCases.flatMap { food in
-        FoodState.allCases.map { state in
-            Subject(title: "\(food.rawValue) \(state.rawValue)") { KitchenFoodMesh.add(food, state, to: &$0, in: origin) }
-        }
-    })
-
-let dishes = Sheet(
-    name: "dishes", columns: 5, rowTitles: nil, columnTitles: nil,
-    subjects: Recipe.allCases.map { recipe in
-        let garnish = Garnish.allCases[recipe.rawValue % Garnish.allCases.count]
-        let dish = Dish(recipe: recipe, stars: 3, burnt: false, garnish: garnish)
-        return Subject(title: recipe.title) { KitchenFoodMesh.dish(dish, to: &$0, in: origin) }
-    })
-
-/// Only a recipe with a heat step can burn.
-let burntDishes = Sheet(
-    name: "dishes-burnt", columns: 5, rowTitles: nil, columnTitles: nil,
-    subjects: Recipe.allCases.filter { $0.steps.contains { $0.technique.heats } }.map { recipe in
-        let dish = Dish(recipe: recipe, stars: 1, burnt: true, garnish: .none)
-        return Subject(title: "\(recipe.title), burnt") { KitchenFoodMesh.dish(dish, to: &$0, in: origin) }
-    })
-
 /// The walls the app paints with a fade (`fadedWall`), as plain boxes here.
 func walls(_ b: inout MeshBatch) {
     let back = CookingKitchenLayout.backZ
@@ -260,14 +236,6 @@ let kitchen = Sheet(
             walls(&b)
             CookingKitchenLayout.build(into: &b, owned: Set(Appliance.allCases))
         }, camera: island),
-        Subject(title: "A dish waiting under the cloche", build: { b in
-            walls(&b)
-            CookingKitchenLayout.build(into: &b, owned: [.stove])
-            KitchenProps.add(.tool(.cloche), to: &b, in: CookingKitchenLayout.cloche)
-            KitchenFoodMesh.dish(Dish(recipe: .pancakes, stars: 3, burnt: false, garnish: .heart), to: &b,
-                                 in: CookingKitchenLayout.cloche.moved([0.0, 0, 0.1]))
-        }, camera: (eye: SIMD3<Float>(-0.4, 0.13, 0.02) + simd_normalize(SIMD3<Float>(0.1, 0.5, 1)) * 1.6,
-                    target: SIMD3<Float>(-0.4, 0.13, 0.04), fov: 16)),
     ])
 
 var counts: [(String, Int)] = []
@@ -280,24 +248,6 @@ print(counts.map { "\($0.0): \($0.1) tris" }.joined(separator: ", "))
 
 let only = Set(arguments.dropFirst().filter { !$0.hasPrefix("--") && Int($0) == nil })
 
-/// The app's pictures of each appliance and each dish (`Kitchen_<id>.png`, transparent), for the Shop's cards and
-/// the recipe book; `run.sh` turns them into WebP.
-if only.contains("icons") {
-    let icons = out.appending(path: "icons")
-    try FileManager.default.createDirectory(at: icons, withIntermediateDirectories: true)
-    var subjects: [(String, Subject)] = Appliance.allCases.map { appliance in
-        (appliance.rawValue, Subject(title: appliance.title) { KitchenProps.add(.appliance(appliance), to: &$0, in: origin) })
-    }
-    subjects += Recipe.allCases.map { recipe in
-        let dish = Dish(recipe: recipe, stars: 3, burnt: false, garnish: .none)
-        return ("dish-\(recipe.rawValue)", Subject(title: recipe.title) { KitchenFoodMesh.dish(dish, to: &$0, in: origin) })
-    }
-    for (id, subject) in subjects {
-        guard let image = render(subject, size: tile, clear: true) else { continue }
-        write(image, to: icons.appending(path: "Kitchen_\(id).png"))
-    }
-    print("icons: \(subjects.count)")
-}
-for each in [props, foods, dishes, burntDishes, kitchen] where only.isEmpty || only.contains(each.name) {
+for each in [props, kitchen] where only.isEmpty || only.contains(each.name) {
     sheet(each)
 }

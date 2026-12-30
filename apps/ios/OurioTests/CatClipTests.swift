@@ -177,6 +177,25 @@ struct CatClipTests {
         #expect(!both.isPlaying)
     }
 
+    @Test func sheIsOnHerFeetFromTheMomentSheRisesUntilSheHasSatBackDown() throws {
+        let body = try Self.standingBody([try Self.raw("sit", "loaf"), try Self.raw("sit", "stand", a: 0, b: 0.5)])
+        #expect(!body.isOnFeet)
+        body.go(to: CatOneBody.stand)
+        #expect(body.isOnFeet)
+        body.update(2, look: Self.still, skinning: false)
+        #expect(body.isOnFeet)
+        body.go(to: CatOneBody.home)
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(body.isOnFeet)
+        body.update(2, look: Self.still, skinning: false)
+        #expect(!body.isOnFeet)
+        // Lying down from sitting her seat carries her throughout.
+        body.go(to: "loaf")
+        body.update(0.1, look: Self.still, skinning: false)
+        #expect(body.isPlaying)
+        #expect(!body.isOnFeet)
+    }
+
     @Test func theShippedOneBodySitsStandsWalksAndLiesByItsOwnClipsPlayedForward() throws {
         let rig = try CatRig.Files(named: "MochiOne", drawn: false, in: .main)
         let body = try CatOneBody(CatOneBody.Files(body: rig, clips: try CatClip.all(of: "MochiOne", in: .main)))
@@ -187,8 +206,10 @@ struct CatClipTests {
         #expect(forward("loaf", CatOneBody.stand) == [false])
         #expect(forward("loaf", CatOneBody.home) == [false, false])
         #expect(forward(CatOneBody.stand, "loaf") == [false, false])
-        // No clip curls her up: her sleep stays with the old splat.
-        #expect(!body.canGo(to: "sleep"))
+        // She sleeps from her loaf, and wakes back into it.
+        #expect(forward("loaf", "sleep") == [false])
+        #expect(forward(CatOneBody.home, "sleep") == [false, false])
+        #expect(forward("sleep", CatOneBody.stand) == [false, false])
         // Standing she is in the rig's rest, the stance the standing body walks in.
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })

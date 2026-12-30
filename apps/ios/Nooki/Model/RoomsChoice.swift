@@ -1,3 +1,4 @@
+import FeatureShop
 import Foundation
 import Observation
 import Transport
@@ -13,6 +14,7 @@ final class RoomsChoice {
     static let remoteKey = "remote-flags"
     static let labsKey = "labs.rooms"
     static let labsModesKey = "labs.modes"
+    static let labsCoinPacksKey = "labs.coin-packs"
 
     private(set) var remote: RemoteFlags
     /// Set from Labs to look at a variant on purpose; nil follows the test.
@@ -37,6 +39,13 @@ final class RoomsChoice {
         #endif
     }()
 
+    /// Switched on from Labs to sell coin packs on this phone before the server's `payments` flag is on for the pair:
+    /// a sandbox purchase test on the dev server, whose purchase routes are open to every pair. A Release build
+    /// without Labs ignores it (`servedFlags`).
+    var labsCoinPacks: Bool {
+        didSet { defaults.set(labsCoinPacks, forKey: Self.labsCoinPacksKey) }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -48,12 +57,23 @@ final class RoomsChoice {
         labsModes = Dictionary(uniqueKeysWithValues: modes.compactMap { key, on in
             GameMode(rawValue: key).map { ($0, on) }
         })
+        labsCoinPacks = defaults.bool(forKey: Self.labsCoinPacksKey)
     }
 
     /// The pair's flags as this phone plays them: the server's, with the Labs switches on top in a Labs build.
     var flags: RemoteFlags {
         #if DEBUG || LABS_YES
         remote.overriding(Self.startingModes.merging(labsModes) { _, chosen in chosen })
+        #else
+        remote
+        #endif
+    }
+
+    /// The server's flags as the Us tab and the Shop read them: `payments` is on in a Labs build whose coin packs
+    /// switch is on. Game modes come from `flags` instead.
+    var servedFlags: RemoteFlags {
+        #if DEBUG || LABS_YES
+        labsCoinPacks ? remote.setting(CoinPacksModel.flag, to: "on") : remote
         #else
         remote
         #endif
