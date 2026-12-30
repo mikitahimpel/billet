@@ -46,8 +46,6 @@ struct HomeView: View {
     @State private var splashDrawn = true
     /// The room has drawn whole once (`RoomEvent.drew`): launch is over.
     @State private var roomDrew = false
-    /// The screen as the tab just left showed it, fading out over the page coming in.
-    @State private var pageLeaving: UIView?
     /// A room switch is under way; another waits for it.
     @State private var switchingRoom = false
     /// Nil without a server to buy packs through.
@@ -245,9 +243,6 @@ struct HomeView: View {
             if !variant.kinds.contains(state.room) { select(variant.kinds[0]) }
         }
         .onChange(of: state.tab) { _, tab in
-            // Still the old tab's frame: the new page is on screen with the next one. Not while something is
-            // presented, a hint's popover say: the snapshot would show it a second time.
-            pageLeaving = Hints.keyWindowIsPresenting() ? nil : Self.keyWindow?.snapshotView(afterScreenUpdates: false)
             tabClock.began(tab.title)
             OurioPerf.tabShown(tab)
             if tab == .world { room.perfShown(state.room) }
@@ -434,20 +429,11 @@ struct HomeView: View {
                 }
             }
             .perfLab(perfLab)
-            // Tab to tab, the new page is all there in its first frame: a fade in would show it half drawn for its
-            // first tenth of a second. The cross-fade is the old screen's last frame fading out over it, under the
-            // header and the tab bar, which stay put.
+            // Tab to tab, the new page is all there in its first frame and swaps in at once, as the system's tab bar
+            // does. A fade either way shows a page half drawn, and an old frame fading over the new one also sits
+            // under the glass of the bars, which then show the old chrome through them.
             .transition(.identity)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .overlay {
-                if let pageLeaving {
-                    LeavingSnapshot(view: pageLeaving) {
-                        if self.pageLeaving === pageLeaving { self.pageLeaving = nil }
-                    }
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                }
-            }
             // The same header, in the same place, on every tab, and the tab bar: bars over the tab, so its scroll
             // view runs full-bleed under both and only its content is inset.
             .bars(fades: !showsRoom, softEdges: perfLab.isOn(.scrollEdges)) {
@@ -902,11 +888,6 @@ struct HomeView: View {
     /// The shell's coordinate space, for what lies over the bars from outside them.
     static let space = "home"
 
-    private static var keyWindow: UIWindow? {
-        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows).first(where: \.isKeyWindow)
-    }
-
     /// The highest of what stands along the bottom, which a purchase's card sits above: the pet and Decorate row
     /// on the World, the tab bar elsewhere, nothing while the bars are hidden.
     private var toastFloor: CGFloat? {
@@ -1105,20 +1086,6 @@ private struct ShowcaseLabel: View {
         .glass(.capsule, role: .bar)
         .frame(minHeight: Size.control)
         .accessibilityLabel("Playing \(label)")
-    }
-}
-
-/// A snapshot that starts fading out the moment it shows, and says when it is gone.
-private struct LeavingSnapshot: View {
-    let view: UIView
-    let gone: () -> Void
-    @State private var shown = true
-
-    var body: some View {
-        SnapshotView(view: view)
-            .opacity(shown ? 1 : 0)
-            .onAppear { withAnimation(Motion.fade()) { shown = false } completion: { gone() } }
-            .id(ObjectIdentifier(view))
     }
 }
 
