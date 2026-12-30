@@ -196,6 +196,11 @@ final class CityRoomScene: CatRoom {
         }
     }
 
+    /// The top of her own bed's plush (`Props.catBed` at 0.6): she stands on surfaces here, with no gap.
+    static let catBedTop: Float = 0.075 * 0.6
+    /// The top of the blanket on the bed (`BedroomFurniture.bed`) where she sits on it.
+    static let bedTopHeight: Float = 0.19
+
     static func catPlan(_ layout: DecorLayout, sillTop: Float) -> CatPlan {
         let floor: Float = 0.014
         func frame(_ id: String) -> (at: SIMD2<Float>, yaw: Float)? {
@@ -209,13 +214,13 @@ final class CityRoomScene: CatRoom {
         let sill: SIMD3<Float> = [0.25, sillTop, -0.44]
         let away: Float = .pi + 0.75, atSill: Float = .pi + 0.55
         let bed = frame("base-bedroom-bed"), cat = frame("base-bedroom-catbed")
-        let bedTop = bed.map { map($0, [0.09, 0.19, 0]) }
+        let bedTop = bed.map { map($0, [0.09, Self.bedTopHeight, 0]) }
         /// Where she stands on the floor: the free floor beside what stands there, never inside it.
         func onFloor(_ point: SIMD3<Float>) -> SIMD3<Float>? {
             layout.standing(near: (Double(point.x), Double(point.z)), beside: "base-bedroom-bed", in: .bedroom).map { [Float($0.x), point.y, Float($0.z)] }
         }
         let bedFront = bed.map { map($0, [0.1, 0, 0.24]) }.flatMap(onFloor)
-        let catSeat = cat.map { map($0, [0, 0.072 * 0.6, 0]) }
+        let catSeat = cat.map { map($0, [0, Self.catBedTop, 0]) }
         let spawn = layout.spawn(in: .bedroom)
         let down: SIMD3<Float> = [Float(spawn.x), floor, Float(spawn.z)]
 

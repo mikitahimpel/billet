@@ -29,6 +29,9 @@ private enum Tone {
 /// Room_*.usdz) in the room's own coordinates.
 /// Coordinates are meters; the floor's top surface sits at y = 0, the room spans x, z in -0.5...0.5.
 final class DioramaScene: CatRoom {
+    /// Her origin goes `CatSeats.gap` above the floor and every seat here (`HomeCatAnchors`, `CatSeats`).
+    override var catLift: Float { Float(CatSeats.gap) }
+
     private var flame = Entity()
     private var candleLight = Entity()
     private var bulbs: [Entity] = []

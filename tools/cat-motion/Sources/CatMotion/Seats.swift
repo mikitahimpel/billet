@@ -14,9 +14,6 @@ enum Seats {
   /// would lift her onto an arm or the back.
   static let bodyReach: Float = 0.0675
   static let step: Float = 0.005
-  /// The tree's top is a soft pad (make_room.py) that she presses 5 mm into: `treeTop` sits her 4 mm above it,
-  /// not `CatSeats.gap`.
-  static let treePadGive: Float = 0.005
 
   static func main() throws {
     setvbuf(stdout, nil, _IOLBF, 0)
@@ -35,7 +32,7 @@ enum Seats {
     let own: [(id: String, at: SIMD3<Float>, used: Float)] = [
       ("base-donutbed", HomeCatAnchors.bedSeat, HomeCatAnchors.bedDish),
       ("base-windowseat", HomeCatAnchors.windowSeatTop, HomeCatAnchors.windowSeatTop.y - ItemMeshes.floorY - gap),
-      ("base-cattree", HomeCatAnchors.treeTop, HomeCatAnchors.treeTop.y - ItemMeshes.floorY - gap + treePadGive),
+      ("base-cattree", HomeCatAnchors.treeTop, HomeCatAnchors.treeTop.y - ItemMeshes.floorY - gap),
     ]
     for piece in own {
       guard let placement = room.allPlacements(in: .home).first(where: { $0.item == piece.id }) else {
