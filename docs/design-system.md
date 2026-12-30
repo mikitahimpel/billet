@@ -105,8 +105,8 @@ sits only between a title and the line under it.
     quiet, so a screen never shows more than a few clay tiles.
 13. **Switches, not tabs.** Toggles are `.toggleStyle(.switch)` with the honey tint. No segmented control in
     content. Where you are among a few places (the World's rooms, Moments' Photos | Board) is one
-    `PlaceSwitch` in the header's `below` slot: the system's segmented control on its own glass track, every place in
-    view, one tap, the system's thumb; past three places the same control is a menu. The Shop's shelves are
+    `PlaceSwitch` in the header's `below` slot: one glass capsule naming the place with a chevron, and the system menu of
+    them on a tap; never a segmented control, so the header holds the same capsule in every mode. The Shop's shelves are
     `GlassSegmented`, one glass bar with an icon on each that scrolls sideways inside its capsule (`symbols:`),
     the segments fading out at its ends rather than cut by its rim. Chips of their own over the page would let it show between and behind them.
 14. **Scroll edges are soft.** Every scroll view fades out under bars, the header and the tab bar with
@@ -198,7 +198,7 @@ sits only between a title and the line under it.
 | A whole row that opens something | `RowButtonStyle()`: the row lights up while pressed; a card or tile takes `PressScaleStyle()` |
 | Try a failed load or send again | `RetryButton` under an `EmptyState` or in a card; `RetryButton(compact: true)` in a row |
 | A round control in a header | `GlassIconButton(symbol:label:badge:action:)` |
-| Where you are, among a few places, in a header (the World's rooms, Photos \| Board) | `PlaceSwitch(label, places:, selection:, identifier:, badge:)`: up to three places, the system's segmented control on its own glass track; more, a `GlassMenuButton` with the system menu of them |
+| Where you are, among a few places, in a header (the World's rooms, Photos \| Board) | `PlaceSwitch(label, places:, selection:, identifier:, badge:)`: a `GlassMenuButton` naming the place, with the system menu of them |
 | Any other surface that floats | `glass(_:role:)` inside the bar's `GlassGroup`; the main action `accentGlass()` |
 | A badge on glass | `glassBadge(_:)` |
 | Nothing here yet | `EmptyState`, sized to its content; `EmptyState(symbol:title:text:action:perform:)` for the one thing to do about it |

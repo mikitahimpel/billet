@@ -10,8 +10,8 @@ final class RoomReturnTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoHints", "YES"]
         app.launch()
 
-        let rooms = app.segmentedControls["roomSwitch"]
-        XCTAssertTrue(rooms.waitForExistence(timeout: 60))
+        let rooms = PlaceSwitchControl(app)
+        XCTAssertTrue(rooms.capsule.waitForExistence(timeout: 60))
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.otherElements["launch-splash"])
         wait(for: [gone], timeout: 60)
         Thread.sleep(forTimeInterval: 3)
@@ -19,7 +19,7 @@ final class RoomReturnTests: XCTestCase {
         XCTAssertGreaterThan(before.shade, 0.05, "the room never drew")
 
         for kind in ["Living room", "Bedroom"] {
-            rooms.buttons[kind].tap()
+            if rooms.chosen != kind { rooms.choose(kind) }
             Thread.sleep(forTimeInterval: 3)
             app.buttons["Shop"].tap()
             Thread.sleep(forTimeInterval: 10)

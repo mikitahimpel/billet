@@ -19,6 +19,9 @@ enum RoomCoverTiming {
 /// would turn the live room under a picture that stays put, and two rooms would show at once.
 struct RoomCover: View {
     let controller: RoomController
+    /// The picture is cut above this, where the shell draws its header live: the header in the picture is the one
+    /// the room left with (another room's name, its lamp button), and it would show round the edges of the new one.
+    let headerBottom: Double
 
     var body: some View {
         let state = controller.cover.state
@@ -27,6 +30,14 @@ struct RoomCover: View {
             if state.stand == .picture, case .screen(let view, _) = controller.picture {
                 SnapshotView(view: view)
                     .id(ObjectIdentifier(view))
+                    .mask {
+                        VStack(spacing: 0) {
+                            Spacer().frame(height: headerBottom)
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                .frame(height: Space.l)
+                            Rectangle()
+                        }
+                    }
                     .opacity(state.isLifting ? 0 : 1)
                     .animation(Motion.fade(RoomCoverTiming.fade), value: state.isLifting)
             }
