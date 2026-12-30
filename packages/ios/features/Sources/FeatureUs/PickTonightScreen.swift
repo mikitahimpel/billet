@@ -46,9 +46,6 @@
         }
       }
       .animation(Motion.spring(0.3), value: model?.match)
-      .onChange(of: model?.match) { _, match in
-        if match != nil { report(.pickTonightMatched) }
-      }
       .task { await start() }
       .onDisappear { session?.matches = nil }
     }
@@ -266,7 +263,7 @@
       let model = PickTonightModel(sync: sync, titles: session?.titles)
       self.model = model
       session?.matches = { model.received($0) }
-      report(.pickTonightOpened)
+      state.events(.pickTonightOpened)
       await model.load(list, partners: state.profile.couple.partners)
     }
 
@@ -281,7 +278,7 @@
       let title = DateIdea.idea(idea)?.title ?? "Movie night"
       let organizer = state.profile.couple.subject(state.viewer)
       Task { await DateReminders.schedule(plan, title: title, organizer: organizer) }
-      report(.pickTonightPlanned)
+      state.events(.pickTonightPlanned)
       model?.dismissMatch()
       dismiss()
       // The list's sheet gives way to Date night once this screen has closed.
@@ -297,11 +294,6 @@
         calendar.date(byAdding: .minute, value: minutes < 30 ? 30 - minutes : 60 - minutes, to: now)
         ?? now
       return calendar.date(bySetting: .second, value: 0, of: next) ?? next
-    }
-
-    private func report(_ name: ClientEventName) {
-      guard let api = session?.api else { return }
-      Task { try? await api.reportEvents([ClientEvent(name)]) }
     }
   }
 

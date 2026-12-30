@@ -1,3 +1,4 @@
+import FeatureShop
 import Foundation
 import Testing
 import WidgetBridge
@@ -51,6 +52,20 @@ struct RoomsChoiceTests {
         rooms.forget()
         #expect(rooms.variant == .both)
         #expect(RoomsChoice(defaults: store).variant == .both)
+    }
+
+    @Test func theLabsCoinPacksSwitchSellsOnlyWhileOnAndIsKept() throws {
+        let store = defaults()
+        let off = RemoteFlags(assignments: ["payments": "off"])
+        store.set(try JSONEncoder().encode(off), forKey: RoomsChoice.remoteKey)
+        let rooms = RoomsChoice(defaults: store)
+        #expect(!CoinPacksModel.sells(rooms.servedFlags))
+        rooms.labsCoinPacks = true
+        #expect(CoinPacksModel.sells(rooms.servedFlags))
+        #expect(!CoinPacksModel.sells(rooms.remote))
+        #expect(CoinPacksModel.sells(RoomsChoice(defaults: store).servedFlags))
+        rooms.labsCoinPacks = false
+        #expect(!CoinPacksModel.sells(RoomsChoice(defaults: store).servedFlags))
     }
 
     @Test func theRoomsAreNamedAsPartsOfAHomeWhileTheirIdsStayPut() {

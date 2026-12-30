@@ -4,6 +4,7 @@ import { AuthService } from "@billet/backend-auth/auth-service";
 import { principalOf, respondFailures } from "@billet/backend-auth/auth-routes";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import { clientInfoOf } from "@billet/contracts-http-api/client-info";
+import { serverRecordedClientEvents } from "@billet/contracts-domain/metrics";
 import { acceptedEventsOf, ReportEventsBody } from "@billet/contracts-http-api/events";
 import { InstallReport } from "@billet/contracts-http-api/installs";
 import { routes } from "@billet/contracts-http-api/routes";
@@ -21,9 +22,10 @@ export const MetricsRoutes = HttpRouter.use((router) =>
       routes.reportEvents.path,
       Effect.gen(function* () {
         const { userId } = yield* principal;
-        const { accepted: events, skipped } = acceptedEventsOf(
+        const { accepted, skipped } = acceptedEventsOf(
           yield* HttpServerRequest.schemaBodyJson(ReportEventsBody),
         );
+        const events = accepted.filter(({ name }) => !serverRecordedClientEvents.has(name));
         // Names and details can be anything here, so only the number is logged.
         if (skipped > 0) yield* Effect.logWarning("client events skipped", { skipped });
         if (events.length === 0) return HttpServerResponse.empty({ status: 204 });

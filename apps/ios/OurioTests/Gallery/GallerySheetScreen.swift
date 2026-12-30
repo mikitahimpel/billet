@@ -440,6 +440,7 @@ final class GalleryUsHost: UsHost {
     var moments: MomentStore { home.moments }
     var streak: StreakStore { home.streak }
     var remoteFlags: RemoteFlags { home.remoteFlags }
+    var events: EventReporter { .none }
     var usRoute: UsView.Route? {
         get { home.usRoute }
         set { home.usRoute = newValue }

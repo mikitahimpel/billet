@@ -16,3 +16,22 @@ export const pairHashOf = (pairId: PairId): Effect.Effect<string, never, Digest.
       .pipe(Effect.orDie);
     return hex.slice(0, 16);
   });
+
+/**
+ * The row id of a server event with a `onceKey`: SHA-256 over a fixed prefix and the key, in a
+ * UUID's shape, so every record of the same key carries one id and queries count it once.
+ */
+export const onceIdOf = (key: string): Effect.Effect<string, never, Digest.Digest> =>
+  Effect.gen(function* () {
+    const digest = yield* Digest.Digest;
+    const hex = yield* digest
+      .digestHex(Digest.sha256, encoder.encode(`billet-event:${key}`))
+      .pipe(Effect.orDie);
+    return [
+      hex.slice(0, 8),
+      hex.slice(8, 12),
+      hex.slice(12, 16),
+      hex.slice(16, 20),
+      hex.slice(20, 32),
+    ].join("-");
+  });

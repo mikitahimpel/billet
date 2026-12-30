@@ -34,6 +34,8 @@ public enum PlusPlacement: String, Sendable {
   case games
   /// A locked game's page in the chest "Play together" (docs/games-in-room.md#the-locked-page).
   case gamesChest = "games-chest"
+  /// The weekly recap's "See Ourio Plus", under the week's counts (docs/weekly-recap.md).
+  case recap
 }
 
 /// What the Shop and Settings rows show.

@@ -194,8 +194,11 @@ built by `buildTrends` (`packages/backend/admin/src/admin-trends.ts`).
   `CatPetted`, `CatFed`, `CatPlayed`, `CatCalled`, `TrickDone`. Room: `DecoratingOpened` and the
   `RoomItem*` and `RoomCustomised` events. Shop: `ShopOpened`, `ShopItemViewed`, `ShopItemBought`,
   `ShopOfferViewed`, `ShopBundleBought`, `ShopDailyGiftClaimed`, `ShopGiftSent`. Streak:
-  `StreakOpened`, `StreakMilestoneSeen`. Widget: `WidgetAdded`, `WidgetButtonTapped`. Each area also
-  has an "any" row: pairs that used at least one of its events.
+  `StreakOpened`, `StreakMilestoneSeen`. Pick tonight: `PickTonightOpened`, `PickTonightMatched`
+  (server), `PickTonightPlanned`. Games: `GameStarted`, `GameFinished` (both server). Hide and seek:
+  `MouseHidden`, `MouseFound`. Story: `ClueFound`, `CaseSolved`. Widget: `WidgetAdded`,
+  `WidgetButtonTapped`. Each area also has an "any" row: pairs that used at least one of its
+  events.
 - **Of which pairs.** The share is of the pairs **active in the window**: any row of theirs after
   pairing fell in the last 7 days (today and the 6 before) or the last 30. A pair that stopped
   using the app a month ago does not count against a feature. Rows from before pairing are left

@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { type CatEntry, NatureSeed } from "@billet/contracts-domain/cat";
+import { isGameKind } from "@billet/contracts-domain/metrics";
 import type { UserId } from "@billet/contracts-domain/ids";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import type {
@@ -9,6 +10,7 @@ import type {
   RecordCatEventResponse,
   SaveCatRequest,
 } from "@billet/contracts-http-api/cat";
+import { Metrics } from "@billet/backend-metrics/metrics";
 import { PairingRepository } from "@billet/backend-pairing/pairing-repository";
 import type { PlayCommand } from "@billet/backend-pair-room/play";
 import type { RoomDecision } from "@billet/backend-pair-room/room-decision";
@@ -68,7 +70,7 @@ export class CatService extends Context.Service<
   static readonly layer: Layer.Layer<
     CatService,
     never,
-    PairingRepository | PairRooms | PlayAccess | SecureRandom.SecureRandom
+    PairingRepository | PairRooms | PlayAccess | SecureRandom.SecureRandom | Metrics
   > = Layer.effect(
     CatService,
     Effect.gen(function* () {
@@ -76,6 +78,7 @@ export class CatService extends Context.Service<
       const rooms = yield* PairRooms;
       const access = yield* PlayAccess;
       const random = yield* SecureRandom.SecureRandom;
+      const metrics = yield* Metrics;
 
       const pairOf = (userId: UserId) =>
         pairing.findPair(userId).pipe(
@@ -151,6 +154,19 @@ export class CatService extends Context.Service<
         }
       });
 
+      // A care game or a cooked dish, once per journal entry. An unknown game id names nothing.
+      const recordGame = (userId: UserId, pairId: PairId, entry: CatEntry) => {
+        const event = entry.event;
+        if (event._tag !== "GamePlayed" || !isGameKind(event.game)) return Effect.void;
+        return metrics.record({
+          userId,
+          pairId,
+          name: "GameFinished",
+          detail: event.game,
+          onceKey: `cat-entry:${pairId}:${entry.id}`,
+        });
+      };
+
       const record = Effect.fn("CatService.record")(function* (
         userId: UserId,
         request: RecordCatEventRequest,
@@ -207,6 +223,7 @@ export class CatService extends Context.Service<
         if (entry === undefined) {
           return yield* Effect.fail(new NotesUnavailable({ reason: "cat-entry-not-appended" }));
         }
+        yield* recordGame(userId, pairId, entry);
         const { temper, needs } = yield* view(pairId);
         return { entry, temper, needs };
       });

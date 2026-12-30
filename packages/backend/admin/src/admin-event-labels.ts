@@ -77,6 +77,8 @@ const coreEventLabels: { readonly [Name in Exclude<AdminEventName, ModuleEventNa
   QuizStarted: "Started the couple quiz",
   QuizFinished: "Finished the couple quiz",
   ReportOpened: "Opened the couple quiz results",
+  RecapShown: "Saw the weekly recap",
+  RecapOpened: "Opened the weekly recap",
   InviteCreated: "Made an invite",
   PairClaimed: "Paired",
   DemoPairClaimed: "Paired with a demo partner",
@@ -85,6 +87,8 @@ const coreEventLabels: { readonly [Name in Exclude<AdminEventName, ModuleEventNa
   PairDissolved: "Ended the pair",
   PartnerLeft: "Was left by the partner",
   NoteReacted: "Reacted to a note",
+  GameStarted: "Started a game",
+  GameFinished: "Finished a game",
 };
 
 /** A module's labels come with its events (feature-modules.ts). */

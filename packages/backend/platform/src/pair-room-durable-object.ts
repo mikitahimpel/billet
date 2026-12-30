@@ -3,7 +3,13 @@ import { getTableName, is } from "drizzle-orm";
 import { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { Clock, Effect, Layer, ManagedRuntime, Schema, Scope } from "effect";
 import { type CoinEntryId, type EarnEvent, LocalDay } from "@billet/contracts-domain/coins";
-import { type IdempotencyKey, UserId } from "@billet/contracts-domain/ids";
+import { type EpochMillis, type IdempotencyKey, UserId } from "@billet/contracts-domain/ids";
+import {
+  RecapStore,
+  type RecapTally,
+  recapTallyOf,
+  recapWindowOf,
+} from "@billet/backend-pair-room/recap";
 import type { InkId } from "@billet/contracts-domain/inks";
 import type { PostageId } from "@billet/contracts-domain/postage";
 import type { PriceTerms } from "@billet/contracts-domain/shop-catalog";
@@ -96,6 +102,7 @@ import { PlayRoom, type PlayCommand, type PlayResult } from "@billet/backend-pai
 import type { ChangeListRequest } from "@billet/contracts-http-api/lists";
 import { EconomyTapLive } from "./economy-sink-live.ts";
 import { PairRoomLive } from "./pair-room-runtime.ts";
+import { SqliteRecapStore } from "./pair-room-recap-store.ts";
 import { RoomDb } from "./pair-room-sqlite-store.ts";
 import { deliveriesOf } from "./pair-room-deliveries.ts";
 import type { CrashReportsEnv } from "./crash-reports.ts";
@@ -230,7 +237,7 @@ export class PairRoom extends DurableObject {
   private readonly runtime = this.database.then((database) =>
     ManagedRuntime.make(
       Layer.mergeAll(
-        PairRoomLive(EconomyTapLive(this.roomEnv.DB)).pipe(
+        Layer.mergeAll(PairRoomLive(EconomyTapLive(this.roomEnv.DB)), SqliteRecapStore).pipe(
           Layer.provide(Layer.succeed(RoomDb, database)),
         ),
         observability(this.roomEnv),
@@ -769,6 +776,26 @@ export class PairRoom extends DurableObject {
         }
       }
     }
+  }
+
+  /**
+   * The pair's last complete week before `at`, in the cat's offset (UTC before there is a cat);
+   * null while the room is not open (docs/weekly-recap.md).
+   */
+  async recapTally(at: EpochMillis): Promise<RecapTally | null> {
+    const room = await this.snapshot();
+    if (room._tag !== "Active") return null;
+    const offset = room.cat?.profile.utcOffsetSeconds ?? 0;
+    const window = recapWindowOf(at, offset);
+    const [first, second] = room.members;
+    const rows = await (
+      await this.runtime
+    ).runPromise(
+      RecapStore.use((store) => store.since(window.since)).pipe(
+        Effect.withSpan("PairRoom.recapTally", { root: true, attributes: this.spanAttributes }),
+      ),
+    );
+    return recapTallyOf(rows, [first.user, second.user], window, offset);
   }
 
   /** The pair's streak; null while the room is not open. */

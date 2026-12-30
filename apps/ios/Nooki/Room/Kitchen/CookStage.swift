@@ -20,6 +20,8 @@ final class CookStage: GameStage {
     private var dish: Entity?
     private var pause: Float = 0
     private var pending: (RecipeStep, Int)?
+    private let feel: KitchenHaptics
+    private let assets: [KitchenAsset]
 
     init(room: CatRoom, deck: GameDeck, recipe: Recipe, partner: String?, tell: @escaping (KitchenEvent) -> Void) {
         self.room = room
@@ -29,6 +31,9 @@ final class CookStage: GameStage {
         self.tell = tell
         spots = GameSpots(room: room)
         root = room.pivot.group()
+        feel = KitchenHaptics(haptics: deck.haptics)
+        assets = KitchenAsset.needed(by: recipe)
+        KitchenArt.load(assets)
         state = .closed
         room.send(to: CookingKitchen.catSeat, facing: spots.facingPlayer, id: "cook-watch")
         let book = CookMachine.Book(owned: recipe.needs, partner: partner != nil)
@@ -45,17 +50,16 @@ final class CookStage: GameStage {
     private func perform(_ output: CookMachine.Output) {
         switch output {
         case .play(let step, let index):
-            // A short breath between steps, for the food's new look and her glance up.
-            if index == 0 {
-                begin(step)
-            } else {
-                pending = (step, index)
-                pause = 0.8
-            }
+            // A short breath between steps, for the food's new look and her glance up; the first waits for the
+            // models, which load while the kitchen opens.
+            pending = (step, index)
+            pause = index == 0 ? 0 : 0.8
         case .serve(let dish):
-            // On its way only once the table says the room kept it (`answer`).
+            // The result comes up at once, card and buttons in one entrance: the dish is queued on the table and
+            // goes as soon as the room can be reached (`TableMachine`), so the player is not left watching a
+            // "Sending…" line before the buttons arrive.
             tell(.served(dish))
-            deck.say(partner.map { "Sending to \($0)…" })
+            finish(note: partner.map { "\(recipe.title), on its way to \($0)" } ?? recipe.title)
         case .resend:
             tell(.resend)
             deck.say(partner.map { "Sending to \($0)…" })
@@ -79,16 +83,16 @@ final class CookStage: GameStage {
         guard case .cooking(let cooking) = state else { return }
         let looks = Dictionary(uniqueKeysWithValues: recipe.foods.map { ($0, cooking.state(of: $0)) })
         let food = step.foods.first ?? .tomato
+        let kit = StationKit(parent: root, deck: deck, feel: feel)
         switch step.technique {
-        case .chop: station = ChopStation(food: food, under: root, deck: deck)
-        case .whisk: station = PaceStation(kind: .whisk, foods: step.foods, under: root, deck: deck)
-        case .stir: station = PaceStation(kind: .stir, foods: step.foods, under: root, deck: deck)
-        case .fry: station = HeatStation(food: food, baking: false, under: root, deck: deck)
-        case .bake: station = HeatStation(food: food, baking: true, under: root, deck: deck)
-        case .mix: station = MixStation(foods: step.foods, under: root, deck: deck)
-        case .blend: station = BlendStation(foods: step.foods, under: root, deck: deck)
-        case .plate:
-            station = PlateStation(ticket: step.foods, looks: looks, inGlass: recipe.inGlass, under: root, deck: deck)
+        case .chop: station = ChopStation(food: food, kit: kit)
+        case .whisk: station = PaceStation(kind: .whisk, foods: step.foods, kit: kit)
+        case .stir: station = PaceStation(kind: .stir, foods: step.foods, kit: kit)
+        case .fry: station = FryStation(food: food, kit: kit)
+        case .bake: station = BakeStation(foods: step.foods, kit: kit)
+        case .mix: station = MixStation(foods: step.foods, kit: kit)
+        case .blend: station = BlendStation(foods: step.foods, kit: kit)
+        case .plate: station = PlateStation(ticket: step.foods, looks: looks, inGlass: recipe.inGlass, kit: kit)
         }
     }
 
@@ -97,7 +101,10 @@ final class CookStage: GameStage {
         station = nil
         deck.bar = nil
         guard case .plated(let done) = state else { return }
-        dish = root.kitchenModel(at: KitchenPlaces.board) { b, f in KitchenFoodMesh.dish(done.dish, to: &b, in: f) }
+        let served = DishLook.make(done.dish)
+        served.position = KitchenPlaces.board
+        root.addChild(served)
+        dish = served
         deck.cheer(big: true)
         react(to: done.dish)
         let stars = String(repeating: "★", count: done.dish.stars)
@@ -134,7 +141,7 @@ final class CookStage: GameStage {
 
     /// Half the width a station is framed at, at least: the camera then stays past its near plane and the island
     /// around the station shows, which tells where on the counter it is.
-    private static let framedHalfWidth: Float = 0.2
+    private static let framedHalfWidth: Float = 0.12
 
     var focus: [SIMD3<Float>] {
         if let station {
@@ -152,7 +159,7 @@ final class CookStage: GameStage {
     var cue: GameCue? { station?.cue }
 
     /// Toward the counter while a step is played, up at the player between steps.
-    var glance: CGSize? { station != nil && pause == 0 ? CGSize(width: -80, height: 60) : nil }
+    var glance: CGSize? { station != nil && pending == nil ? CGSize(width: -80, height: 60) : nil }
 
     var action: String? {
         if let station { return station.action }
@@ -201,12 +208,11 @@ final class CookStage: GameStage {
     func ended(_ touch: GameTouch?) { station?.ended(touch) }
 
     func update(_ dt: Float) {
-        if pause > 0 {
+        if let (step, _) = pending {
             pause = max(pause - dt, 0)
-            if pause == 0, let (step, _) = pending {
-                pending = nil
-                begin(step)
-            }
+            guard pause == 0, KitchenArt.isLoaded(assets) else { return }
+            pending = nil
+            begin(step)
             return
         }
         guard let station, let result = station.update(dt) else { return }
@@ -214,6 +220,7 @@ final class CookStage: GameStage {
     }
 
     func tearDown() {
+        feel.stop()
         station?.remove()
         root.removeFromParent()
         room.walker?.go(to: nil)

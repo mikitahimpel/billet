@@ -28,6 +28,8 @@ struct Backend {
     var webClaim: WebClaimClient = .closed
     /// The couple quiz; closed, it never shows.
     var quiz: QuizClient = .closed
+    /// The weekly recap; closed, it never shows.
+    var recap: RecapClient = .closed
     /// What the feature modules' clients are made from; none, and no module shows.
     var modules: ModuleHTTP?
 
@@ -61,6 +63,6 @@ struct Backend {
             onboarding: .live(http: http, token: token), catEvents: .live(http: http, token: token),
             streak: .live(http: http, token: token, you: { (try? accounts.load())?.record.userID }), purchases: .live(http: http, caller: .session(token)),
             webClaim: .live(http: http, token: token), quiz: .live(http: http, token: token),
-            modules: ModuleHTTP(http: http, token: token))
+            recap: .live(http: http, token: token), modules: ModuleHTTP(http: http, token: token))
     }
 }

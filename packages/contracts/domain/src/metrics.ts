@@ -63,6 +63,7 @@ const coreClientEventNames = [
 
   /** One session. */
   "PickTonightOpened",
+  /** Dropped when an older build sends it: the server records it (`serverRecordedClientEvents`). */
   "PickTonightMatched",
   "PickTonightPlanned",
 
@@ -115,6 +116,9 @@ const coreClientEventNames = [
   "QuizFinished",
   /** detail: which part of the couple quiz's results was opened. */
   "ReportOpened",
+  /** The weekly recap's card drew a week (once per week per phone); its sheet opened. */
+  "RecapShown",
+  "RecapOpened",
 ] as const;
 type CoreClientEventName = (typeof coreClientEventNames)[number];
 
@@ -225,6 +229,8 @@ const coreClientEventRules: { readonly [Name in CoreClientEventName]: ClientEven
   QuizStarted: { detail: "id", required: true },
   QuizFinished: { detail: "id", required: true },
   ReportOpened: { detail: ["side-by-side", "reading"], required: true },
+  RecapShown: { detail: "none" },
+  RecapOpened: { detail: "none" },
 };
 
 export const clientEventRules = {
@@ -283,8 +289,46 @@ export const ServerEventName = Schema.Literals([
   "PartnerLeft",
   /** The partner reacted to a note. detail: the reaction (`heart`). Taking one back is not. */
   "NoteReacted",
+  /** Two ♥ on one card in Pick tonight, for the partner whose swipe made it. */
+  "PickTonightMatched",
+  /** A round the pair room keeps began. detail: a `GameKind`. */
+  "GameStarted",
+  /** A round ended, or a care game was played. detail: a `GameKind`. Never a score. */
+  "GameFinished",
 ]);
 export type ServerEventName = typeof ServerEventName.Type;
+
+/**
+ * The app's names the server records itself now. A build that still reports one has it dropped,
+ * so nothing counts twice.
+ */
+export const serverRecordedClientEvents: ReadonlySet<ClientEventName> = new Set([
+  "PickTonightMatched",
+]);
+
+/**
+ * `GameStarted` and `GameFinished`'s detail. The care games and cooking are the app's `MiniGame`
+ * ids in `GamePlayed`; `draw-guess` and `who-knows` the room's own rounds; the rest a
+ * `PairGameKind`.
+ */
+export const gameKinds = [
+  "feed",
+  "water",
+  "laser",
+  "brush",
+  "cook",
+  "draw-guess",
+  "who-knows",
+  "sudoku",
+  "shelf",
+  "keys",
+  "checkers",
+  "kitchen",
+] as const;
+export type GameKind = (typeof gameKinds)[number];
+
+export const isGameKind = (game: string): game is GameKind =>
+  (gameKinds as ReadonlyArray<string>).includes(game);
 
 export const PairEndReason = Schema.Literals(["unpaired", "blocked", "account-deleted"]);
 export type PairEndReason = typeof PairEndReason.Type;

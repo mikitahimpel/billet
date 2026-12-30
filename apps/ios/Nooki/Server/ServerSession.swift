@@ -6,6 +6,7 @@ import Foundation
 import FeatureMoments
 import FeaturePuzzles
 import FeatureQuiz
+import FeatureRecap
 import FeatureOnboarding
 import FeatureUs
 import FeaturePairing
@@ -58,6 +59,7 @@ final class ServerSession {
     private(set) var playAccess: Store<PlayAccessMachine>
     /// The couple quiz, made on first use; the server keeps it closed until it is offered to this account.
     @ObservationIgnored private var quizModel: QuizModel?
+    @ObservationIgnored private var recapModel: RecapModel?
     /// The feature modules' models, made on first use in `AppModules` order.
     @ObservationIgnored private var moduleModels: [any AppModule]?
     @ObservationIgnored private var inboxLink: InboxLink?
@@ -164,6 +166,16 @@ final class ServerSession {
         if let quizModel { return quizModel }
         let model = QuizModel(client: backend.quiz, events: events, memory: cardMemory("quiz"))
         quizModel = model
+        return model
+    }
+
+    /// One recap for the session, so the Us card and its sheet share the week.
+    func recap(events: EventReporter) -> RecapModel {
+        if let recapModel { return recapModel }
+        let model = RecapModel(
+            client: backend.recap, events: events, memory: cardMemory("recap"),
+            reportedWeek: .stored(in: defaults, key: "usCard.recap.reportedWeek"))
+        recapModel = model
         return model
     }
 

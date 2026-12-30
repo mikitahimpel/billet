@@ -111,6 +111,13 @@ public struct RemoteFlags: Codable, Equatable, Sendable {
 
   public var isEmpty: Bool { assigned.isEmpty }
 
+  /// These flags with `experiment` forced to `variant` on this phone, whatever the server gave.
+  public func setting(_ experiment: Experiment, to variant: String) -> RemoteFlags {
+    var assignments = assigned
+    assignments[experiment.key] = variant
+    return RemoteFlags(assignments: assignments)
+  }
+
   /// The variant for `experiment` if the server gave one and this build has it.
   public func variant(of experiment: Experiment) -> String? {
     assigned[experiment.key].flatMap { experiment.variants.contains($0) ? $0 : nil }

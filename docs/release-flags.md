@@ -13,6 +13,7 @@ by `GET /v1/flags`; a variant the app lacks is ignored.
 | --- | --- | --- | --- |
 | `payments` | flag | `off` | **Keep, fixed `off`.** No coin purchases in the first release. Never start it before payments ship (`docs/payments.md`). |
 | `plus` | flag | `off` | **Keep, fixed `off`.** Ourio Plus, the monthly parcel ([subscription.md](subscription.md)). Off, every `/v1/plus` route is a 404 and the app shows no Plus row or card; tier lists and the couple quiz answer `plus: "closed"` and show nothing that only Plus opens, and tier lists drop their one-free-game limit ([tier-lists.md](tier-lists.md#rules)). Turn on together with `payments` for the review that ships packs and Plus. Dev ignores it; a declared 13-17 account gets the 404 on every stage. |
+| `play-place` | flag | `off` | **Keep, fixed `off`.** The chest "Play together" in Release, and the Plus rule of its games: one free game of each ([games-in-room.md](games-in-room.md#ourio-plus)). Targeting `minAppVersion` 1.2. Turn on with `plus` for the review that ships them. Dev ignores it. |
 | `pick-tonight` | flag | `on` | **Keep as a kill switch, fixed `on`.** It is a shipped feature with a safe off. |
 | `cat-school` | flag | `off` | **Owner.** Tricks, stars and routines (`docs/cat-school.md`). Leave `draft`/`off` until the owner starts it. |
 | `mischief` | flag | `off` | **Owner.** Hide and seek with the toy mouse (`docs/mischief.md`). Leave `draft`/`off` until the owner starts it. |
@@ -63,9 +64,12 @@ for the APNs sandbox in Debug and for production otherwise (`DrawingSync.swift`)
 
 - **Mock store.** `BILLET_PAYMENTS` defaults to `mock` for local builds: the mock store credits
   coins without money on dev, and like StoreKit it sells only while `payments` is `on`. The
-  TestFlight workflow builds with `BILLET_PAYMENTS=none` (no store linked) unless the run's
-  `payments` input asks for `storekit`, and `check-archive.sh` fails a store other than the one
-  asked for, and the mock always.
+  TestFlight workflow builds with `BILLET_PAYMENTS=storekit` unless the run's `payments` input
+  asks for `none` (no store linked), and `check-archive.sh` fails a store other than the one asked
+  for, and the mock always. A StoreKit build sells only while `payments` is `on`.
+- **Sell coin packs** (Labs → Test tools): opens the Coins sheet's packs on this phone while
+  `payments` is off, for a sandbox purchase on dev (`RoomsChoice.servedFlags`). Compiled out of a
+  build without Labs.
 - **`XCTestConfigurationFilePath`** in `OurioApp.swift` only detects a test host; no behaviour
   for users.
 

@@ -131,4 +131,12 @@ describe("the draw-guess routes", () => {
     const after = Schema.decodeUnknownSync(RiddlesResponse)((await list("ana")).json);
     expect(after).toMatchObject({ open: [], series: 1, best: 1, ended: [{ word: "cat" }] });
   });
+
+  it("record the riddle's start and end once each, whatever retries came between", async () => {
+    const rounds = world.recorded.filter(({ detail }) => detail === "draw-guess");
+    const keys = (name: string) =>
+      new Set(rounds.filter((event) => event.name === name).map(({ onceKey }) => onceKey));
+    expect(keys("GameStarted").size).toBe(1);
+    expect(keys("GameFinished").size).toBe(1);
+  });
 });

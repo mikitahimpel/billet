@@ -27,6 +27,7 @@
     "./note": "./src/note.ts",
     "./plus": "./src/plus.ts",
     "./purchase": "./src/purchase.ts",
+    "./recap": "./src/recap.ts",
     "./routes": "./src/routes.ts",
     "./safety": "./src/safety.ts",
     "./status": "./src/status.ts",

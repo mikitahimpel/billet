@@ -6,7 +6,7 @@ import WidgetBridge
 import WidgetUI
 
 extension HomeState: UsHost {
-    var remoteFlags: RemoteFlags { rooms.remote }
+    var remoteFlags: RemoteFlags { rooms.servedFlags }
     var coatName: String { CatCoat.current().rawValue }
     var coatAvatarName: String { CatCoat.current().avatar }
 
