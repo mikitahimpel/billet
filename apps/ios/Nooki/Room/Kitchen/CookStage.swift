@@ -146,13 +146,18 @@ final class CookStage: GameStage {
             let pad = station.framing.pad
             return points + [center + [-pad, 0, 0], center + [pad, 0, 0], center + [0, pad * 0.6, 0]]
         }
+        // The served dish close and from a little above, so it reads at a glance; she stays out of this frame rather
+        // than standing cut in half at its edge, and comes back into view with the room.
         let plate = KitchenPlaces.board
-        return [plate + [-0.1, 0, 0.06], plate + [0.12, 0, 0.06], plate + [0, 0.12, 0], CookingKitchen.catSeat + [0, 0.18, 0]]
+        return [plate + [-0.075, 0, 0.05], plate + [0.075, 0, 0.05], plate + [0, 0.07, -0.03]]
     }
 
     var seat: SIMD3<Float>? { CookingKitchen.catSeat }
 
-    var rise: Float { station?.framing.rise ?? 0 }
+    /// The served dish is looked at from higher, into the plate.
+    var rise: Float { station?.framing.rise ?? Self.servedRise }
+
+    private static let servedRise: Float = 0.45
 
     var cue: GameCue? { station?.cue }
 

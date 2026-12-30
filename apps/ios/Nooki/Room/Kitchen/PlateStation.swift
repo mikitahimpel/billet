@@ -61,7 +61,16 @@ final class PlateStation: KitchenStation {
             root.addChild(model)
             parts.append(Part(food: food, home: home, model: model))
         }
-        kit.deck.say("Tap in order: " + ticket.map(\.title).joined(separator: ", then "))
+        let names = ticket.map { Self.plateTitle($0, looks[$0] ?? .raw) }
+        kit.deck.say("Tap in order: " + names.joined(separator: ", then "))
+    }
+
+    /// What the ticket calls a food by the time it is plated: cooked batter is a pancake, baked dough cookies.
+    private static func plateTitle(_ food: Food, _ state: FoodState) -> String {
+        guard state != .raw else { return food.title }
+        if food == .batter { return "Pancake" }
+        if food == .dough { return "Cookies" }
+        return food.title
     }
 
     /// Batter and dough are cooked by the time they are plated; a raw bread is served sliced.
@@ -73,9 +82,13 @@ final class PlateStation: KitchenStation {
         }
     }
 
+    /// The waiting parts on the left, the plate and the garnishes' strip in front of it, and no more: the hob on the
+    /// right has no part in plating, and a wider frame makes the foods too small to tap.
     var focus: [SIMD3<Float>] {
-        [plate + [-0.17, 0, 0.05], plate + [0.18, 0, 0.05], plate + [0.0, 0.1, -0.06]]
+        [plate + [-0.16, 0, 0.07], plate + [0.07, 0, 0.09], plate + [0.0, 0.06, -0.06]]
     }
+
+    var framing: (pad: Float, rise: Float) { (0.05, 0.35) }
 
     var cue: GameCue? {
         switch state {

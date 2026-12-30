@@ -22,7 +22,7 @@ struct KitchenSheet: View {
     @State private var card: Appliance?
     // The dishes' pictures, square, growing with the text: a waiting dish, a recipe card's, a sent one's.
     @ScaledMetric(relativeTo: .headline) private var dishSide: CGFloat = 72
-    @ScaledMetric(relativeTo: .headline) private var recipeSide: CGFloat = 96
+    @ScaledMetric(relativeTo: .headline) private var recipeSide: CGFloat = 120
     @ScaledMetric(relativeTo: .callout) private var sentSide: CGFloat = 44
 
     /// Nil without a partner: a dish can then only be kept.
@@ -31,8 +31,12 @@ struct KitchenSheet: View {
     }
     private var owned: Set<Appliance> { state.ownedAppliances }
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Space.m, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
+    private var columns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
+
+    /// The book in rows of `columns`: a `Grid` gives the cards of a row one height, so their buttons line up.
+    private var rows: [[Recipe]] {
+        let book = Recipe.book
+        return stride(from: 0, to: book.count, by: columns).map { Array(book[$0..<min($0 + columns, book.count)]) }
     }
 
     var body: some View {
@@ -87,8 +91,13 @@ struct KitchenSheet: View {
     private var book: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("Recipes")
-            LazyVGrid(columns: columns, spacing: Space.m) {
-                ForEach(Recipe.book, id: \.self) { recipe in card(recipe) }
+            Grid(horizontalSpacing: Space.m, verticalSpacing: Space.m) {
+                ForEach(rows, id: \.self) { row in
+                    GridRow(alignment: .top) {
+                        ForEach(row, id: \.self) { recipe in card(recipe) }
+                        if row.count < columns { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+                    }
+                }
             }
         }
     }
@@ -108,6 +117,7 @@ struct KitchenSheet: View {
                 .font(.ourioCaption)
                 .foregroundStyle(Ink.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
             switch offer {
             case .cook:
                 PrimaryButton("Cook") { choose(.cook(recipe)) }
@@ -116,7 +126,7 @@ struct KitchenSheet: View {
                 SecondaryButton(needs(missing), symbol: "lock.fill") {
                     card = missing.min { $0.price < $1.price }
                 }
-                    .accessibilityHint("Opens the Shop's kitchen")
+                .accessibilityHint("Shows what the appliance cooks and costs")
                 .accessibilityIdentifier("kitchenLocked-\(recipe.rawValue)")
             case .plus:
                 SecondaryButton("Ourio Plus", symbol: "lock.fill") { locked = .recipe(recipe) }
@@ -125,7 +135,7 @@ struct KitchenSheet: View {
             }
         }
         .padding(CardMetrics.padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .cardSurface()
         .accessibilityElement(children: .contain)
     }
