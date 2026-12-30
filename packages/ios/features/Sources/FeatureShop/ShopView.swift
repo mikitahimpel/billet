@@ -69,6 +69,14 @@
         }
         .task {
           #if DEBUG
+            // `-shopDelay 10` holds the sheets below until the app has settled after launch, for
+            // recordings of a sheet arriving.
+            if let delay = state.launchValue("shopDelay").flatMap(Double.init) {
+              try? await Task.sleep(for: .seconds(delay))
+            }
+            // `-shopPlus YES` opens the Ourio Plus sheet, `-shopCoinsSheet YES` the Coins sheet.
+            if state.launchValue("shopPlus") == "YES" { showsPlus = true }
+            if state.launchValue("shopCoinsSheet") == "YES" { state.shop.askForCoins() }
             // `-shopItem tower` on launch opens that item's sheet, for screenshots.
             if let id = state.launchValue("shopItem") {
               sheetItem = Catalog.item(id, cat: state.petName)
