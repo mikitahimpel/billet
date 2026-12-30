@@ -103,6 +103,11 @@
     }
   }
 
+  private enum PackCardMetrics {
+    /// The smallest a price on a row of its own may shrink to: still readable at the largest text.
+    static let priceScale: CGFloat = 0.6
+  }
+
   private struct PackCard: View {
     let pack: StampPack
     let tier: Int
@@ -118,22 +123,38 @@
       Card(state: isFit ? .selected : .rest) {
         // At accessibility sizes the pile gives its room to the count, and the price button takes the row.
         if typeSize.isAccessibilitySize {
-          VStack(alignment: .leading, spacing: Space.m) {
-            details
-            button.frame(maxWidth: .infinity)
-          }
+          stacked(pile: false)
         } else {
-          HStack(spacing: Space.m) {
-            CoinPile(rows: PackStore.piles[tier])
-              .frame(width: CoinPile.width)
-            details
-            Spacer(minLength: 0)
-            button
+          // A long badge beside a long price doesn't fit one row: the price then takes a row of its own,
+          // so the card never grows past its column.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.m) {
+              pile
+              details
+              Spacer(minLength: 0)
+              button(fills: false)
+            }
+            stacked(pile: true)
           }
         }
       }
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier(isFit ? "fitPack" : pack.id)
+    }
+
+    private var pile: some View {
+      CoinPile(rows: PackStore.piles[tier])
+        .frame(width: CoinPile.width)
+    }
+
+    private func stacked(pile showsPile: Bool) -> some View {
+      VStack(alignment: .leading, spacing: Space.m) {
+        HStack(spacing: Space.m) {
+          if showsPile { pile }
+          details
+        }
+        button(fills: true)
+      }
     }
 
     private var details: some View {
@@ -156,15 +177,20 @@
       }
     }
 
-    private var button: some View {
+    /// Beside the count the price keeps its whole width; on a row of its own it fills the row and
+    /// shrinks to fit it, so the longest price at the largest text stays inside the card.
+    private func button(fills: Bool) -> some View {
       Button(action: buy) {
         if buying {
           ProgressView().tint(Ink.heroInk)
+        } else if fills {
+          Text(pack.displayPrice).monospacedDigit().lineLimit(1)
+            .minimumScaleFactor(PackCardMetrics.priceScale)
         } else {
           Text(pack.displayPrice).monospacedDigit().lineLimit(1).fixedSize()
         }
       }
-      .buttonStyle(PrimaryButtonStyle(fullWidth: typeSize.isAccessibilitySize))
+      .buttonStyle(PrimaryButtonStyle(fullWidth: fills))
       .disabled(locked)
       .accessibilityLabel("Buy \(pack.stamps) coins for \(pack.displayPrice)")
     }

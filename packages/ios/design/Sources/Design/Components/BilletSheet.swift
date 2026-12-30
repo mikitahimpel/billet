@@ -399,9 +399,33 @@ private struct SheetContent<Content: View>: View {
           max(0, length - 2 * Space.pageEdge)
         }
       } else {
-        VStack { subviews }
+        VStack {
+          ForEach(subviews) { subview in
+            SheetColumn { subview }
+          }
+        }
       }
     }
+  }
+}
+
+/// One row of a sheet at the column's width, from the gutter. A row that asks for more (a long
+/// badge beside a long price) spills past its own trailing edge; it never widens the column and
+/// takes every other row off the gutter with it.
+private struct SheetColumn: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let row = subviews.first else { return .zero }
+    let size = row.sizeThatFits(proposal)
+    guard let width = proposal.width, width.isFinite else { return size }
+    return CGSize(width: min(size.width, width), height: size.height)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(
+      at: bounds.origin, anchor: .topLeading,
+      proposal: ProposedViewSize(width: bounds.width, height: proposal.height))
   }
 }
 
