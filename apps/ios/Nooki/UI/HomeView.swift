@@ -413,9 +413,13 @@ struct HomeView: View {
 
     private var layout: some View {
         ZStack {
-            // The bokeh drifts only around a room: under the Shop, Moments and Us it holds still, so their scrolling
-            // and the glass over them never redraw a moving backdrop every frame.
-            WarmBackdrop(drifts: roomOnScreen && perfLab.isOn(.drift) && perfLab.tier.plan.sway)
+            // The room's glow and bokeh belong to the room. A page without it (the Shop, the Moments list, Us) sits
+            // on the plain screen colour, as its sheets do, not on a dark vignette with a glow in the middle.
+            if showsRoom {
+                WarmBackdrop(drifts: roomOnScreen && perfLab.isOn(.drift) && perfLab.tier.plan.sway)
+            } else {
+                Ink.screen.ignoresSafeArea()
+            }
 
             // The City window's view, seen through the hole in the room's wall; never takes a touch.
             RoomHost(input: roomInput, controller: room).equatable()
