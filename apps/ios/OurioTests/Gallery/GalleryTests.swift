@@ -77,6 +77,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
     case gameFeed = "game-feed"
     case gameResult = "game-result"
     case coins
+    case plus
     case parcel
     case parcelPicked = "parcel-picked"
     case whatsNew = "whats-new"
@@ -89,6 +90,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         /// A mini-game's tray at the end of a meal, or its result.
         case game(finished: Bool)
         case coins(CoinPacksModel)
+        /// Ourio Plus offered to a pair without it, the yearly plan picked, as App Review sees it.
+        case plus(PlusModel, ShopModel)
         /// A Plus parcel being chosen, from the Plus collection and the Shop.
         case parcel(PlusModel, ShopModel)
         case whatsNew
@@ -127,10 +130,30 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             await model.load()
             await model.buy(model.packs[0])
             return .coins(model)
+        case .plus: return await Self.plusOffered()
         case .parcel: return Self.parcel(picked: nil)
         case .parcelPicked: return Self.parcel(picked: .item(RoomItemId("floorcushion-sage")))
         case .whatsNew: return .whatsNew
         }
+    }
+
+    /// Plus offered at its US prices to a pair that never had it and may have the free week.
+    @MainActor private static func plusOffered() async -> Loaded {
+        let client = PlusClient(
+            read: { () throws(TransportError) in
+                PlusResponse(state: .none, parcels: [], opened: 0, bothPay: false, choicesLeft: 0)
+            },
+            open: { _ throws(TransportError) in throw TransportError.network("gallery") })
+        let model = PlusModel(payments: GalleryStore(), client: client) { _ in }
+        model.send(PlusMachine.Event.changed)
+        while !Self.offers(model.state) { await Task.yield() }
+        model.send(PlusMachine.Event.planPicked(.yearly))
+        return .plus(model, HomeState(stores: .live(events: .none, directory: scratchFolder())).shop)
+    }
+
+    private static func offers(_ state: PlusMachine.State) -> Bool {
+        if case .offered = state { return true }
+        return false
     }
 
     /// A parcel just opened on a pair that owns nothing; the server is never asked.
@@ -176,6 +199,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             ParcelChooser(model: model, shop: shop, petName: "Tofu")
         case .coins(let model):
             CoinsSheet(state: SellingHost(), packs: model)
+        case .plus(let model, let shop):
+            PlusSheet(model: model, shop: shop, petName: "Tofu", avatar: CatCoat.grey.avatar, placement: .shop)
         case .whatsNew:
             WhatsNewSheet(release: WhatsNewCatalog.releases[0], close: {}) {
                 if let portrait = Thumbnails.image("Hero-grey", maxPixels: 512) { Image(uiImage: portrait).resizable() }
