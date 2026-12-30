@@ -139,7 +139,6 @@ private struct RoomStage: View {
         .onChange(of: scenePhase) { _, phase in
             SceneTrace.event("phase", "\(phase)")
             if phase == .active { shrunkInFront = wantsShrunk }
-            if phase == .background { controller.coverWentAway() }
         }
         // The room's view no longer drives a room it doesn't show; the next look starts it again.
         .onChange(of: visible) { _, visible in

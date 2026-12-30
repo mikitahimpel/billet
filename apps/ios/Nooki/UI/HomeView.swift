@@ -550,14 +550,14 @@ struct HomeView: View {
         }
         // Covered by the splash, Home is not there for VoiceOver or UI tests either: a tap aimed at a control under
         // the splash would land on the splash.
-        .accessibilityHidden(launching && showsSplash)
+        .accessibilityHidden(launching && splashDrawn)
         // Over the room rather than in place of it: RealityKit keeps drawing underneath, so the room is already
-        // warmed up and whole when the splash lifts. With a picture of the room kept from before, that picture is
-        // the launch and no splash is drawn.
+        // warmed up and whole when the splash lifts. It takes every touch until then: a drag let through would turn
+        // a room no one can see yet.
         .overlay {
             // Faded by state, not by a removal transition: a view on its way out keeps its last state, so it would
             // still take touches and still be in the accessibility tree through the fade.
-            if showsSplash {
+            if splashDrawn {
                 LaunchSplash()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Ourio is opening")
@@ -806,11 +806,9 @@ struct HomeView: View {
 
     /// The splash's own intro: the cat, the glow and the name landing (`LaunchSplash`).
     private static let splashIntro = Duration.seconds(1.6)
-    /// A splash never stays longer than this, room drawn or not.
-    private static let splashLongest = Duration.seconds(6)
-
-    /// The splash is drawn only for a launch with no picture of the room kept: the first, or after a coat change.
-    private var showsSplash: Bool { splashDrawn && !room.coversLaunch }
+    /// A splash never stays longer than the room's own cover waits, room drawn or not: lifted sooner, it would open
+    /// on a room still held invisible.
+    private static let splashLongest = RoomCoverMachine.longestWait
 
     private func loadCoinPacks() {
         guard coinPacks == nil, let payments = session?.payments else { return }
@@ -821,13 +819,11 @@ struct HomeView: View {
         }
     }
 
-    /// Ends the launch once the room has drawn whole. Under the splash, never sooner than its own little intro and
-    /// never later than 6 s. Under the room's kept picture there is no intro to wait for, and the room's cover itself
-    /// gives up after `RoomCoverMachine.longestWait`.
+    /// Ends the launch once the room has drawn whole: never sooner than the splash's own little intro, never later
+    /// than `splashLongest`. The splash then fades and grows a touch as the room under it is revealed.
     private func lift() async {
-        if showsSplash { try? await Task.sleep(for: Self.splashIntro) }
-        let wait = showsSplash ? Self.splashLongest - Self.splashIntro : RoomCoverMachine.longestWait
-        await ScreenFrames.until(timeout: wait) { roomDrew }
+        try? await Task.sleep(for: Self.splashIntro)
+        await ScreenFrames.until(timeout: Self.splashLongest - Self.splashIntro) { roomDrew }
         LaunchSignposts.event("room ready")
         withAnimation(Motion.fade(0.8)) { launching = false } completion: {
             splashDrawn = false
