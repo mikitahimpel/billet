@@ -1053,12 +1053,23 @@ final class CatWalker {
         updateNestle(dt)
     }
 
-    /// Lowers her resting bodies into her bed at home, easing in so she is seen to settle; standing, she is at once
-    /// where her paws are. Writes a position only when it changes.
+    /// Lowers her resting bodies into her bed at home, easing in so she is seen to settle; on the standing splat she
+    /// is at once where her paws are, and on her one body she eases out as its clip stands her up. Writes a position
+    /// only when it changes.
     private func updateNestle(_ dt: Float) {
         let atHome = simd_distance(group.position, home) < Self.homeReach
-        let goal: Float = seatAmount > 0.5 && !oneOnFoot && atHome && homeNestle > 0 ? 1 : 0
-        let next = goal == 0 ? 0 : min(1, nestled + dt / Self.nestleTime)
+        let oneOnFeet = one?.isOnFeet ?? false
+        let goal: Float = seatAmount > 0.5 && !oneOnFoot && !oneOnFeet && atHome && homeNestle > 0 ? 1 : 0
+        let next: Float
+        if goal == 1 {
+            next = min(1, nestled + dt / Self.nestleTime)
+        } else if oneOnFeet {
+            // Her one body's clip stands her up out of the dish: she rises from it as her legs straighten, and
+            // sitting down she settles into it only once the clip has seated her, so standing paws stay on the ring.
+            next = max(0, nestled - dt / Self.nestleTime)
+        } else {
+            next = 0
+        }
         guard next != nestled else { return }
         nestled = next
         placeBodies()

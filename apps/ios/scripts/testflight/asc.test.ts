@@ -217,14 +217,14 @@ describe("check-archive.sh", { skip: !onMac && "PlistBuddy and codesign are macO
     assert.equal(labs("NO", "maybe").length, 1);
   });
 
-  test("builds sell nothing unless asked", () => {
-    assert.equal(store("none").length, 0);
-    assert.equal(store("storekit").length, 1);
+  test("builds carry StoreKit unless asked for none", () => {
+    assert.equal(store("storekit").length, 0);
+    assert.equal(store("none").length, 1);
   });
 
-  test("storekit builds carry StoreKit", () => {
-    assert.equal(store("storekit", "storekit").length, 0);
-    assert.equal(store("none", "storekit").length, 1);
+  test("none builds sell nothing", () => {
+    assert.equal(store("none", "none").length, 0);
+    assert.equal(store("storekit", "none").length, 1);
   });
 
   test("the mock store never passes", () => {

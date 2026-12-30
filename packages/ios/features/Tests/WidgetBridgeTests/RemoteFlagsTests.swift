@@ -35,6 +35,17 @@ import Testing
     #expect(flags("disco").variant(of: Experiments.roomLighting) == nil)
   }
 
+  @Test func settingAVariantReplacesOnlyThatExperiment() {
+    let kept = Experiment(key: "kept", variants: ["on", "off"])
+    let server = RemoteFlags(assignments: [
+      Experiments.roomLighting.key: "golden-hour", kept.key: "on",
+    ])
+    let set = server.setting(Experiments.roomLighting, to: "fairy-lights")
+    #expect(set.variant(of: Experiments.roomLighting) == "fairy-lights")
+    #expect(set.variant(of: kept) == "on")
+    #expect(server.variant(of: Experiments.roomLighting) == "golden-hour")
+  }
+
   @Test func anExperimentNotListedHasNoVariant() {
     #expect(RemoteFlags().variant(of: Experiments.roomLighting) == nil)
     #expect(
