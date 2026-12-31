@@ -122,7 +122,8 @@ struct HomeVisits {
         case .catBed: .catBed
         case .crate: .crate
         }
-      spots[spot] = CatWalker.Destination(id: "placed.\(plan.use.rawValue)", path: path, rest: yaw)
+      spots[spot] = CatWalker.Destination(
+        id: "placed.\(plan.use.rawValue)", path: path, rest: yaw, bed: plan.top == nil ? nil : plan.item)
     }
     return spots
   }

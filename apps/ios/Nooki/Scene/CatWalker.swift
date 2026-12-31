@@ -61,6 +61,8 @@ final class CatWalker {
         /// A sniff at what she came to, on her feet, before she sits.
         var sniff = false
         var arrive: (() -> Void)?
+        /// The bed she rests in there (its catalogue id), whose rim her one body lays her tail over.
+        var bed: String?
     }
 
     /// Body postures as rig values; feet are offsets (up, back) from the rest paws in model units, `tail` lifts each
@@ -284,6 +286,17 @@ final class CatWalker {
     var homeStand: SIMD3<Float> = .zero {
         didSet { if homeStand != oldValue { placeBodies() } }
     }
+    /// The bed she rests in at home (its catalogue id), whose rim her one body lays her tail over; nil without one.
+    var homeBed: String?
+
+    /// The bed she is in now: her home's while she is at home, the place's while she is at one with a bed.
+    private var bedHere: String? {
+        if simd_distance(group.position, home) < Self.homeReach { return homeBed }
+        guard let away, let bed = away.bed, let seat = away.path.last?.at,
+              simd_distance(group.position, seat) < Self.homeReach else { return nil }
+        return bed
+    }
+
     /// The share of `homeNestle` her resting bodies are down by now: eased in as she settles, gone as she stands.
     private var nestled: Float = 1
     /// Whether she was at home when her bodies were last placed, for `homeStand`, which holds only there.
@@ -1376,8 +1389,7 @@ final class CatWalker {
             look.lidLeft = 1
             look.lidRight = 1
         }
-        // In the donut bed, the only bed she settles down into, her tail lies over its ring.
-        one.inBed = placedAtHome && homeNestle > 0
+        one.inBed = bedHere
         advanceHold(one, dt)
         let alone = (hold?.share ?? 0) < 1
         one.update(dt, look: look, still: asleep ? 0.3 : 1, skinning: (seatAmount > 0.5 || mixing != nil) && alone,

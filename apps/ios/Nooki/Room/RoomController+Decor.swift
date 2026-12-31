@@ -90,7 +90,9 @@ extension RoomController {
                 case .catBed: .catBed
                 case .crate: .crate
                 }
-            spots[spot] = CatWalker.Destination(id: "placed.\(plan.use.rawValue)", path: path, rest: yaw)
+            // On a seat she rests in the piece itself: where it is a bed, her tail lies over its rim.
+            spots[spot] = CatWalker.Destination(
+                id: "placed.\(plan.use.rawValue)", path: path, rest: yaw, bed: plan.top == nil ? nil : plan.item)
         }
         return spots
     }
