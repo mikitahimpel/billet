@@ -25,7 +25,7 @@ public struct TabPage<Content: View>: View {
         .tabContentInsets()
     }
     .scrollIndicators(.hidden)
-    .ourioScrollEdges()
+    .tabScrollEdges()
   }
 }
 

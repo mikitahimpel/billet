@@ -47,7 +47,7 @@
           }
         }
         .environment(scrolling)
-        .ourioScrollEdges()
+        .tabScrollEdges()
         .onChange(of: state.shopFocus, initial: true) { _, focus in
           guard let focus else { return }
           switch focus {
