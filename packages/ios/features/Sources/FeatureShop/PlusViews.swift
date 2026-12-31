@@ -337,7 +337,14 @@
     let listsGames: Bool
 
     var body: some View {
-      GroupedSection(header: "What Plus gives") {
+      VStack(alignment: .leading, spacing: Space.item) {
+        SectionHeader("What Plus gives")
+        perks
+      }
+    }
+
+    private var perks: some View {
+      GroupedSection {
         if listsGames {
           Row(
             "Every game in Play together",
@@ -381,7 +388,7 @@
     @ScaledMetric(relativeTo: .title) private var artSide: CGFloat = 96
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Space.s) {
+      VStack(alignment: .leading, spacing: Space.item) {
         SectionHeader("The Plus collection")
         ScrollView(.horizontal) {
           HStack(alignment: .top, spacing: Space.m) {
