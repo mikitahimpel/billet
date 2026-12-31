@@ -36,6 +36,9 @@ export const limits = {
   profile: 30,
   // A report is rare and each one reaches the team's alert: per hour, not per minute.
   reports: 10,
+  // The site's counts come from its own server, so every visitor shares Cloudflare's address: this
+  // is a ceiling for the whole site, far over its traffic, that stops a flood of made-up visits.
+  web: 600,
 } as const;
 export type LimitedGroup = keyof typeof limits;
 
@@ -50,6 +53,7 @@ export const groupOf = (pathname: string): LimitedGroup | undefined => {
   if (pathname === "/v1/pair/report") return "reports";
   if (pathname === "/v1/me" || pathname === "/v1/pair/together-since") return "profile";
   if (pathname === "/v1/events" || pathname === "/v1/installs") return "events";
+  if (pathname === "/v1/web/events") return "web";
   if (pathname === "/v1/onboarding/answers") return "onboarding";
   if (pathname === "/v1/purchases" || pathname === "/v1/purchases/mock") return "purchases";
   // A signed transaction to verify, or a parcel to open: as costly as a purchase.

@@ -2,7 +2,7 @@
 
 > Draft for the first App Store release. Not legal advice: have it read by someone qualified, fill in the controller's name and address (open questions: docs/release-checklist.md B6), and host it at a public URL before submitting. It follows what the code collects as of this branch; `docs/privacy.md` is the policy of the TestFlight test version.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 Provider: Mikita Himpel, Kamionkowska 9, apt. 97, 03-805 Warsaw, Poland. Country: Poland. Contact: support@ourio.app.
 
@@ -55,6 +55,7 @@ The app asks your age range on first launch. If you are under 13, the app stops 
 
 ## This website: analytics and cookies
 This section is about ourio.app only. The app sends nothing to these services.
+- **Our own count:** when our server sends a page, or a tap on an App Store button passes through it, it records which page, the referring website's name only (google.com), the campaign tags in the page's address, the country Cloudflare places the request in, and the kind of device (iPhone, Android or computer). Nothing is stored on the device and no script runs for it; no IP address, browser name or ID is kept, so two visits can't be joined to each other or to a person. Browsers that send Do Not Track or Global Privacy Control are not counted.
 - **Umami**, self-hosted at stats.itsnexis.com, counts page views, the referring page and clicks on the App Store buttons. No cookies, and IP addresses are not stored.
 - **Google Analytics** shows where visitors come from and which pages lead to the App Store. It sets the cookies `_ga` and `_ga_*` (a random visitor ID, up to two years). Advertising features, Google signals and data sharing with Google are off; Google keeps the data for 14 months.
 - Google Analytics is not loaded at all for browsers set to a time zone in the EEA, the UK or Switzerland, or that send Global Privacy Control. Those visits are counted by Umami alone and no cookie is set.

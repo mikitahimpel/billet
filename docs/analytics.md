@@ -188,7 +188,8 @@ retention; Basin keeps every event.
 
 The Worker sends each accepted event to the stream `EventStream` (binding `EVENT_STREAM`); the
 pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in the bucket
-`Analytics`, through the sink `EventTable`. One row per event:
+`Analytics`, through the sink `EventTable`. The site's visits go to their own table,
+`analytics.web_events` ([web-analytics.md](web-analytics.md)). One row per event:
 
 | Column | What |
 | --- | --- |
@@ -214,7 +215,7 @@ pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in th
 - **What stays in D1**: `app_installs` (first launches, before any account) and the coin economy
   (`economy_days`, `economy_pair_days`; see [economy.md](economy.md#metrics)).
 
-The admin panel ("In the app", Overview, Retention, Funnels, Trends) reads Basin SQL with the
+The admin panel ("In the app", Overview, Retention, Journeys, Trends) reads Basin SQL with the
 Worker's read token ([admin.md](admin.md)); without the token those pages answer 503. For each
 event it shows the daily counts over the chosen range (7, 30 or 90 days), how many pairs did it at
 least once in the last 7 days, and how many people did it. Under "Most chosen" it shows the five

@@ -2,6 +2,7 @@ import { Context, Data, type Effect } from "effect";
 import type { PairId } from "@billet/contracts-domain/pair-id";
 import type { FlagRow } from "@billet/backend-metrics/funnel";
 import type { BuildEventRow } from "./admin-retention.ts";
+import type { JourneyEventRow, JourneyRowsQuery } from "./journey-sql.ts";
 import type { OnboardingCountRow } from "@billet/backend-onboarding/onboarding-stats";
 import type { DetailRow, InstallRow } from "./admin-top-details.ts";
 import type { EconomyDayRow, EconomyPairDayRow } from "./admin-economy.ts";
@@ -73,6 +74,10 @@ export class AdminData extends Context.Service<
     readonly events: Effect.Effect<ReadonlyArray<BuildEventRow>, AdminUnavailable>;
     /** Basin's events per name, detail and day: which cats, items and toys, apart from anyone. */
     readonly details: Effect.Effect<ReadonlyArray<DetailRow>, AdminUnavailable>;
+    /** Basin's events of these names, one row each, for a journey (journey-sql.ts). */
+    readonly journeyEvents: (
+      query: JourneyRowsQuery,
+    ) => Effect.Effect<ReadonlyArray<JourneyEventRow>, AdminUnavailable>;
     /** `app_installs` counted by day, how it began, campaign and country: never an install id. */
     readonly installs: Effect.Effect<ReadonlyArray<InstallRow>, AdminUnavailable>;
     readonly assignments: Effect.Effect<ReadonlyArray<FlagRow>, AdminUnavailable>;

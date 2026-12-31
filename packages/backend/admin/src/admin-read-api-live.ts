@@ -3,8 +3,11 @@ import { Digest } from "effect/crypto";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import { AdminReadApi } from "@billet/contracts-admin-api/admin-read-api";
-import { NotFound, Unavailable } from "@billet/contracts-admin-api/errors";
-import { funnelEventNames } from "@billet/contracts-admin-api/funnel";
+import { NotFound, Refused, Unavailable } from "@billet/contracts-admin-api/errors";
+import type { JourneyRange } from "@billet/contracts-admin-api/journeys";
+import { journeyById, journeys, journeyTexts } from "@billet/contracts-journeys/journey-catalog";
+import { type Journey, journeyEventNames } from "@billet/contracts-journeys/journey";
+import { validateJourney } from "@billet/contracts-journeys/validate-journey";
 import { Experiments, type Experiment } from "@billet/backend-flags/experiments";
 import { configOf, type StoredFlagConfig } from "@billet/backend-flags/flag-config";
 import { FlagConfigRepository } from "@billet/backend-flags/flag-config-repository";
@@ -20,13 +23,12 @@ import { AdminData } from "./admin-data.ts";
 import { buildEconomyReport } from "./admin-economy.ts";
 import { buildExperimentMetrics } from "./admin-experiment-metrics.ts";
 import { buildFeatureUsage } from "./admin-features.ts";
-import { buildFunnel } from "./admin-funnel.ts";
+import { breakdownByName, buildJourneyReport, journeyEventNamesOf } from "./journey-funnel.ts";
 import { buildOverview } from "./admin-overview.ts";
 import { buildRetentionGrid } from "./admin-retention.ts";
 import { buildTrends } from "./admin-trends.ts";
 import { AppStatusStore } from "./app-status-store.ts";
 import { verdictOf } from "./experiment-verdict.ts";
-import { FunnelStore } from "./funnel-store.ts";
 
 const DEFAULT_OVERVIEW_DAYS = 30;
 const DEFAULT_HISTORY_LIMIT = 100;
@@ -65,7 +67,31 @@ const Analytics = HttpApiBuilder.group(
   "analytics",
   Effect.fn(function* (handlers) {
     const data = yield* AdminData;
-    const funnelStore = yield* FunnelStore;
+
+    /** The breakdown must be one the journey lists; the rows reach back as far as the range. */
+    const journeyReport = Effect.fn(function* (
+      journey: Journey,
+      range: JourneyRange | undefined,
+      breakdownText: string | undefined,
+    ) {
+      const breakdown =
+        breakdownText === undefined ? undefined : breakdownByName(journey, breakdownText);
+      if (breakdownText !== undefined && breakdown === undefined) {
+        return yield* new Refused({ message: `${journey.id} has no breakdown ${breakdownText}` });
+      }
+      const day = yield* today;
+      const chosen = range ?? "90";
+      const [rows, flags] = yield* Effect.all([
+        data.journeyEvents({
+          names: journeyEventNamesOf(journey),
+          from: chosen === "all" ? null : addDays(day, -Number(chosen) + 1),
+          to: day,
+        }),
+        data.assignments,
+      ]);
+      const now = yield* Clock.currentTimeMillis;
+      return buildJourneyReport(rows, flags, day, journey, { range: chosen, breakdown, now });
+    });
 
     const overview = Effect.fn(function* (days: number) {
       const [events, rows, users, installs] = yield* Effect.all([
@@ -89,19 +115,20 @@ const Analytics = HttpApiBuilder.group(
             appVersion: query.version,
           });
         }).pipe(orUnavailable),
-      funnel: ({ query }) =>
+      journeys: () => Effect.succeed({ journeys, events: journeyEventNames }),
+      journey: ({ params, query }) =>
         Effect.gen(function* () {
-          const definition = { steps: query.steps, window: query.window, unit: query.unit };
-          const [events, rows] = yield* Effect.all([data.events, data.assignments]);
-          return buildFunnel(events, rows, yield* today, definition, {
-            range: query.range,
-            split: query.split,
-          });
-        }).pipe(orUnavailable),
-      funnels: () =>
-        Effect.map(funnelStore.all, (funnels) => ({ funnels, events: funnelEventNames })).pipe(
-          orUnavailable,
-        ),
+          const journey = journeyById(params.id);
+          if (journey === undefined) return yield* new NotFound();
+          return yield* journeyReport(journey, query.range, query.breakdown);
+        }).pipe(Effect.catchTag("AdminUnavailable", (error) => orUnavailable(Effect.fail(error)))),
+      draftJourney: ({ query }) =>
+        Effect.gen(function* () {
+          const problems = validateJourney(query.journey, journeyTexts);
+          const first = problems[0];
+          if (first !== undefined) return yield* new Refused({ message: first.message });
+          return yield* journeyReport(query.journey, query.range, query.breakdown);
+        }).pipe(Effect.catchTag("AdminUnavailable", (error) => orUnavailable(Effect.fail(error)))),
       trends: ({ query }) =>
         Effect.gen(function* () {
           const day = yield* today;

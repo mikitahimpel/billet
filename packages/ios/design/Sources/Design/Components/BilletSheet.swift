@@ -625,24 +625,25 @@ extension EnvironmentValues {
 
 extension View {
   /// iOS 26 soft scroll edges; every scroll view uses this, `Page` and `BilletSheet` already do.
-  public func ourioScrollEdges() -> some View { modifier(SoftScrollEdges(hardTop: false)) }
+  public func ourioScrollEdges() -> some View { modifier(SoftScrollEdges(ownTop: false)) }
 
-  /// A tab root's scroll edges, under the shared header: the system's hard edge at the top, soft at
-  /// the bottom. The soft edge fades out above the header's lower half, so a line passing behind
-  /// its round controls could still be read between them.
-  public func tabScrollEdges() -> some View { modifier(SoftScrollEdges(hardTop: true)) }
+  /// A tab root's scroll edges, under the shared header: `TopEdgeVeil` at the top, which runs below
+  /// the header, and the system's soft edge at the bottom.
+  public func tabScrollEdges() -> some View {
+    modifier(SoftScrollEdges(ownTop: true)).modifier(TabTopEdge())
+  }
 }
 
 private struct SoftScrollEdges: ViewModifier {
-  let hardTop: Bool
+  let ownTop: Bool
   @Environment(\.softScrollEdges) private var soft
 
   func body(content: Content) -> some View {
     if #available(iOS 26, macOS 26, *) {
       content
-        .scrollEdgeEffectStyle(hardTop ? .hard : .soft, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .scrollEdgeEffectHidden(!soft, for: .all)
+        .scrollEdgeEffectHidden(ownTop, for: .top)
     } else {
       content
     }

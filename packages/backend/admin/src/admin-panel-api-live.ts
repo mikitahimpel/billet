@@ -37,7 +37,6 @@ import { AdminData } from "./admin-data.ts";
 import { buildAppEvents } from "./admin-app-events.ts";
 import { flagItemOf, prefixedRouter, RefuseMisshapenRequests } from "./admin-read-api-live.ts";
 import { AppStatusStore } from "./app-status-store.ts";
-import { FunnelStore } from "./funnel-store.ts";
 
 /** Who is using the panel, as Cloudflare Access verified them. Every change is logged under it. */
 export class CurrentAdmin extends Context.Service<CurrentAdmin, AdminIdentity>()(
@@ -251,34 +250,6 @@ const FlagWrites = HttpApiBuilder.group(
   }),
 );
 
-const FunnelWrites = HttpApiBuilder.group(
-  AdminPanelApi,
-  "funnelWrites",
-  Effect.fn(function* (handlers) {
-    const admin = yield* CurrentAdmin;
-    const funnelStore = yield* FunnelStore;
-    return handlers.handleAll({
-      // A saved funnel is a definition and a name, never a count.
-      saveFunnel: ({ payload }) =>
-        Effect.gen(function* () {
-          const saved = {
-            id: crypto.randomUUID(),
-            name: payload.name,
-            definition: payload.definition,
-            createdAt: yield* now,
-            createdBy: admin.email,
-          };
-          yield* funnelStore.save(saved);
-          return saved;
-        }).pipe(handled),
-      deleteFunnel: ({ params: { id } }) =>
-        Effect.gen(function* () {
-          if (!(yield* funnelStore.remove(id))) return yield* new NotFound();
-        }).pipe(handled),
-    });
-  }),
-);
-
 const StatusWrites = HttpApiBuilder.group(
   AdminPanelApi,
   "statusWrites",
@@ -433,16 +404,7 @@ const Review = HttpApiBuilder.group(
 export const AdminPanelRoutes = Layer.mergeAll(
   HttpApiBuilder.layer(AdminPanelApi).pipe(
     Layer.provide(
-      Layer.mergeAll(
-        Session,
-        Insights,
-        FlagWrites,
-        FunnelWrites,
-        StatusWrites,
-        ShopWrites,
-        Flows,
-        Review,
-      ),
+      Layer.mergeAll(Session, Insights, FlagWrites, StatusWrites, ShopWrites, Flows, Review),
     ),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(prefixedRouter(panelApiPrefix)),

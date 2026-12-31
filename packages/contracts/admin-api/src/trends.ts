@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { EventName } from "./funnel.ts";
+import { JourneyEventName as EventName } from "@billet/contracts-journeys/journey";
 import { ExperimentKeyText } from "./share.ts";
 
 export const TrendMetric = Schema.Literals(["count", "people", "pairs", "perPair"]);

@@ -10,6 +10,8 @@ export interface EventStream {
 export interface WorkerEnv {
   /** Basin's `events` stream (docs/analytics.md#basin). Absent (tests, local): none recorded. */
   readonly EVENT_STREAM?: EventStream;
+  /** Basin's `web_events` stream (docs/web-analytics.md). Absent: the site's counts are dropped. */
+  readonly WEB_EVENT_STREAM?: EventStream;
   /** The R2 bucket that holds the Basin catalog, for Basin SQL's query path. */
   readonly BASIN_BUCKET?: string;
   /** A Basin SQL read token. Absent: the admin's event pages answer 503. */

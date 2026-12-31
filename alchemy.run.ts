@@ -77,6 +77,28 @@ const eventColumns: Cloudflare.Basin.StreamFieldsSchema = {
   ],
 };
 
+// The site's visits and App Store taps (docs/web-analytics.md), one row per event, in their own
+// table `analytics.web_events`: a web event has a page and campaign tags, the app's has a person.
+// `invite` stays empty until an invite link's visit is counted.
+const webEventColumns: Cloudflare.Basin.StreamFieldsSchema = {
+  fields: [
+    { name: "id", type: "string", required: true },
+    { name: "ts", type: "int64", required: true },
+    { name: "day", type: "string", required: true },
+    { name: "name", type: "string", required: true },
+    { name: "path", type: "string", required: true },
+    { name: "place", type: "string", required: false },
+    { name: "referrer", type: "string", required: false },
+    { name: "utm_source", type: "string", required: false },
+    { name: "utm_medium", type: "string", required: false },
+    { name: "utm_campaign", type: "string", required: false },
+    { name: "campaign", type: "string", required: false },
+    { name: "invite", type: "string", required: false },
+    { name: "country", type: "string", required: false },
+    { name: "device", type: "string", required: true },
+  ],
+};
+
 // Seconds a sink keeps a file open before Basin SQL can read its rows: the delay before an event
 // shows in the admin. Short, since the event rate is low and compaction merges the small files.
 const eventRollSeconds = 60;
@@ -116,7 +138,20 @@ const eventsLake = (catalogToken: Redacted.Redacted<string>) =>
     yield* Cloudflare.Basin.Pipeline("EventPipeline", {
       sql: Output.interpolate`INSERT INTO ${sink.name} SELECT * FROM ${stream.name}`,
     });
-    return { bucket, stream };
+    const webStream = yield* Cloudflare.Basin.Stream("WebEventStream", {
+      schema: webEventColumns,
+    });
+    const webSink = yield* Cloudflare.Basin.Sink("WebEventTable", {
+      type: "basin_catalog",
+      catalog,
+      table: { namespace: "analytics", name: "web_events" },
+      token: catalogToken,
+      rollingPolicy: { intervalSeconds: eventRollSeconds },
+    });
+    yield* Cloudflare.Basin.Pipeline("WebEventPipeline", {
+      sql: Output.interpolate`INSERT INTO ${webSink.name} SELECT * FROM ${webStream.name}`,
+    });
+    return { bucket, stream, webStream };
   });
 
 // A deployed stage (`dev` or `prod`) keeps its state in D1, so it survives CI runners and
@@ -252,6 +287,7 @@ export default Alchemy.Stack(
           ? {}
           : {
               EVENT_STREAM: lake.stream,
+              WEB_EVENT_STREAM: lake.webStream,
               BASIN_BUCKET: lake.bucket.bucketName,
               ...(Option.isSome(basinSqlToken)
                 ? {

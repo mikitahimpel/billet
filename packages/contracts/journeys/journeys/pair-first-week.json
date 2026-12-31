@@ -1,0 +1,15 @@
+{
+  "id": "pair-first-week",
+  "version": 1,
+  "title": "Pair → first note → widget",
+  "description": "A new pair's first week: a note sent, then a widget on a Home or Lock Screen.",
+  "key": "pair",
+  "order": "strict",
+  "window": "7d",
+  "steps": [
+    { "id": "paired", "label": "Pair formed", "events": ["PairClaimed"] },
+    { "id": "first-note", "label": "First note", "events": ["NoteSent"] },
+    { "id": "widget", "label": "Widget added", "events": ["WidgetAdded"] }
+  ],
+  "breakdowns": ["app_version", { "experiment": "hints" }]
+}

@@ -1,5 +1,5 @@
 ---
-import { appStoreLive, appStoreUrl } from "../config";
+import { appStoreHref, appStoreLive } from "../config";
 import { features, pages } from "../site";
 
 const page = (path: string) => pages.find((candidate) => candidate.path === path)!;
@@ -51,7 +51,7 @@ const groups = [
       </p>
       {
         appStoreLive ? (
-          <a href={appStoreUrl} class="foot-soon" data-umami-event="app_store_click" data-umami-event-where="footer">
+          <a href={appStoreHref("footer")} class="foot-soon" data-umami-event="app_store_click" data-umami-event-where="footer">
             Get Ourio for iPhone
           </a>
         ) : (
