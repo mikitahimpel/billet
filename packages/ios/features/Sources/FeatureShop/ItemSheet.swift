@@ -12,7 +12,6 @@
     let state: any ShopHost
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var turntable: any ItemPreview
     /// Still frame stays up until the 3D preview has really had a chance to draw.
@@ -102,6 +101,19 @@
       .frame(height: ItemStage.height)
       .wellSurface(.card)
       .corners(.card)
+      .overlay(alignment: .topTrailing) {
+        if showsPlaceholder {
+          GlassIconButton(symbol: "cube", label: "Preview in 3D", action: reveal)
+            // The glass circle keeps its size, so its glyph stops growing where it would spill over.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .disabled(!turntable.isDrawn)
+            .accessibilityHint("Then drag the item to turn it")
+            .padding(Space.s)
+            .transition(.opacity)
+        }
+      }
+      .contentShape(.rect)
+      .onTapGesture(perform: reveal)
       .task {
         await Thumbnails.prefetch([item.thumbnail], maxPixels: ItemStage.stillPixels)
         stillIsSharp = true
@@ -109,7 +121,7 @@
       .scaleEffect(celebrating ? 1.03 : 1)
       .accessibilityElement()
       .accessibilityLabel(item.name)
-      .accessibilityHint("Drag sideways to turn it")
+      .accessibilityHint("Tap to see it in 3D, then drag sideways to turn it")
     }
 
     /// The stage's picture without a decode in the sheet's first frame, which would hold the main
@@ -144,22 +156,9 @@
       }
     }
 
-    /// 3D beside the buy, one row in the sheet's bottom bar; at the accessibility sizes 3D is its
-    /// cube alone, so the buy keeps its words.
+    /// The buy alone in the sheet's bottom bar; 3D is on the stage.
     private var actions: some View {
-      HStack(spacing: Space.s) {
-        // A short word beside the cube, so the primary button keeps its label on one line on a small phone.
-        Button(action: reveal) {
-          Label("3D", systemImage: "cube")
-            .labelStyle(ThreeDLabelStyle(cubeOnly: typeSize.isAccessibilitySize))
-            .lineLimit(1)
-            .fixedSize()
-        }
-        .accessibilityLabel("Preview in 3D")
-        .buttonStyle(SecondaryButtonStyle(fullWidth: false))
-        .disabled(!showsPlaceholder || !turntable.isDrawn)
-        .accessibilityHint("Drag the item to turn it")
-
+      Group {
         if owned {
           Button {
             send(.placeNowTapped)
@@ -319,19 +318,6 @@
         default:
           break
         }
-      }
-    }
-  }
-
-  /// The cube with "3D", or the cube alone where the words would crowd the buy.
-  private struct ThreeDLabelStyle: LabelStyle {
-    let cubeOnly: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-      if cubeOnly {
-        configuration.icon
-      } else {
-        Label(configuration)
       }
     }
   }
