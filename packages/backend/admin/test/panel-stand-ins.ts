@@ -27,9 +27,7 @@ import { InMemoryShopStore } from "@billet/backend-shop/test/in-memory-shop-stor
 import { AdminData } from "../src/admin-data.ts";
 import { CurrentAdmin, PanelEnvironment } from "../src/admin-panel-api-live.ts";
 import { AppStatusStore } from "../src/app-status-store.ts";
-import { FunnelStore } from "../src/funnel-store.ts";
 import { makeInMemoryAppStatusStore } from "./in-memory-app-status-store.ts";
-import { makeInMemoryFunnelStore } from "./in-memory-funnel-store.ts";
 
 const crypto = Layer.mergeAll(Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
 
@@ -70,6 +68,7 @@ export const inMemoryReview = () => {
 const emptyAdminData = Layer.succeed(AdminData, {
   events: Effect.succeed([]),
   details: Effect.succeed([]),
+  journeyEvents: () => Effect.succeed([]),
   installs: Effect.succeed([]),
   assignments: Effect.succeed([]),
   userCount: Effect.succeed(0),
@@ -99,7 +98,6 @@ export const quietPanelServices = (email = "owner@example.com") =>
         Layer.succeed(FlagConfigRepository, makeInMemoryFlagConfigRepository().repository),
         Layer.succeed(PairingRepository, makeInMemoryPairingRepository().repository),
         Experiments.with([]),
-        Layer.succeed(FunnelStore, makeInMemoryFunnelStore().store),
         Layer.succeed(AppStatusStore, makeInMemoryAppStatusStore().store),
         InMemoryShopStore(),
         InMemoryShopArt(),

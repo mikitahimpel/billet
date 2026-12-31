@@ -354,15 +354,6 @@ export const economyPairDays = sqliteTable(
   ],
 );
 
-// `created_by` is the Cloudflare Access email. Nothing about any pair or person.
-export const adminFunnels = sqliteTable("admin_funnels", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  definition: text("definition").notNull(),
-  createdAt: integer("created_at").notNull(),
-  createdBy: text("created_by").notNull(),
-});
-
 // The registry in `backend-flags/experiments` defines keys and variants; a row only overrides
 // config. `version` goes up by one per save, so two editors cannot overwrite each other.
 export const flagConfigs = sqliteTable("flag_configs", {

@@ -9,7 +9,8 @@ import { AuditPage } from "../audit/audit-page.ts";
 import { ExperimentPage } from "../experiments/experiment-page.ts";
 import { ExperimentsPage } from "../experiments/experiments-page.ts";
 import { FlagPage } from "../flags/flag-page.ts";
-import { FunnelsPage } from "../funnels/funnels-page.ts";
+import { JourneyPage } from "../journeys/journey-page.ts";
+import { JourneysPage } from "../journeys/journeys-page.ts";
 import { MaintenancePage } from "../maintenance/maintenance-page.ts";
 import { PairsPage } from "../pairs/pairs-page.ts";
 import { ShopItemPage } from "../shop/shop-item-page.ts";
@@ -71,6 +72,7 @@ const pairsHref = AdminRoute.print(AdminRoute.Pairs());
 const maintenanceHref = AdminRoute.print(AdminRoute.Maintenance());
 const shopHref = AdminRoute.print(AdminRoute.Shop());
 const webFlowsHref = AdminRoute.print(AdminRoute.WebFlows());
+const journeysHref = AdminRoute.print(AdminRoute.Journeys());
 
 /** A path the panel doesn't draw, such as an old bookmark, opens the Overview instead. */
 const toOverview = Router.replace(AdminRoute, AdminRoute.Overview({})).pipe(Command.asNoop);
@@ -81,7 +83,7 @@ const HREFS = {
   events: eventsHref,
   retention: AdminRoute.print(AdminRoute.Retention({})),
   features: AdminRoute.print(AdminRoute.Features({})),
-  funnels: AdminRoute.print(AdminRoute.Funnels({})),
+  journeys: journeysHref,
   trends: AdminRoute.print(AdminRoute.Trends({})),
   experiments: experimentsHref,
   audit: auditHref,
@@ -122,8 +124,10 @@ const pageOf = (route: AdminRoute): PageId | null => {
       return "retention";
     case "Features":
       return "features";
-    case "Funnels":
-      return "funnels";
+    case "Journeys":
+    case "JourneyDraft":
+    case "Journey":
+      return "journeys";
     case "Trends":
       return "trends";
     case "Experiments":
@@ -165,7 +169,9 @@ const crumbsOf = (route: AdminRoute): ReadonlyArray<Crumb> =>
     Events: () => [{ label: "In the app" }],
     Retention: () => [{ label: "Retention" }],
     Features: () => [{ label: "Feature usage" }],
-    Funnels: () => [{ label: "Funnels" }],
+    Journeys: () => [{ label: "Journeys" }],
+    JourneyDraft: () => [{ label: "Journeys", href: journeysHref }, { label: "Draft" }],
+    Journey: ({ params }) => [{ label: "Journeys", href: journeysHref }, { label: params.id }],
     Trends: () => [{ label: "Trends" }],
     Event: ({ params, search }) => [
       { label: "In the app", href: AdminRoute.print(AdminRoute.Events({ search })) },
@@ -229,7 +235,10 @@ export const App = AppDef.make({
       Events: (events) => EventsPage(h, { key: "events", props: { route: events } }),
       Retention: (retention) => RetentionPage(h, { key: "retention", props: { route: retention } }),
       Features: (features) => FeaturesPage(h, { key: "features", props: { route: features } }),
-      Funnels: (funnels) => FunnelsPage(h, { key: "funnels", props: { route: funnels } }),
+      Journeys: () => JourneysPage(h, { key: "journeys", props: {} }),
+      JourneyDraft: (draft) => JourneyPage(h, { key: "journey-draft", props: { route: draft } }),
+      Journey: (journey) =>
+        JourneyPage(h, { key: `journey:${journey.params.id}`, props: { route: journey } }),
       Trends: (trends) => TrendsPage(h, { key: "trends", props: { route: trends } }),
       Event: (event) =>
         EventPage(h, { key: `event:${event.params.name}`, props: { route: event } }),

@@ -26,6 +26,7 @@
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-flows": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",
+    "@billet/contracts-journeys": "workspace:*",
     "@effect/ui": "file:../../../vendor/effect-ui/1b89db4/ui.tgz",
     "@effect/ui-kit": "file:../../../vendor/effect-ui/1b89db4/ui-kit.tgz",
     "effect": "catalog:"

@@ -10,7 +10,13 @@ import {
 import { EconomyQuery, EconomyReport } from "./economy.ts";
 import { NotFound, Refused, Unavailable } from "./errors.ts";
 import { ExperimentList, FlagHistory, FlagHistoryQuery, FlagList } from "./experiments.ts";
-import { FunnelQuery, FunnelResult, SavedFunnels } from "./funnel.ts";
+import {
+  DraftJourneyQuery,
+  JourneyList,
+  JourneyParams,
+  JourneyQuery,
+  JourneyReport,
+} from "./journeys.ts";
 import {
   OnboardingStats,
   Purchases,
@@ -40,15 +46,20 @@ export class AnalyticsGroup extends HttpApiGroup.make("analytics").add(
     success: RetentionGrid,
     error: [Unavailable, Refused],
   }).annotateMerge(describe("Pairs by the week they formed, active on day 1 to 60")),
-  HttpApiEndpoint.get("funnel", "/funnel", {
-    query: FunnelQuery,
-    success: FunnelResult,
+  HttpApiEndpoint.get("journeys", "/journeys", {
+    success: JourneyList,
+  }).annotateMerge(describe("Every journey in the catalog, and the event names a step may be")),
+  HttpApiEndpoint.get("journey", "/journeys/:id", {
+    params: JourneyParams,
+    query: JourneyQuery,
+    success: JourneyReport,
+    error: [Unavailable, Refused, NotFound],
+  }).annotateMerge(describe("One journey's funnel: steps, conversion, median times, breakdown")),
+  HttpApiEndpoint.get("draftJourney", "/journey-draft", {
+    query: DraftJourneyQuery,
+    success: JourneyReport,
     error: [Unavailable, Refused],
-  }).annotateMerge(describe("One funnel of 2 to 6 events")),
-  HttpApiEndpoint.get("funnels", "/funnels", {
-    success: SavedFunnels,
-    error: Unavailable,
-  }).annotateMerge(describe("Saved funnels, and the event names a step may be")),
+  }).annotateMerge(describe("A journey not in the catalog yet, given as JSON, counted the same")),
   HttpApiEndpoint.get("trends", "/trends", {
     query: TrendQuery.fields,
     success: Trends,
