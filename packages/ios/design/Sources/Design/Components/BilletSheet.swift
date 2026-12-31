@@ -169,24 +169,37 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
   @ViewBuilder private func body(of content: Content) -> some View {
     if scrolls {
       ScrollView {
-        SheetContent(content: content, centresEmptyState: size != .fit)
-          .padding(.horizontal, Space.gutter)
-          .padding(.vertical, Space.pageEdge)
-          .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-          } action: {
-            fitHeight = ceil($0)
-          }
-          .frame(maxWidth: .infinity, alignment: .top)
+        VStack(spacing: 0) {
+          SheetContent(content: content, centresEmptyState: size != .fit)
+          secondaryActions
+        }
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.pageEdge)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: {
+          fitHeight = ceil($0)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
       .modifier(SheetHeaderSlot(header: header, height: $headerHeight))
-      .modifier(ActionsBar(actions: actions, height: $actionsHeight))
+      .modifier(ActionsBar(actions: actions, height: $actionsHeight, inSystemBar: true))
     } else {
       content
-        .modifier(ActionsBar(actions: actions, height: $actionsHeight))
+        .modifier(ActionsBar(actions: actions, height: $actionsHeight, inSystemBar: false))
+    }
+  }
+
+  /// The actions' quieter secondary, last in the content: the system bottom bar holds only the
+  /// primary row.
+  @ViewBuilder private var secondaryActions: some View {
+    if #available(iOS 26, macOS 26, *), Actions.self != EmptyView.self {
+      actions
+        .environment(\.actionsInSystemBar, true)
+        .environment(\.actionSlotPart, .secondary)
     }
   }
 
@@ -460,17 +473,50 @@ private struct SheetHeaderSlot<Header: View>: ViewModifier {
 private struct ActionsBar<Actions: View>: ViewModifier {
   let actions: Actions
   @Binding var height: CGFloat
+  /// False for content that scrolls itself (a `List`): it keeps both rows in a safe area bar, as
+  /// it has no end of its own to put the secondary at.
+  let inSystemBar: Bool
+  @State private var width: CGFloat = 0
 
   func body(content: Content) -> some View {
     if Actions.self == EmptyView.self {
       content
-    } else if #available(iOS 26, macOS 26, *) {
+    } else if #available(iOS 26, macOS 26, *), !inSystemBar {
       content.safeAreaBar(edge: .bottom, spacing: 0) { measured }
+    } else if #available(iOS 26, macOS 26, *) {
+      // The system's bottom bar, not a safe area bar of ours: under it the system draws its soft
+      // scroll edge, which it left out under a `safeAreaBar` in a presented sheet, so the rows read
+      // through the buttons. The bar lays its items out at their own width; the actions take the
+      // column's.
+      content
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          width = $0
+        }
+        .toolbar {
+          ToolbarItem(placement: Self.systemBar) {
+            measured
+              .environment(\.actionsInSystemBar, true)
+              .environment(\.actionSlotPart, .primary)
+              .labelStyle(.titleAndIcon)
+              .frame(width: max(0, width - 2 * Space.gutter))
+          }
+          .sharedBackgroundVisibility(.hidden)
+        }
     } else {
       content.safeAreaInset(edge: .bottom, spacing: 0) {
         measured.background { Ink.screen.ignoresSafeArea() }
       }
     }
+  }
+
+  private static var systemBar: ToolbarItemPlacement {
+    #if os(iOS)
+      .bottomBar
+    #else
+      .automatic
+    #endif
   }
 
   private var measured: some View {
