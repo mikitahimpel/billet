@@ -21,8 +21,8 @@ const wood = hex(0xc98f5e);
 const woodLight = hex(0xdcae80);
 const glassTone = hex(0xd8ebee);
 const oak = hex(0xc9a174);
-const oakLight = hex(0xdfc39c);
-const oakLine = hex(0x9c7448);
+const oakLight = hex(0xd1ae82);
+const oakLine = hex(0xaa8257);
 
 // A tube swept along a path: `path(t)` for t in 0..1, `radius(t)`; the ends close to points.
 export function sweep(name, { path, radius, rings = 32, segs = 10, paint }) {
@@ -90,18 +90,19 @@ function oakMaterial() {
   const wave = nt.nodes.new("ShaderNodeTexWave");
   wave.wave_type = "BANDS";
   wave.bands_direction = "Y";
-  wave.inputs.get("Scale").default_value = 9;
-  wave.inputs.get("Distortion").default_value = 5;
-  wave.inputs.get("Detail").default_value = 4;
-  wave.inputs.get("Detail Scale").default_value = 1.5;
+  wave.inputs.get("Scale").default_value = 3.5;
+  wave.inputs.get("Distortion").default_value = 8;
+  wave.inputs.get("Detail").default_value = 3;
+  wave.inputs.get("Detail Scale").default_value = 0.6;
   nt.links.new(map.outputs.get("Vector"), wave.inputs.get("Vector"));
   const ramp = nt.nodes.new("ShaderNodeValToRGB");
   const stops = ramp.color_ramp.elements;
   stops[0].position = 0;
   stops[0].color = [...oakLight, 1];
-  stops[1].position = 0.62;
+  stops[1].position = 0.45;
   stops[1].color = [...oak, 1];
-  const line = stops.new(0.9);
+  stops.new(0.82).color = [...oak, 1];
+  const line = stops.new(0.97);
   line.color = [...oakLine, 1];
   nt.links.new(wave.outputs.get("Fac"), ramp.inputs.get("Fac"));
   const col = nt.nodes.new("ShaderNodeVertexColor");
