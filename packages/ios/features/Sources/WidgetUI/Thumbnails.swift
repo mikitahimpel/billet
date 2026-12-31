@@ -33,6 +33,11 @@
       return image
     }
 
+    /// What `image` returns, only when it is decoded already; never decodes on the caller's thread.
+    public static func cached(_ name: String, maxPixels: Int) -> UIImage? {
+      cache.object(forKey: key(name, maxPixels))
+    }
+
     /// Decodes `names` at `maxPixels` away from the main thread, so the views that draw them later find them ready
     /// instead of decoding each in the middle of a scroll.
     public nonisolated static func prefetch(_ names: [String], maxPixels: Int) async {

@@ -55,74 +55,84 @@ struct UsGamesSection: View {
     private var drawGuess: DrawGuessModel { session?.drawGuess ?? unpairedRiddles }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            if let recap {
-                RecapCard(model: recap, cat: state.petName) { showsRecap = true }
-            }
-            if let quiz {
-                QuizCard(model: quiz, partner: knownPartner) { showsQuiz = true }
-            }
-            ForEach(modules, id: \.key) { module in
-                module.usCard(moduleContext) {
-                    module.opened()
-                    shownModule = module.key
-                    openModule = OpenModule(key: module.key)
+        // The page's gap between the cards and the shelf; the cards sit `Space.item` apart, as the shelf under its
+        // header does.
+        VStack(alignment: .leading, spacing: Space.section) {
+            VStack(alignment: .leading, spacing: Space.item) {
+                if let recap {
+                    RecapCard(model: recap, cat: state.petName) { showsRecap = true }
                 }
-            }
-            SectionHeader("Games")
-            let posters = Group {
-                let whoKnowsStatus = WhoKnowsModel.status(whoKnows.phase, remaining: whoKnows.remaining,
-                                                          partner: state.partnerWords)
-                PosterCard("Who knows who", status: whoKnowsStatus, emphasis: whoKnows.phase == .revealed,
-                           action: { state.usRoute = .whoKnows }) {
-                    GamePoster(game: .whoKnows, coat: state.coatName, thumbnail: state.thumbnail)
+                if let quiz {
+                    QuizCard(model: quiz, partner: knownPartner) { showsQuiz = true }
                 }
-                PosterCard("Draw & guess", status: drawGuessStatus,
-                           emphasis: drawGuess.phase == .guess, action: { state.usRoute = .drawGuess }) {
-                    GamePoster(game: .drawGuess, coat: state.coatName, thumbnail: state.thumbnail)
-                }
-                if PuzzlesGate.isOn(remote: state.rooms.remote) {
-                    PosterCard("Sudoku for two", status: puzzleStatus("One board, both of you on it"),
-                               action: { state.usRoute = .sudoku }) {
-                        GamePoster(game: .sudoku, coat: state.coatName, thumbnail: state.thumbnail)
+                ForEach(modules, id: \.key) { module in
+                    module.usCard(moduleContext) {
+                        module.opened()
+                        shownModule = module.key
+                        openModule = OpenModule(key: module.key)
                     }
-                    .accessibilityIdentifier("usSudoku")
-                    PosterCard("A way up", status: puzzleStatus("Pack the shelf, leave \(CatProfile.name()) a way up"),
-                               action: { state.usRoute = .shelf }) {
-                        GamePoster(game: .shelf, coat: state.coatName, thumbnail: state.thumbnail)
-                    }
-                    .accessibilityIdentifier("usShelf")
-                }
-                if KeysGate.isOn(remote: state.rooms.remote) {
-                    PosterCard("Two keys", status: puzzleStatus("One lock, two halves of the clues"),
-                               action: { state.usRoute = .keys }) {
-                        GamePoster(game: .keys, coat: state.coatName, thumbnail: state.thumbnail)
-                    }
-                    .accessibilityIdentifier("usKeys")
-                }
-                if CheckersGate.isOn(remote: state.rooms.remote) {
-                    PosterCard("Checkers", status: puzzleStatus("By turns, from wherever you are"),
-                               action: { state.usRoute = .checkers }) {
-                        GamePoster(game: .checkers, coat: state.coatName, thumbnail: state.thumbnail)
-                    }
-                    .accessibilityIdentifier("usCheckers")
                 }
             }
-            if typeSize.isAccessibilitySize {
-                VStack(spacing: Space.m) { posters }
-            } else {
-                // Three fifths of the width each, so the next poster peeks in from the edge.
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: Space.m) {
-                        posters.containerRelativeFrame(.horizontal, count: 5, span: 3, spacing: Space.m)
+            VStack(alignment: .leading, spacing: Space.item) {
+                SectionHeader("Games")
+                let posters = Group {
+                    let whoKnowsStatus = WhoKnowsModel.status(whoKnows.phase, remaining: whoKnows.remaining,
+                                                              partner: state.partnerWords)
+                    PosterCard("Who knows who", status: whoKnowsStatus, emphasis: whoKnows.phase == .revealed,
+                               action: { state.usRoute = .whoKnows }) {
+                        GamePoster(game: .whoKnows, coat: state.coatName, thumbnail: state.thumbnail)
                     }
-                    // Each poster as tall as its art and words, not the height the scroll view offers.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .scrollTargetLayout()
+                    PosterCard("Draw & guess", status: drawGuessStatus,
+                               emphasis: drawGuess.phase == .guess, action: { state.usRoute = .drawGuess }) {
+                        GamePoster(game: .drawGuess, coat: state.coatName, thumbnail: state.thumbnail)
+                    }
+                    if PuzzlesGate.isOn(remote: state.rooms.remote) {
+                        PosterCard("Sudoku for two", status: puzzleStatus("One board, both of you on it"),
+                                   action: { state.usRoute = .sudoku }) {
+                            GamePoster(game: .sudoku, coat: state.coatName, thumbnail: state.thumbnail)
+                        }
+                        .accessibilityIdentifier("usSudoku")
+                        PosterCard("A way up",
+                                   status: puzzleStatus("Pack the shelf, leave \(CatProfile.name()) a way up"),
+                                   action: { state.usRoute = .shelf }) {
+                            GamePoster(game: .shelf, coat: state.coatName, thumbnail: state.thumbnail)
+                        }
+                        .accessibilityIdentifier("usShelf")
+                    }
+                    if KeysGate.isOn(remote: state.rooms.remote) {
+                        PosterCard("Two keys", status: puzzleStatus("One lock, two halves of the clues"),
+                                   action: { state.usRoute = .keys }) {
+                            GamePoster(game: .keys, coat: state.coatName, thumbnail: state.thumbnail)
+                        }
+                        .accessibilityIdentifier("usKeys")
+                    }
+                    if CheckersGate.isOn(remote: state.rooms.remote) {
+                        PosterCard("Checkers", status: puzzleStatus("By turns, from wherever you are"),
+                                   action: { state.usRoute = .checkers }) {
+                            GamePoster(game: .checkers, coat: state.coatName, thumbnail: state.thumbnail)
+                        }
+                        .accessibilityIdentifier("usCheckers")
+                    }
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
+                if typeSize.isAccessibilitySize {
+                    VStack(spacing: Space.m) { posters }
+                } else {
+                    // Three fifths of the width each, so the next poster peeks in from the edge.
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: Space.m) {
+                            posters.containerRelativeFrame(.horizontal, count: 5, span: 3, spacing: Space.m)
+                        }
+                        // Each poster as tall as its art and words, not the height the scroll view offers.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .scrollTargetLayout()
+                    }
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollIndicators(.hidden)
+                    // Out to the screen's edges, the posters resting on the column; clipped to its own band, so a
+                    // poster never draws outside the page's scroll view, past its soft edge and under the tab bar.
+                    .contentMargins(.horizontal, TabMetrics.side, for: .scrollContent)
+                    .padding(.horizontal, -TabMetrics.side)
+                }
             }
         }
         .sheet(isPresented: $showsQuiz, onDismiss: { quiz?.send(.cancelTapped) }) {

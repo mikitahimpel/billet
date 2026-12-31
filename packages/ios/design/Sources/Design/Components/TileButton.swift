@@ -87,13 +87,9 @@ public struct TileButton: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .font(.ourioHeadline)
-        .foregroundStyle(Ink.text)
         .padding(.horizontal, Space.m)
-        .frame(maxWidth: .infinity, minHeight: Size.button)
-        .background(Ink.surfaceRaised, in: .capsule)
-        .overlay { Capsule().strokeBorder(Color.honey, lineWidth: 2) }
-        .contentShape(.capsule)
+        // The same outlined capsule as Place: two tiles side by side show one kind of second button.
+        .modifier(OutlinedTile())
       }
       .buttonStyle(PressScaleStyle())
       .accessibilityLabel("\(name), needs \(missing) more coins")
@@ -119,13 +115,7 @@ public struct TileButton: View {
   }
 
   private func outline(_ title: String, symbol: String) -> some View {
-    Label(title, systemImage: symbol)
-      .font(.ourioHeadline)
-      .foregroundStyle(Ink.accentText)
-      .frame(maxWidth: .infinity, minHeight: Size.button)
-      .background(Ink.surfaceRaised, in: .capsule)
-      .overlay { Capsule().strokeBorder(Ink.accentText.opacity(0.45), lineWidth: 1) }
-      .contentShape(.capsule)
+    Label(title, systemImage: symbol).modifier(OutlinedTile())
   }
 
   private func label(_ title: String, symbol: String, style: Color) -> some View {
@@ -134,6 +124,19 @@ public struct TileButton: View {
       .foregroundStyle(style)
       .frame(maxWidth: .infinity, minHeight: Size.button)
       .accessibilityElement(children: .ignore)
+  }
+}
+
+/// A tile's second button: an outlined capsule on the raised surface, in the accent ink.
+private struct OutlinedTile: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .font(.ourioHeadline)
+      .foregroundStyle(Ink.accentText)
+      .frame(maxWidth: .infinity, minHeight: Size.button)
+      .background(Ink.surfaceRaised, in: .capsule)
+      .overlay { Capsule().strokeBorder(Ink.accentText.opacity(0.45), lineWidth: 1) }
+      .contentShape(.capsule)
   }
 }
 

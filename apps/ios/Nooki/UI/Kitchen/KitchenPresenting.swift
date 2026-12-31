@@ -1,4 +1,5 @@
 import FeaturePuzzles
+import FeatureShop
 import KitchenInterface
 import RoomInterface
 import SwiftUI
@@ -9,6 +10,7 @@ struct KitchenPresenting: ViewModifier {
     let state: HomeState
     let room: any RoomControlling
     let session: ServerSession?
+    @Environment(PlusModel.self) private var plus: PlusModel?
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var pending: KitchenVisit?
@@ -58,6 +60,11 @@ struct KitchenPresenting: ViewModifier {
         pending = nil
         let partner = state.profile.couple.catPair == nil ? nil : state.partnerWords.sentenceStart
         state.tab = .world
-        room.cook(KitchenOrder(visit: visit, owned: state.ownedAppliances, partner: partner))
+        // What Plus brings counts as the pair's for this dish: taken now, so a dish started under Plus is finished even
+        // if Plus ends while it cooks.
+        let gate = session?.playAccess.state.kitchenGate ?? KitchenGate()
+        let plusOffered = plus.map { !$0.hasPlus && $0.entry != .hidden } ?? false
+        room.cook(KitchenOrder(
+            visit: visit, owned: gate.usable(owned: state.ownedAppliances), partner: partner, plusOffered: plusOffered))
     }
 }

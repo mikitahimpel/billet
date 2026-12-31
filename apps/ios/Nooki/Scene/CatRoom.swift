@@ -44,6 +44,11 @@ class CatRoom {
     /// The flat pieces lying on the floor now (rugs), which what rests on the floor rests on top of.
     var flatSurfaces: () -> [FlatSurface] = { [] }
 
+    /// How far above the surface under her this room stands her origin, on the floor and on every seat. Her one
+    /// body's soles end at its origin in every pose it rests in (`CatContactTests`), so it is drawn this much lower,
+    /// onto the surface; her released bodies keep their place.
+    var catLift: Float { 0 }
+
     private(set) var catGroup = Entity()
     private var catBody = Entity()
     private var squashGate = ChangeGate<SIMD3<Float>>()
@@ -306,6 +311,7 @@ class CatRoom {
             catBody = catGroup.group()
             catModel = catBody.group()
             catModel.scale = .init(repeating: scale)
+            catModel.position = [0, mochi.one == nil ? 0 : -catLift, 0]
 
             // One generous hit box over the cat is easier to tap than her exact shape.
             catGroup.components.set(CollisionComponent(shapes: [
@@ -364,7 +370,8 @@ class CatRoom {
         let flat = SIMD2(at.x, at.z)
         let isNear = flatsUnder.map { simd_distance($0.at, flat) < Self.flatsReach } ?? false
         if !isNear { flatsUnder = (flat, flatSurfaces()) }
-        let placement = CatContactShadow.placement(at: at, ground: walker.ground, flats: flatsUnder?.flats ?? [])
+        let placement = CatContactShadow.placement(
+            at: at, ground: walker.ground, standing: catLift, flats: flatsUnder?.flats ?? [])
         shadow.update(at: at, heading: walker.heading, placement: placement)
         contactShadow = shadow
     }
@@ -408,9 +415,11 @@ class CatRoom {
                     print("\(file) doesn't fit \(name); the grey coat is used")
                     coat = .main
                 }
-                let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
-                return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips,
-                                        holds: file.holds)
+                // Never thinned (`SplatDetail`), unlike her bodies per pose: her fur is many small splats on the mesh's
+                // triangles, the very ones a cut takes first, and with them gone and the rest grown her outline turns
+                // fuzzy and her coat coarse and see-through, plain once the room is pinched in close. Heat and Low Power
+                // Mode still lighten the room around her (`RoomQualityPlan`).
+                return try CatOneBody.Files(named: name, drawn: drawn, in: coat)
             }.value
             let one = try CatOneBody(file)
             if !drawn {

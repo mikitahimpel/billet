@@ -41,7 +41,7 @@ public nonisolated struct StreakCopy: Equatable, Sendable {
     guard isPaired || status != .cold else { return nil }
     switch turn {
     case .yours:
-      return ("\(partner.sentenceStart) did their part.", " Your turn: pet \(cat) or leave a note.")
+      return ("\(partner.sentenceStart) did their part.", " Your turn.")
     case .partners:
       return ("You did your part.", " The flame lights when \(partner.subject) does theirs.")
     case nil: break
@@ -54,6 +54,10 @@ public nonisolated struct StreakCopy: Equatable, Sendable {
     case .cold: return ("Light the flame", " together today.")
     }
   }
+
+  /// The button beside the line while today waits on this phone: petting the cat is one way to do
+  /// one's part.
+  var turnAction: String? { turn == .yours ? "Pet \(cat)" : nil }
 
   /// The hero read out as one element.
   var spoken: String {

@@ -218,13 +218,20 @@ describe("unlocking a stamp or a seal", () => {
         entry: {
           id: `spend:${uuid(1)}`,
           kind: "spend",
-          amount: -90,
+          amount: -appliancePrices.stove,
           ref: "appliance-stove",
           at: monday,
         },
       },
       { _tag: "AppliancesGranted", appliances: ["stove"] },
-      { _tag: "Purchased", id: uuid(1), by: alice, at: monday, items: ["stove"], coins: 90 },
+      {
+        _tag: "Purchased",
+        id: uuid(1),
+        by: alice,
+        at: monday,
+        items: ["stove"],
+        coins: appliancePrices.stove,
+      },
     ]);
     expect(
       rejection(decision.state, order(2, { _tag: "Appliance", appliance: "stove" }, monday, bob)),

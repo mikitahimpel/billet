@@ -160,6 +160,15 @@
     }
 
     @ViewBuilder private func page(_ shown: TiersShown, sending: Bool) -> some View {
+      if case .waiting(let game) = shown.screen, shown.failure == nil {
+        // Alone, so the sheet centres the waiting state between the bar and the actions.
+        TiersWaitingPage(model: model, game: game, partner: partner)
+      } else {
+        stacked(shown, sending: sending)
+      }
+    }
+
+    private func stacked(_ shown: TiersShown, sending: Bool) -> some View {
       VStack(alignment: .leading, spacing: Space.l) {
         if let failure = shown.failure {
           ErrorLine(TiersCopy.failure(failure, offersPlus: shown.home.offersPlus))
@@ -301,37 +310,19 @@
     }
   }
 
-  /// One line on how a game goes, over two lists in miniature: one picture of the result.
+  /// The first page of tier lists while no game is on: two lists in miniature, the result, as its
+  /// picture, and one line on how a game goes. A theme picked under it starts one.
   struct TiersHowItWorks: View {
     let partner: String
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// The two lists beside the words, so the card stays low; stacked once the words grow large.
-    private var layout: AnyLayout {
-      typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.m))
-        : AnyLayout(HStackLayout(alignment: .center, spacing: Space.l))
-    }
 
     var body: some View {
-      Card {
-        layout {
-          HStack(alignment: .top, spacing: Space.s) {
-            side(TiersCopy.you, lanes: Self.mine)
-            side(TiersCopy.sentenceName(partner), lanes: Self.theirs)
-          }
-          VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(TiersCopy.howTitle)
-              .font(.ourioHeadline)
-              .foregroundStyle(Ink.text)
-            Text(TiersCopy.howLine(partner: partner))
-              .font(.ourioCaption)
-              .foregroundStyle(Ink.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
-          }
+      GameIntro(TiersCopy.howLine(partner: partner)) {
+        HStack(alignment: .top, spacing: Space.l) {
+          side(TiersCopy.you, lanes: Self.mine)
+          side(TiersCopy.shortName(partner), lanes: Self.theirs)
         }
+        .gameArtCard()
       }
-      .accessibilityElement(children: .combine)
     }
 
     private func side(_ name: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
@@ -340,6 +331,7 @@
         Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
+          .lineLimit(1)
       }
     }
 
@@ -579,6 +571,7 @@
     var body: some View {
       EmptyState(title: TiersCopy.waitingTitle) {
         TiersWaitingArt(partner: partner)
+          .gameArtCard()
       } actions: {
         // In the actions' column, which keeps its order and spacing, so the line can keep every
         // word under the taller art instead of cutting off.

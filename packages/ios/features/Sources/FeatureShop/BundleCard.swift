@@ -79,6 +79,8 @@
           piece(item, deal: index == 0 ? discount : nil)
         }
       }
+      // The row is pictures: its "+" and the deal's tag stop growing where they would shrink and cover the art.
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     /// A square as wide as its share of the row; an owned piece steps back, its check inside the corner.
@@ -96,10 +98,10 @@
         }
         .aspectRatio(1, contentMode: .fit)
         .overlay(alignment: .topLeading) {
-          if let deal { Chip(deal, style: .honey).padding(Space.s) }
+          if let deal { Chip(deal, style: .honey).padding(Radius.inner) }
         }
         .overlay(alignment: .bottomTrailing) {
-          if owned { OwnedCheck().padding(Space.s) }
+          if owned { OwnedCheck().padding(Radius.inner) }
         }
         .frame(maxWidth: .infinity)
       }

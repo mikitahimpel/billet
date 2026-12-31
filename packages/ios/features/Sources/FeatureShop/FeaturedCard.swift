@@ -60,7 +60,7 @@
             Text(offer.blurb)
               .font(.ourioCaption)
               .foregroundStyle(Ink.textSecondary)
-              .lineLimit(2)
+              .lineLimit(isLargeText ? nil : 2)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           SetBuyButton(state: state, set: offer)

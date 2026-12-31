@@ -21,6 +21,8 @@ public struct GameIntro<Art: View, Detail: View>: View {
     VStack(spacing: Space.l) {
       art
         .frame(width: GameIntroMetrics.art, height: GameIntroMetrics.art)
+        // A picture keeps its size: labels drawn in it would outgrow the square.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityHidden(true)
       Text(line)
         .font(.ourioHeadline)
@@ -45,6 +47,89 @@ public enum GameIntroMetrics {
   public static let art: CGFloat = 200
   /// The line keeps room for two, so a shorter one leaves the detail where a longer one would.
   public static let lines = 2
+}
+
+/// The highlighted first move: a honey ring that breathes round the one thing to touch, shown
+/// until the player has made a first move, so the rules are learnt by playing. On a control use
+/// `.firstMoveCue(_:)`; on a board drawn in a `Canvas`, frame a `FirstMoveCue` over the square.
+/// Under Reduce Motion the ring stays still.
+public struct FirstMoveCue: View {
+  public enum Shape: Sendable {
+    /// A board's square, rounded like the board's own rings.
+    case square
+    /// A capsule control: a chip, a key, a pill.
+    case capsule
+    /// A round piece on a board.
+    case circle
+  }
+
+  let shape: Shape
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  public init(_ shape: Shape = .square) { self.shape = shape }
+
+  public var body: some View {
+    ring
+      .phaseAnimator([false, true]) { ring, out in
+        ring
+          .scaleEffect(reduceMotion ? 1 : out ? FirstMoveCueMetrics.grown : 1)
+          .opacity(reduceMotion || !out ? 1 : FirstMoveCueMetrics.faded)
+      } animation: { _ in
+        .easeInOut(duration: FirstMoveCueMetrics.breath)
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+  }
+
+  @ViewBuilder private var ring: some View {
+    let style = StrokeStyle(lineWidth: FirstMoveCueMetrics.line)
+    switch shape {
+    case .square:
+      RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
+        .strokeBorder(Color.honeyDeep, style: style)
+    case .capsule:
+      Capsule().strokeBorder(Color.honeyDeep, style: style)
+    case .circle:
+      Circle().strokeBorder(Color.honeyDeep, style: style)
+    }
+  }
+}
+
+extension View {
+  /// A game's own small drawing (two answer slips, two little boards) as its picture: centred on a
+  /// card that fills the art's square, so it reads as a picture at `GameIntro`'s or `EmptyState`'s
+  /// size instead of a few marks floating in it.
+  public func gameArtCard() -> some View {
+    padding(CardMetrics.padding)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .cardSurface()
+      // A picture keeps its size: labels drawn in it would outgrow the square.
+      .dynamicTypeSize(...DynamicTypeSize.large)
+  }
+
+  /// Rings this control with the breathing `FirstMoveCue` while `isActive`: the thing to touch
+  /// first. The ring sits just outside the control and takes no touch.
+  public func firstMoveCue(_ isActive: Bool, shape: FirstMoveCue.Shape = .capsule) -> some View {
+    overlay {
+      if isActive {
+        FirstMoveCue(shape)
+          .padding(-FirstMoveCueMetrics.outset)
+          .transition(.opacity)
+      }
+    }
+    .animation(Motion.fade(), value: isActive)
+  }
+}
+
+public enum FirstMoveCueMetrics {
+  /// The ring's line: as heavy as a board's picked-square ring.
+  public static let line: CGFloat = 2.5
+  /// How far the ring stands off a control it surrounds.
+  public static let outset: CGFloat = Space.xxs
+  /// Seconds for one breath out or in: slow enough to read as an invitation, not an alarm.
+  static let breath: Double = 0.8
+  static let grown: CGFloat = 1.08
+  static let faded: Double = 0.45
 }
 
 /// Chips or filters that scroll sideways, in a sheet's header or its content. They rest at the
@@ -73,6 +158,12 @@ public struct ChipRow<Content: View>: View {
           RowIcon(symbol: "square.grid.3x3.fill", tint: .honey, size: 120, style: .clay)
         } detail: {
           Chip("Best 4:12", style: .quiet)
+        }
+        HStack(spacing: Space.m) {
+          FilterChip("Lamp", symbol: "lamp.table.fill", isSelected: false) {}
+            .firstMoveCue(true)
+          FirstMoveCue().frame(width: Size.control, height: Size.control)
+          FirstMoveCue(.circle).frame(width: Size.control, height: Size.control)
         }
         ChipRow {
           ForEach(["Soon", "Month", "Birthdays", "Trips", "Anniversaries"], id: \.self) {

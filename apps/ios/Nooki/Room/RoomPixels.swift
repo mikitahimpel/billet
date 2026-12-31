@@ -16,8 +16,6 @@ final class RoomPixels {
     private static let sampleSize = CGSize(width: 12, height: 26)
     /// A drawn room covers about two thirds of its view; an empty one nothing but the heart bubble's few pixels.
     private static let drawnShare = 0.3
-    /// The room draws at two pixels a point at most (`RoomRendering.scale`): a sharper picture would only weigh more.
-    private static let pictureScale: CGFloat = 2
     /// How many hosts up from the probe the room's view is looked for.
     private static let searchDepth = 6
     /// Opaque enough to count as drawn.
@@ -32,19 +30,6 @@ final class RoomPixels {
     func snapshot() -> UIView? {
         guard let window = probe?.window, window.rootViewController?.presentedViewController == nil else { return nil }
         return window.snapshotView(afterScreenUpdates: false)
-    }
-
-    /// The room's view as pixels, or nil while they can't be read or show no room.
-    func picture() -> UIImage? {
-        guard let view = roomView, view.window != nil else { return nil }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = min(view.traitCollection.displayScale, Self.pictureScale)
-        format.opaque = false
-        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
-            view.drawHierarchy(in: view.bounds, afterScreenUpdates: false)
-        }
-        guard let small = Self.shrink(image), let alphas = Self.alphas(of: small) else { return nil }
-        return Self.share(alphas) >= Self.drawnShare ? image : nil
     }
 
     /// True when the room's pixels can be read and show a room. False says nothing (see the type's note).

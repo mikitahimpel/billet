@@ -202,6 +202,37 @@ import Testing
     #expect(spot.x != layout.spawn().x || spot.z != layout.spawn().z)
   }
 
+  @Test func sheTakesOffForTheDonutFarEnoughThatHerForePawsStayOffItsRing() throws {
+    let fresh = DecorLayout()
+    let home = try #require(fresh.catHome())
+    let spot = fresh.spawnSpot()
+    let takeoff = fresh.bedTakeoff()
+    let from = hypot(takeoff.x - home.seat.x, takeoff.z - home.seat.z)
+    // Straight away from her seat, 3.5 cm on, and still on free floor.
+    #expect(abs(from - hypot(spot.x - home.seat.x, spot.z - home.seat.z) - 0.035) < 1e-6)
+    #expect(!fresh.occupancy().isBlocked(at: takeoff))
+    // Where the floor beside her bed is taken, she takes off where she steps down.
+    let crowded = DecorLayout().putting(Placement(item: "scratchpost", surface: .floor, u: 0, v: 6))
+    let close = crowded.bedTakeoff()
+    #expect(!crowded.occupancy().isBlocked(at: close))
+  }
+
+  @Test func inACatBedBesideTheNightstandSheTurnsAwayFromIt() throws {
+    // Where the sweep found her crouch and pounce 32 mm into the nightstand.
+    let layout = DecorLayout().putting(Placement(item: "catbed", surface: .floor, u: -3, v: 5))
+    let plan = try #require(layout.catSpots().first { $0.item == "catbed" })
+    let seat = try #require(plan.top).point
+    let heading = try #require(plan.heading)
+    let placement = try #require(layout.placement(of: "catbed"))
+    let item = try #require(DecorItem.item(shopID: "catbed"))
+    let span = try #require(DecorLayout.span(of: placement, item: item))
+    #expect(DecorLayout.isShut(ahead: DecorLayout.roomFacing, of: seat, on: span, in: layout.occupancy()))
+    #expect(!DecorLayout.isShut(ahead: heading, of: seat, on: span, in: layout.occupancy()))
+    // With room ahead she keeps the room's way.
+    let open = DecorLayout().putting(Placement(item: "catbed", surface: .floor, u: 3, v: 3))
+    #expect(try #require(open.catSpots().first { $0.item == "catbed" }).heading == nil)
+  }
+
   @Test func shePouncesOnTheBallOnlyWithNothingBetweenAndNotFromAfar() throws {
     let fresh = DecorLayout()
     let ball = try #require(fresh.visitStop("ball"))

@@ -1,4 +1,5 @@
 import Design
+import FeatureUs
 import SwiftUI
 
 /// The couple's own cat over a puzzle's start page, so the page isn't a card floating in empty space.
@@ -17,5 +18,17 @@ struct PuzzleIntroArt: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// A game's poster from the Us shelf as the art of its first page (`GameIntro`): the picture the pair
+/// tapped to open it, at the template's size.
+struct GameIntroPoster: View {
+    let state: HomeState
+    let game: GamePoster.Game
+
+    var body: some View {
+        GamePoster(game: game, coat: state.coatName, thumbnail: state.thumbnail)
+            .corners(.card)
     }
 }

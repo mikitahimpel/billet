@@ -73,7 +73,9 @@ public enum PaceMachine: Machine {
   static let follow = 6.0
   static let startHeat = 0.45
   static let heatBand = 0.3...0.75
-  static let heatRise = 0.09
+  /// Heat a second while the spoon is still: from `startHeat` a still pot burns in about eleven seconds, time to
+  /// read the hint and start stirring once the food is in.
+  static let heatRise = 0.05
   static let heatFall = 0.12
   /// Where steady stirring holds the pot, inside `heatBand`.
   static let simmer = 0.35

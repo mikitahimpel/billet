@@ -121,13 +121,17 @@ public struct RoomInput: Equatable, Sendable {
   public var play: RoomPlay
   /// The toy mouse of hide and seek, where this phone may see it.
   public var mouse: MischiefMouse?
+  /// Where the shell's header ends, in points from the screen's top. The cover's picture of the room is cut above
+  /// it: the picture is the window's, so it holds the header as it was, and the live one is drawn over it.
+  public var headerBottom: Double
 
   public init(
     scene: RoomScene, coat: CatCoat, visibility: RoomVisibility, catName: String = "Mochi",
     catPronouns: CatPronouns = .unchosen, partnerHere: Bool = false, motes: Bool = false,
     sway: Bool = true,
     decor: RoomDecor = RoomDecor(), rendering: RoomRendering = RoomRendering(), lights: Bool? = nil,
-    lightsFade: Bool = true, play: RoomPlay = .none, mouse: MischiefMouse? = nil
+    lightsFade: Bool = true, play: RoomPlay = .none, mouse: MischiefMouse? = nil,
+    headerBottom: Double = 0
   ) {
     self.scene = scene
     self.coat = coat
@@ -143,5 +147,6 @@ public struct RoomInput: Equatable, Sendable {
     self.lightsFade = lightsFade
     self.play = play
     self.mouse = mouse
+    self.headerBottom = headerBottom
   }
 }

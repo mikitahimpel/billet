@@ -83,7 +83,7 @@ export const features: SitePage[] = [
     path: "/features/games/",
     label: "Couples games",
     summary:
-      "Who knows who, a daily quiz about each other, and Draw & guess, a turn-based drawing game.",
+      "Who knows who, a daily quiz about each other; Draw & guess, a drawing game; tier lists for two; and a couple quiz.",
     group: "features",
   },
   {

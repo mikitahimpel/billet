@@ -7,6 +7,8 @@ import SwiftUI
 /// digit that is not right yet. A tap is reported as a cell, 0 to 80 in reading order.
 struct SudokuBoardCanvas: View {
     let play: SudokuMachine.Play
+    /// The cell the first move starts from, ringed until it is played.
+    var cue: Int?
     let tap: (Int) -> Void
 
     @State private var width: CGFloat = 0
@@ -27,6 +29,7 @@ struct SudokuBoardCanvas: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .overlay(alignment: .topLeading) { cueRing }
         .contentShape(.rect)
         .gesture(
             SpatialTapGesture().onEnded { value in
@@ -43,6 +46,16 @@ struct SudokuBoardCanvas: View {
         .accessibilityElement()
         .accessibilityLabel("The board")
         .accessibilityValue("\(play.board.empties) cells to go")
+    }
+
+    @ViewBuilder private var cueRing: some View {
+        if let cue, width > 0 {
+            let cell = width / 9
+            FirstMoveCue()
+                .frame(width: cell, height: cell)
+                .offset(x: CGFloat(cue % 9) * cell, y: CGFloat(cue / 9) * cell)
+                .transition(.opacity)
+        }
     }
 
     private func rect(_ index: Int, _ cell: CGFloat) -> CGRect {

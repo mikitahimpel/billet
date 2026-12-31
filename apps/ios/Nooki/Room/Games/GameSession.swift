@@ -120,6 +120,12 @@ final class GameSession {
         }
     }
 
+    /// A cook's result offers Ourio Plus, under its actions, while Plus is offered and the pair has
+    /// none. Never a taste's: the partner tasting a dish never sees it.
+    var offersPlus: Bool { game == .cook && kitchen?.plusOffered == true }
+
+    func askPlus() { tell(.plusAsked) }
+
     /// A kitchen visit without its order (a stray `play(.cook)`) cooks the first free recipe alone.
     private func kitchenStage() -> GameStage {
         let order = kitchen ?? KitchenOrder(visit: .cook(.salad), owned: [], partner: nil)

@@ -1,4 +1,5 @@
 import BilletKit
+import KitchenInterface
 import Wire
 
 /// What the server says of the chest's Plus games for this pair (docs/games-in-room.md#access).
@@ -25,6 +26,23 @@ public enum PlayAccessMachine: Machine {
 
     public func access(of game: PlayGame) -> PlayAccess {
       shown?.access(of: game) ?? .free
+    }
+
+    /// A recipe the server did not list, or a server before the kitchen's Plus items, is free.
+    public func access(of recipe: Recipe) -> KitchenAccess {
+      shown?.kitchen?.access(ofRecipe: recipe.rawValue) ?? .free
+    }
+
+    /// One the server did not list, or a server before the kitchen's Plus items, is for sale.
+    public func access(of appliance: Appliance) -> ApplianceAccess {
+      shown?.kitchen?.access(ofAppliance: appliance.rawValue) ?? .buyable
+    }
+
+    /// The kitchen's locked recipes and the appliances Plus brings, for the book and the Shop.
+    public var kitchenGate: KitchenGate {
+      KitchenGate(
+        lockedRecipes: Set(Recipe.allCases.filter { access(of: $0) == .locked }),
+        plusAppliances: Set(Appliance.allCases.filter { access(of: $0) == .plus }))
     }
   }
 

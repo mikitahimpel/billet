@@ -106,7 +106,9 @@ public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: 
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(Space.s)
+    // As far in as the art's corner is round, so a badge never sits in the curve and its two
+    // edges are as far from the art's edges.
+    .padding(Radius.inner)
   }
 }
 

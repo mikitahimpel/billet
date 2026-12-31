@@ -11,11 +11,11 @@ scenery, nothing pops over a game, no copied games.
 
 ## The loop
 
-1. **Open the kitchen** from the World's room menu in the header: Kitchen sits under the rooms, its second
-   line says what waits for you and the menu's button carries a dot while a dish does. It is a place, not a
-   game: never in the play place or on the Us shelf. A sheet shows the recipe book: what is on the table for
-   you first, then recipes by tier, locked ones with the appliance they need. Closing the corner comes back
-   to the room the menu was opened in.
+1. **Open the kitchen** from the World's room switch in the header: Kitchen is the place after the rooms, and
+   the switch carries a dot while a dish waits for you. It is a place, not a game: never in the play place or
+   on the Us shelf. Choosing it opens the recipe book and leaves the room chosen: what is on the table for you
+   first, then recipes by tier, locked ones with the appliance they need. Closing the corner comes back to the
+   room.
 2. **Cook.** The corner opens; each step of the recipe is one minigame on the counter. A step ends
    with a score (0–100) and, for heat steps, whether it burnt. Between steps the food moves on
    (raw, chopped, cooked or burnt) and stays on the counter.
@@ -58,21 +58,21 @@ genre on Steam; the look, food, names and layout are ours, and no single game is
 
 | Game | Gesture | Mechanic | From the genre | Needs | Why this control |
 | --- | --- | --- | --- | --- | --- |
-| **Chop** | swipe down | The knife hangs over the food and follows the finger across; a swipe down brings it through there. A cut on a dashed line scores full, near one by how near; a cut far from every line is a miss, and three leave ragged pieces. Each piece cut free tips over onto its cut face | slicing games | — | The real cutting motion at the player's own pace, with the bite felt at the moment of contact; the dashes light up when a cut would take them |
-| **Whisk** | circle | Draw circles in the bowl; the whisk trails the finger on a spring. In the pace band the lumps break one by one, each with a tick; too fast throws drips | gesture-speed games | — | The batter shows how it is going instead of a needle |
-| **Fry and flip** | flick, slide | It browns on its own along a bar; flick up to toss it in the golden window and slide the pan under it to catch it. A landing off the middle costs a little and it slides back in; it never falls out | timing window, catch | stove | A toss and a catch is the most physical move in cooking; no hold to keep up |
-| **Stir** | drag, circle | Drag the cut food from the island into the pot, then stir: the heat creeps up while the spoon is still, and the bubbles and the rumble grow with it | keep-the-pot-from-burning | stove | The food goes in by the player's hand; the pot's sound and feel carry its heat |
-| **Bake** | pull down | The tray browns behind the door's window, which glows as it turns golden; pull the door down by its handle until it clicks open. Too late burns | one-shot timing | oven | A real door with a catch instead of a button; the glow is the cue |
-| **Mix** | flick, drag | Flick each part from the island up into the bowl when the batter is ready for it; drag the mixer's notched speed slider to hold the ripple in the band against the wander. The batter waits for the next part, and the wait is not scored | order tickets, combining steps | mixer | Big targets, notches you can feel, and the parts go in by hand |
+| **Chop** | swipe down or tap | The knife hangs over the food, follows the finger across and settles on the uncut line nearest it; a swipe down or a tap brings it through there, so anywhere on the food is a target. A cut off the food is a miss, and three leave ragged pieces. Each piece cut free tips over onto its cut face | slicing games | — | The real cutting motion at the player's own pace, with the bite felt at the moment of contact; the line the knife is on is lit, and the hand comes back to the next line whenever the player waits |
+| **Whisk** | circle | Draw circles anywhere on the screen, any size (the path's turning is read, not its angle round the bowl); the whisk trails the finger on a spring. In the pace band the lumps break one by one, each with a tick; too fast throws drips | gesture-speed games | — | The batter shows how it is going instead of a needle |
+| **Fry and flip** | tap or flick, slide | It browns on its own along a bar; tap or flick up to toss it in the golden window and slide the pan under it to catch it. A landing off the middle costs a little and it slides back in; it never falls out | timing window, catch | stove | A toss and a catch is the most physical move in cooking; no hold to keep up |
+| **Stir** | tap or drag, circle | Tap the cut food on the island (or drag it) to drop it into the pot, then stir with circles anywhere: the heat creeps up while the spoon is still, and the bubbles and the rumble grow with it | keep-the-pot-from-burning | stove | The food goes in by the player's hand; the pot's sound and feel carry its heat |
+| **Bake** | tap or pull down | The tray browns behind the door's window, which glows as it turns golden; tap the oven, or pull the door down from anywhere on its front until it clicks open. Too late burns | one-shot timing | oven | A real door with a catch instead of a button; the glow is the cue |
+| **Mix** | tap or flick, slide | Tap or flick each part from the island into the bowl when the batter is ready for it; slide the speed dial in the tray (its right range green, a needle for the real speed) to hold the ripple in the band against the wander. The batter waits for the next part, and the wait is not scored | order tickets, combining steps | mixer | Big targets, notches you can feel, and the parts go in by hand |
 | **Blend** | press and hold | Holding runs the motor: the jar shakes and the chunks swirl down into a smoothie. Hold on too long and the lid wobbles, then lifts and splashes; short bursts blend clean | press-to-fill with an overflow | blender | It works like a real blender; the motor's rev under the finger teaches when to let go |
-| **Plate** | drag or flick, shake | Drag or flick the parts onto the plate in the ticket's order; a part out of turn bounces back. Then a tap drops the herbs or the heart on, or shake the sprinkle jar over the dish | order tickets | — | Throwing at a plate and shaking sprinkles are toy-like; drag still works for a careful player |
+| **Plate** | tap, drag or flick, shake | Tap, drag or flick the parts onto the plate in the ticket's order; a part out of turn bounces back. Then a tap drops the herbs or the heart on, or shake the sprinkle jar over the dish | order tickets | — | Throwing at a plate and shaking sprinkles are toy-like; drag still works for a careful player |
 
 **Scoring.** Each game gives 0–100. Heat steps (fry, stir, bake) burn when the bar passes the
 end: score 0 and the food's burnt state. Stars: 3 at a mean of 80 or more, 2 at 50, else 1. No
 step has a fail screen; the game always reaches the plate.
 
-**Teaching.** The hand cue (`GameCue`) shows the gesture on the thing to touch until the first
-touch, as in the feed game; where the moment matters (the toss, the oven door) it shows only once
+**Teaching.** The hand cue (`GameCue`) shows the gesture on the thing to touch, the next line
+or the next food, until the touch, and again after a few idle seconds (`GameCoach`); where the moment matters (the toss, the oven door) it shows only once
 it is time, so it teaches when as well as how. The goal line sits in the deck's hint row. A miss
 is funny, never a failure: the knife thunks, the food wobbles, a pancake lands on the rim and
 slides back.
@@ -90,19 +90,21 @@ a burn swaps in the burnt one with smoke.
 
 ## Appliances
 
-Bought in the Shop's Kitchen section for coins, one-time and the pair's, like a stamp
-([economy.md](economy.md#stamps-and-seals)). Each stands in the kitchen once owned.
+Ourio Plus brings every appliance; without it each is bought in the Shop's Kitchen section for
+coins, one-time and the pair's, like a stamp ([economy.md](economy.md#stamps-and-seals)). Each
+stands in the kitchen while the pair has it, bought or through Plus.
 
 | Appliance | Coins | Opens | Why the price |
 | --- | --- | --- | --- |
-| Stove (with pan and pot) | 90 | pancakes, egg on toast, soup | a mid piece, about a week of full play; the first unlock |
-| Blender | 120 | smoothie | |
-| Stand mixer | 160 | cake (with the oven) | |
-| Oven | 240 | cookies, fish, cake | the big one, about three weeks |
+| Stove (with pan and pot) | 600 | pancakes, egg on toast, soup | about 46 days of an active pair's coins; the first unlock |
+| Blender | 800 | smoothie | about 62 days |
+| Stand mixer | 1200 | cake (with the oven) | about 92 days |
+| Oven | 1600 | cookies, fish, cake | about 123 days, the big one |
 
-All four are 610 coins, about seven weeks of full play, against the pricing anchor's "a premium
-piece in four weeks or more". Free tools (cutting board, knife, bowl, whisk, plates, glass) are in
-every kitchen.
+The prices are the owner's (30 Dec 2026, #1247): very high on purpose, so coins are the long way
+round and Plus the short one. An active pair earns about 13 coins a day (economy.md's most, and
+prod's minted coins per pair over 14 days), so all four are 4200 coins, about 11 months. Free
+tools (cutting board, knife, bowl, whisk, plates, glass) are in every kitchen.
 
 **Wire.** A new order offer, `Appliance { appliance }`, on `POST /v1/shop/orders`, as `Postage`:
 idempotent by order id, refused while the balance is short or once owned, ledger `ref`
@@ -112,6 +114,28 @@ They are left out of `coin-pacing.test.ts` and `coin-packs-economy.test.ts`, whi
 pieces, inks and postage the packs were sized against; add them there when the owner sets the
 pack sizes again. Appliances are not in Plus parcels and not kept through a re-pairing. The
 server does not check a dish against appliances: what a pair cooks is cosmetic.
+
+### Ourio Plus
+
+The kitchen's Plus goes through the same access as the chest's games
+([games-in-room.md](games-in-room.md#server)). Which items is data, in
+`packages/contracts/domain/src/kitchen.ts`: `plusAppliances` holds all four, `plusRecipes` is
+empty until the owner picks recipes. `GET /v1/play` answers `kitchen`: every recipe id and every
+appliance with its access.
+
+- **Appliances are never locked.** Each is `owned` (bought, the pair's for good), `plus` (the
+  pair has Plus: trial, active, ending or grace; it cooks with it without buying) or `buyable`
+  (neither: sold at the price above). Buying needs no Plus. When Plus ends, an appliance the pair
+  did not buy goes back to `buyable` and no new dish uses it; a dish already cooking is finished,
+  as the phone takes the appliances when the dish starts; a bought one stays.
+- **Recipes** are `free`, `plus` or `locked`, as a game without its free first one: a listed
+  recipe is `plus` with Plus, `free` wherever Plus is closed (the Plus gate; `play-place` off or a
+  build below 1.2 answer 404, read as all free) and `locked` where Plus is offered and the pair
+  has none. The server knows no recipes, so a locked recipe is the phone's alone.
+
+On the Shop's shelf a `buyable` appliance shows its price and "Free with Ourio Plus", which opens
+the Plus sheet at the place `kitchen`; a `plus` one shows "With Ourio Plus". A locked recipe in
+the book opens its page (what Plus adds, "See Ourio Plus", "Not now").
 
 ## Sending a dish
 
@@ -205,7 +229,7 @@ from the same models, in the appliances and dishes runs.
 - Server: `kitchen`, kind flag, variants `off`/`on`, default `off`, `draft`. Delivered by
   `GET /v1/flags`; a build without it ignores it.
 - App: `GameMode.kitchen` (`HomeState.kitchenOn`) follows the flag; in a Debug or Labs build
-  Labs › Modes › Kitchen can force it on or off on one phone. Off: no Kitchen in the room menu,
+  Labs › Modes › Kitchen can force it on or off on one phone. Off: no Kitchen in the room switch,
   no Shop chip, no table fetch, and the feed and water games keep today's kitchen.
 - Debug only: `-kitchen.on YES`, `-kitchen.owned all` and `-kitchen.visit cook:<id>` or
   `taste:<id>` (`KitchenLaunch`), to walk every step in a Simulator.

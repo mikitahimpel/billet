@@ -96,7 +96,7 @@ final class FryStation: KitchenStation {
         let sides = food == .egg ? 1 : 2
         state = HeatMachine.start(.fry(sides: sides))
         ringGlow(true)
-        kit.deck.say("When it turns golden, flick up to toss it")
+        kit.deck.say("When it turns golden, tap or flick up to toss it")
     }
 
     private var foodHome: SIMD3<Float> { [panX.x, ring.y + KitchenSizes.panFloor, ring.z] }
@@ -107,8 +107,8 @@ final class FryStation: KitchenStation {
 
     var cue: GameCue? {
         // Shown when it is time, not before: the hand teaches the moment as well as the move.
-        guard case .cooking(let pan) = state, pan.inWindow, !pan.airborne, pan.sides.isEmpty else { return nil }
-        return GameCue(step: 30, gesture: .drag(to: foodHome + [0, 0.07, 0]), at: foodHome + [0, 0.01, 0.02])
+        guard case .cooking(let pan) = state, pan.inWindow, !pan.airborne else { return nil }
+        return GameCue(step: 30 + pan.sides.count, gesture: .tap, at: foodHome + [0, 0.01, 0.02])
     }
 
     func began(_ touch: GameTouch) {
@@ -124,7 +124,12 @@ final class FryStation: KitchenStation {
         tossUp()
     }
 
-    func ended(_ touch: GameTouch?) { start = nil }
+    /// A tap tosses as a flick does.
+    func ended(_ touch: GameTouch?) {
+        defer { start = nil }
+        guard let start, let touch else { return }
+        if KitchenGesture.isTap(from: start.point, at: start.at, to: touch.point) { tossUp() }
+    }
 
     private func slidePan(_ touch: GameTouch) {
         guard let point = touch.onPlane(y: ring.y) else { return }
@@ -197,7 +202,7 @@ final class FryStation: KitchenStation {
         if case .cooking(let pan) = state {
             if !burnt { look.show(brown: pan.brown, flipped: flipped) }
             kit.feel.hum(pan.airborne ? 0 : Float(0.15 + pan.brown * 0.35), sharpness: 0.6)
-            let label = pan.inWindow ? "Golden! Toss it" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Browning")
+            let label = pan.inWindow ? "Toss it!" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Browning")
             kit.deck.show(min(pan.brown, 1), label)
             if pan.brown > GoldenWindow.end, Float.random(in: 0...1) < 0.1 {
                 puffs.rise(at: foodHome + [0, 0.008, 0], color: 0xB8AFA6, size: 0.006)
@@ -241,7 +246,7 @@ final class BakeStation: KitchenStation {
     private let door: Entity?
     private let window: Entity?
     private var angle = Spring<SIMD2<Float>>(scalar: 0, stiffness: 160, damping: 14)
-    private var grab: (point: CGPoint, from: Float)?
+    private var grab: (point: CGPoint, from: Float, at: TimeInterval)?
     private var opened = false
     private let tray: Entity
     private let looks: [HeatLook]
@@ -277,7 +282,7 @@ final class BakeStation: KitchenStation {
         }
         self.looks = looks
         puffs = Puffs(under: root)
-        kit.deck.say("Pull the door down when it turns golden")
+        kit.deck.say("When it turns golden, tap the oven or pull the door down")
     }
 
     private var handlePoint: SIMD3<Float> { oven + [0, 0.09, 0.075] }
@@ -300,8 +305,9 @@ final class BakeStation: KitchenStation {
     func act() { open() }
 
     func began(_ touch: GameTouch) {
-        guard !opened, touch.distance(to: handlePoint) < 0.07 else { return }
-        grab = (touch.point, angle.x)
+        // Anywhere on the oven: the whole front is the handle.
+        guard !opened, touch.distance(to: oven + [0, 0.05, 0.07]) < 0.14 else { return }
+        grab = (touch.point, angle.x, ProcessInfo.processInfo.systemUptime)
     }
 
     func moved(_ touch: GameTouch) {
@@ -313,9 +319,14 @@ final class BakeStation: KitchenStation {
     }
 
     func ended(_ touch: GameTouch?) {
-        guard grab != nil else { return }
-        grab = nil
+        guard let grab else { return }
+        self.grab = nil
         guard !opened else { return }
+        // A tap on the oven opens it as a pull does.
+        if let touch, KitchenGesture.isTap(from: grab.point, at: grab.at, to: touch.point) {
+            open()
+            return
+        }
         // Let go before the catch, it swings shut.
         angle.goal = 0
         kit.feel.land(0.3)
@@ -366,7 +377,7 @@ final class BakeStation: KitchenStation {
             let glow = Float(min(pan.brown / GoldenWindow.start, 1))
             let warm = Browning.color([1, 1 - 0.2 * glow, 1 - 0.45 * glow])
             window?.kitchenTint(warm)
-            let label = pan.inWindow ? "Golden! Open it" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Baking")
+            let label = pan.inWindow ? "Open it!" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Baking")
             kit.deck.show(min(pan.brown, 1), label)
         }
         guard let result, !reported, angle.settled || angle.x > Self.openAngle * 0.95 else { return nil }
@@ -383,12 +394,10 @@ final class BakeStation: KitchenStation {
 
 // MARK: - Mix
 
-/// The stand mixer (`MixMachine`): a sideways drag moves its speed slider, notch by notch, against the wander; the
+/// The stand mixer (`MixMachine`): the tray's speed dial sets its lever, notch by notch, against the wander; the
 /// ticket's parts wait on the island and are flicked up into the bowl one by one as the batter is ready for each.
 @MainActor
 final class MixStation: KitchenStation {
-    /// Points of sideways drag that move the slider from one end to the other, and its notches.
-    private static let leverWidth: CGFloat = 200
     private static let notches = 8
     /// Points up the screen that throw a held part into the bowl.
     private static let flick: CGFloat = 30
@@ -398,10 +407,9 @@ final class MixStation: KitchenStation {
     private let mixer: SIMD3<Float>
     private let bowl: SIMD3<Float>
     private var state: MixMachine.State
-    private var lever: (point: CGPoint, from: Double)?
     private var notch = 0
     private var parts: [(model: Entity, home: SIMD3<Float>)] = []
-    private var holding: (index: Int, start: CGPoint)?
+    private var holding: (index: Int, start: CGPoint, at: TimeInterval)?
     private var flying: [(index: Int, flight: Flight, into: Bool)] = []
     private let batter: Entity
     private var lumpy: Entity?
@@ -412,7 +420,6 @@ final class MixStation: KitchenStation {
     private var clock: Float = 0
     private var result: StepResult?
     private var reported = false
-    private var touched = false
 
     init(foods: [Food], kit: StationKit) {
         self.foods = foods
@@ -442,7 +449,8 @@ final class MixStation: KitchenStation {
             parts.append((model, home))
         }
         let first = foods.first?.title.lowercased() ?? "first part"
-        kit.deck.say("Flick the \(first) into the bowl, then set the speed")
+        kit.deck.say("Tap the \(first) to drop it in, then slide the speed into the green")
+        kit.deck.dialMoved = { [weak self] in self?.setLever($0) }
     }
 
     /// How a part waits on the island: the batter in its bowl, an egg whole, fruit cut.
@@ -475,35 +483,30 @@ final class MixStation: KitchenStation {
 
     var cue: GameCue? {
         guard let mixer = mixerState else { return nil }
-        if mixer.added < mixer.ready, mixer.waiting, parts.indices.contains(mixer.added), holding == nil {
-            return GameCue(step: 40 + mixer.added, gesture: .drag(to: bowl + [0, 0.05, 0]), at: parts[mixer.added].home)
+        guard mixer.added < mixer.ready, mixer.waiting, parts.indices.contains(mixer.added), holding == nil else {
+            return nil
         }
-        guard !touched else { return nil }
-        return GameCue(step: 49, gesture: .drag(to: mixer.added > 0 ? bowl + [0.06, 0, 0.04] : bowl),
-                       at: bowl + [-0.04, 0, 0.04])
+        return GameCue(step: 40 + mixer.added, gesture: .tap, at: parts[mixer.added].home)
     }
 
     func began(_ touch: GameTouch) {
         guard let mixer = mixerState else { return }
-        if parts.indices.contains(mixer.added), touch.distance(to: parts[mixer.added].home) < 0.05,
-           !flying.contains(where: { $0.index == mixer.added }) {
-            holding = (mixer.added, touch.point)
-            return
-        }
-        touched = true
-        lever = (touch.point, mixer.lever)
+        guard parts.indices.contains(mixer.added), touch.distance(to: parts[mixer.added].home) < 0.05,
+              !flying.contains(where: { $0.index == mixer.added }) else { return }
+        holding = (mixer.added, touch.point, ProcessInfo.processInfo.systemUptime)
     }
 
     func moved(_ touch: GameTouch) {
-        if let holding {
-            if let point = touch.onPlane(y: KitchenPlaces.islandTop + 0.03) {
-                parts[holding.index].model.position = point
-            }
-            if holding.start.y - touch.point.y > Self.flick { throwIn(holding.index) }
-            return
+        guard let holding else { return }
+        if let point = touch.onPlane(y: KitchenPlaces.islandTop + 0.03) {
+            parts[holding.index].model.position = point
         }
-        guard let lever else { return }
-        let raw = lever.from + Double((touch.point.x - lever.point.x) / Self.leverWidth)
+        if holding.start.y - touch.point.y > Self.flick { throwIn(holding.index) }
+    }
+
+    /// The dial slid to `raw`: the lever snaps to its notches, with a detent at each.
+    private func setLever(_ raw: Double) {
+        guard mixerState != nil else { return }
         let step = 1 / Double(Self.notches)
         let snapped = (min(max(raw, 0), 1) / step).rounded() * step
         let now = Int((snapped / step).rounded())
@@ -515,9 +518,13 @@ final class MixStation: KitchenStation {
     }
 
     func ended(_ touch: GameTouch?) {
-        lever = nil
         guard let holding else { return }
         self.holding = nil
+        // A tap on the food drops it in, as a flick does.
+        if let touch, KitchenGesture.isTap(from: holding.start, at: holding.at, to: touch.point) {
+            throwIn(holding.index)
+            return
+        }
         let model = parts[holding.index].model
         var home = model.transform
         home.translation = parts[holding.index].home
@@ -551,7 +558,7 @@ final class MixStation: KitchenStation {
         }
         let following = index + 1
         guard foods.indices.contains(following) else { return }
-        kit.deck.say("Now mix, then flick in the \(foods[following].title.lowercased())")
+        kit.deck.say("Now mix, then tap the \(foods[following].title.lowercased()) to add it")
     }
 
     func update(_ dt: Float) -> StepResult? {
@@ -560,6 +567,7 @@ final class MixStation: KitchenStation {
         state = next
         for case .finished(let done) in outputs {
             result = done
+            kit.deck.dial = nil
             kit.deck.cheer()
         }
         flying = flying.compactMap { entry in
@@ -591,11 +599,13 @@ final class MixStation: KitchenStation {
            !flying.contains(where: { $0.index == mixer.added }), mixer.added < mixer.ready {
             parts[mixer.added].model.position = parts[mixer.added].home + [0, abs(sin(clock * 5)) * 0.008, 0]
         }
+        kit.deck.show(GameDial(label: "Speed", value: mixer.lever, actual: mixer.speed, band: MixMachine.band,
+                               notches: Self.notches))
         if mixer.waiting, mixer.added < mixer.parts, foods.indices.contains(mixer.added) {
             kit.deck.show(mixer.progress, foods[mixer.added].title)
         } else {
-            let label = mixer.inBand ? "Just right" : (mixer.speed < 0.5 ? "Faster" : "Slower")
-            kit.deck.show(mixer.progress, label, detail: mixer.inBand ? nil : "Speed")
+            // How the speed reads is the dial's to say; the meter only counts the batter coming together.
+            kit.deck.show(mixer.progress, "Mixing")
         }
     }
 
@@ -603,6 +613,8 @@ final class MixStation: KitchenStation {
         kit.feel.stop()
         beater?.orientation = simd_quatf()
         knob?.position = knobHome
+        kit.deck.dial = nil
+        kit.deck.dialMoved = { _ in }
         root.removeFromParent()
     }
 }
@@ -615,8 +627,19 @@ final class MixStation: KitchenStation {
 final class BlendStation: KitchenStation {
     /// The lid's middle, in the blender's frame, for its wobble.
     private static let lidPivot = SIMD3<Float>(0, 0.141, 0)
-    /// The smoothie rising in the jar: a unit cylinder scaled to the jar's inside.
-    private static let fillRadius: Float = 0.026
+    /// The smoothie's width as a share of the jar's: room for the glass walls.
+    private static let fillShare: Float = 0.95
+    /// For a jar whose size is not known yet, and the bounds a measured one is held to.
+    private static let fillRadiusFallback: Float = 0.03
+    private static let fillRadiusRange: ClosedRange<Float> = 0.022...0.045
+    /// How high the smoothie stands once blended, in metres.
+    private static let fullHeight: Float = 0.055
+    /// Seen through the glass: dense enough for a colour, thin enough to show the bits in it.
+    private static let liquidOpacity: Float = 0.72
+    /// The foam cap's height as a share of its width, at rest; the vortex pulls its middle down while the motor runs.
+    private static let foamRise: Float = 0.2
+    private static let foamChurn: Float = 0.55
+    private static let bitCount = 16
     private let kit: StationKit
     private let root: Entity
     private let base: SIMD3<Float>
@@ -628,7 +651,13 @@ final class BlendStation: KitchenStation {
     private let buttonHome: SIMD3<Float>
     private let jar: Entity?
     private let chunks: Entity
+    private let floorY: Float
+    private let fillRadius: Float
     private let fill: ModelEntity
+    private let foam: ModelEntity
+    /// Fruit bits held in the smoothie, turning with the vortex: each with its height as a share of the fill's.
+    private let swirl: Entity
+    private var bits: [(model: Entity, share: Float)] = []
     private let puffs: Puffs
     private var spin: Float = 0
     private var lidPop: Float = 0
@@ -657,9 +686,33 @@ final class BlendStation: KitchenStation {
             cut.position = [Float(i) * 0.012 - 0.006, Float(i) * 0.012, 0]
             chunks.addChild(cut)
         }
-        let tone: UInt32 = foods.contains(.strawberry) ? 0xF29AA8 : 0xF2DFA0
-        fill = root.cylinder(1, 1, Clay.matte(tone, roughness: 0.3), at: floor)
-        fill.scale = [Self.fillRadius, 0.0001, Self.fillRadius]
+        floorY = floor.y
+        // Front to back: the jar's width across takes in its handle.
+        let depth = jar?.visualBounds(relativeTo: root).extents.z ?? 0
+        let measured = depth > 0 ? depth / 2 * Self.fillShare : Self.fillRadiusFallback
+        fillRadius = min(max(measured, Self.fillRadiusRange.lowerBound), Self.fillRadiusRange.upperBound)
+        let berry = foods.contains(.strawberry)
+        var liquid = Clay.matte(berry ? 0xEE8C9C : 0xF2DFA0, roughness: 0.18)
+        liquid.clearcoat = .init(floatLiteral: 0.6)
+        fill = root.cylinder(1, 1, liquid, at: floor)
+        fill.scale = [fillRadius, 0.0001, fillRadius]
+        fill.kitchenOpacity(Self.liquidOpacity)
+        foam = root.sphere(fillRadius * 0.97, Clay.matte(berry ? 0xF9D9DF : 0xFBF1D2, roughness: 0.95), at: floor,
+                           scale: [1, Self.foamRise, 1])
+        foam.isEnabled = false
+        swirl = root.group(at: floor)
+        let tones: [UInt32] = foods.flatMap { food -> [UInt32] in
+            food == .strawberry ? [0xB8283F, 0xD94660, 0x4A3020] : [0xF3E6A8]
+        }
+        for i in 0..<Self.bitCount {
+            let turn = Float(i) * 2.4
+            let out = fillRadius * (0.5 + 0.42 * (Float(i) * 0.37).truncatingRemainder(dividingBy: 1))
+            let size = 0.0032 + 0.0024 * (Float(i) * 0.53).truncatingRemainder(dividingBy: 1)
+            let bit = swirl.sphere(size, Clay.matte(tones[i % max(tones.count, 1)], roughness: 0.6),
+                                   at: [cos(turn) * out, 0, sin(turn) * out], scale: [1, 0.7, 1])
+            bit.isEnabled = false
+            bits.append((bit, (Float(i) * 0.618).truncatingRemainder(dividingBy: 1)))
+        }
         puffs = Puffs(under: root)
         kit.deck.say("Press and hold to blend, in short bursts")
     }
@@ -725,8 +778,7 @@ final class BlendStation: KitchenStation {
         chunks.orientation = simd_quatf(angle: spin * 0.3, axis: [0, 1, 0])
         let size = Float(0.4 + 0.6 * jarState.chunks)
         for child in chunks.children { child.scale = .init(repeating: 0.55 * size) }
-        fill.scale = [Self.fillRadius, max(Float(1 - jarState.chunks) * 0.055, 0.0001), Self.fillRadius]
-        fill.position.y = base.y + KitchenSizes.blenderJarBase + 0.008 + fill.scale.y / 2
+        showSmoothie(height: max(Float(1 - jarState.chunks) * Self.fullHeight, 0.0001), running: running)
         let shake: Float = running ? 0.0012 : 0
         let jitter = SIMD3<Float>(sin(clock * 90) * shake, 0, cos(clock * 77) * shake)
         jar?.position = jitter
@@ -738,6 +790,26 @@ final class BlendStation: KitchenStation {
         kit.feel.hum(running ? Float(0.35 + jarState.pressure * 0.6) : 0, sharpness: 0.85)
         let label = jarState.wobbling ? "Let go!" : (running ? "Blending" : "Hold")
         kit.deck.show(1 - jarState.chunks, label)
+    }
+
+    /// The smoothie at `height`: its body, the foam cap on it, and the bits under its top, all turning with the blades.
+    private func showSmoothie(height: Float, running: Bool) {
+        fill.scale = [fillRadius, height, fillRadius]
+        fill.position.y = floorY + height / 2
+        let foamMinimum: Float = 0.004
+        foam.isEnabled = height > foamMinimum
+        foam.position.y = floorY + height
+        let rise = Self.foamRise * (running ? Self.foamChurn : 1)
+        foam.scale = [fillRadius * 0.97, fillRadius * 0.97 * rise, fillRadius * 0.97]
+        foam.orientation = simd_quatf(angle: spin * 0.5, axis: [0, 1, 0])
+        swirl.orientation = simd_quatf(angle: spin * 0.6, axis: [0, 1, 0])
+        // A bit shows once the smoothie has risen past it, and keeps clear of the foam on top.
+        let underFoam: Float = 0.004
+        for bit in bits {
+            let y = bit.share * height
+            bit.model.position.y = y
+            bit.model.isEnabled = y < height - underFoam
+        }
     }
 
     func remove() {

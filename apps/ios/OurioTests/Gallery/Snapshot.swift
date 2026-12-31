@@ -112,8 +112,11 @@ enum Snapshot {
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = controller
         UIView.setAnimationsEnabled(false)
-        window.isHidden = false
-        defer { close(window, controller) }
+        // Key, so a fitted sheet measures itself against this window (`SheetFit`) and not the host app's,
+        // at the Simulator's size: its large height decides between large and an inset card.
+        let host = scene?.keyWindow
+        window.makeKeyAndVisible()
+        defer { close(window, controller, host: host) }
         controller.view.frame = window.bounds
         controller.view.layoutIfNeeded()
         let deadline = ContinuousClock.now + windowDeadline
@@ -130,9 +133,10 @@ enum Snapshot {
         return draw(window, size: size, scale: scale).cgImage
     }
 
-    private static func close(_ window: UIWindow, _ controller: UIViewController) {
+    private static func close(_ window: UIWindow, _ controller: UIViewController, host: UIWindow?) {
         controller.presentedViewController?.dismiss(animated: false)
         window.isHidden = true
+        host?.makeKey()
         window.rootViewController = nil
         UIView.setAnimationsEnabled(true)
     }

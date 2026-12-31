@@ -56,6 +56,9 @@ public enum RoomCoverMachine: Machine {
     /// The room went out of sight, or is about to be replaced (another room, a rebuild). `pictured` says whether a
     /// picture of it as it was is kept.
     case left(pictured: Bool)
+    /// The picture kept is of another place, the World's rooms or Moments' board, with that tab's bars in it: the
+    /// room coming in fades in on the backdrop instead.
+    case pictureElsewhere
     /// The room can be seen again, or the new one is in the old one's place.
     case shown
     /// The room on screen has drawn whole.
@@ -86,6 +89,9 @@ public enum RoomCoverMachine: Machine {
       (.lifting(let stand, let wait), .left(let pictured)):
       return (.away(pictured ? .picture : stand, wait: wait), [])
 
+    case (.away(_, let wait), .pictureElsewhere):
+      return (.away(.backdrop, wait: wait), [])
+
     case (.away(let stand, let wait), .shown):
       return (.waiting(stand, wait: wait + 1), [.wait(wait + 1)])
 
@@ -98,10 +104,12 @@ public enum RoomCoverMachine: Machine {
     case (.lifting(_, let wait), .faded(let id)) where id == wait:
       return (.live(wait: wait), [])
 
-    case (.live, .shown), (.live, .drew), (.live, .waited), (.live, .faded),
+    case (.live, .pictureElsewhere), (.live, .shown), (.live, .drew), (.live, .waited),
+      (.live, .faded),
       (.away, .drew), (.away, .waited), (.away, .faded),
-      (.waiting, .shown), (.waiting, .waited), (.waiting, .faded),
-      (.lifting, .shown), (.lifting, .drew), (.lifting, .waited), (.lifting, .faded):
+      (.waiting, .pictureElsewhere), (.waiting, .shown), (.waiting, .waited), (.waiting, .faded),
+      (.lifting, .pictureElsewhere), (.lifting, .shown), (.lifting, .drew), (.lifting, .waited),
+      (.lifting, .faded):
       return (state, [])
     }
   }

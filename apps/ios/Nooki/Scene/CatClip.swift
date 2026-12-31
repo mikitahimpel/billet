@@ -267,6 +267,12 @@ nonisolated struct ClipPlayer {
     /// The segment under way, nil once the last one has ended.
     var segment: ClipSegment? { queue.first }
 
+    /// How far through the segment under way it has played, 0 to 1; nil with none.
+    var progress: Float? {
+        guard let segment else { return nil }
+        return min(time / max(segment.clip.duration, 1e-6), 1)
+    }
+
     /// Seconds until the segments queued and the blend under way are over.
     var remaining: Float {
         let clips = queue.reduce(0) { $0 + $1.clip.duration } - time

@@ -197,7 +197,7 @@ upload_build() {
   xcodebuild_logged "$WORK/export.log" '\*\* EXPORT (SUCCEEDED|FAILED)|Upload succeeded|Uploaded' \
     -exportArchive -archivePath "$ARCHIVE" -exportPath "$WORK/export" \
     -exportOptionsPlist "$WORK/src/apps/ios/ExportOptions-external.plist"
-  summary "$(node "$SCRIPTS/asc.ts" state --build "$build" --wait 900)"
+  summary "$(node "$SCRIPTS/asc.ts" state --build "$build" --wait 2700)"
   if [[ $labs == YES ]]; then
     node "$SCRIPTS/asc.ts" what-to-test --build "$build" --text "$LABS_NOTE"
   fi

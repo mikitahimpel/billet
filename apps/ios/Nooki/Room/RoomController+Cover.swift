@@ -11,8 +11,6 @@ extension RoomController {
     static let settleFrames = 8
     /// How often the room's pixels are read while the cover waits: a read is a few milliseconds of the main thread.
     static let pixelReadInterval: CFTimeInterval = 0.1
-    /// The Living room's picture is kept at most this often.
-    static let keepEvery: TimeInterval = 60
 
     static func makeCover(initial: RoomCoverMachine.State) -> Store<RoomCoverMachine> {
         Store(initial: initial, changed: { state in
@@ -37,7 +35,7 @@ extension RoomController {
         guard !isStandIn else { return }
         var pictured = false
         if case .live = cover.state, let snapshot = pixels.snapshot() {
-            picture = .screen(snapshot)
+            picture = .screen(snapshot, of: coverTarget)
             pictured = true
         }
         cover.send(.left(pictured: pictured))
@@ -48,20 +46,28 @@ extension RoomController {
         guard !isStandIn else { return }
         coverTarget = scene
         settleFrom = nil
+        if case .screen(_, let pictured)? = picture, Self.isBoard(pictured) != Self.isBoard(scene) {
+            picture = nil
+            cover.send(.pictureElsewhere)
+        }
         cover.send(.shown)
         guard case .waiting(_, let wait) = cover.state else { return }
         watch(wait)
+    }
+
+    /// The board is the Moments tab's room and the others the World's. The picture is the window's, bars included, so
+    /// one tab's picture over the other's room would show that tab's header under the live one.
+    private static func isBoard(_ scene: RoomScene) -> Bool {
+        switch scene {
+        case .board: true
+        case .home, .city: false
+        }
     }
 
     /// The room's view has its full size, or is a point while no room can be seen (`RoomViewSize`).
     func coverSized(_ full: Bool) {
         roomSized = full
         if !full { settleFrom = nil }
-    }
-
-    /// Going to the background: the Living room as it is now is kept for the next launch.
-    func coverWentAway() {
-        keepPicture(force: true)
     }
 
     /// Checks on every screen refresh until the room has drawn whole, or the cover has moved on.
@@ -77,8 +83,6 @@ extension RoomController {
             }
             guard let self, self.isWaiting(on: wait), self.hasDrawnWhole(readingPixels: true) else { return }
             SceneTrace.event("cover drew", "\(self.coverTarget)")
-            // Read before the lift: the pixels are the room's view alone, whatever stands over it.
-            self.keepPicture(force: false)
             self.cover.send(.drew)
             self.emit.yield(.drew(self.coverTarget))
         }
@@ -111,19 +115,6 @@ extension RoomController {
         case .city: city != nil
         case .board: board != nil
         }
-    }
-
-    /// Keeps the Living room for the next launch, when it is drawn and its pixels can be read; `force` skips the
-    /// interval, for the last look before the background.
-    private func keepPicture(force: Bool) {
-        guard !isStandIn, shown == .home, home?.isReady == true else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        if !force, let keptAt, now - keptAt < Self.keepEvery { return }
-        guard let image = pixels.picture()?.cgImage else { return }
-        keptAt = now
-        let coat = CatCoat.current(in: defaults)
-        let kept = keptPicture
-        Task { await kept.save(image, for: coat) }
     }
 
     /// Drops the picture once the cover has gone, so it holds no memory while the room is live.

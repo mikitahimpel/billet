@@ -78,7 +78,8 @@ import UsInterface
     let line = try #require(copy.line)
     #expect(copy.status == .atRisk)
     #expect(copy.turn == .yours)
-    #expect(line.lead + line.rest == "Alex did their part. Your turn: pet Mochi or leave a note.")
+    #expect(line.lead + line.rest == "Alex did their part. Your turn.")
+    #expect(copy.turnAction == "Pet Mochi")
     #expect(copy.spoken.hasSuffix(" Alex did their part, your turn."))
   }
 
@@ -96,6 +97,7 @@ import UsInterface
     let line = try #require(copy.line)
     #expect(copy.turn == .partners)
     #expect(line.lead + line.rest == "You did your part. The flame lights when Alex does theirs.")
+    #expect(copy.turnAction == nil)
     #expect(copy.spoken.hasSuffix(" Waiting for Alex."))
   }
 

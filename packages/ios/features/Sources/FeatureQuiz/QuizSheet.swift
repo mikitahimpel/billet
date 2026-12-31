@@ -41,9 +41,9 @@
         let quiz = loaded.pack.quiz
         let question =
           quiz.questions.indices.contains(draft.index) ? quiz.questions[draft.index] : nil
-        // Centred, so a short question and its options sit near the actions instead of under
-        // the bar over an empty sheet; a long one scrolls from the top as usual.
-        BilletSheet(QuizCopy.title) {
+        BilletSheet(
+          QuizCopy.title, subtitle: QuizCopy.progress(draft.index, of: quiz.questions.count)
+        ) {
           QuizQuestionPage(quiz: quiz, draft: draft, failure: loaded.failure, choice: $choice)
             .sheetBack(action: { model.send(draft.index > 0 ? .backTapped : .cancelTapped) })
         } primary: {
@@ -71,16 +71,16 @@
 
     @ViewBuilder private func page(_ pinned: QuizLoaded?) -> some View {
       if let pinned, pinned.phase == .notStarted || pinned.phase == .partnerDone {
-        // The bar's close is the one way out; "Start" is the one thing to do. Fitted, like the saved
-        // page: a few lines and one action never float in a full-height sheet.
-        BilletSheet(QuizCopy.title, size: .fit) {
+        // The bar's close is the one way out; Play is the one thing to do. Every page of the quiz is
+        // as tall as its questions, so the sheet never changes height between them.
+        BilletSheet(QuizCopy.title) {
           intro
         } primary: {
-          PrimaryButton("Start") { model.send(.startTapped) }
+          PrimaryButton("Play", symbol: "play.fill") { model.send(.startTapped) }
             .disabled(isRefreshing)
         }
       } else if let pinned, pinned.phase == .waiting {
-        BilletSheet(QuizCopy.title, size: .fit) {
+        BilletSheet(QuizCopy.title) {
           saved(pinned.pack)
         } primary: {
           PrimaryButton("Done") { dismiss() }
@@ -125,9 +125,10 @@
     }
 
     private var intro: some View {
-      EmptyState(title: QuizCopy.introTitle, text: QuizCopy.introLine) {
+      GameIntro(QuizCopy.introLine) {
         QuizIntroArt(partner: partner)
-      } actions: {
+          .gameArtCard()
+      } detail: {
         Text(QuizCopy.disclaimer)
           .font(.ourioCaption)
           .foregroundStyle(Ink.textTertiary)
@@ -139,6 +140,7 @@
         title: QuizCopy.savedTitle, text: QuizCopy.savedLine(paired: pack.paired, partner: partner)
       ) {
         QuizIntroArt(partner: partner)
+          .gameArtCard()
       } actions: {
         QuizBothStates(partner: partner, paired: pack.paired)
           .padding(.top, Space.s)
@@ -239,16 +241,9 @@
     var body: some View {
       if let question {
         VStack(alignment: .leading, spacing: Space.m) {
-          HStack(alignment: .top) {
-            Text(QuizCopy.emoji(topic: question.topic))
-              .font(.ourioLargeTitle)
-              .accessibilityHidden(true)
-            Spacer()
-            Text(QuizCopy.progress(draft.index, of: quiz.questions.count))
-              .font(.ourioCaption)
-              .monospacedDigit()
-              .foregroundStyle(Ink.textSecondary)
-          }
+          Text(QuizCopy.emoji(topic: question.topic))
+            .font(.ourioLargeTitle)
+            .accessibilityHidden(true)
           Text(question.question)
             .font(.ourioTitle)
             .foregroundStyle(Ink.text)

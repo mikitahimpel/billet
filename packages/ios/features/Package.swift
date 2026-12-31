@@ -71,7 +71,7 @@ let tests: [(name: String, dependencies: [String])] = [
   ("WidgetInterfaceTests", ["WidgetInterface", "MoodInterface"]),
   ("WidgetBridgeTests", ["Delivery", "Persistence", "Pet", "WidgetBridge"]),
   ("FeatureGamesTests", ["FeatureGames", "GamesInterface", "Pet", "Transport", "Wire"]),
-  ("RoomInterfaceTests", ["RoomInterface", "Pet", "Wire"]),
+  ("RoomInterfaceTests", ["RoomInterface", "KitchenInterface", "Pet", "Wire"]),
   ("FeatureInboxTests", ["Design", "FeatureInbox", "ProfileInterface", "Transport", "Wire"]),
   ("FeatureMoodTests", ["FeatureMood", "MoodInterface", "Transport", "Wire"]),
   ("FeatureMischiefTests", ["FeatureMischief", "MischiefInterface", "Wire"]),

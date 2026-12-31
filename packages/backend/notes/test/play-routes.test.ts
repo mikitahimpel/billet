@@ -132,6 +132,35 @@ describe("the chest's Plus games, metered", () => {
   });
 });
 
+describe("the kitchen's Plus items", () => {
+  type Kitchen = {
+    readonly recipes: ReadonlyArray<{ readonly recipe: number; readonly access: string }>;
+    readonly appliances: ReadonlyArray<{ readonly appliance: string; readonly access: string }>;
+  };
+  const kitchenOf = (json: unknown) => (json as { kitchen: Kitchen }).kitchen;
+
+  it("are every recipe and appliance: recipes free, appliances for sale or brought by Plus", async () => {
+    for (const [server, appliance] of [
+      [metered, "buyable"],
+      [plus, "plus"],
+      [closed, "buyable"],
+    ] as const) {
+      const kitchen = kitchenOf((await caller(server)("ana", routes.getPlay)).json);
+      expect(kitchen.recipes).toHaveLength(10);
+      expect(new Set(kitchen.recipes.map((entry) => entry.access))).toEqual(new Set(["free"]));
+      expect(kitchen.appliances.map((entry) => entry.appliance)).toEqual([
+        "stove",
+        "blender",
+        "mixer",
+        "oven",
+      ]);
+      expect(new Set(kitchen.appliances.map((entry) => entry.access))).toEqual(
+        new Set([appliance]),
+      );
+    }
+  });
+});
+
 describe("the chest's Plus games, open", () => {
   it("never lock under Plus", async () => {
     const call = caller(plus);

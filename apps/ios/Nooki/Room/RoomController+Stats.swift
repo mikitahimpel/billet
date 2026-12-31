@@ -21,9 +21,11 @@ extension RoomController {
             let drawn = rigs.filter { $0.0.entity?.isActive == true }.map(\.1)
                 + (walker.one?.entity?.isActive == true ? ["MochiOne"] : [])
             let counts = drawn.map { Self.splatCount(in: $0) }
+            // Her one body is drawn whole whatever the tier; the bodies per pose are thinned to its share.
+            let thinned = drawn != ["MochiOne"]
             stats.setSplats(
                 entities: drawn.count, full: counts.contains(nil) ? nil : counts.compactMap { $0 }.reduce(0, +),
-                keep: SplatDetail.chosen().keep)
+                keep: thinned ? SplatDetail.chosen().keep : 1)
         }
         stats.writeRates = SceneWrites.drainRates()
         return stats

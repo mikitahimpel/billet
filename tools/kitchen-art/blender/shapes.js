@@ -89,11 +89,14 @@ export function capped(v, sharpness = 6) {
   return Math.pow(Math.max(1 - Math.pow(Math.abs(t), sharpness), 0), 1 / sharpness);
 }
 
-// A chef's knife lying on its side: tip at -x, heel at 0, edge down (-z), spine up.
-// Height and length in model units; returns the blade's section as a function for painting.
+// A chef's knife lying on its side: tip at -x, heel at 0, edge down (-z), spine up. The spine runs
+// straight and drops only near the tip; the edge is straight under the heel and sweeps up in a
+// belly to meet the spine at the point. The section is a wedge: full `thick` at the spine, a
+// hair at the edge.
 export function bladeShape({ length, height, thick }) {
-  const spine = (t) => height * (0.9 + 0.1 * smooth(0, 0.35, t));
-  const edge = (t) => height * 0.86 * Math.pow(1 - smooth(0, 0.55, t), 1.4);
+  const tipHeight = 0.55;
+  const spine = (t) => height * (tipHeight + (1 - tipHeight) * smooth(-0.1, 0.5, t));
+  const edge = (t) => height * tipHeight * Math.pow(1 - smooth(0, 0.5, t), 1.25);
   return (u, v) => {
     const t = v;
     const x = -length * (1 - t);
@@ -103,7 +106,7 @@ export function bladeShape({ length, height, thick }) {
     const phi = u * TAU;
     const w = 0.5 - 0.5 * Math.cos(phi);
     const z = ye + (ys - ye) * w;
-    const y = thick * Math.sin(phi) * (0.25 + 0.75 * w) * (0.35 + 0.65 * smooth(0, 0.3, t));
+    const y = thick * Math.sin(phi) * Math.pow(w, 0.8) * (0.3 + 0.7 * smooth(0, 0.25, t));
     return [x, y, z];
   };
 }

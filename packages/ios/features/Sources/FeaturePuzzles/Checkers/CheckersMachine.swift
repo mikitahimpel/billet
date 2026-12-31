@@ -93,6 +93,21 @@ public enum CheckersMachine: Machine {
     }
 
     public var partnerIsHere: Bool { partner != .away }
+
+    /// The first move's next step, on this phone's turn while it has never moved in this game: a
+    /// piece that can move, then a square it can go to. Nil once it has moved.
+    public var coach: Coach? {
+      let movedOnce = sync.log.moves.contains { $0.kind == .place && $0.by == seat.me }
+      guard isMyTurn, !movedOnce, board.chain == nil else { return nil }
+      if let target = targets.first { return .target(target) }
+      return board.steps().first.map { .piece($0.from) }
+    }
+  }
+
+  /// The first move, taught on the board: which piece to pick up, then where it goes.
+  public enum Coach: Equatable, Sendable {
+    case piece(Int)
+    case target(Int)
   }
 
   public enum State: Equatable, Sendable {

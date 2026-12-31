@@ -80,7 +80,8 @@ struct ShelfScreen: View {
     @ViewBuilder private var primary: some View {
         switch store.state {
         case .intro(let intro):
-            PrimaryButton(intro.last == nil ? "Start a shelf" : "Another shelf", symbol: "books.vertical.fill") {
+            PrimaryButton(intro.last == nil ? "Play" : "Another shelf",
+                          symbol: intro.last == nil ? "play.fill" : "books.vertical.fill") {
                 guard playGate.allowsNew(.shelf) else {
                     locked = LockedPlay(game: .shelf)
                     return
@@ -131,38 +132,24 @@ struct ShelfScreen: View {
     // MARK: Intro
 
     private func introduce(_ intro: ShelfMachine.Intro) -> some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            if let last = intro.last {
-                CatLine(state: state, line: "\(cat) climbed all the way up and is asleep in the nook.")
-                ShelfBoardCanvas(board: last, isMine: { _ in true }, climbing: true) { _ in }
-                    .containerRelativeFrame(.vertical) { length, _ in boardHeight(length) }
-                    .frame(maxWidth: .infinity)
-            } else {
-                PuzzleIntroArt(state: state)
-                CatLine(state: state, line: "\(cat) wants to nap in the nook at the top of the shelf. Put all your "
-                    + "things on it, and leave a way up from the door.", avatar: false, keepsRoom: false)
-            }
-            Card {
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text(together ? "Pass the phone" : "Half the things are yours")
-                        .font(.ourioHeadline)
-                        .foregroundStyle(Ink.text)
-                    Text(together
-                        ? "Both hands are on this phone: the honey things are one of you, the lilac the other's."
-                        : "Only you can put yours on the shelf, only \(partner.subject) theirs. Either of you can take "
-                            + "anything off; it goes back to its owner. Nothing is timed.")
-                        .font(.ourioBody)
-                        .foregroundStyle(Ink.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+        GameIntro(introLine(intro)) {
+            GameIntroPoster(state: state, game: .shelf)
+        } detail: {
             if intro.offline {
                 Text("The room is out of reach. A shelf started now stays here until it's back.")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Chip(together ? "Pass the phone" : "You and \(partner.subject), half each", style: .quiet)
             }
         }
+    }
+
+    private func introLine(_ intro: ShelfMachine.Intro) -> String {
+        intro.last == nil
+            ? "Put every thing on the shelf and leave \(cat) a way up to the nook."
+            : "\(cat) is asleep in the nook. Pack another shelf?"
     }
 
     // MARK: Playing
@@ -170,7 +157,7 @@ struct ShelfScreen: View {
     private func playing(_ play: ShelfMachine.Play) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             CatLine(state: state, line: line(play))
-            ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, hint: hint(play)) {
+            ShelfBoardCanvas(board: play.board, isMine: { isMine($0, play) }, hint: play.outline) {
                 store.send(.tapped($0))
             }
             .containerRelativeFrame(.vertical) { length, _ in boardHeight(length) }
@@ -203,10 +190,6 @@ struct ShelfScreen: View {
         isMine(piece, play) ? ShelfBoardCanvas.mine : ShelfBoardCanvas.theirs
     }
 
-    private func hint(_ play: ShelfMachine.Play) -> Int? {
-        if case .pointing(let piece) = play.cat { piece } else { nil }
-    }
-
     /// Turn and Ask, right under the shelf and always both there, so neither moves when a thing is picked
     /// or put down. Turn shows the held thing's shape as it will land.
     private func controls(_ play: ShelfMachine.Play) -> some View {
@@ -227,6 +210,7 @@ struct ShelfScreen: View {
             }
             .buttonStyle(PillButtonStyle())
             .disabled(play.held == nil)
+            .firstMoveCue(Self.isTurn(play.coach))
             .accessibilityIdentifier("shelfTurn")
             Spacer(minLength: 0)
             PillButton("Ask \(cat)", symbol: "pawprint.fill") { store.send(.askedCat) }
@@ -252,6 +236,7 @@ struct ShelfScreen: View {
                                tint: together ? ownerTint(piece, play) : nil) {
                         store.send(.picked(piece.id))
                     }
+                    .firstMoveCue(play.coach == .pick(piece: piece.id))
                     .accessibilityIdentifier("shelfPiece\(piece.id)")
                 }
             }
@@ -291,6 +276,9 @@ struct ShelfScreen: View {
             case .blocksNook: return "That's the nook \(cat) wants to nap in."
             }
         }
+        if play.cat == .watching, let coach = play.coach {
+            return Self.line(coach)
+        }
         switch play.cat {
         case .watching:
             return play.held == nil
@@ -305,6 +293,19 @@ struct ShelfScreen: View {
         case .greeting: return "\(partner.sentenceStart) just opened the shelf."
         case .climbing: return "\(cat) climbs all the way up."
         }
+    }
+
+    /// The first move, said by the cat while the shelf rings what to touch.
+    private static func line(_ coach: ShelfMachine.Coach) -> String {
+        switch coach {
+        case .pick: "Start with the glowing thing below: tap it to pick it up."
+        case .turn: "Tap Turn until it matches the dashed outline."
+        case .place: "Now tap the dashed outline to put it on the shelf."
+        }
+    }
+
+    private static func isTurn(_ coach: ShelfMachine.Coach?) -> Bool {
+        if case .turn = coach { true } else { false }
     }
 
     // MARK: Done

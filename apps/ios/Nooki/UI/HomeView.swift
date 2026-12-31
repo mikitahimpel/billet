@@ -27,6 +27,7 @@ import WidgetBridge
 import WidgetKit
 import WidgetOffersInterface
 import FeatureWidgetOffers
+import KitchenInterface
 import Wire
 
 struct HomeView: View {
@@ -59,6 +60,8 @@ struct HomeView: View {
     /// The claim sheet opens by itself once, on the first open that finds a link on the clipboard.
     @AppStorage("webClaimOffered") private var claimOffered = false
     @State private var showsPlus = false
+    /// Where the Plus sheet was opened from, as `PaywallShown` reports it.
+    @State private var plusPlacement: PlusPlacement = .home
     /// The one card about Plus, on screen at most once on this phone.
     /// The Plus card on screen, once per moment.
     @State private var plusInviteShown: PlusInvite?
@@ -106,6 +109,8 @@ struct HomeView: View {
             set: { if $0 == nil { session?.pairEndedSeen() } })
     }
     @State private var height: CGFloat = 0
+    /// Where the header ends on screen, for the room's cover to cut its picture at.
+    @State private var headerBottom: CGFloat = 0
     /// The rooms already counted as opened since the app came to the front, so each is reported once.
     @State var reportedRooms: Set<RoomKind> = []
 
@@ -141,8 +146,9 @@ struct HomeView: View {
         .modifier(KitchenPresenting(state: state, room: room, session: session))
         .onChange(of: playShown, initial: true) { _, shown in playPlace.send(.shown(shown)) }
         .environment(\.playGate, PlayGate(access: session?.playAccess.state ?? .unknown))
-        .task(id: gamesInRoom && session?.isPaired == true) {
-            guard gamesInRoom else { return }
+        .environment(\.kitchenGate, session?.playAccess.state.kitchenGate ?? KitchenGate())
+        .task(id: (gamesInRoom || state.kitchenOn) && session?.isPaired == true) {
+            guard gamesInRoom || state.kitchenOn else { return }
             session?.playAccess.send(.ask)
         }
     }
@@ -364,7 +370,7 @@ struct HomeView: View {
             if let plus {
                 PlusSheet(
                     model: plus, shop: state.shop, petName: state.petName, avatar: state.coatAvatarName,
-                    placement: .home)
+                    placement: plusPlacement)
             }
         }
         .environment(plus)
@@ -408,9 +414,8 @@ struct HomeView: View {
 
     private var layout: some View {
         ZStack {
-            // The bokeh drifts only around a room: under the Shop, Moments and Us it holds still, so their scrolling
-            // and the glass over them never redraw a moving backdrop every frame.
-            WarmBackdrop(drifts: roomOnScreen && perfLab.isOn(.drift) && perfLab.tier.plan.sway)
+            // One flat ground on every tab: no glow, vignette or bokeh behind the room or a page.
+            Ink.screen.ignoresSafeArea()
 
             // The City window's view, seen through the hole in the room's wall; never takes a touch.
             RoomHost(input: roomInput, controller: room).equatable()
@@ -424,7 +429,7 @@ struct HomeView: View {
                 case .us:
                     UsView(state: state)
                 case .world:
-                    // The room menu is in the header's bar, so it shares the header's glass container.
+                    // The room switch is in the header's bar, so it shares the header's glass container.
                     Color.clear
                 }
             }
@@ -445,11 +450,12 @@ struct HomeView: View {
                         Task { await followPair() }
                     }) {
                         if state.tab == .world {
-                            // The room's menu, and at the row's other end what acts on the room: its lights, Decorate
+                            // The room switch, and at the row's other end what acts on the room: its lights, Decorate
                             // and the cat with her needs. Her daily line about the partner hangs from her portrait.
                             VStack(spacing: Space.s) {
                                 HStack(spacing: GlassMetrics.gap) {
-                                    RoomMenu(state: state, select: select)
+                                    // First claim on the row: its places stay in view while they fit beside the controls.
+                                    RoomSwitch(state: state, select: select).layoutPriority(1)
                                     Spacer(minLength: 0)
                                     if room.game == nil, !arranging { roomControls }
                                 }
@@ -469,6 +475,7 @@ struct HomeView: View {
                     .padding(.horizontal, TabMetrics.side)
                     .padding(.top, Space.xs)
                     .environment(\.glassRendering, barGlass)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { headerBottom = $0 }
                 }
             } bottom: {
                 // The bar's place only. A page's scroll view takes its bars into itself, so a bar set here is built
@@ -550,14 +557,14 @@ struct HomeView: View {
         }
         // Covered by the splash, Home is not there for VoiceOver or UI tests either: a tap aimed at a control under
         // the splash would land on the splash.
-        .accessibilityHidden(launching && showsSplash)
+        .accessibilityHidden(launching && splashDrawn)
         // Over the room rather than in place of it: RealityKit keeps drawing underneath, so the room is already
-        // warmed up and whole when the splash lifts. With a picture of the room kept from before, that picture is
-        // the launch and no splash is drawn.
+        // warmed up and whole when the splash lifts. It takes every touch until then: a drag let through would turn
+        // a room no one can see yet.
         .overlay {
             // Faded by state, not by a removal transition: a view on its way out keeps its last state, so it would
             // still take touches and still be in the accessibility tree through the fade.
-            if showsSplash {
+            if splashDrawn {
                 LaunchSplash()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Ourio is opening")
@@ -632,6 +639,7 @@ struct HomeView: View {
         if let plusInviteShown {
             PlusWelcomeCard(invite: plusInviteShown) {
                 self.plusInviteShown = nil
+                plusPlacement = .home
                 showsPlus = true
             } dismiss: {
                 withAnimation(Motion.fade(0.3)) { self.plusInviteShown = nil }
@@ -806,11 +814,9 @@ struct HomeView: View {
 
     /// The splash's own intro: the cat, the glow and the name landing (`LaunchSplash`).
     private static let splashIntro = Duration.seconds(1.6)
-    /// A splash never stays longer than this, room drawn or not.
-    private static let splashLongest = Duration.seconds(6)
-
-    /// The splash is drawn only for a launch with no picture of the room kept: the first, or after a coat change.
-    private var showsSplash: Bool { splashDrawn && !room.coversLaunch }
+    /// A splash never stays longer than the room's own cover waits, room drawn or not: lifted sooner, it would open
+    /// on a room still held invisible.
+    private static let splashLongest = RoomCoverMachine.longestWait
 
     private func loadCoinPacks() {
         guard coinPacks == nil, let payments = session?.payments else { return }
@@ -821,13 +827,11 @@ struct HomeView: View {
         }
     }
 
-    /// Ends the launch once the room has drawn whole. Under the splash, never sooner than its own little intro and
-    /// never later than 6 s. Under the room's kept picture there is no intro to wait for, and the room's cover itself
-    /// gives up after `RoomCoverMachine.longestWait`.
+    /// Ends the launch once the room has drawn whole: never sooner than the splash's own little intro, never later
+    /// than `splashLongest`. The splash then fades and grows a touch as the room under it is revealed.
     private func lift() async {
-        if showsSplash { try? await Task.sleep(for: Self.splashIntro) }
-        let wait = showsSplash ? Self.splashLongest - Self.splashIntro : RoomCoverMachine.longestWait
-        await ScreenFrames.until(timeout: wait) { roomDrew }
+        try? await Task.sleep(for: Self.splashIntro)
+        await ScreenFrames.until(timeout: Self.splashLongest - Self.splashIntro) { roomDrew }
         LaunchSignposts.event("room ready")
         withAnimation(Motion.fade(0.8)) { launching = false } completion: {
             splashDrawn = false
@@ -934,7 +938,7 @@ struct HomeView: View {
                 sunShadow: plan.sunShadow, widestLightOnly: plan.widestLightOnly, ambientLift: plan.ambientLift,
                 pulseSlowdown: plan.pulseSlowdown),
             lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay,
-            mouse: state.mischiefOn ? state.mischief.drawn : nil)
+            mouse: state.mischiefOn ? state.mischief.drawn : nil, headerBottom: headerBottom)
     }
 
     /// The two accounts of the pair while it has the mysteries; empty otherwise.
@@ -1008,6 +1012,9 @@ struct HomeView: View {
         case .spotsKnown(let map): state.mischief.roomSpots(map)
         case .playOpened: openPlay()
         case .drew: roomDrew = true
+        case .kitchen(.plusAsked):
+            plusPlacement = .kitchen
+            showsPlus = true
         case .kitchen(let event): state.kitchen.handle(event)
         case .partnerCared(let care):
             let partner = state.profile.name(of: state.otherPartner)

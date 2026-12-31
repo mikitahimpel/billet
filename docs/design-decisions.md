@@ -21,6 +21,9 @@ not a fix.
 
 - No page darkener: no brown vignette, gradient, glow or bokeh behind a tab's content. The top and
   bottom edges use the system scroll edge effect (`scrollEdgeEffectStyle`) (30 Dec 2026, TF 85).
+- Under the shared header a tab's content is never readable between its controls. The soft edge fades
+  out above the header's lower half, so a tab root takes the system's hard edge at the top, soft at the
+  bottom (`tabScrollEdges()`) (31 Dec 2026, TF 87, before build 88).
 - No shadows on content cards; shadows and translucency belong to floating and modal chrome only
   (30 Dec 2026, from memoxia's rules the owner pointed to).
 - Cards on one screen share one surface; heavy opaque brown slabs are rejected (30 Dec 2026, TF 85,
@@ -35,12 +38,21 @@ not a fix.
   that clips the scroll (30 Dec 2026, TF 85, Ourio Plus).
 - Nothing floats in the middle of the room's floor. The Home bottom is one row in one system: no
   full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85).
+- A page's blocks sit one gap apart (`Space.section`), the cards in a block `Space.item` apart, with one inset
+  (`CardMetrics.padding`) for tiles and cards. A module card keeps two status lines' height whatever it says, so
+  the tab never moves when its words arrive (design-system rule 20). A poster's title sits under its art,
+  never on a plate over it (31 Dec 2026, TF 87, Us tab).
+- Panels that float over the room (Decorate) are the system glass with glass buttons, like the header; no dark
+  slab with outlined buttons (31 Dec 2026, TF 87).
 - Two numbers side by side share one style and one baseline (30 Dec 2026, TF 85, Us header).
 
 ## Motion
 
 - A sheet and its buttons arrive in one movement; buttons never animate on their own after the
   sheet (30 Dec 2026, TF 85; rule 5 of design-system.md).
+- The World's rooms and Moments' Photos | Board are one glass capsule menu ("Living room ⌄"), never a segmented
+  control; exactly one switch shows in every mode (Decorate included) and through every transition (31 Dec 2026,
+  TF 87).
 - Switching rooms, Moments' Board/Photos and Shop shelves: the tap answers at once, only the content
   changes, and the chrome around it never fades, blinks or jumps (30 Dec 2026, TF 85).
 - The Home chrome never fades by itself while the cat moves (30 Dec 2026, TF 85).

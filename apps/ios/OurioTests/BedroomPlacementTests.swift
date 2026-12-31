@@ -68,7 +68,7 @@ struct BedroomPlacementTests {
 
     @Test func theCatLivesOnTheSillAndWalksOutToHerBedByDefault() {
         let plan = CityRoomScene.catPlan(DecorLayout(), sillTop: 0.2925)
-        #expect(plan.home == [0.25, 0.2925, -0.44])
+        #expect(plan.home == [0.25, 0.2925, -0.46])
         #expect(plan.route.count == 5)
         #expect(plan.main?.path.count == 4)
         // The way out ends on her bed's seat.
@@ -79,7 +79,7 @@ struct BedroomPlacementTests {
     @Test func movingTheBedAwayFromTheSillLetsHerLiveInHerOwnBed() {
         let far = Placement(item: "base-bedroom-bed", surface: .floor, u: 0, v: 7, space: .bedroom)
         let plan = CityRoomScene.catPlan(DecorLayout().putting(far), sillTop: 0.2925)
-        #expect(plan.home != [0.25, 0.2925, -0.44])
+        #expect(plan.home != [0.25, 0.2925, -0.46])
         #expect(plan.main == nil)
     }
 
@@ -88,7 +88,7 @@ struct BedroomPlacementTests {
             .putting(Placement(item: "base-bedroom-bed", surface: .floor, u: 4, v: -3, space: .bedroom))
             .putting(Placement(item: "base-bedroom-catbed", surface: .floor, u: -2, v: 6, space: .bedroom))
         let plan = CityRoomScene.catPlan(moved, sillTop: 0.2925)
-        #expect(plan.home == [0.25, 0.2925, -0.44])
+        #expect(plan.home == [0.25, 0.2925, -0.46])
         let seat = plan.main?.path.last?.at
         #expect(seat != nil && abs(seat!.x + 0.1) < 0.001)
         let stored = CityRoomScene.catPlan(DecorLayout().storing("base-bedroom-catbed"), sillTop: 0.2925)

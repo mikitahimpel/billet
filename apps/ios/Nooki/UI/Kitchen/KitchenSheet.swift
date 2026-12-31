@@ -1,11 +1,13 @@
 import Design
 import FeatureKitchen
+import FeatureShop
 import KitchenInterface
 import SwiftUI
 import WidgetUI
 
 /// The kitchen's sheet (docs/kitchen-cooking.md): dishes the partner sent, waiting under the cloche, then the recipe
-/// book by what each needs. Choosing a dish or a recipe closes the sheet and opens the kitchen corner for it.
+/// book by what each needs. Choosing a dish or a recipe closes the sheet and opens the kitchen corner for it; a recipe
+/// that is part of Plus, for a pair without it, opens its locked page.
 struct KitchenSheet: View {
     let state: HomeState
     /// What the corner opens for, once the sheet is down.
@@ -13,10 +15,14 @@ struct KitchenSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.kitchenGate) private var gate
     @State private var chosen: KitchenVisit?
+    @State private var locked: KitchenLocked?
+    /// The appliance whose card is up: tapped on a recipe that needs it.
+    @State private var card: Appliance?
     // The dishes' pictures, square, growing with the text: a waiting dish, a recipe card's, a sent one's.
     @ScaledMetric(relativeTo: .headline) private var dishSide: CGFloat = 72
-    @ScaledMetric(relativeTo: .headline) private var recipeSide: CGFloat = 96
+    @ScaledMetric(relativeTo: .headline) private var recipeSide: CGFloat = 120
     @ScaledMetric(relativeTo: .callout) private var sentSide: CGFloat = 44
 
     /// Nil without a partner: a dish can then only be kept.
@@ -25,8 +31,12 @@ struct KitchenSheet: View {
     }
     private var owned: Set<Appliance> { state.ownedAppliances }
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Space.m, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
+    private var columns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
+
+    /// The book in rows of `columns`: a `Grid` gives the cards of a row one height, so their buttons line up.
+    private var rows: [[Recipe]] {
+        let book = Recipe.book
+        return stride(from: 0, to: book.count, by: columns).map { Array(book[$0..<min($0 + columns, book.count)]) }
     }
 
     var body: some View {
@@ -39,6 +49,10 @@ struct KitchenSheet: View {
         }
         .haptic(.selection, trigger: chosen)
         .onAppear { state.kitchen.refresh() }
+        .sheet(item: $locked) { KitchenLockedSheet(item: $0, state: state) }
+        .sheet(isPresented: Binding(get: { card != nil }, set: { if !$0 { card = nil } })) {
+            if let card { ApplianceSheet(appliance: card, state: state) }
+        }
     }
 
     // MARK: Waiting
@@ -77,14 +91,20 @@ struct KitchenSheet: View {
     private var book: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("Recipes")
-            LazyVGrid(columns: columns, spacing: Space.m) {
-                ForEach(Recipe.book, id: \.self) { recipe in card(recipe) }
+            Grid(horizontalSpacing: Space.m, verticalSpacing: Space.m) {
+                ForEach(rows, id: \.self) { row in
+                    GridRow(alignment: .top) {
+                        ForEach(row, id: \.self) { recipe in card(recipe) }
+                        if row.count < columns { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+                    }
+                }
             }
         }
     }
 
     private func card(_ recipe: Recipe) -> some View {
-        let open = recipe.canCook(with: owned)
+        let offer = RecipeCard(recipe, owned: owned, gate: gate)
+        let open = offer == .cook
         return VStack(alignment: .leading, spacing: Space.s) {
             picture(recipe)
                 .frame(height: recipeSide)
@@ -97,24 +117,32 @@ struct KitchenSheet: View {
                 .font(.ourioCaption)
                 .foregroundStyle(Ink.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if open {
+            Spacer(minLength: 0)
+            switch offer {
+            case .cook:
                 PrimaryButton("Cook") { choose(.cook(recipe)) }
                     .accessibilityIdentifier("kitchenCook-\(recipe.rawValue)")
-            } else {
-                SecondaryButton(needs(recipe), symbol: "lock.fill") { openShop() }
-                    .accessibilityHint("Opens the Shop's kitchen")
+            case .needs(let missing):
+                SecondaryButton(needs(missing), symbol: "lock.fill") {
+                    card = missing.min { $0.price < $1.price }
+                }
+                .accessibilityHint("Shows what the appliance cooks and costs")
                 .accessibilityIdentifier("kitchenLocked-\(recipe.rawValue)")
+            case .plus:
+                SecondaryButton("Ourio Plus", symbol: "lock.fill") { locked = .recipe(recipe) }
+                    .accessibilityHint("Shows what Ourio Plus adds")
+                    .accessibilityIdentifier("kitchenPlus-\(recipe.rawValue)")
             }
         }
         .padding(CardMetrics.padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .cardSurface()
         .accessibilityElement(children: .contain)
     }
 
-    private func needs(_ recipe: Recipe) -> String {
-        let missing = recipe.needs.subtracting(owned).sorted { $0.price < $1.price }
-        return "Needs the " + missing.map { $0.title.lowercased() }.joined(separator: " and ")
+    private func needs(_ missing: Set<Appliance>) -> String {
+        let cheapestFirst = missing.sorted { $0.price < $1.price }
+        return "Needs the " + cheapestFirst.map { $0.title.lowercased() }.joined(separator: " and ")
     }
 
     // MARK: Sent
@@ -166,11 +194,5 @@ struct KitchenSheet: View {
         chosen = visit
         dismiss()
         self.visit(visit)
-    }
-
-    private func openShop() {
-        dismiss()
-        state.shopCategory = .kitchen
-        state.tab = .shop
     }
 }

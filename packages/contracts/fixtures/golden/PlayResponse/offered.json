@@ -25,5 +25,27 @@
       "game": "story"
     }
   ],
+  "kitchen": {
+    "appliances": [
+      {
+        "access": "owned",
+        "appliance": "stove"
+      },
+      {
+        "access": "buyable",
+        "appliance": "mixer"
+      }
+    ],
+    "recipes": [
+      {
+        "access": "free",
+        "recipe": 0
+      },
+      {
+        "access": "locked",
+        "recipe": 8
+      }
+    ]
+  },
   "plus": "offered"
 }

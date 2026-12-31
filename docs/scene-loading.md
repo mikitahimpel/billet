@@ -5,7 +5,7 @@ after that: another tab, a sheet, the background, a switch of rooms, a game in i
 lists every such case as measured, the one treatment they all get, and what it can't do yet.
 
 Code: `RoomCoverMachine` (`packages/ios/features/Sources/RoomInterface`), `RoomCover`, `RoomController+Cover`,
-`RoomPixels` and `RoomKeptPicture` (`apps/ios/Nooki/Room`), `RoomEvent.drew`.
+`RoomPixels` (`apps/ios/Nooki/Room`), `LaunchSplash` and `HomeView.lift()`, `RoomEvent.drew`.
 
 ## How it was measured
 
@@ -55,19 +55,25 @@ Clips, before:
 One rule for every case: **the room's place is never shown empty or filling in. Something finished stands there
 until the room has drawn whole, then fades out over it.**
 
-- **What stands in.** A picture of the room as it last was, taken the moment it leaves the screen. At launch, the
-  Living room as the last session kept it (`RoomKeptPicture`, one PNG per coat, in Caches). A picture is the room
-  itself, so it is never a "missing" look; it is a still of the place she lives in, and her live self takes over.
-- **With no picture** (the first launch, a new coat, a sheet that was already presenting when the room left), the
-  room is held invisible on the warm backdrop and fades in once whole. At launch the splash stays over it as
-  before.
+- **At launch: the splash, every time.** Mochi on the warm stage, the name and three dots (`LaunchSplash`), until the
+  room has drawn whole, then it fades and grows a touch as the room is revealed under it: one movement. The
+  Living room's picture kept from the last session (`RoomKeptPicture`) is gone: it stood over the live room and let
+  touches through, so a drag during loading turned the room under a still one and two rooms showed at once (TF 86).
+- **In the app: a picture of the room** as it last was, taken the moment it leaves the screen (a tab, a sheet, a
+  room switch, a game). A picture is the room itself, so it is never a "missing" look.
+- **With no picture** (a new coat, a sheet that was already presenting when the room left), the room is held
+  invisible on the warm backdrop and fades in once whole. A picture of the other tab's place counts as none: the
+  World's rooms never stand in for Moments' board, or the board for them, since the picture carries that tab's
+  header.
 - **When it lifts.** On `RoomEvent.drew`: the room waited on is built, finished (`DioramaScene.isReady`:
   furnished, with her walker), driven, its view back at full size, and its frames have reached the screen. Never
   later than `RoomCoverMachine.longestWait` (8 s): a cover that never lifted would hide a room that works.
 - **How it lifts.** A fade, `Motion.fade(Motion.standard)` (0.35 s), the scale's own. Nothing moves: the picture
   and the room are the same place from the same camera, so a fade is the honest transition, and it is already what
   Reduce Motion asks for. Where she moved meanwhile, she is seen settling into her new spot as the still fades.
-- **Touches** go through the cover to the live room under it. VoiceOver never meets it.
+- **Touches** end on whatever stands in, the splash or the cover, until it has gone: the room's gestures are off
+  while it loads, a tap on her during the fade included. While it stands, VoiceOver reads the cover as "The room is
+  loading" (`room-cover`); `RoomLoadingTests` drags across both and checks they take the touch.
 - **The launch screen** stays the splash's warm dark colour. A launch screen is a fixed asset iOS caches; a picture
   of the room in it would show the wrong coat or furniture, and a room before onboarding.
 
@@ -77,13 +83,13 @@ Clips, after (on the shipped `RealityView`, then on the room's own frame loop):
 | --- | --- | --- | --- | --- | --- |
 | ![](images/scene-loading/after-launch-first.webp) | ![](images/scene-loading/after-launch-kept.webp) | ![](images/scene-loading/after-tab-return.webp) | ![](images/scene-loading/after-ownloop-tab-return.webp) | ![](images/scene-loading/after-sheet-close.webp) | ![](images/scene-loading/after-room-switch.webp) |
 
-The "picture kept" launch is from a session on the own frame loop, which draws the room darker than the
-`RealityView`; on one renderer the picture and the room match.
+The "picture kept" launch is no longer how a launch looks (see "At launch" above); the clip stays as the record
+of what was tried.
 
 ## How it is built
 
 - `RoomCoverMachine` (RoomInterface): `live`, `away(stand)`, `waiting(stand, wait)`, `lifting(stand, wait)`; events
-  `left(pictured:)`, `shown`, `drew`, `waited(id)`, `faded(id)`. Each wait carries an id, so a late wait or fade is
+  `left(pictured:)`, `pictureElsewhere`, `shown`, `drew`, `waited(id)`, `faded(id)`. Each wait carries an id, so a late wait or fade is
   a legal event that changes nothing. The table, rejected pairs included, is in `RoomCoverMachineTests`.
 - The stage tells the controller (`RoomHost.swift`): `coverLeft()` when the room's visibility drops, when the scene
   is replaced and when a corner game starts; `coverShown(scene)` when it is back. `coatChanged()` does both around
@@ -104,21 +110,16 @@ The "picture kept" launch is from a session on the own frame loop, which draws t
 - The picture taken on the way out is the window's (`UIWindow.snapshotView`), the only copy that holds the room
   after a shrink; it includes the bars, which are drawn again live over it. It is skipped while something is
   presented (a hint's popover), as the shell's old stand-in did, and the room then fades in on the backdrop.
-- The kept launch picture is read from the room's own view, so in practice it is the first whole room of a
-  session, kept again at most once a minute and on the way to the background while it reads.
 - On the room's own frame loop (`RoomRenderLoop`, Labs) none of this applies: its frames are counted as they are
   presented, its last frame stays on screen while paused, and it never shrinks. Moving the room to it by default
   would make the cover exact; that is a perf decision of its own (docs/perf/idle-world-heat.md).
 
 ## Cost
 
-- Launch: reading the kept picture is `LaunchSignposts` "room picture": 29 ms on the main thread under load 860
-  (the file is about 2.4 MB, decoded when first drawn). With a picture the splash is not drawn at all. Whole-launch
-  times on this Mac moved with the load (Home's first frame at 5.3 to 6.9 s before, 9.7 to 12.9 s after, at load
-  300 to 860) and say nothing about the change.
-- Memory: the launch picture decodes to 804 x 1748 x 4 bytes, about 5.6 MB, from Home's first frame until the cover
-  has faded; then it is dropped. In-app pictures are the system's window snapshot, as the shell's stand-in was. The
-  app's footprint after a launch with the cover was 192 MB (peak 269 MB) on the Simulator.
+- Launch: no picture is read or kept any more. Whole-launch times on this Mac moved with the load (Home's first
+  frame at 5.3 to 6.9 s before, 9.7 to 12.9 s after, at load 300 to 860) and say nothing about the change.
+- Memory: in-app pictures are the system's window snapshot, as the shell's stand-in was. The app's footprint after
+  a launch with the cover was 192 MB (peak 269 MB) on the Simulator.
 - While the cover waits, the room's pixels are read at most every 0.1 s, a 12 x 26 sample.
 
 ## Not reproduced or not verified

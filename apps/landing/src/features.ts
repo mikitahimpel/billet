@@ -79,7 +79,7 @@ export const featureList: Feature[] = [
       "A couples app with a shared virtual pet: you and your partner raise one cat, Mochi, in one cozy room on two iPhones. Feed, play and pet her; the other sees it.",
     eyebrow: "Virtual pet for couples",
     h1: "A virtual pet you raise together, on two iPhones.",
-    lead: "Ourio is a couples app with a shared pet: one cat, Mochi, in one cozy room that lives on both of your iPhones. Feed her, pour her water, play, brush or pet her, and your partner sees it. She has four needs, six coats and never gets sick when you're busy.",
+    lead: "Ourio is a couples app with a shared pet: one cat you choose and name together, in a cozy home that lives on both of your iPhones. She's Mochi until you rename her. Feed her, pour her water, play, brush or pet her, and your partner sees it. She has four needs, six coats and never gets sick when you're busy.",
     hero: {
       src: room,
       alt: "Mochi asleep on a donut bed in a warm, lamp-lit room with a round window",
@@ -88,7 +88,7 @@ export const featureList: Feature[] = [
     steps: [
       {
         title: "Choose her coat",
-        text: "Grey tabby, ginger, cream, tuxedo, black or calico, and a name. Skip it and she stays Mochi.",
+        text: "Grey tabby, ginger, cream, tuxedo, black or calico, and a name. Skip it and she stays Mochi; you can rename her later from her card.",
       },
       {
         title: "Pair your phones",
@@ -138,9 +138,9 @@ export const featureList: Feature[] = [
       },
       {
         id: "furnish",
-        heading: "Furnish the room together",
+        heading: "Furnish two rooms together",
         body: [
-          "Coins you earn together buy furniture, decor and toys: a Cloud Armchair, a Mushroom Lamp, a Donut Bed, a Cat Tower. Place a piece and it appears on both phones; preview it in 3D first, and keep extras in your closet.",
+          "Your cat has a living room and a bedroom, and you can furnish both. Coins you earn together buy furniture, decor and toys: a Cloud Armchair, a Mushroom Lamp, a Donut Bed, a Cat Tower. Place a piece and it appears on both phones; preview it in 3D first, and keep extras in your closet.",
         ],
         picture: { kind: "set" },
       },
@@ -159,7 +159,7 @@ export const featureList: Feature[] = [
       {
         question: "Does each of us get our own cat?",
         answer:
-          "No. There is one cat and one room per couple, and both phones always show the same Mochi.",
+          "No. There is one cat and one home per couple, with a living room and a bedroom, and both phones always show the same cat.",
       },
       {
         question: "Is the virtual pet free?",
@@ -208,7 +208,14 @@ export const featureList: Feature[] = [
         heading: "A canvas that is their Lock Screen",
         body: [
           "You see exactly where your doodle will sit next to the clock. Set the background to a paper color or to a photo from your Moments, then draw over it.",
+        ],
+      },
+      {
+        id: "draw-together",
+        heading: "Draw together, live",
+        body: [
           "If you both have the canvas open at the same time, you see each other's strokes as they happen, with “is drawing…” at the top. It's the closest thing to sitting next to each other with one sheet of paper.",
+          "Try it on a call: one starts a picture, the other finishes it. If you're not free at the same time, send your drawing as usual and it waits in the widget.",
         ],
       },
       {
@@ -259,7 +266,7 @@ export const featureList: Feature[] = [
         id: "notes",
         heading: "Notes on Mochi's board",
         body: [
-          "For something to keep, write a note. Type, or turn the pen on and draw; pick a paper color and add a stamp and seal. It goes up on Mochi's board in the room, your partner is notified, and the Note widget shows their latest note on your Lock Screen. Each note earns 5 coins.",
+          "For something to keep, write a note. Type, or turn the pen on and draw; pick a paper color and add a stamp and seal. It goes up on Mochi's board in the room, your partner is notified, and the Note widget shows their latest note on your Lock Screen. A note earns the two of you a coin.",
         ],
       },
       {
@@ -377,6 +384,7 @@ export const featureList: Feature[] = [
       "widgets-and-notifications",
       "moments",
       "games",
+      "love-notes-widget-for-couples",
       "best-couple-widget-apps",
     ],
   },
@@ -387,7 +395,7 @@ export const featureList: Feature[] = [
       "Send your partner a photo in Ourio and it lands on Mochi's wall as an instant-film polaroid with your caption. React with a heart, pin it or share it.",
     eyebrow: "Moments",
     h1: "Your photos, as polaroids on a shared wall.",
-    lead: "Moments is Ourio's shared photo wall for couples. Add a photo of the two of you with a short caption and it goes up on Mochi's wall as a little polaroid on both phones. Your partner can react with a heart, and each Moment earns 10 coins.",
+    lead: "Moments is Ourio's shared photo wall for couples. Add a photo of the two of you with a short caption and it goes up on Mochi's wall as a little polaroid on both phones. Your partner can react with a heart, and each Moment earns 2 coins.",
     hero: {
       kind: "shot",
       shot: "moments-1",
@@ -478,7 +486,7 @@ export const featureList: Feature[] = [
             ],
             ["Pick tonight", "Swipe movies and shows together until you both want the same one"],
             ["Love streak", "A flame for every day either of you does something together"],
-            ["Games", "Who knows who and Draw & guess"],
+            ["Games", "Who knows who, Draw & guess, tier lists and a couple quiz"],
           ],
         },
         picture: {
@@ -537,13 +545,13 @@ export const featureList: Feature[] = [
       },
       {
         title: "Match",
-        text: "An idea you both love moves to “You both loved these”. Each match earns 10 coins.",
+        text: "An idea you both love moves to “You both loved these”. Each match earns 2 coins.",
       },
       {
         title: "Plan it",
         text: "Pick a day, or make it a surprise with a hint. Reminders come a day and an hour before.",
       },
-      { title: "Rate it", text: "After the date, rate it to mark it done. That earns 30 coins." },
+      { title: "Rate it", text: "After the date, rate it to mark it done. That earns 6 coins." },
     ],
     sections: [
       {
@@ -643,6 +651,7 @@ export const featureList: Feature[] = [
       "date-ideas-app-for-couples",
       "date-night-ideas-at-home",
       "long-distance-date-ideas",
+      "movie-picker-app-for-couples",
       "movie-night",
       "long-distance-relationship-app",
     ],
@@ -713,7 +722,7 @@ export const featureList: Feature[] = [
         id: "secret",
         heading: "How the secret works",
         body: [
-          "When you tap I'll get this, the wish is yours to buy; your partner sees only “someone is planning a surprise”, never what. When it arrives, “Got it ♥” moves it to the gifted list, and the one who got the gift earns 20 coins for the pair.",
+          "When you tap I'll get this, the wish is yours to buy; your partner sees only “someone is planning a surprise”, never what. When it arrives, “Got it ♥” moves it to the gifted list, and the one who got the gift earns 5 coins for the pair.",
         ],
       },
       {
@@ -801,7 +810,7 @@ export const featureList: Feature[] = [
       "Shared lists that sync between two iPhones: groceries sorted by aisle, To watch, Places to go, a Bucket list and lists of your own. Tick them off together.",
     eyebrow: "Shared lists",
     h1: "Shared lists for two: groceries, bucket list and more.",
-    lead: "Ourio has shared lists for couples that stay in sync on both iPhones: Groceries, To watch, Places to go, Places to eat, To read and a Bucket list, plus any list you start together. Tick something off and it's ticked for both of you; each ticked item earns 5 coins.",
+    lead: "Ourio has shared lists for couples that stay in sync on both iPhones: Groceries, To watch, Places to go, Places to eat, To read and a Bucket list, plus any list you start together. Tick something off and it's ticked for both of you, and the first item you tick each day earns a coin.",
     hero: { src: shotGroceries, alt: "A shared grocery list sorted by aisle", kind: "shot" },
     sections: [
       {
@@ -855,7 +864,13 @@ export const featureList: Feature[] = [
           "Yes. The Block widget can show a list, and you can tick an item without opening the app.",
       },
     ],
-    related: ["movie-night", "wishlists", "calendar-and-countdown", "us"],
+    related: [
+      "movie-night",
+      "movie-picker-app-for-couples",
+      "wishlists",
+      "calendar-and-countdown",
+      "us",
+    ],
   },
   {
     slug: "movie-night",
@@ -1111,10 +1126,10 @@ export const featureList: Feature[] = [
     slug: "games",
     title: "Couples games and daily questions app for iPhone · Ourio",
     description:
-      "Two free couples games: Who knows who, a daily 5-question quiz about your partner, and Draw & guess, where one draws a word and the other guesses it.",
+      "Four free couples games for two iPhones: a daily 5-question quiz about your partner, Draw & guess, tier lists and a couple quiz with answers side by side.",
     eyebrow: "Games for two",
     h1: "Couples games and daily questions, across two phones.",
-    lead: "Ourio has two free games for couples. Who knows who is a daily round of five questions about one of you, from 150 questions; the other guesses, and the answers open together. Draw & guess has one of you draw a word and the other spell it from 12 letter tiles. Both are turn-based and earn coins.",
+    lead: "Ourio has four free games for couples. Who knows who is a daily round of five questions about one of you, from 150 questions; the other guesses, and the answers open together. Draw & guess has one of you draw a word and the other spell it from 12 letter tiles. In tier lists you both rank the same theme, and in the couple quiz you both answer the same questions, then compare. All four are turn-based.",
     hero: {
       kind: "slot",
       shot: "games-1",
@@ -1127,7 +1142,7 @@ export const featureList: Feature[] = [
         heading: "Who knows who: how well do you know your partner?",
         body: [
           "One round a day, five multiple-choice questions, all about one of you; the subject switches every day. The subject answers about themselves, the other guesses. Nobody sees anything until you have both finished, then the answers open one by one: Right! or Not quite.",
-          "The 150 questions cover eight topics: dreams, food, habits, the past, quirks, music, money and the two of you. The weekly score resets on Monday. A right guess earns 2 coins and a finished round 10.",
+          "The 150 questions cover eight topics: dreams, food, habits, the past, quirks, music, money and the two of you. The weekly score resets on Monday. A right guess earns 1 coin and a finished round 2.",
         ],
         picture: { kind: "slot", shot: "games-2", crop: "mochi", alt: "Mochi in her donut bed" },
       },
@@ -1135,7 +1150,7 @@ export const featureList: Feature[] = [
         id: "draw-and-guess",
         heading: "Draw & guess",
         body: [
-          "One of you picks a word (up to 12 letters) and draws it. The other fills it in from 12 letter tiles, with as many tries as they like. Stuck? Mochi's hint first removes letters that aren't in the word, then reveals letters one at a time; each hint costs 2 of the 10 coins a solve pays. Give up and the word is shown.",
+          "One of you picks a word (up to 12 letters) and draws it. The other fills it in from 12 letter tiles, with as many tries as they like. Stuck? Mochi's hint first removes letters that aren't in the word, then reveals letters one at a time; a solve pays 3 coins and each hint takes one off, down to 1. Give up and the word is shown.",
           "Solve in a row to build a series; your best stays on the card. Words are in English.",
         ],
         picture: {
@@ -1146,10 +1161,25 @@ export const featureList: Feature[] = [
         },
       },
       {
+        id: "tier-lists",
+        heading: "Tier lists for two",
+        body: [
+          "Pick a theme, such as Dinners, Date ideas, Holiday places or Chores. Each of you sorts the same twelve cards into five rows, S, A, B, C and D, on your own phone. Before the lists open you can guess where the other put three of the cards.",
+          "When you have both finished, the two lists open side by side and show where you agree and where you are furthest apart. It takes two or three minutes each, whenever suits you.",
+        ],
+      },
+      {
+        id: "couple-quiz",
+        heading: "Couple quiz: the same questions, two sets of answers",
+        body: [
+          "Who knows who asks you to guess; the couple quiz asks you both. You each answer the same questions on your own phone. When the second one finishes, your answers appear side by side, with the ones you share marked Same. It's for fun: it doesn't measure your relationship.",
+        ],
+      },
+      {
         id: "turns",
         heading: "Turn-based, so it fits two schedules",
         body: [
-          "Neither game needs you both online at once. Play your part when you have a minute; a notification tells your partner it's their turn: “Your partner drew you a riddle. 6 letters.”",
+          "None of the games needs you both online at once. Play your part when you have a minute; a notification tells your partner it's their turn: “Your partner drew you a riddle. 6 letters.”",
         ],
         picture: { kind: "lock", line: "Your partner drew you a riddle. 6 letters." },
       },
@@ -1164,7 +1194,11 @@ export const featureList: Feature[] = [
             "Couples question and game apps, from their App Store pages, checked November 22, 2026",
           head: ["App", "How it works", "Price on the App Store"],
           rows: [
-            ["Ourio", "Who knows who, five questions a day; Draw & guess; both turn-based", "Free"],
+            [
+              "Ourio",
+              "Who knows who, five questions a day; Draw & guess; tier lists; a couple quiz; all turn-based",
+              "Free",
+            ],
             [
               "Paired",
               "Daily questions, quizzes and guided journeys, about five minutes a day",
@@ -1189,7 +1223,7 @@ export const featureList: Feature[] = [
       {
         question: "Is there a free couples games app for iPhone?",
         answer:
-          "Yes. Ourio's two games, Who knows who and Draw & guess, are free with no in-app purchases.",
+          "Yes. Ourio's four games, Who knows who, Draw & guess, tier lists and the couple quiz, are free with no in-app purchases.",
       },
       {
         question: "Is there an app with daily questions for couples?",
@@ -1197,8 +1231,13 @@ export const featureList: Feature[] = [
           "Yes. Who knows who asks five questions a day about one of you, from 150, and the other guesses.",
       },
       {
+        question: "Is there a tier list app for couples?",
+        answer:
+          "Yes. In Ourio you both rank the same twelve cards on your own iPhones, for example dinners or holiday places, and then see the two lists side by side.",
+      },
+      {
         question: "Do we need to play at the same time?",
-        answer: "No. Both games are turn-based, with a notification when it's your turn.",
+        answer: "No. All four games are turn-based, with a notification when it's your turn.",
       },
       {
         question: "Do the games work for long-distance couples?",
@@ -1207,11 +1246,12 @@ export const featureList: Feature[] = [
       {
         question: "What are good couples game apps like Paired?",
         answer:
-          "Agapé, Couply and Cozy Couples have daily questions and games with a paid tier. Ourio has a daily guessing game and Draw & guess, free. See our Paired alternatives page for prices side by side.",
+          "Agapé, Couply and Cozy Couples have daily questions and games with a paid tier. Ourio has a daily guessing game, Draw & guess, tier lists and a couple quiz, free. See our Paired alternatives page for prices side by side.",
       },
     ],
     related: [
       "couples-games-app",
+      "long-distance-couple-games",
       "daily-questions-app-for-couples",
       "questions-to-ask-your-partner",
       "love-streak",
@@ -1227,28 +1267,31 @@ export const featureList: Feature[] = [
       "In Ourio every coin is earned together: caring for Mochi, notes, photos, dates and games. Spend them on furniture, decor, inks and toys. Nothing is for sale.",
     eyebrow: "Shop and coins",
     h1: "Every coin is earned together. Nothing is for sale.",
-    lead: "Coins in Ourio belong to the couple and only come from what you do together: caring for Mochi, notes, photos, lists, dates and games. A new pair starts with 560 coins. Spend them on furniture, decor, inks and toys for your shared room. Ourio has no in-app purchases and no subscription.",
+    lead: "Coins in Ourio belong to the couple and only come from what you do together: caring for Mochi, notes, photos, lists, dates and games. A new pair starts with 30 coins. Spend them on furniture, decor, inks and toys for your shared room. Ourio has no in-app purchases and no subscription.",
     hero: { kind: "set" },
     sections: [
       {
         id: "earn",
         heading: "How you earn coins",
         body: [
-          "Daily caps keep it a cozy pace, not a grind. Amounts may be tuned as the app grows.",
+          "A day when you both do a bit of everything brings about 13 coins, and the cheapest pieces cost 45 to 60. Daily caps keep it a cozy pace, not a grind. Amounts may be tuned as the app grows.",
         ],
         table: {
           caption: "Ways to earn coins in Ourio",
           head: ["What you do", "Coins"],
           rows: [
-            ["A care action for Mochi", "1 (up to 10 a day)"],
-            ["A note", "5"],
-            ["A photo (Moment)", "10"],
-            ["Tick off a list item", "5"],
-            ["A date idea you both love", "10"],
-            ["Rate a date you went on", "30"],
-            ["Your partner gets something from your wishlist", "20"],
-            ["Who knows who: a right guess / a round", "2 / 10"],
-            ["Draw & guess: a solve", "4 to 10"],
+            ["Feed, water, pet or play with your cat", "1 (up to 2 a day)"],
+            ["A note or drawing", "1 (up to 3 a day with Moments)"],
+            ["A photo (Moment)", "2 (up to 3 a day with notes)"],
+            ["Tick off a list item", "1 (once a day)"],
+            ["A date idea you both love", "2"],
+            ["Rate a date you went on", "6"],
+            ["A wish that arrived", "5"],
+            ["Who knows who: a right guess / a round", "1 / 2"],
+            ["Draw & guess: a solve", "1 to 3 (up to 4 a day)"],
+            ["A love streak day", "1"],
+            ["Love streak at 7, 30, 100 and 365 days", "5 to 20"],
+            ["The daily gift", "1 or 2, sometimes a small piece instead"],
           ],
         },
         picture: {
@@ -1326,7 +1369,7 @@ export const featureList: Feature[] = [
         id: "controls",
         heading: "Controls and widget buttons",
         body: [
-          "Two Control Center and Lock Screen buttons: Pet Your Cat (she purrs, no need to open Ourio) and New Note. From widgets you can set your mood, tick a list item or ask Mochi to surprise you with a date idea.",
+          "Four Control Center buttons: Pet Your Cat (she purrs, no need to open Ourio), Feed Your Cat, Send a Hug and New Note. From widgets you can set your mood, tick a list item or ask Mochi to surprise you with a date idea.",
         ],
       },
       {
@@ -1376,6 +1419,7 @@ export const featureList: Feature[] = [
       "lock-screen-drawings",
       "room-and-mochi",
       "moments",
+      "love-notes-widget-for-couples",
       "best-couple-widget-apps",
       "apps-like-locket",
     ],
@@ -1472,6 +1516,7 @@ export const longDistance: Feature = {
     "questions-to-ask-your-partner",
     "long-distance-date-ideas",
     "calendar-and-countdown",
+    "long-distance-couple-games",
     "long-distance-couples-apps",
   ],
 };
@@ -1503,11 +1548,12 @@ export const freeApp: Feature = {
           ["Moments, the shared photo wall", "Free"],
           ["Who knows who, five daily questions", "Free"],
           ["Draw & guess", "Free"],
+          ["Tier lists for two and the couple quiz", "Free"],
           ["Date night: 150 ideas you swipe together", "Free"],
           ["Wishlists, shared lists, Pick tonight", "Free"],
           ["Shared calendar, countdowns, days together", "Free"],
           ["Love streak, with a restore once a month", "Free"],
-          ["Six widgets and two Control Center buttons", "Free"],
+          ["Six widgets and four Control Center buttons", "Free"],
         ],
       },
     },
@@ -1515,7 +1561,7 @@ export const freeApp: Feature = {
       id: "coins",
       heading: "How the shop works without money",
       body: [
-        "The shop sells furniture, decor, toys and inks for coins, and coins only come from doing things together: caring for Mochi, notes, photos, lists, dates and games. A new pair starts with 560 coins. Coins have no cash value and there is no way to buy them.",
+        "The shop sells furniture, decor, toys and inks for coins, and coins only come from doing things together: caring for Mochi, notes, photos, lists, dates and games. A new pair starts with 30 coins. Coins have no cash value and there is no way to buy them.",
       ],
     },
     {
@@ -1693,7 +1739,7 @@ export const hub: Record<string, { picture: Picture; text: string }> = {
       crop: "post",
       alt: "A two-player game for couples in Ourio",
     },
-    text: "Two free couples games in Ourio: Who knows who, a daily 5-question quiz about how well you know your partner, and Draw & guess, where one draws a word and the other spells it from letter tiles.",
+    text: "Four free couples games in Ourio: Who knows who, a daily 5-question quiz about your partner; Draw & guess, where one draws a word and the other spells it; tier lists; and a couple quiz.",
   },
   "shop-and-coins": {
     picture: { kind: "set" },

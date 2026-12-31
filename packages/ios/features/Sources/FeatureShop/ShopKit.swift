@@ -2,6 +2,7 @@
   import Design
   import SwiftUI
   import UsInterface
+  import WidgetUI
 
   public enum ShopInk {
     public static let coral = Color(hex: 0xFF7A59)
@@ -141,7 +142,7 @@
 
     var body: some View {
       HStack(spacing: 5) {
-        CoinIcon(size: 18)
+        CoinIcon(size: 18, relativeTo: .headline)
         Text("\(price)")
           .monospacedDigit()
         if let was, was > price {
@@ -209,6 +210,43 @@
       } else {
         content.frame(width: ShopLayout.dealWidth)
       }
+    }
+  }
+
+  /// A thumbnail drawn only from the cache, decoded off the main thread when it isn't there yet, so a
+  /// tile that scrolls in never holds a frame for its decode. Until it is ready the tile keeps its
+  /// frame and shows nothing; `missing` stands in for art the bundle doesn't have.
+  struct CachedThumbnail<Missing: View>: View {
+    let name: String
+    let maxPixels: Int
+    var inset: CGFloat = 0
+    @ViewBuilder var missing: () -> Missing
+    @State private var decoded: UIImage?
+    @State private var looked = false
+
+    var body: some View {
+      Group {
+        if let image = decoded ?? Thumbnails.cached(name, maxPixels: maxPixels) {
+          Image(uiImage: image).resizable().scaledToFit().padding(inset)
+        } else if looked {
+          missing()
+        } else {
+          Color.clear
+        }
+      }
+      .task(id: "\(name)@\(maxPixels)") {
+        if Thumbnails.cached(name, maxPixels: maxPixels) == nil {
+          await Thumbnails.prefetch([name], maxPixels: maxPixels)
+        }
+        decoded = Thumbnails.cached(name, maxPixels: maxPixels)
+        looked = true
+      }
+    }
+  }
+
+  extension CachedThumbnail where Missing == EmptyView {
+    init(name: String, maxPixels: Int, inset: CGFloat = 0) {
+      self.init(name: name, maxPixels: maxPixels, inset: inset) { EmptyView() }
     }
   }
 #endif

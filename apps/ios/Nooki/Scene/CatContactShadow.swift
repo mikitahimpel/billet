@@ -26,13 +26,14 @@ struct CatContactShadow {
     static let opacity: Float = 0.42
 
     /// For her at `at` over `ground`, the height her origin has on the surface beneath her (`CatWalker.ground`),
-    /// on that surface or the top of a flat piece on the floor above it (a rug).
-    static func placement(at: SIMD3<Float>, ground: Float, flats: [FlatSurface]) -> Placement {
-        let beneath = Double(ground) - CatSeats.gap
+    /// on that surface or the top of a flat piece on the floor above it (a rug). `standing` is how far above a
+    /// surface the room stands her origin (`CatRoom.catLift`).
+    static func placement(at: SIMD3<Float>, ground: Float, standing: Float, flats: [FlatSurface]) -> Placement {
+        let beneath = Double(ground - standing)
         let surface = Float(
             FlatSurface.height(atX: Double(at.x), z: Double(at.z), floor: beneath, over: flats))
         let origin = at.y
-        let height = max(origin - Float(CatSeats.gap) - surface, 0)
+        let height = max(origin - standing - surface, 0)
         let up = min(height / fullHeight, 1)
         return Placement(
             y: surface + lift,

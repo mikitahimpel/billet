@@ -61,6 +61,8 @@ final class CatWalker {
         /// A sniff at what she came to, on her feet, before she sits.
         var sniff = false
         var arrive: (() -> Void)?
+        /// The bed she rests in there (its catalogue id), whose rim her one body lays her tail over.
+        var bed: String?
     }
 
     /// Body postures as rig values; feet are offsets (up, back) from the rest paws in model units, `tail` lifts each
@@ -278,8 +280,27 @@ final class CatWalker {
     var homeNestle: Float = 0 {
         didSet { if homeNestle != oldValue { placeBodies() } }
     }
+    /// Where her one body stands in her bed from her standing origin, in room units in her own frame (x to her right,
+    /// y up, z back): the standing origin is made for the released standing splat, whose paws reach the ring; her
+    /// one body stands diagonally across the dish, and up there it would float 3 cm over it. Zero elsewhere.
+    var homeStand: SIMD3<Float> = .zero {
+        didSet { if homeStand != oldValue { placeBodies() } }
+    }
+    /// The bed she rests in at home (its catalogue id), whose rim her one body lays her tail over; nil without one.
+    var homeBed: String?
+
+    /// The bed she is in now: her home's while she is at home, the place's while she is at one with a bed.
+    private var bedHere: String? {
+        if simd_distance(group.position, home) < Self.homeReach { return homeBed }
+        guard let away, let bed = away.bed, let seat = away.path.last?.at,
+              simd_distance(group.position, seat) < Self.homeReach else { return nil }
+        return bed
+    }
+
     /// The share of `homeNestle` her resting bodies are down by now: eased in as she settles, gone as she stands.
     private var nestled: Float = 1
+    /// Whether she was at home when her bodies were last placed, for `homeStand`, which holds only there.
+    private var placedAtHome = true
     /// Seconds she takes to settle into her bed once her sitting or lying body shows.
     private static let nestleTime: Float = 0.45
     /// Nearer her home than this, in room units, she is resting at home.
@@ -744,6 +765,7 @@ final class CatWalker {
         oneOnFoot = false
         queuedOnFoot = false
         one?.show(CatOneBody.home)
+        one?.relax()
         placeBodies()
         fade(1)
     }
@@ -1070,8 +1092,9 @@ final class CatWalker {
         } else {
             next = 0
         }
-        guard next != nestled else { return }
+        guard next != nestled || atHome != placedAtHome else { return }
         nestled = next
+        placedAtHome = atHome
         placeBodies()
     }
 
@@ -1081,7 +1104,9 @@ final class CatWalker {
         let down = SIMD3<Float>(0, homeNestle * eased / scale, 0)
         seated.entity?.position = seated.mount - down
         for rig in bodies.values { rig.entity?.position = rig.mount - down }
-        if let one { one.entity?.position = one.mount - down }
+        // Standing in her bed she is wherever her one body stands there; settled, the nestle takes her down instead.
+        let standing = placedAtHome ? homeStand * (1 - eased) / scale : .zero
+        if let one { one.entity?.position = one.mount - down + standing }
         guard holdsOnBodies, let one else { return }
         for (pose, place) in one.holds {
             guard let entity = holdBody(pose)?.entity else { continue }
@@ -1364,6 +1389,7 @@ final class CatWalker {
             look.lidLeft = 1
             look.lidRight = 1
         }
+        one.inBed = bedHere
         advanceHold(one, dt)
         let alone = (hold?.share ?? 0) < 1
         one.update(dt, look: look, still: asleep ? 0.3 : 1, skinning: (seatAmount > 0.5 || mixing != nil) && alone,
@@ -1391,8 +1417,8 @@ final class CatWalker {
     private static let stillPace: Float = 1e-3
 
     /// From walking on her one body to the standing splat, for what only it does (a jump, a stretch, a crouch, a hop,
-    /// a pat): once the walk has eased out and the standing splat's paws are square, she stands in the rig's rest on
-    /// both, and one replaces the other in a frame.
+    /// a pat): once the walk has eased out, her one body has straightened out of its relaxed stand and the standing
+    /// splat's paws are square, she stands in the rig's rest on both, and one replaces the other in a frame.
     private func leaveOneOnFoot() {
         // Without a standing splat drawn she stays on her one body, the move drawn on it as far as it goes.
         guard let one, one.walks, standing.entity != nil else { return }
@@ -1400,8 +1426,10 @@ final class CatWalker {
         var waited: Float = 0
         add(until: { [unowned self] dt in
             guard oneOnFoot else { return true }
+            // Straightening over the walk would stop her legs mid-step; she straightens once it has eased out.
+            if !one.isWalking { one.squaresUp = true }
             waited += dt
-            let settled = !one.isWalking && gait.isSquare
+            let settled = !one.isWalking && one.isSquare && gait.isSquare
             guard settled || waited >= Self.squareUpLimit else { return false }
             oneOnFoot = false
             posture = .stand
@@ -1611,6 +1639,7 @@ final class CatWalker {
             if !started {
                 started = true
                 one.show(CatOneBody.stand)
+                one.arriveSquare()
                 swap(seated: true)
                 one.go(to: CatOneBody.home)
             }
@@ -2055,5 +2084,24 @@ final class CatWalker {
             free = true
             keyframes([(0, contact), (0.1, forward), (0.24, settle), (0.55, .stand)], u * 0.55)
         }
+        returnOneOnFoot()
+    }
+
+    /// Back from the standing splat to her one body on foot once a move only the splat has (a jump) is over and its
+    /// paws are square: her one body takes over in a frame, in the splat's stance, the rig's rest, and relaxes out of
+    /// it. The turns and steps after it are her one body's clips; on the splat's own gait her paws slide as she turns.
+    private func returnOneOnFoot() {
+        guard let one, one.walks, standing.entity != nil else { return }
+        queuedOnFoot = true
+        var waited: Float = 0
+        add(until: { [unowned self] dt in
+            waited += dt
+            guard gait.isSquare || waited >= Self.squareUpLimit else { return false }
+            one.show(CatOneBody.stand)
+            one.arriveSquare()
+            swap(seated: true)
+            oneOnFoot = true
+            return true
+        })
     }
 }

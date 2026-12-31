@@ -50,7 +50,7 @@ final class HeaderTapTests: XCTestCase {
     }
 
     @MainActor
-    func testHeaderIsOneRowAndTheRoomMenuTapsOverTheRealRoom() throws {
+    func testHeaderIsOneRowAndTheRoomSwitchTapsOverTheRealRoom() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] != nil, "needs a Simulator that can draw")
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoHints", "YES"]
@@ -67,16 +67,12 @@ final class HeaderTapTests: XCTestCase {
             XCTAssertEqual(control.frame.midY, controls[0].frame.midY, accuracy: 1, "the header controls share one row")
         }
 
-        let menu = app.buttons["roomMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        XCTAssertEqual(menu.frame.height, 44, accuracy: 1, "the room menu is as tall as the header's controls")
+        let rooms = PlaceSwitchControl(app)
+        XCTAssertTrue(rooms.capsule.waitForExistence(timeout: 10))
         for room in ["Bedroom", "Living room"] {
-            menu.tap()
-            let item = app.buttons[room].firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 5), "the room menu opened on the first tap")
-            item.tap()
-            let chosen = expectation(for: NSPredicate(format: "value == %@", room), evaluatedWith: menu)
-            wait(for: [chosen], timeout: 15)
+            XCTAssertEqual(rooms.capsule.frame.height, 44, accuracy: 1, "the room switch is a header control")
+            XCTAssertLessThan(rooms.capsule.frame.maxY, controls[0].frame.maxY + 44 + 16, "the rooms sit under the header row")
+            rooms.choose(room)
             XCTAssertTrue(app.buttons["coins"].exists, "the header stays while the room changes")
         }
     }

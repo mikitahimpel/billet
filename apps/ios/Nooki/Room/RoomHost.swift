@@ -22,7 +22,7 @@ struct RoomHost: View, Equatable {
             // Over the room, under everything the shell draws over the room. Not on another tab: its page is drawn
             // on the backdrop alone, and the room's picture would show through it.
             if input.visibility != .hidden {
-                RoomCover(controller: controller)
+                RoomCover(controller: controller, headerBottom: input.headerBottom)
             }
         }
         .onChange(of: PartnerSight(input), initial: true) { _, sight in
@@ -139,7 +139,6 @@ private struct RoomStage: View {
         .onChange(of: scenePhase) { _, phase in
             SceneTrace.event("phase", "\(phase)")
             if phase == .active { shrunkInFront = wantsShrunk }
-            if phase == .background { controller.coverWentAway() }
         }
         // The room's view no longer drives a room it doesn't show; the next look starts it again.
         .onChange(of: visible) { _, visible in
