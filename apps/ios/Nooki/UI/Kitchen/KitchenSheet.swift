@@ -113,19 +113,23 @@ struct KitchenSheet: View {
             Text(recipe.title)
                 .font(.ourioHeadline)
                 .foregroundStyle(Ink.text)
+            // Two lines kept for every recipe's steps, so the buttons of a row line up.
             Text(recipe.steps.map(\.technique.title).joined(separator: " · "))
                 .font(.ourioCaption)
                 .foregroundStyle(Ink.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(2, reservesSpace: true)
             Spacer(minLength: 0)
             switch offer {
             case .cook:
                 PrimaryButton("Cook") { choose(.cook(recipe)) }
                     .accessibilityIdentifier("kitchenCook-\(recipe.rawValue)")
             case .needs(let missing):
-                SecondaryButton(needs(missing), symbol: "lock.fill") {
+                SecondaryButton(applianceNames(missing), symbol: "lock.fill") {
                     card = missing.min { $0.price < $1.price }
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityLabel(needs(missing))
                 .accessibilityHint("Shows what the appliance cooks and costs")
                 .accessibilityIdentifier("kitchenLocked-\(recipe.rawValue)")
             case .plus:
@@ -138,6 +142,11 @@ struct KitchenSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .cardSurface()
         .accessibilityElement(children: .contain)
+    }
+
+    /// What a locked card's button says next to its lock: the appliances alone, short enough for one line.
+    private func applianceNames(_ missing: Set<Appliance>) -> String {
+        missing.sorted { $0.price < $1.price }.map(\.title).joined(separator: " + ")
     }
 
     private func needs(_ missing: Set<Appliance>) -> String {
