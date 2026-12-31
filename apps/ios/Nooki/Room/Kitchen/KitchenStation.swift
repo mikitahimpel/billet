@@ -153,10 +153,14 @@ enum KitchenGesture {
 final class ChopStation: KitchenStation {
     /// Points the finger moves down the screen to bring the knife through.
     private static let swipe: CGFloat = 30
-    /// The knife's edge above the food's top while it aims.
-    private static let hover: Float = 0.022
-    /// How far the cut parts move apart at a cut, each way.
-    private static let part: Float = 0.0035
+    /// The knife's edge above the food's top while it aims: high enough, with its shadow on the board, to read as over
+    /// the food rather than through it.
+    private static let hover: Float = 0.036
+    /// How far the cut parts move apart at a cut, each way: a gap that shows from the camera, so each cut reads.
+    private static let part: Float = 0.006
+    /// The knife model's middle along its length and its length, blade to handle end, in metres.
+    private static let knifeMiddle: Float = -0.0135
+    private static let knifeLength: Float = 0.12
     private static let guideOff: UInt32 = 0x5B3A28
     private static let guideOn: UInt32 = 0xF2C94C
 
@@ -168,6 +172,8 @@ final class ChopStation: KitchenStation {
     private let cutGroup: Entity
     private let pieces: [Entity]
     private let knife: Entity
+    /// The knife's soft shadow on the board, under it wherever it goes.
+    private let shade: Entity
     private var knifeX: Spring<SIMD2<Float>>
     private var knifeY: Spring<SIMD2<Float>>
     private var guides: [[ModelEntity]] = []
@@ -216,6 +222,9 @@ final class ChopStation: KitchenStation {
         let ready = boundaries.first ?? center.x
         knife = root.group(at: [ready, top + Self.hover, center.z])
         knife.addChild(knifeModel)
+        shade = root.group(at: [ready, center.y, center.z])
+        let lying = shade.group(at: [knifeModel.position.x, 0, knifeModel.position.z], rotation: knifeModel.orientation)
+        lying.contactBlob(at: [Self.knifeMiddle, 0, 0], width: Self.knifeLength, depth: 0.018, lift: 0.0015)
         knifeX = Spring(scalar: ready, stiffness: 380, damping: 30)
         knifeY = Spring(scalar: top + Self.hover, stiffness: 900, damping: 34)
         for x in boundaries {
@@ -225,7 +234,7 @@ final class ChopStation: KitchenStation {
             }
             guides.append(dashes)
         }
-        kit.deck.say("Swipe down or tap on the food to cut")
+        kit.deck.say("Swipe down or tap on the \(food.title.lowercased()) to cut")
     }
 
     /// The whole board with a margin round it, its handle tab on the right included.
@@ -367,6 +376,7 @@ final class ChopStation: KitchenStation {
         knifeX.step(dt)
         knifeY.step(dt)
         knife.position = [knifeX.x, knifeY.x, center.z]
+        shade.position.x = knifeX.x
         jiggle.step(dt)
         let squash = 1 + jiggle.x * 0.02
         whole.scale = [1 / squash, squash, 1 / squash]
@@ -380,7 +390,8 @@ final class ChopStation: KitchenStation {
         lightGuides()
         if case .chopping(let board) = state {
             let left = board.lines.count - board.cuts.count
-            let label = left == 1 ? "1 cut left" : "\(left) cuts left"
+            // The food's name with the count: a new food starts again from 0 %, and the label says why.
+            let label = left == 1 ? "\(food.title): 1 cut left" : "\(food.title): \(left) cuts left"
             kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), label)
         }
         guard let result, !reported, flights.isEmpty else { return nil }
