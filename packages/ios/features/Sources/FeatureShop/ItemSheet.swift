@@ -40,13 +40,13 @@
         VStack(alignment: .leading, spacing: Space.item) {
           badges
           stage
-          if let mood = item.mood {
-            MochiReaction(name: state.petName, mood: mood, avatar: state.coatAvatarName)
-          }
           Text(item.blurb)
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
+          if let mood = item.mood {
+            MochiReaction(name: state.petName, mood: mood, avatar: state.coatAvatarName)
+          }
           if !owned, !affordable {
             Text(
               "Earn coins by answering today's question, keeping your streak and opening the daily gift."
