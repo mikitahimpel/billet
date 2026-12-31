@@ -183,8 +183,9 @@
     private var buyLabel: some View {
       HStack(spacing: Space.s) {
         if affordable {
-          Text("Buy for")
-          CoinPrice(price: cost, was: isDeal ? item.price : nil)
+          BuyLine(words: Text("Buy for")) {
+            CoinPrice(price: cost, was: isDeal ? item.price : nil)
+          }
         } else {
           Image(systemName: "plus.circle.fill")
           Text("Need \(state.shop.shortBy(cost)) more")
