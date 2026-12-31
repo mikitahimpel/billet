@@ -272,6 +272,52 @@ struct CatClipTests {
         #expect(!inRest())
     }
 
+    @Test func inTheDonutHerTailLiesOnTheRingAndMovesFromOnePlaceToTheNextAsAClipPlays() throws {
+        let files = try CatOneBody.Files(named: "MochiOne", drawn: false)
+        let tails = try #require(files.bedTails)
+        #expect(Set(tails.poses.keys) == [CatOneBody.home, "loaf", "sleep"])
+        let root = try #require(files.body.rig.bones.firstIndex { $0.name == tails.bones[0] })
+        let body = try CatOneBody(files)
+        func degrees(_ a: Pose, _ b: Pose) -> Float { 2 * acos(min(1, abs(simd_dot(a.q.vector, b.q.vector)))) * 180 / .pi }
+        body.show(CatOneBody.home)
+        body.update(1 / 30, look: Self.still)
+        let shared = body.bones[root]
+        // Anywhere but the donut she keeps the clip's tail.
+        body.update(CatOneBody.bedTailTime, look: Self.still)
+        #expect(degrees(body.bones[root], shared) < 0.1)
+        // In it, her tail comes up onto the ring over `bedTailTime`.
+        body.inBed = true
+        body.update(CatOneBody.bedTailTime / 2, look: Self.still)
+        let halfway = degrees(body.bones[root], shared)
+        body.update(CatOneBody.bedTailTime, look: Self.still)
+        let laid = degrees(body.bones[root], shared)
+        #expect(halfway > 1 && halfway < laid)
+        #expect(laid > 20)
+        // On the way to her loaf it goes from its place sitting to its place lying, turning no faster from frame to
+        // frame than the clip's own tail does (her body turns as she lies down, and her tail with it).
+        func fastestTurn(inBed: Bool) throws -> Float {
+            let walk = try CatOneBody(files)
+            walk.inBed = inBed
+            walk.show(CatOneBody.home)
+            walk.update(CatOneBody.bedTailTime, look: Self.still)
+            walk.go(to: "loaf")
+            var last = walk.bones[root]
+            var largest: Float = 0
+            while walk.isPlaying {
+                walk.update(1 / 30, look: Self.still)
+                largest = max(largest, degrees(walk.bones[root], last))
+                last = walk.bones[root]
+            }
+            return largest
+        }
+        let laidTurn = try fastestTurn(inBed: true)
+        let clipTurn = try fastestTurn(inBed: false)
+        #expect(laidTurn < clipTurn + Self.bedTailExtraTurn, "\(laidTurn)° a frame against the clip's \(clipTurn)°")
+    }
+
+    /// Degrees a frame her tail root may turn beyond the clip's own on a way between two places on the ring.
+    private static let bedTailExtraTurn: Float = 4
+
     private static func loop(frames: Int = 4, speed: Float = 0.1) throws -> CatClip {
         let json = """
         {"fps": 10, "loop": true, "speed": \(speed), "bones": ["head"],
