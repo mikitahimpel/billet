@@ -16,6 +16,8 @@ final class PlateStation: KitchenStation {
     }
 
     private static let reach: Float = 0.035
+    /// Of the bowl's height, where the first part settles: down inside it, the rest stacking up to the rim.
+    private static let bowlFill: Float = 0.45
     /// Metres a second along the island, toward the plate, that make a release a throw.
     private static let throwSpeed: Float = 0.25
     /// Shakes of the jar (changes of direction over the plate) that sprinkle the dish.
@@ -33,6 +35,8 @@ final class PlateStation: KitchenStation {
     private var flights: [(index: Int, flight: Flight, then: Landing)] = []
     private var shaker: (lastX: Float, direction: Float, shakes: Int)?
     private var stackTop: Float
+    /// Where the parts go, in the meter's words: on the plate, in the bowl or in the glass.
+    private let into: String
     private let puffs: Puffs
     private var result: StepResult?
     private var reported = false
@@ -48,8 +52,22 @@ final class PlateStation: KitchenStation {
         self.inGlass = inGlass
         root = kit.parent.group()
         plate = KitchenPlaces.board
-        root.group(at: plate).addChild(KitchenArt.part(.tool(inGlass ? .glass : .plate), inGlass ? "glass" : "plate"))
-        stackTop = plate.y + (inGlass ? KitchenSizes.glassHeight * 0.6 : KitchenSizes.plateFloor)
+        // The dish is put together in what it is served in, so the served dish takes its place unchanged.
+        let vessel: KitchenArtTool
+        if inGlass {
+            vessel = .glass
+            stackTop = plate.y + KitchenSizes.glassHeight * 0.6
+            into = "In the glass"
+        } else if recipe.inBowl {
+            vessel = .bowl
+            stackTop = plate.y + KitchenSizes.bowlHeight * Self.bowlFill
+            into = "In the bowl"
+        } else {
+            vessel = .plate
+            stackTop = plate.y + KitchenSizes.plateFloor
+            into = "On the plate"
+        }
+        root.group(at: plate).addChild(KitchenArt.part(.tool(vessel), vessel.rawValue))
         state = PlateMachine.start(ticket)
         puffs = Puffs(under: root)
         // The parts wait at the island's left end, clear of the board's plate and of the hob on the right.
@@ -309,7 +327,7 @@ final class PlateStation: KitchenStation {
             }
         }
         if case .placing(let ticket) = state {
-            kit.deck.show(Double(ticket.placed) / Double(max(ticket.ticket.count, 1)), "On the plate")
+            kit.deck.show(Double(ticket.placed) / Double(max(ticket.ticket.count, 1)), into)
         }
         guard let result, !reported, flights.isEmpty else { return nil }
         reported = true
