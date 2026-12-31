@@ -33,9 +33,8 @@
               PostageShelf(state: state)
             case .kitchen:
               if state.kitchenOn { KitchenShelf(state: state) }
-            case .furniture, .decor, .mochi, .room:
-              grid(Catalog.items(in: state.shopCategory, cat: state.petName))
-                .padding(.horizontal, Space.gutter)
+            case .room:
+              roomShelf
             }
           }
           .tabContentInsets()
@@ -103,8 +102,8 @@
       .task(id: state.shopCategory) {
         // The cards draw their art at 512 px: the first rows of the open shelf are decoded now, off the main
         // thread, so the first scroll doesn't stop for each picture. The rest decode as they come into view.
-        let names = Catalog.items(in: state.shopCategory, cat: state.petName).prefix(12).map(
-          \.thumbnail)
+        guard state.shopCategory == .room else { return }
+        let names = Catalog.items(cat: state.petName).prefix(12).map(\.thumbnail)
         await Thumbnails.prefetch(Array(names), maxPixels: 512)
       }
       .onAppear { state.shop.opened() }
@@ -208,6 +207,17 @@
       // The tiles' shadows reach past the row's own height.
       .scrollClipDisabled()
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+
+    /// Every room piece on one shelf, a section for each kind.
+    private var roomShelf: some View {
+      ForEach(PieceKind.allCases, id: \.self) { kind in
+        VStack(alignment: .leading, spacing: Space.item) {
+          SectionHeader(kind.title(cat: state.petName))
+          grid(Catalog.items(of: kind, cat: state.petName))
+        }
+        .padding(.horizontal, Space.gutter)
+      }
     }
 
     private func grid(_ items: [ShopItem]) -> some View {
