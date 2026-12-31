@@ -226,7 +226,8 @@ import Testing
     let placement = try #require(layout.placement(of: "catbed"))
     let item = try #require(DecorItem.item(shopID: "catbed"))
     let span = try #require(DecorLayout.span(of: placement, item: item))
-    #expect(DecorLayout.isShut(ahead: DecorLayout.roomFacing, of: seat, on: span, in: layout.occupancy()))
+    #expect(
+      DecorLayout.isShut(ahead: DecorLayout.roomFacing, of: seat, on: span, in: layout.occupancy()))
     #expect(!DecorLayout.isShut(ahead: heading, of: seat, on: span, in: layout.occupancy()))
     // With room ahead she keeps the room's way.
     let open = DecorLayout().putting(Placement(item: "catbed", surface: .floor, u: 3, v: 3))
