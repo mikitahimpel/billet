@@ -483,9 +483,10 @@ final class PaceStation: KitchenStation {
             let spoon = KitchenArt.part(.tool(.spoon), "spoon")
             spoon.orientation = simd_quatf(angle: 1.3, axis: [1, 0, 0])
             tool.addChild(spoon)
-            // The cut food waits on the island beside the pot, to be dragged in.
+            // The cut food waits on the island's free strip in front of the pot, to be tapped or dragged in: beside
+            // it, on the left, stands the hob's other ring with the pan, and the food would look as if frying.
             for (i, food) in foods.enumerated() {
-                let home = center + [-0.085, -0.012, -0.02 + Float(i) * 0.05]
+                let home = center + [-0.07 + Float(i) * 0.05, -0.012, 0.075]
                 let model = FoodLook.make(food, .chopped)
                 model.scale = .init(repeating: 0.55)
                 model.position = home
@@ -504,8 +505,9 @@ final class PaceStation: KitchenStation {
     private var cooking: Bool { waiting.isEmpty && dropping.isEmpty }
 
     var focus: [SIMD3<Float>] {
-        let left: Float = kind == .stir ? -0.11 : -0.07
-        return [center + [left, 0, 0.04], center + [0.07, 0, 0.04], center + [0, 0.11, 0]]
+        // The stir's frame reaches forward to the food waiting in front of the pot.
+        let front: Float = kind == .stir ? 0.1 : 0.04
+        return [center + [-0.08, 0, front], center + [0.07, 0, front], center + [0, 0.11, 0]]
     }
 
     /// Shown again whenever the player waits (`GameCoach`).

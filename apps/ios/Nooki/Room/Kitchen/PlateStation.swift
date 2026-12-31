@@ -42,7 +42,8 @@ final class PlateStation: KitchenStation {
     }
 
     /// `looks`: how each part looks now, from the steps before.
-    init(ticket: [Food], looks: [Food: FoodState], inGlass: Bool, kit: StationKit) {
+    init(recipe: Recipe, ticket: [Food], looks: [Food: FoodState], kit: StationKit) {
+        let inGlass = recipe.inGlass
         self.kit = kit
         self.inGlass = inGlass
         root = kit.parent.group()
@@ -61,14 +62,15 @@ final class PlateStation: KitchenStation {
             root.addChild(model)
             parts.append(Part(food: food, home: home, model: model))
         }
-        let names = ticket.map { Self.plateTitle($0, looks[$0] ?? .raw) }
+        let names = ticket.map { Self.plateTitle($0, looks[$0] ?? .raw, in: recipe) }
         kit.deck.say("Tap in order: " + names.joined(separator: ", then "))
     }
 
-    /// What the ticket calls a food by the time it is plated: cooked batter is a pancake, baked dough cookies.
-    private static func plateTitle(_ food: Food, _ state: FoodState) -> String {
+    /// What the ticket calls a food by the time it is plated: cooked batter is the cake it was baked into or a
+    /// pancake, baked dough cookies.
+    private static func plateTitle(_ food: Food, _ state: FoodState, in recipe: Recipe) -> String {
         guard state != .raw else { return food.title }
-        if food == .batter { return "Pancake" }
+        if food == .batter { return recipe == .cake ? "Cake" : "Pancake" }
         if food == .dough { return "Cookies" }
         return food.title
     }
