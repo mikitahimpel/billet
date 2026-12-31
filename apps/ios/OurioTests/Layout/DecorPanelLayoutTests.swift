@@ -62,8 +62,9 @@ import Testing
         let hint = try #require(layout.element(label: "Tap a piece, or place one below."), "no hint").frame
         let reset = try frame(layout, "decorReset")
         let tiles = layout.elements().filter { $0.identifier.hasPrefix("decorCloset.") }.map(\.frame)
-        // The panel's own frame takes in the card's shadow, so the card is measured by what it holds.
-        let inside = (Space.l + CardMetrics.padding)...(layout.bounds.width - Space.l - CardMetrics.padding)
+        // The panel sits at the tabs' gutter, like the header and the tab bar over the same room; it is measured by
+        // what it holds.
+        let inside = (TabMetrics.side + CardMetrics.padding)...(layout.bounds.width - TabMetrics.side - CardMetrics.padding)
         let contentTop = min(title.minY, done.minY)
         let cardBottom = reset.maxY + CardMetrics.padding
 
