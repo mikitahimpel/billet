@@ -29,13 +29,11 @@ public struct ActionTiles: View {
   public init(_ tiles: [ActionTile]) { self.tiles = tiles }
 
   public var body: some View {
+    // The cards' own inset first, so a tile's icon and words line up with the cards under it; a
+    // narrow phone (an SE) keeps its squares with a tighter inset before it falls back to rows.
     ViewThatFits(in: .horizontal) {
-      SquareRow(spacing: Space.m) {
-        ForEach(tiles) { tile in
-          Button(action: tile.action) { square(tile) }
-            .buttonStyle(PressScaleStyle())
-        }
-      }
+      squares(inset: CardMetrics.padding)
+      squares(inset: Space.m)
       GroupedSection {
         ForEach(tiles) { tile in
           Button(action: tile.action) {
@@ -49,7 +47,16 @@ public struct ActionTiles: View {
     }
   }
 
-  private func square(_ tile: ActionTile) -> some View {
+  private func squares(inset: CGFloat) -> some View {
+    SquareRow(spacing: Space.m) {
+      ForEach(tiles) { tile in
+        Button(action: tile.action) { square(tile, inset: inset) }
+          .buttonStyle(PressScaleStyle())
+      }
+    }
+  }
+
+  private func square(_ tile: ActionTile, inset: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
       RowIcon(symbol: tile.symbol, tint: tile.tint, size: Size.tileMark, style: .clay)
       Spacer(minLength: Space.s)
@@ -61,7 +68,7 @@ public struct ActionTiles: View {
         .foregroundStyle(Ink.textSecondary)
     }
     .lineLimit(1)
-    .padding(Space.m)
+    .padding(inset)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .cardSurface()
     .contentShape(.rect(cornerRadius: Radius.card))

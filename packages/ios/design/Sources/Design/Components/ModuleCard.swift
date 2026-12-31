@@ -3,8 +3,7 @@ import SwiftUI
 /// A feature's card on the Us tab: its art in a well, its name, where things stand, and the step it
 /// opens to as a `StepPill`, drawn as the button it acts as. The whole card is the button, pressed like
 /// the tiles above it. `yourTurn` fills the pill with honey when the partner is waiting on this phone.
-/// `loading` draws the status and the pill in the loading style while the card's data is out; the card's height is
-/// the same in every state, so the tab never moves when the data arrives.
+/// `loading` draws the status and the pill in the loading style while the card's data is out.
 public struct ModuleCard<Art: View>: View {
   let title: String
   let status: String
@@ -74,20 +73,9 @@ public struct ModuleCard<Art: View>: View {
       .wellSurface()
   }
 
-  /// The status keeps its natural lines so the step sits right under it; a hidden copy with a two-line
-  /// status holds the height, so a one-line status and a two-line one give the card the same height
-  /// and the slack falls below the step, not between the words and their action.
+  /// The status keeps its natural lines and the step sits right under it, so the card is as tall as
+  /// what it says: no empty band under a one-line status.
   private var words: some View {
-    ZStack(alignment: .topLeading) {
-      wordsColumn(reservesStatusLines: true)
-        .hidden()
-        .accessibilityHidden(true)
-      wordsColumn(reservesStatusLines: false)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func wordsColumn(reservesStatusLines: Bool) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
       HStack(alignment: .firstTextBaseline, spacing: Space.s) {
         Text(title)
@@ -101,7 +89,7 @@ public struct ModuleCard<Art: View>: View {
       Text(status)
         .font(.ourioCaption)
         .foregroundStyle(Ink.textSecondary)
-        .lineLimit(ModuleCardMetrics.statusLines, reservesSpace: reservesStatusLines)
+        .lineLimit(ModuleCardMetrics.statusLines)
         .fixedSize(horizontal: false, vertical: true)
         .contentTransition(.opacity)
         .loadingPlaceholder(loading)

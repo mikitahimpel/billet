@@ -311,6 +311,54 @@ public struct PillButtonStyle: ButtonStyle {
   }
 }
 
+/// A button with words on the room's glass, for a panel that floats over the room (Decorate): the
+/// same system glass as the header's controls, with no outline of its own. `prominent` is the
+/// panel's one main action, honey glass like the "+".
+public struct GlassPillButton: View {
+  let title: String
+  let symbol: String?
+  let prominent: Bool
+  let fullWidth: Bool
+  let action: () -> Void
+
+  /// `fullWidth` fills its cell, so buttons in a grid come out the same width.
+  public init(
+    _ title: String, symbol: String? = nil, prominent: Bool = false, fullWidth: Bool = false,
+    action: @escaping () -> Void
+  ) {
+    self.title = title
+    self.symbol = symbol
+    self.prominent = prominent
+    self.fullWidth = fullWidth
+    self.action = action
+  }
+
+  public var body: some View {
+    Button(action: action) {
+      ButtonLabel(title: title, symbol: symbol)
+        .font(.ourioCallout.weight(.semibold))
+        .lineLimit(1)
+        .foregroundStyle(prominent ? Ink.heroInk : Ink.glassGlyph)
+        .padding(.horizontal, Space.l)
+        .frame(maxWidth: fullWidth ? .infinity : nil)
+        .frame(height: Size.control)
+        // Behind the label and out of the touch, as on `GlassMenuButton`: over the RealityKit
+        // room a glass view on the control swallows the tap.
+        .background { face.allowsHitTesting(false) }
+        .contentShape(.capsule)
+    }
+    .buttonStyle(PressScaleStyle())
+  }
+
+  @ViewBuilder private var face: some View {
+    if prominent {
+      Color.clear.glass(.capsule, tint: .honey)
+    } else {
+      Color.clear.glass(.capsule, role: .control)
+    }
+  }
+}
+
 /// The pill button's face for a card that is itself the button (`ModuleCard`): its step reads as the
 /// action it is, not as a tag. `prominent` fills it with honey, while the partner waits on this phone.
 public struct StepPill: View {
@@ -431,6 +479,10 @@ public struct RowButtonStyle: ButtonStyle {
       HStack(spacing: Space.s) {
         PillButton("Rotate", symbol: "rotate.right", fullWidth: true) {}
         PillButton("45°", symbol: "rotate.right", fullWidth: true) {}
+      }
+      HStack(spacing: Space.s) {
+        GlassPillButton("Store", symbol: "tray.and.arrow.down", fullWidth: true) {}
+        GlassPillButton("Done", prominent: true, fullWidth: true) {}
       }
     }
     .padding(Space.gutter)

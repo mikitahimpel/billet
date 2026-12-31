@@ -108,6 +108,13 @@ enum GalleryPage: String, CaseIterable, Sendable {
                             identifier: "moments")
             }
         }
+        // A panel's buttons over the room (Decorate): the header's glass, the main one honey.
+        GlassGroup {
+            HStack(spacing: GlassMetrics.gap) {
+                GlassPillButton("Store", symbol: "tray.and.arrow.down") {}
+                GlassPillButton("Done", prominent: true) {}
+            }
+        }
         ActionRow {
             SecondaryButton("Later", fullWidth: false) {}
             PrimaryButton("Answer now", fullWidth: false) {}
