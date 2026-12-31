@@ -220,7 +220,12 @@ struct CatClipTests {
         let standing = try #require(body.library.pose(CatOneBody.stand))
         #expect(standing.bones.allSatisfy { abs($0.q.real) > Self.relaxedStandCosine && simd_length($0.t) < 0.02 })
         #expect(body.walks)
-        // Jumps, the stretch and the tricks stay with the standing splat.
+        // She jumps on this body, from her stand and back to it, in place: the room carries her through the air.
+        for jump in ["jumpUp", "jumpDown"] {
+            #expect(body.base(of: jump) == CatOneBody.stand)
+            #expect(body.length(of: jump).map { $0 > 1 } == true)
+        }
+        // The stretch and the tricks stay with the standing splat.
         #expect(!body.standsAlone)
         #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil })
         body.show(CatOneBody.stand)
