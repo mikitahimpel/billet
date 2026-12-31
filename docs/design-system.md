@@ -80,8 +80,8 @@ sits only between a title and the line under it.
    `CardMetrics.padding` (`check-design.mjs` fails on a `.cardSurface()` padded by anything else on every side); screens and sheets keep `Space.gutter` (20) at the sides, 16 over the room. A card that opens
    something starts with `CardHeader`. The surface and its edge are the package's; feature code adds none of its
    own, and no shadow (`.cardShadow()` is `Toast`'s). One `warm` card per screen at most; on a screen of cards
-   (Us) they all share the one surface. No blur or material on a card. A card that is itself the button shows
-   its step as a `StepPill`, the pill button's face, not a `Chip` tag (`ModuleCard`).
+   (Us) they all share the one surface. No blur or material on a card. A card that is itself the button has one
+   action: one row of art, title and status, with a chevron, and no button of its own inside (`ModuleCard`).
 5. **One shape language** (see [Shape](#shape)): corners come from `Radius`, fields from `Field`, and nothing in
    feature code writes a radius as a number. CI fails on a new one (`check-design.mjs`, `radius-baseline.json`).
 6. **One primary action per screen:** `PrimaryButton`, honey, full width. Next to it `SecondaryButton`. A

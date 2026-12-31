@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// A feature's card on the Us tab: its art in a well, its name, where things stand, and the step it
-/// opens to as a `StepPill`, drawn as the button it acts as. The whole card is the button, pressed like
-/// the tiles above it. `yourTurn` fills the pill with honey when the partner is waiting on this phone.
-/// `loading` draws the status and the pill in the loading style while the card's data is out; the card's height is
-/// the same in every state, so the tab never moves when the data arrives.
+/// A feature's card on the Us tab, one row like a system list's: its art in a well, its name and
+/// where things stand, and a chevron. The whole card is the one button, pressed like the tiles above
+/// it; `step` is what a tap does, said to VoiceOver. `yourTurn` draws the status in honey while the
+/// partner is waiting on this phone. `loading` draws the status in the loading style while the
+/// card's data is out. The card's height is the same in every state and on every module, so the tab
+/// never moves when the data arrives and the cards keep one rhythm.
 public struct ModuleCard<Art: View>: View {
   let title: String
   let status: String
@@ -60,10 +61,10 @@ public struct ModuleCard<Art: View>: View {
         words
       }
     } else {
-      // One top line: the art, the title with its chevron, and under it the status and the step.
-      HStack(alignment: .top, spacing: Space.m) {
+      HStack(alignment: .center, spacing: Space.m) {
         artWell
         words
+        RowChevron()
       }
     }
   }
@@ -74,51 +75,33 @@ public struct ModuleCard<Art: View>: View {
       .wellSurface()
   }
 
-  /// The status keeps its natural lines so the step sits right under it; a hidden copy with a two-line
-  /// status holds the height, so a one-line status and a two-line one give the card the same height
-  /// and the slack falls below the step, not between the words and their action.
+  /// The status keeps room for both its lines even when it needs one, so every module's card is as
+  /// tall as the next and the words stay centred on the art.
   private var words: some View {
-    ZStack(alignment: .topLeading) {
-      wordsColumn(reservesStatusLines: true)
-        .hidden()
-        .accessibilityHidden(true)
-      wordsColumn(reservesStatusLines: false)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func wordsColumn(reservesStatusLines: Bool) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-        Text(title)
-          .font(.ourioHeadline)
-          .foregroundStyle(Ink.text)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        if !dynamicTypeSize.isAccessibilitySize {
-          RowChevron()
-        }
-      }
+      Text(title)
+        .font(.ourioHeadline)
+        .foregroundStyle(Ink.text)
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
       Text(status)
         .font(.ourioCaption)
-        .foregroundStyle(Ink.textSecondary)
-        .lineLimit(ModuleCardMetrics.statusLines, reservesSpace: reservesStatusLines)
+        .foregroundStyle(yourTurn ? Ink.accentText : Ink.textSecondary)
+        .lineLimit(ModuleCardMetrics.statusLines, reservesSpace: true)
         .fixedSize(horizontal: false, vertical: true)
         .contentTransition(.opacity)
-        .loadingPlaceholder(loading)
-      StepPill(step, prominent: yourTurn)
-        .padding(.top, Space.s)
         .loadingPlaceholder(loading)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .animation(Motion.fade(), value: status)
-    .animation(Motion.fade(), value: step)
+    .animation(Motion.fade(), value: yourTurn)
     .animation(Motion.fade(), value: loading)
   }
 }
 
 public enum ModuleCardMetrics {
-  /// The art well: the size of two tile marks, so a picture reads at a glance beside two lines.
-  public static let art: CGFloat = Size.tileMark * 2
+  /// The art well: a card mark ringed by `Space.s`, about as tall as the title and two status lines
+  /// beside it, so the row's height is the art's.
+  public static let art: CGFloat = Size.cardMark + Space.l
   /// The status's slot: the longest line a module writes fits in two at the larger text sizes.
   public static let statusLines = 2
   /// Stand-in words of a usual length, drawn as bars by the placeholder.
