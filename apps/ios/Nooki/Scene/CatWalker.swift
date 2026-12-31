@@ -1376,6 +1376,8 @@ final class CatWalker {
             look.lidLeft = 1
             look.lidRight = 1
         }
+        // In the donut bed, the only bed she settles down into, her tail lies over its ring.
+        one.inBed = placedAtHome && homeNestle > 0
         advanceHold(one, dt)
         let alone = (hold?.share ?? 0) < 1
         one.update(dt, look: look, still: asleep ? 0.3 : 1, skinning: (seatAmount > 0.5 || mixing != nil) && alone,
