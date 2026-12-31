@@ -490,7 +490,7 @@ final class DioramaScene: CatRoom {
         place(lampLight, "base-lamp", Self.lampLightHome)
         flame.orientation = .identity
 
-        let spawn = next.spawnSpot()
+        let spawn = next.bedTakeoff()
         let floor: Float = 0.023
         let from: SIMD3<Float> = [Float(spawn.x), floor, Float(spawn.z)]
 

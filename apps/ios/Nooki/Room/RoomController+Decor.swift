@@ -53,7 +53,7 @@ extension RoomController {
         let at = (DecorGrid.metres(piece.u), DecorGrid.metres(piece.v))
         guard let stop = next.layout.occupancy().nearestFree(to: at) else { return }
         let floor: Float = 0.023
-        let spawn = next.layout.spawnSpot()
+        let spawn = next.layout.bedTakeoff()
         let path: [CatWalker.Waypoint] = [
             .init(at: [Float(spawn.x), floor, Float(spawn.z)], move: .jump),
             .init(at: [Float(stop.x), floor, Float(stop.z)], move: .walk),
@@ -66,7 +66,7 @@ extension RoomController {
     /// piece by whatever way the floor leaves her when she sets off, then up onto a seat.
     private static func cat(places layout: DecorLayout) -> [NookiSpot: CatWalker.Destination] {
         let floor: Float = 0.023
-        let spawn = layout.spawnSpot()
+        let spawn = layout.bedTakeoff()
         var spots: [NookiSpot: CatWalker.Destination] = [:]
         for plan in layout.catSpots() {
             func waypoint(_ point: Occupancy.Point, _ move: CatWalker.Waypoint.Move) -> CatWalker.Waypoint {
