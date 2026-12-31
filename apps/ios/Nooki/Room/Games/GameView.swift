@@ -128,8 +128,8 @@ struct GameView: View {
     /// card, its words and its buttons arrive together.
     @ViewBuilder private var tray: some View {
         let playing = GameTray(
-            hint: session.shownHint, bar: session.deck.bar, symbol: session.game.symbol,
-            action: session.action, assist: session.assist, act: session.act, assistAct: session.assistAct)
+            hint: session.shownHint, bar: session.deck.bar, dial: session.deck.dial,
+            setDial: { session.deck.dialMoved($0) }, symbol: session.game.symbol, action: session.action, assist: session.assist, act: session.act, assistAct: session.assistAct)
         // A result shown as a sheet leaves the tray empty under it.
         let toast = resultIsSheet ? nil : session.finished
         if toast != nil || (session.finished == nil && playing.isShown) {
@@ -255,13 +255,15 @@ private struct HandMotion {
 struct GameTray: View {
     var hint: String?
     var bar: GameMeter?
+    var dial: GameDial? = nil
+    var setDial: (Double) -> Void = { _ in }
     var symbol: String
     var action: String?
     var assist: String?
     var act: () -> Void
     var assistAct: () -> Void
 
-    var isShown: Bool { hint != nil || bar != nil || action != nil || assist != nil }
+    var isShown: Bool { hint != nil || bar != nil || dial != nil || action != nil || assist != nil }
 
     var body: some View {
         if isShown {
@@ -275,6 +277,10 @@ struct GameTray: View {
                 .dynamicTypeSize(...GameView.overlayType)
                 .transition(.opacity)
                 .id(hint)
+        }
+        if let dial {
+            GameDialControl(dial: dial, set: setDial)
+                .dynamicTypeSize(...GameView.overlayType)
         }
         if let bar {
             GameBar(meter: bar, symbol: symbol)
@@ -395,6 +401,82 @@ private struct GameBar: View {
             }
             .frame(height: Space.m)
             .frame(minWidth: Size.control)
+    }
+}
+
+/// A setting to slide, in the tray: a gauge, a track with the right range in green, a thumb where the finger set it and
+/// a thin needle where the machine really runs, then how it reads. The finger drags the thumb or taps the track;
+/// VoiceOver swipes it up and down a notch.
+private struct GameDialControl: View {
+    let dial: GameDial
+    let set: (Double) -> Void
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var width: CGFloat = 0
+
+    private static let trackHeight: CGFloat = 12
+    private static let thumb: CGFloat = 24
+    private static let needle = CGSize(width: 3, height: 22)
+
+    private var reading: String {
+        if dial.band.contains(dial.actual) { return "Just right" }
+        return dial.actual < dial.band.lowerBound ? "Too slow" : "Too fast"
+    }
+
+    var body: some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+            : AnyLayout(HStackLayout(spacing: Space.m))
+        layout {
+            // The name is for VoiceOver; on screen the gauge leaves the track the width its green range needs.
+            Image(systemName: "gauge.with.dots.needle.33percent")
+            track
+            Text(reading)
+                .lineLimit(1)
+                .contentTransition(.opacity)
+        }
+        .font(.ourioHeadline)
+        .foregroundStyle(Ink.glassGlyph)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(dial.label)
+        .accessibilityValue(reading)
+        .accessibilityAdjustableAction { direction in
+            let notch = 1 / Double(max(dial.notches, 1))
+            switch direction {
+            case .increment: set(min(dial.value + notch, 1))
+            case .decrement: set(max(dial.value - notch, 0))
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("game.dial")
+    }
+
+    private var track: some View {
+        let inset = Self.thumb / 2
+        let span = max(width - Self.thumb, 1)
+        let x = { (value: Double) in inset + span * CGFloat(min(max(value, 0), 1)) }
+        return ZStack(alignment: .leading) {
+            Capsule()
+                .fill(Ink.glassGlyphSecondary.opacity(0.35))
+                .frame(height: Self.trackHeight)
+            Capsule()
+                .fill(Color.sage)
+                .frame(width: x(dial.band.upperBound) - x(dial.band.lowerBound), height: Self.trackHeight)
+                .offset(x: x(dial.band.lowerBound))
+            Capsule()
+                .fill(Ink.glassGlyph)
+                .frame(width: Self.needle.width, height: Self.needle.height)
+                .offset(x: x(dial.actual) - Self.needle.width / 2)
+            Circle()
+                .fill(.honeyGradient)
+                .overlay { Circle().strokeBorder(Ink.glassGlyph, lineWidth: 2) }
+                .frame(width: Self.thumb, height: Self.thumb)
+                .offset(x: x(dial.value) - inset)
+        }
+        .frame(minWidth: Size.control * 3, maxWidth: .infinity, minHeight: Size.control, alignment: .leading)
+        .contentShape(.rect)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+            set(Double((drag.location.x - inset) / span))
+        })
     }
 }
 

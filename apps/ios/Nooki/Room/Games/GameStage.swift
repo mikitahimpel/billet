@@ -93,6 +93,16 @@ struct GameMeter: Equatable {
     let detail: String?
 }
 
+/// A setting the player slides in the tray, such as the mixer's speed: where the finger set it, what the machine
+/// really runs at (a wander can push it off), and the range that is right. All in 0...1.
+struct GameDial: Equatable {
+    let label: String
+    let value: Double
+    let actual: Double
+    let band: ClosedRange<Double>
+    let notches: Int
+}
+
 /// What a game shows over the room and the feel of it in the hand.
 @MainActor
 @Observable
@@ -106,6 +116,10 @@ final class GameDeck {
     /// Hidden with nil.
     var bar: GameMeter?
     var result: GameResult?
+    /// Hidden with nil.
+    var dial: GameDial?
+    /// Where the player slid the dial to, 0...1; the stage that shows the dial answers it.
+    @ObservationIgnored var dialMoved: (Double) -> Void = { _ in }
 
     /// Sets `bar` when it has moved by a percent, reached an end or changed its label: a stage reports it every
     /// frame, and each write re-renders the bar.
@@ -113,6 +127,14 @@ final class GameDeck {
         if let bar, bar.label == label, bar.detail == detail, abs(bar.value - value) < 0.01, value > 0, value < 1 { return }
         bar = GameMeter(value: value, label: label, detail: detail)
     }
+    /// Sets `dial` when it has moved by a percent: a stage reports it every frame, and each write re-renders the tray.
+    func show(_ new: GameDial) {
+        if let dial, dial.label == new.label, abs(dial.value - new.value) < 0.01, abs(dial.actual - new.actual) < 0.01 {
+            return
+        }
+        dial = new
+    }
+
     /// Where a point in the pivot's space shows on screen, and how many points a meter there spans.
     @ObservationIgnored var project: (SIMD3<Float>) -> CGPoint? = { _ in nil }
     @ObservationIgnored var pointsPerMeter: (SIMD3<Float>) -> CGFloat = { _ in 1 }
