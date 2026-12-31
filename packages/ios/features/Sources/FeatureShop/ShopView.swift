@@ -244,9 +244,9 @@
 
   }
 
-  /// The Shop's shelves as chips in the header's slot under its controls. They scroll sideways to
-  /// the screen's edges, resting on the gutter, so a shelf past the screen is half seen at its edge,
-  /// never cut off inside a bar; the chosen one is brought into view.
+  /// The Shop's shelves on one glass bar in the header's slot under its controls, the same control,
+  /// size and place as the Moments switch. Four or five shelves fit it on a phone; past its width
+  /// they scroll inside it and fade at its ends, so the page never shows between them.
   public struct ShopChips: View {
     let state: any ShopHost
 
@@ -254,25 +254,14 @@
 
     public var body: some View {
       let shelves = ShopCategory.shown(kitchen: state.kitchenOn)
-      ScrollViewReader { reader in
-        ChipRow {
-          ForEach(shelves) { shelf in
-            FilterChip(
-              shelf.title(cat: state.petName), symbol: shelf.symbol,
-              isSelected: shelf == state.shopCategory
-            ) {
-              state.shopCategory = shelf
-            }
-            .accessibilityIdentifier("shopShelf.\(shelf.rawValue)")
-            .id(shelf)
-          }
-        }
-        .onChange(of: state.shopCategory, initial: true) { _, shelf in
-          withAnimation(Motion.spring(0.3)) { reader.scrollTo(shelf, anchor: .center) }
-        }
-      }
-      .haptic(.selection, trigger: state.shopCategory)
-      .accessibilityElement(children: .contain)
+      GlassSegmented(
+        shelves.map { ($0, $0.title(cat: state.petName)) },
+        selection: Binding(get: { state.shopCategory }, set: { state.shopCategory = $0 }),
+        identifier: "shopShelf",
+        identifiers: Dictionary(uniqueKeysWithValues: shelves.map { ($0, $0.rawValue) }),
+        symbols: Dictionary(uniqueKeysWithValues: shelves.map { ($0, $0.symbol) })
+      )
+      .frame(maxWidth: .infinity)
       .accessibilityLabel("Shop shelves")
     }
   }
