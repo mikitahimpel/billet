@@ -58,7 +58,7 @@ final class CatOneBody {
 
     /// The rest pose she starts in and, sitting, returns to.
     static let home = "sit"
-    /// Her standing pose: the rig's rest, the standing splat's stance, which she walks on.
+    /// Her standing pose, which she walks on: relaxed, a little lower than the rig's rest on bent legs.
     static let stand = "stand"
     /// The loop she walks by, in place over her standing pose.
     static let walk = "walk"
@@ -253,8 +253,9 @@ final class CatOneBody {
     /// Model units per second the walk loop was made for, when she walks on this body.
     var walkSpeed: Float? { walks ? walkCycle?.speed : nil }
 
-    /// Whether a clip or a blend is under way; her breathing loop in her loaf doesn't count, being her rest.
-    var isPlaying: Bool { player.isPlaying && !isBreathing }
+    /// Whether a clip or a blend is under way; her breathing loop in her loaf and her weight shifting standing still
+    /// don't count, being her rest.
+    var isPlaying: Bool { player.isPlaying && !isIdling }
 
     /// Whether she stands, or a clip takes her up to standing or down from it: her paws carry her, not her seat.
     var isOnFeet: Bool {
@@ -276,10 +277,16 @@ final class CatOneBody {
     static let loafIn = "loafIn"
     static let loafOut = "loafOut"
 
+    /// The clip she shifts her weight by, over and over, while she stands still.
+    static let standLoop = "standIdle"
+
     private var isBreathing: Bool {
         guard let action = player.segment?.clip.action else { return false }
         return action == Self.loafLoop || action == Self.loafIn
     }
+
+    /// Whether a loop she rests in is under way: her breathing in her loaf, or her weight shifting standing still.
+    private var isIdling: Bool { isBreathing || player.segment?.clip.action == Self.standLoop }
 
     /// Whether she lies in the low loaf, down from the sphinx by `loafIn`, so leaving takes `loafOut` first.
     private var lowered = false
@@ -290,6 +297,33 @@ final class CatOneBody {
 
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
+
+    /// Seconds she takes to straighten from her relaxed stand into the rig's rest, and to relax out of it.
+    static let squareTime: Float = 0.3
+    /// Whether she straightens into the rig's rest, the standing splat's stance: the two bodies line up only there,
+    /// so a cut from one to the other waits for it.
+    var squaresUp = false
+    /// 0 her own pose, 1 the rig's rest.
+    private var squareness: Float = 0
+    /// Whether she stands all the way in the rig's rest.
+    var isSquare: Bool { squareness == 1 }
+
+    /// Back from the standing splat she starts in its stance, the rig's rest, and relaxes out of it.
+    func arriveSquare() {
+        squareness = 1
+        squaresUp = false
+    }
+
+    /// Her own pose again at once, for a cut that places her anew.
+    func relax() {
+        squareness = 0
+        squaresUp = false
+    }
+
+    private func advanceSquare(_ dt: Float) {
+        let step = dt / Self.squareTime
+        squareness = squaresUp ? min(squareness + step, 1) : max(squareness - step, 0)
+    }
 
     /// The pose `action` starts from, where she has a clip for it and clips lead there from sitting.
     func base(of action: String) -> String? {
@@ -313,6 +347,13 @@ final class CatOneBody {
         player.play([breath], blend: Self.loafSettle)
     }
 
+    /// Standing still she shifts her weight by its loop, each time it ends again; walking or turning, the loop rests.
+    private func shiftWeight() {
+        guard shown == Self.stand, !player.isPlaying, turning == nil, walkWeight == 0,
+              let loop = actions[Self.standLoop], loop.from == Self.stand else { return }
+        player.play([ClipSegment(clip: loop, reversed: false)])
+    }
+
     /// The way up out of the low loaf to the sphinx, when she lies in it.
     private var risingFromLoaf: ClipSegment? {
         guard lowered, let rise = actions[Self.loafOut] else { return nil }
@@ -330,8 +371,8 @@ final class CatOneBody {
         shown = clip.to
     }
 
-    /// Whether an action clip is under way, her breathing loop aside.
-    var isActing: Bool { player.segment?.clip.action != nil && !isBreathing }
+    /// Whether an action clip is under way, the loops she rests in aside.
+    var isActing: Bool { player.segment?.clip.action != nil && !isIdling }
 
     /// Whether she is turning on the spot by a clip.
     var isTurning: Bool { turning != nil }
@@ -339,7 +380,7 @@ final class CatOneBody {
     /// Whether she can turn on the spot by `angle` radians (positive to her left) with a clip: standing still, and
     /// the turn large enough that stepping round would show.
     func canTurn(by angle: Float) -> Bool {
-        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !player.isPlaying && turning == nil
+        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !isPlaying && turning == nil
             && turnClips.contains { ($0.angle > 0) == (angle > 0) }
     }
 
@@ -433,8 +474,10 @@ final class CatOneBody {
                 stride: Float? = nil, turn: Float = 0) {
         player.advance(dt)
         breatheInLoaf()
+        shiftWeight()
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
+        advanceSquare(dt)
         looking += ((isActing ? 0 : 1) - looking) * min(dt / Self.lookHandover, 1)
         guard skinning else { return }
         var pose = player.current
@@ -444,6 +487,10 @@ final class CatOneBody {
             var gait = walkCycle.sampleLoop(walkTime)
             if let runCycle, runShare > 0 { gait = gait.mix(runCycle.sampleLoop(runTime), runShare) }
             pose = pose.mix(gait, u)
+        }
+        if squareness > 0 {
+            let u = squareness * squareness * (3 - 2 * squareness)
+            pose = pose.mix(SkeletonPose(bones: pose.bones.count), u)
         }
         var local = pose.bones.indices.map { pose.bones[$0].pose(about: heads[$0]) }
         func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {

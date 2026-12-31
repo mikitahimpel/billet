@@ -425,6 +425,14 @@ extension Scenario {
         .act("down") { $0.walker.go(to: nil) },
         .untilStill, .wait(1),
       ]),
+    // Her one body up on its feet and standing there a while, as when she stops for a look, then down again.
+    Scenario(
+      name: "stand-idle", home: [0, 0, 0], yaw: facing(0.6, 1), focus: [0, 0.08, 0],
+      cues: [
+        .wait(1),
+        .act("stand") { $0.walker.one?.go(to: CatOneBody.stand) }, .wait(9),
+        .act("sit") { $0.walker.one?.go(to: CatOneBody.home) }, .wait(3),
+      ]),
     Scenario(
       name: "turn-90", home: [0, 0, -0.1], yaw: east, focus: [0, 0.08, 0.05],
       cues: [
