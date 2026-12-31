@@ -329,6 +329,28 @@ public struct DecorLayout: Codable, Equatable, Sendable {
     return point
   }
 
+  /// Where she takes off from the floor to hop into her bed, and lands hopping out of it: `spawnSpot`, moved straight
+  /// away from her seat by as much of `bedClearances` as the floor there leaves free. Turned to her bed at
+  /// `spawnSpot`, her fore paws, a hand ahead of her, reach into the side of the round donut.
+  public func bedTakeoff(in room: DecorRoom = .home) -> Occupancy.Point {
+    let spot = spawnSpot(in: room)
+    guard let seat = catHome(in: room)?.seat else { return spot }
+    let away = (x: spot.x - seat.x, z: spot.z - seat.z)
+    let length = hypot(away.x, away.z)
+    guard length > 1e-6 else { return spot }
+    let floor = occupancy(in: room)
+    for clearance in Self.bedClearances {
+      let moved = (x: spot.x + away.x / length * clearance, z: spot.z + away.z / length * clearance)
+      let free = !floor.isBlocked(at: moved) && !floor.crossesPiece(from: spot, to: moved)
+      if free { return moved }
+    }
+    return spot
+  }
+
+  /// Metres further from her bed than `spawnSpot` she may take off, the most first: from the donut's default spot
+  /// her fore paws went 2-3 cm into its ring.
+  static let bedClearances: [Double] = [0.035, 0.02, 0.01]
+
   /// The hop down to a floor stop from where she sits on its piece.
   struct Hop {
     let seat: Occupancy.Point
