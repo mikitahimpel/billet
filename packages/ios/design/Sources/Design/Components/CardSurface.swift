@@ -45,10 +45,6 @@ private struct CardSurface: ViewModifier {
     case .rest, .selected:
       if warm {
         shape.fill(Ink.warmFill)
-        shape.fill(
-          EllipticalGradient(
-            colors: [Ink.warmGlow, Ink.warmGlow.opacity(0)], center: UnitPoint(x: 0.85, y: 0),
-            startRadiusFraction: 0, endRadiusFraction: 0.6))
       } else {
         shape.fill(Ink.surface)
       }
