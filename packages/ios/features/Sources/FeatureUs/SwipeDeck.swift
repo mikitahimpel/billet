@@ -10,8 +10,8 @@
   /// Owns the drag so gesture frames redraw only the cards, not the screen that builds the deck.
   struct SwipeDeck: View {
     let deck: [DateIdea]
-    /// The top card's height: the sheet's free height, never less than `DateIdeaCard.height`.
-    var cardHeight: CGFloat = DateIdeaCard.height
+    /// The top card's height when it has a picture: the sheet's free height.
+    var cardHeight: CGFloat?
     var onSwipe: (DateIdea, Bool) -> Void
 
     @State private var drag: CGSize = .zero
@@ -19,6 +19,9 @@
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let flingDistance: CGFloat = 110
+    /// How far each card behind the top one shows under it.
+    private static let step: CGFloat = 12
+    private static let shownBehind = 2
 
     /// 0 at rest, 1 once the top card is dragged far enough to fling; the cards behind rise with it.
     private var progress: CGFloat { min(1, abs(drag.width) / Self.flingDistance) }
@@ -34,14 +37,19 @@
       }
     }
 
+    /// The top card and the ones peeking under it, with their place from the top.
+    private var shown: [(offset: Int, element: DateIdea)] {
+      Array(deck.prefix(Self.shownBehind + 1).enumerated())
+    }
+
     private var deckStack: some View {
       ZStack(alignment: .top) {
-        ForEach(Array(deck.prefix(3).enumerated()).reversed(), id: \.element.id) { index, idea in
+        ForEach(shown.reversed(), id: \.element.id) { index, idea in
           stackedCard(idea, index: index)
         }
       }
       .frame(maxWidth: .infinity)
-      .frame(height: cardHeight + 22)
+      .padding(.bottom, Self.step * CGFloat(Self.shownBehind))
     }
 
     /// One view path for every position, so a card keeps its identity (and its drawn picture) while it moves from
@@ -64,7 +72,7 @@
           .padding(Space.section)
         }
         .scaleEffect(reduceMotion ? 1 : 1 - depth * 0.05, anchor: .bottom)
-        .offset(y: reduceMotion ? 0 : depth * 12)
+        .offset(y: reduceMotion ? 0 : depth * Self.step)
         .rotationEffect(.degrees(top && !reduceMotion ? drag.width / 20 : 0))
         .offset(top ? drag : .zero)
         .zIndex(Double(3 - index))
@@ -141,80 +149,121 @@
     }
   }
 
+  /// One idea, words first on the card surface. Its picture lives on the server, so a build without
+  /// one lays the card out from its words alone rather than holding an empty frame for art.
   struct DateIdeaCard: View {
-    static let height: CGFloat = 420
-
     let idea: DateIdea
-    var height: CGFloat = Self.height
+    /// The deck's height for a card with a picture, which takes what the words leave; nil sizes the
+    /// card to its content.
+    var height: CGFloat?
+
+    @Environment(\.usServer) private var server
+
+    /// The pictures are portrait; a card sized to its content shows them a little wider than tall.
+    private static let pictureAspect: CGFloat = 4 / 3
+    private static let titleLines = 2
+    private static let pitchLines = 3
 
     var body: some View {
-      let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-      DateScenePicture(art: idea.art)
-        .overlay(alignment: .bottomLeading) {
-          VStack(alignment: .leading, spacing: Space.s) {
-            Text(idea.title)
-              .font(.ourioTitle)
-              .foregroundStyle(.white)
-              .fixedSize(horizontal: false, vertical: true)
-            Text(idea.pitch)
-              .font(.ourioCallout)
-              .foregroundStyle(.white.opacity(0.82))
-              .lineLimit(2)
-              .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Space.s) {
-              tag(idea.place.title, symbol: idea.place.icon.symbol)
-              tag(idea.cost.title, symbol: idea.cost.symbol)
-              tag(idea.time.title, symbol: idea.time.symbol)
-            }
-            .padding(.top, Space.xs)
-          }
-          .padding(Space.gutter)
+      VStack(alignment: .leading, spacing: CardMetrics.padding) {
+        if let url = DateIdeaPicture.url(for: idea, server: server) {
+          picture(url)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .clipShape(shape)
-        .cardSurface()
-        .accessibilityElement(children: .combine)
+        words
+      }
+      .frame(maxWidth: .infinity, alignment: .topLeading)
+      .padding(CardMetrics.padding)
+      .frame(height: server == nil ? nil : height, alignment: .top)
+      .cardSurface()
+      .accessibilityElement(children: .combine)
     }
 
-    private func tag(_ text: String, symbol: String) -> some View {
-      Chip(text, symbol: symbol)
+    @ViewBuilder
+    private func picture(_ url: URL) -> some View {
+      let art = DateIdeaPicture(url: url, color: idea.art.color)
+      if height == nil {
+        art
+          .aspectRatio(Self.pictureAspect, contentMode: .fit)
+          .corners(.inner)
+      } else {
+        art
+          .frame(maxHeight: .infinity)
+          .corners(.inner)
+      }
+    }
+
+    /// Every line keeps its room, so the cards of a deck share one height whatever their words.
+    private var words: some View {
+      VStack(alignment: .leading, spacing: Space.s) {
+        Text(idea.title)
+          .font(.ourioTitle)
+          .foregroundStyle(Ink.text)
+          .lineLimit(Self.titleLines, reservesSpace: true)
+        Text(idea.pitch)
+          .font(.ourioCallout)
+          .foregroundStyle(Ink.textSecondary)
+          .lineLimit(Self.pitchLines, reservesSpace: true)
+        FlowRow(spacing: Space.s) {
+          Chip(idea.place.title, symbol: idea.place.icon.symbol)
+          Chip(idea.cost.title, symbol: idea.cost.symbol)
+          Chip(idea.time.title, symbol: idea.time.symbol)
+        }
+        .padding(.top, Space.xs)
+      }
     }
   }
 
-  struct DateScenePicture: View {
-    /// An idea's picture, fetched from the server; nil for the Plans backdrop, which ships with the app.
-    var art: DateIdea.Art?
+  /// An idea's picture from the server. The pictures never change, so `URLCache` keeps them across
+  /// launches; until one arrives the frame shows its average colour.
+  struct DateIdeaPicture: View {
+    let url: URL
+    /// `#RRGGBB`, from the catalog.
+    let color: String
 
-    /// The pictures are immutable, so `URLCache` keeps them across launches. A build without a server shows only
-    /// each picture's colour.
-    @Environment(\.usServer) private var server
+    private static let fallback: UInt32 = 0x6B4A35
+
+    static func url(for idea: DateIdea, server: (any UsServer)?) -> URL? {
+      server?.baseURL.appending(path: idea.art.path)
+    }
 
     var body: some View {
-      Color(hex: art.flatMap { UInt32($0.color.dropFirst(), radix: 16) } ?? 0x6B4A35)
+      Color(hex: UInt32(color.dropFirst(), radix: 16) ?? Self.fallback)
         .overlay {
-          if let art {
-            AsyncImage(
-              url: server?.baseURL.appending(path: art.path),
-              transaction: Transaction(animation: .easeOut(duration: 0.2))
-            ) { phase in
-              phase.image?.resizable().scaledToFill()
-            }
-          } else {
-            Image(decorative: "DateScene-plans")
-              .resizable()
-              .scaledToFill()
+          AsyncImage(url: url, transaction: Transaction(animation: Motion.fade())) { phase in
+            phase.image?.resizable().scaledToFill()
           }
         }
-        .overlay {
-          LinearGradient(
-            stops: [
-              .init(color: .clear, location: 0.35),
-              .init(color: Ink.screen.opacity(0.88), location: 1),
-            ],
-            startPoint: .top, endPoint: .bottom)
-        }
         .clipped()
+        .accessibilityHidden(true)
+    }
+  }
+
+  /// A match waiting to be planned, on the shelf in Our dates: its picture when the server has one,
+  /// then its title.
+  struct MatchTile: View {
+    let idea: DateIdea
+
+    @Environment(\.usServer) private var server
+
+    private static let width: CGFloat = 156
+    private static let titleLines = 2
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: Space.s) {
+        if let url = DateIdeaPicture.url(for: idea, server: server) {
+          DateIdeaPicture(url: url, color: idea.art.color)
+            .aspectRatio(1, contentMode: .fit)
+            .corners(.inner)
+        }
+        Text(idea.title)
+          .font(.ourioHeadline)
+          .foregroundStyle(Ink.text)
+          .multilineTextAlignment(.leading)
+          .lineLimit(Self.titleLines, reservesSpace: true)
+      }
+      .frame(width: Self.width, alignment: .topLeading)
+      .padding(CardMetrics.padding)
+      .cardSurface()
     }
   }
 #endif
