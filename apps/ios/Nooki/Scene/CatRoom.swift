@@ -415,9 +415,11 @@ class CatRoom {
                     print("\(file) doesn't fit \(name); the grey coat is used")
                     coat = .main
                 }
-                let file = try CatOneBody.Files(named: name, drawn: drawn, in: coat)
-                return CatOneBody.Files(body: file.body.reduced(to: SplatDetail.chosen()), clips: file.clips,
-                                        holds: file.holds)
+                // Never thinned (`SplatDetail`), unlike her bodies per pose: her fur is many small splats on the mesh's
+                // triangles, the very ones a cut takes first, and with them gone and the rest grown her outline turns
+                // fuzzy and her coat coarse and see-through, plain once the room is pinched in close. Heat and Low Power
+                // Mode still lighten the room around her (`RoomQualityPlan`).
+                return try CatOneBody.Files(named: name, drawn: drawn, in: coat)
             }.value
             let one = try CatOneBody(file)
             if !drawn {
