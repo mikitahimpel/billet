@@ -211,8 +211,11 @@ final class CityRoomScene: CatRoom {
             let c = cos(frame.yaw), s = sin(frame.yaw)
             return [frame.at.x + local.x * c + local.z * s, floor + local.y, frame.at.y - local.x * s + local.z * c]
         }
-        let sill: SIMD3<Float> = [0.25, sillTop, -0.44]
-        let away: Float = .pi + 0.75, atSill: Float = .pi + 0.55
+        let sill: SIMD3<Float> = [0.25, sillTop, -0.46]
+        // On the sill (14 cm deep, its front edge at z -0.37) she lies along it, her face still to the room, a little
+        // back toward the window: facing the room (π + 0.55) from its middle, her fore paws lying hung over the front
+        // edge. Her side keeps 2 cm off the window (-0.525).
+        let away: Float = .pi + 0.75, atSill: Float = .pi + 1.2
         let bed = frame("base-bedroom-bed"), cat = frame("base-bedroom-catbed")
         let bedTop = bed.map { map($0, [0.09, Self.bedTopHeight, 0]) }
         /// Where she stands on the floor: the free floor beside what stands there, never inside it.
