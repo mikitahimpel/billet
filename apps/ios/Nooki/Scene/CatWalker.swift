@@ -278,8 +278,16 @@ final class CatWalker {
     var homeNestle: Float = 0 {
         didSet { if homeNestle != oldValue { placeBodies() } }
     }
+    /// Where her one body stands in her bed from her standing origin, in room units in her own frame (x to her right,
+    /// y up, z back): the standing origin is made for the released standing splat, whose paws reach the ring; her
+    /// one body stands diagonally across the dish, and up there it would float 3 cm over it. Zero elsewhere.
+    var homeStand: SIMD3<Float> = .zero {
+        didSet { if homeStand != oldValue { placeBodies() } }
+    }
     /// The share of `homeNestle` her resting bodies are down by now: eased in as she settles, gone as she stands.
     private var nestled: Float = 1
+    /// Whether she was at home when her bodies were last placed, for `homeStand`, which holds only there.
+    private var placedAtHome = true
     /// Seconds she takes to settle into her bed once her sitting or lying body shows.
     private static let nestleTime: Float = 0.45
     /// Nearer her home than this, in room units, she is resting at home.
@@ -1070,8 +1078,9 @@ final class CatWalker {
         } else {
             next = 0
         }
-        guard next != nestled else { return }
+        guard next != nestled || atHome != placedAtHome else { return }
         nestled = next
+        placedAtHome = atHome
         placeBodies()
     }
 
@@ -1081,7 +1090,9 @@ final class CatWalker {
         let down = SIMD3<Float>(0, homeNestle * eased / scale, 0)
         seated.entity?.position = seated.mount - down
         for rig in bodies.values { rig.entity?.position = rig.mount - down }
-        if let one { one.entity?.position = one.mount - down }
+        // Standing in her bed she is wherever her one body stands there; settled, the nestle takes her down instead.
+        let standing = placedAtHome ? homeStand * (1 - eased) / scale : .zero
+        if let one { one.entity?.position = one.mount - down + standing }
         guard holdsOnBodies, let one else { return }
         for (pose, place) in one.holds {
             guard let entity = holdBody(pose)?.entity else { continue }
