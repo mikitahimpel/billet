@@ -22,7 +22,7 @@ struct RoomHost: View, Equatable {
             // Over the room, under everything the shell draws over the room. Not on another tab: its page is drawn
             // on the backdrop alone, and the room's picture would show through it.
             if input.visibility != .hidden {
-                RoomCover(controller: controller)
+                RoomCover(controller: controller, headerBottom: input.headerBottom)
             }
         }
         .onChange(of: PartnerSight(input), initial: true) { _, sight in

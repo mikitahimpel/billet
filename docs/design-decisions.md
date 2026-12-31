@@ -41,6 +41,9 @@ not a fix.
 
 - A sheet and its buttons arrive in one movement; buttons never animate on their own after the
   sheet (30 Dec 2026, TF 85; rule 5 of design-system.md).
+- The World's rooms and Moments' Photos | Board are one glass capsule menu ("Living room ⌄"), never a segmented
+  control; exactly one switch shows in every mode (Decorate included) and through every transition (31 Dec 2026,
+  TF 87).
 - Switching rooms, Moments' Board/Photos and Shop shelves: the tap answers at once, only the content
   changes, and the chrome around it never fades, blinks or jumps (30 Dec 2026, TF 85).
 - The Home chrome never fades by itself while the cat moves (30 Dec 2026, TF 85).

@@ -67,14 +67,12 @@ final class HeaderTapTests: XCTestCase {
             XCTAssertEqual(control.frame.midY, controls[0].frame.midY, accuracy: 1, "the header controls share one row")
         }
 
-        let rooms = app.segmentedControls["roomSwitch"]
-        XCTAssertTrue(rooms.waitForExistence(timeout: 10))
+        let rooms = PlaceSwitchControl(app)
+        XCTAssertTrue(rooms.capsule.waitForExistence(timeout: 10))
         for room in ["Bedroom", "Living room"] {
-            let segment = rooms.buttons[room]
-            XCTAssertLessThan(segment.frame.maxY, controls[0].frame.maxY + 44 + 16, "the rooms sit under the header row")
-            segment.tap()
-            let chosen = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: segment)
-            wait(for: [chosen], timeout: 15)
+            XCTAssertEqual(rooms.capsule.frame.height, 44, accuracy: 1, "the room switch is a header control")
+            XCTAssertLessThan(rooms.capsule.frame.maxY, controls[0].frame.maxY + 44 + 16, "the rooms sit under the header row")
+            rooms.choose(room)
             XCTAssertTrue(app.buttons["coins"].exists, "the header stays while the room changes")
         }
     }

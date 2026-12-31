@@ -109,6 +109,8 @@ struct HomeView: View {
             set: { if $0 == nil { session?.pairEndedSeen() } })
     }
     @State private var height: CGFloat = 0
+    /// Where the header ends on screen, for the room's cover to cut its picture at.
+    @State private var headerBottom: CGFloat = 0
     /// The rooms already counted as opened since the app came to the front, so each is reported once.
     @State var reportedRooms: Set<RoomKind> = []
 
@@ -473,6 +475,7 @@ struct HomeView: View {
                     .padding(.horizontal, TabMetrics.side)
                     .padding(.top, Space.xs)
                     .environment(\.glassRendering, barGlass)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { headerBottom = $0 }
                 }
             } bottom: {
                 // The bar's place only. A page's scroll view takes its bars into itself, so a bar set here is built
@@ -935,7 +938,7 @@ struct HomeView: View {
                 sunShadow: plan.sunShadow, widestLightOnly: plan.widestLightOnly, ambientLift: plan.ambientLift,
                 pulseSlowdown: plan.pulseSlowdown),
             lights: BedroomLights.lamps(lightsChoice, at: lightsClock), lightsFade: !reduceMotion, play: roomPlay,
-            mouse: state.mischiefOn ? state.mischief.drawn : nil)
+            mouse: state.mischiefOn ? state.mischief.drawn : nil, headerBottom: headerBottom)
     }
 
     /// The two accounts of the pair while it has the mysteries; empty otherwise.
