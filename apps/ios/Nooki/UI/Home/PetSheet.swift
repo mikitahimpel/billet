@@ -257,7 +257,7 @@ private struct PetSheet: View {
                 .accessibilityHint("Fills \(state.petName) up more than a pet")
                 if state.mischiefOn {
                     PillButton("Hide & seek", symbol: "sparkle.magnifyingglass", fullWidth: true, action: onMischief)
-                        .accessibilityHint("Hide the toy mouse for \(state.profile.name(of: state.otherPartner)), or look for theirs")
+                        .accessibilityHint("Hide the toy mouse for \(state.partnerWords.subject), or look for theirs")
                         .accessibilityIdentifier("mischiefPill")
                 }
                 // Only once the school has loaded: before that the pill would open nothing.

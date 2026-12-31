@@ -48,7 +48,11 @@ public final class CoupleStore {
 
   public func name(of partner: String) -> String { couple.name(of: partner) }
 
-  public var partnerName: String { couple.name(of: couple.other) }
+  /// Either partner mid-sentence: a name, "you" or "your partner".
+  public func subject(_ partner: String) -> String { couple.subject(partner) }
+
+  /// Either partner at the start of a sentence or as a byline: a name, "You" or "Your partner".
+  public func sentenceStart(_ partner: String) -> String { couple.sentenceStart(partner) }
 
   /// The other partner in a sentence: their name, or "your partner".
   public var partnerWords: PartnerWords { couple.words(for: couple.other) }

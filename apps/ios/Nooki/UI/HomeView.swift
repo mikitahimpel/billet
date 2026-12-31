@@ -712,7 +712,7 @@ struct HomeView: View {
             }
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "uitestPushPrimer") {
-                let partner = state.profile.name(of: state.otherPartner)
+                let partner = state.partnerWords.sentenceStart
                 partnerActed(.cared(deed: "\(partner) fed \(CatProfile.name())"))
             }
             #endif
@@ -1032,7 +1032,7 @@ struct HomeView: View {
             showsPlus = true
         case .kitchen(let event): state.kitchen.handle(event)
         case .partnerCared(let care):
-            let partner = state.profile.name(of: state.otherPartner)
+            let partner = state.partnerWords.sentenceStart
             withAnimation(Motion.spring(0.3)) {
                 homecoming = HomecomingLine(care, partner: partner, cat: CatProfile.name())
             }
@@ -1051,7 +1051,8 @@ struct HomeView: View {
         if UserDefaults.standard.bool(forKey: "uitestPushPrimer") { paired = true }
         #endif
         guard paired, pushPrimer.state == .watching else { return }
-        let offer = PushPrimerMachine.Offer(partner: state.profile.name(of: state.otherPartner), reason: reason)
+        let words = state.partnerWords
+        let offer = PushPrimerMachine.Offer(partner: words.subject, partnerAtStart: words.sentenceStart, reason: reason)
         Task {
             let moment = PushPrimerMachine.Moment(
                 permission: await DrawingSync.pushPermission(), lastOffered: Self.pushPrimerMemory.lastOffered(),

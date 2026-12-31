@@ -24,7 +24,7 @@ enum BoardFaces {
             switch card {
             case .note(let note):
                 let unsent = UnsentMark.shows(note.unsent, paired: paired)
-                let author = state.profile.name(of: note.author)
+                let author = state.profile.sentenceStart(note.author)
                 let key = "note \(note.id) \(note.hashValue) \(unsent) \(author)" as NSString
                 var face = faces.object(forKey: key)
                 if face == nil {
@@ -58,7 +58,7 @@ enum BoardFaces {
     static func key(state: HomeState, paired: Bool) -> [String] {
         CasePin.key(state.story.state) + state.notes.notes.prefix(BoardRoomScene.slots - CasePin.count(state.story.state)).map {
             let unsent = UnsentMark.shows($0.unsent, paired: paired) ? " unsent" : ""
-            return "\($0.id)\(unsent) \(state.profile.name(of: $0.author))"
+            return "\($0.id)\(unsent) \(state.profile.sentenceStart($0.author))"
         }
             + state.moments.pinned.map { "\($0.id)\($0.caption) \(state.profile.byline(of: $0))" }
     }

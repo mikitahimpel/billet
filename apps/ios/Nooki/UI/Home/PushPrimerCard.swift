@@ -68,7 +68,7 @@ struct PushPrimerCard: View {
     static func text(_ offer: PushPrimerMachine.Offer, cat: String) -> String {
         let reason = switch offer.reason {
         case .cared(let deed): "\(deed)."
-        case .sent: "\(offer.partner) just sent you something."
+        case .sent: "\(offer.partnerAtStart) just sent you something."
         }
         return "\(reason) Turn on notifications to know when they do something for you, and when \(cat) misses you."
     }

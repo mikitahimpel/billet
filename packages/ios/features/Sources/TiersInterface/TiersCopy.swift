@@ -210,11 +210,9 @@ public enum TiersCopy {
   public static func howLine(partner: String) -> String {
     "You and \(partner) each rank the same cards on your own, then see both lists side by side."
   }
-  /// The partner under a small picture, where "Your partner" would not fit: their name, or
-  /// "Partner".
-  public static func shortName(_ partner: String) -> String {
-    partner == fallbackPartner ? "Partner" : partner.capitalizedFirst
-  }
+  /// The partner under a small picture, beside "You": their name, or "Your partner" over two
+  /// lines.
+  public static func pictureCaption(_ partner: String) -> String { partner.capitalizedFirst }
 
   /// The partner's name at the start of a sentence: "Your partner", or their name.
   public static func sentenceName(_ partner: String) -> String { partner.capitalizedFirst }

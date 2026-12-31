@@ -357,7 +357,7 @@
     var body: some View {
       HStack(alignment: .top, spacing: Space.l) {
         side(TiersCopy.you, lanes: Self.mine)
-        side(TiersCopy.shortName(partner), lanes: Self.theirs)
+        side(TiersCopy.pictureCaption(partner), lanes: Self.theirs)
       }
       .gameArtCard()
     }
@@ -368,7 +368,9 @@
         Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
-          .lineLimit(1)
+          .multilineTextAlignment(.center)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
 
@@ -581,7 +583,7 @@
     var body: some View {
       HStack(alignment: .top, spacing: Space.l) {
         side(TiersCopy.you, lanes: TiersPairArt.mine)
-        side(TiersCopy.shortName(partner), lanes: Self.empty)
+        side(TiersCopy.pictureCaption(partner), lanes: Self.empty)
       }
       .accessibilityHidden(true)
     }
@@ -592,7 +594,9 @@
         Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
-          .lineLimit(1)
+          .multilineTextAlignment(.center)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
       }
       .frame(maxWidth: .infinity)
     }

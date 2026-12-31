@@ -48,10 +48,10 @@ public enum WidgetFeature: String, CaseIterable, Codable, Sendable {
 
   public var title: String {
     switch self {
-    case .partnerDrawing: "Partner's last drawing"
+    case .partnerDrawing: "Your partner's last drawing"
     case .streak: "Streak"
     case .timeOfDay: "Time of day"
-    case .partnerWindow: "Partner's window"
+    case .partnerWindow: "Your partner's window"
     case .daysTogether: "Days together"
     case .nudge: "A nudge"
     case .rotatePictures: "Rotate pictures"

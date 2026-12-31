@@ -46,13 +46,13 @@ struct NoteProvider: TimelineProvider {
         let notes = NoteStore(directory: AppGroup.container)
         let note = notes.latest(notBy: couple.couple.viewer)
         let doodle = note.flatMap(notes.doodleURL(for:)).flatMap { Downsample.image(at: $0, maxPixels: 300) }
-        return NoteEntry(date: .now, note: note, author: note.map { couple.name(of: $0.author) } ?? "", doodle: doodle)
+        return NoteEntry(date: .now, note: note, author: note.map { couple.sentenceStart($0.author) } ?? "", doodle: doodle)
     }
 
     private static func sample() -> NoteEntry {
         NoteEntry(date: .now,
                   note: Note(id: UUID(), author: "M", date: .now, text: "miss you already", doodle: nil, paper: .butter),
-                  author: "Partner", doodle: nil)
+                  author: "Your partner", doodle: nil)
     }
 }
 

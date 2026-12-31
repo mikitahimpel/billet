@@ -49,7 +49,7 @@ struct MoodHeaderButton: View {
     }
 
     private var value: String {
-        let partner = state.profile.name(of: state.otherPartner)
+        let partner = state.partnerWords.sentenceStart
         return [
             mine.map { "You feel \($0.mood.title)" },
             theirs.map { "\(partner) feels \($0.mood.title)" },

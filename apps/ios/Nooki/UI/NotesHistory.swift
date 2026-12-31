@@ -37,7 +37,7 @@ struct NotesHistory: View {
                     LazyVGrid(columns: columns, spacing: Space.l + Space.xs) {
                         ForEach(month.notes) { note in
                             Button { opened = PinRoute(id: note.id) } label: {
-                                NoteCard(note: note, author: state.profile.name(of: note.author), doodleURL: state.notes.doodleURL(for: note))
+                                NoteCard(note: note, author: state.profile.sentenceStart(note.author), doodleURL: state.notes.doodleURL(for: note))
                                     .rotationEffect(note.id.polaroidTilt)
                             }
                             .buttonStyle(PressScaleStyle())

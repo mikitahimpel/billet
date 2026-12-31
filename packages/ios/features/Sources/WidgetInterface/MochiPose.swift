@@ -1,4 +1,5 @@
 import Foundation
+import ProfileInterface
 
 /// How Mochi is, in one word, from what the couple did and what she needs. She is never sad, whatever the couple does
 /// or doesn't do: a low need is a request in her own voice.
@@ -50,8 +51,9 @@ public nonisolated enum MochiPose: Equatable, Sendable {
   }
 
   /// The line under the word, about the couple.
-  public func line(partner: String, freshDrawing: Bool) -> String {
-    switch self {
+  public func line(partner: PartnerWords, freshDrawing: Bool) -> String {
+    let partner = partner.sentenceStart
+    return switch self {
     case .purring: "Love received"
     case .asleep: "Lamps are on"
     case .hungry: "Dinner is late"
@@ -67,7 +69,8 @@ public nonisolated enum MochiPose: Equatable, Sendable {
   }
 
   /// What she says in the bubble beside her: short, in her voice.
-  public func speech(partner: String, freshDrawing: Bool) -> String {
+  /// Without the partner's name she doesn't say "your partner", which would not fit the bubble.
+  public func speech(partner: PartnerWords, freshDrawing: Bool) -> String {
     switch self {
     case .purring: "Prrrr…"
     case .asleep: "Zzz…"
@@ -75,10 +78,16 @@ public nonisolated enum MochiPose: Equatable, Sendable {
     case .drowsy: "*yawn*"
     case .cuddly: "Pet me?"
     case .playful: "Play with me!"
-    case .waiting: freshDrawing ? "\(partner) sent art!" : "Where's \(partner)?"
+    case .waiting:
+      switch (partner.name, freshDrawing) {
+      case (let name?, true): "\(name) sent art!"
+      case (let name?, false): "Where's \(name)?"
+      case (nil, true): "Art for you!"
+      case (nil, false): "Where are they?"
+      }
     case .chirpy: "Mew mew!"
     case .napping: "Shh, nap time"
-    case .quiet: "Psst, \(partner) is busy"
+    case .quiet: partner.name.map { "Psst, \($0) is busy" } ?? "Psst, they're busy"
     case .idle: "Hi!"
     }
   }

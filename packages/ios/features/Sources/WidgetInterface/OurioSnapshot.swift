@@ -28,7 +28,7 @@ public struct OurioSnapshot: Hashable, Sendable {
     public struct Item: Hashable, Sendable {
       public var id: UUID
       public var text: String
-      /// Who added it, as `Couple.name(of:)` labels them.
+      /// Who added it, as a caption beside the item: a name, "You" or "Your partner".
       public var author: String
       public var done: Bool
 
@@ -107,7 +107,7 @@ public struct OurioSnapshot: Hashable, Sendable {
   public var date: Date
   /// The holder's name; nil while they skipped it.
   public var viewer: String?
-  /// The partner's label: their name or "Partner".
+  /// The partner where a caption starts with them: their name or "Your partner".
   public var partner: String
   /// The partner in a sentence.
   public var partnerWords: PartnerWords
@@ -182,7 +182,7 @@ extension OurioSnapshot {
     let cal = Calendar.current
     self.date = date
     viewer = couple.knownName(of: couple.viewer)
-    partner = couple.name(of: couple.other)
+    partner = couple.words(for: couple.other).sentenceStart
     partnerWords = couple.words(for: couple.other)
     daysTogether = couple.daysTogether(on: date)
     partnerMood = moods[couple.other]
@@ -210,7 +210,8 @@ extension OurioSnapshot {
       return ListPreview(
         id: list.id, title: list.title, icon: list.icon,
         items: (open + doneToday).prefix(Self.listRows).map {
-          .init(id: $0.id, text: $0.text, author: couple.name(of: $0.author), done: $0.done != nil)
+          .init(
+            id: $0.id, text: $0.text, author: couple.sentenceStart($0.author), done: $0.done != nil)
         },
         openCount: open.count,
         partnerAddedToday: list.items.contains {

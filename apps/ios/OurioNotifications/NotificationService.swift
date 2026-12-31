@@ -45,7 +45,7 @@ final class NotificationService: UNNotificationServiceExtension {
     static func named(_ content: UNNotificationContent) -> UNNotificationContent {
         guard let couple = CoupleStore.saved(), let payload = PushPayload(push: content.userInfo),
               let named = content.mutableCopy() as? UNMutableNotificationContent else { return content }
-        named.title = couple.name(of: couple.other)
+        named.title = couple.sentenceStart(couple.other)
         if let body = payload.bodyAfterName { named.body = body }
         return named
     }
