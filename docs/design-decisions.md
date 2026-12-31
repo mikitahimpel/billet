@@ -21,9 +21,10 @@ not a fix.
 
 - No page darkener: no brown vignette, gradient, glow or bokeh behind a tab's content. The top and
   bottom edges use the system scroll edge effect (`scrollEdgeEffectStyle`) (30 Dec 2026, TF 85).
-- Under the shared header a tab's content is never readable between its controls. The soft edge fades
-  out above the header's lower half, so a tab root takes the system's hard edge at the top, soft at the
-  bottom (`tabScrollEdges()`) (31 Dec 2026, TF 87, before build 88).
+- Under the shared header a tab's content is never readable between its controls, and the top edge is a
+  progressive blur with a light shade that thins out to nothing just below the header (chips included), with
+  no visible line: `tabScrollEdges()` (31 Dec 2026, build 88). The system's soft edge stops above the header's
+  lower half; its hard edge, a dense band with a line under it, is rejected (build 88).
 - No shadows on content cards; shadows and translucency belong to floating and modal chrome only
   (30 Dec 2026, from memoxia's rules the owner pointed to).
 - Cards on one screen share one surface; heavy opaque brown slabs are rejected (30 Dec 2026, TF 85,
