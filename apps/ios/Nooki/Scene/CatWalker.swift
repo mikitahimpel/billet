@@ -752,6 +752,7 @@ final class CatWalker {
         oneOnFoot = false
         queuedOnFoot = false
         one?.show(CatOneBody.home)
+        one?.relax()
         placeBodies()
         fade(1)
     }
@@ -1402,8 +1403,8 @@ final class CatWalker {
     private static let stillPace: Float = 1e-3
 
     /// From walking on her one body to the standing splat, for what only it does (a jump, a stretch, a crouch, a hop,
-    /// a pat): once the walk has eased out and the standing splat's paws are square, she stands in the rig's rest on
-    /// both, and one replaces the other in a frame.
+    /// a pat): once the walk has eased out, her one body has straightened out of its relaxed stand and the standing
+    /// splat's paws are square, she stands in the rig's rest on both, and one replaces the other in a frame.
     private func leaveOneOnFoot() {
         // Without a standing splat drawn she stays on her one body, the move drawn on it as far as it goes.
         guard let one, one.walks, standing.entity != nil else { return }
@@ -1411,8 +1412,10 @@ final class CatWalker {
         var waited: Float = 0
         add(until: { [unowned self] dt in
             guard oneOnFoot else { return true }
+            // Straightening over the walk would stop her legs mid-step; she straightens once it has eased out.
+            if !one.isWalking { one.squaresUp = true }
             waited += dt
-            let settled = !one.isWalking && gait.isSquare
+            let settled = !one.isWalking && one.isSquare && gait.isSquare
             guard settled || waited >= Self.squareUpLimit else { return false }
             oneOnFoot = false
             posture = .stand
@@ -1622,6 +1625,7 @@ final class CatWalker {
             if !started {
                 started = true
                 one.show(CatOneBody.stand)
+                one.arriveSquare()
                 swap(seated: true)
                 one.go(to: CatOneBody.home)
             }

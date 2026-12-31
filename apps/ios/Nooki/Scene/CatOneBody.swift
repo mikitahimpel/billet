@@ -58,7 +58,7 @@ final class CatOneBody {
 
     /// The rest pose she starts in and, sitting, returns to.
     static let home = "sit"
-    /// Her standing pose: the rig's rest, the standing splat's stance, which she walks on.
+    /// Her standing pose, which she walks on: relaxed, a little lower than the rig's rest on bent legs.
     static let stand = "stand"
     /// The loop she walks by, in place over her standing pose.
     static let walk = "walk"
@@ -298,6 +298,33 @@ final class CatOneBody {
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
 
+    /// Seconds she takes to straighten from her relaxed stand into the rig's rest, and to relax out of it.
+    static let squareTime: Float = 0.3
+    /// Whether she straightens into the rig's rest, the standing splat's stance: the two bodies line up only there,
+    /// so a cut from one to the other waits for it.
+    var squaresUp = false
+    /// 0 her own pose, 1 the rig's rest.
+    private var squareness: Float = 0
+    /// Whether she stands all the way in the rig's rest.
+    var isSquare: Bool { squareness == 1 }
+
+    /// Back from the standing splat she starts in its stance, the rig's rest, and relaxes out of it.
+    func arriveSquare() {
+        squareness = 1
+        squaresUp = false
+    }
+
+    /// Her own pose again at once, for a cut that places her anew.
+    func relax() {
+        squareness = 0
+        squaresUp = false
+    }
+
+    private func advanceSquare(_ dt: Float) {
+        let step = dt / Self.squareTime
+        squareness = squaresUp ? min(squareness + step, 1) : max(squareness - step, 0)
+    }
+
     /// The pose `action` starts from, where she has a clip for it and clips lead there from sitting.
     func base(of action: String) -> String? {
         guard let clip = actions[action], canGo(to: clip.from, from: Self.home) else { return nil }
@@ -450,6 +477,7 @@ final class CatOneBody {
         shiftWeight()
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
+        advanceSquare(dt)
         looking += ((isActing ? 0 : 1) - looking) * min(dt / Self.lookHandover, 1)
         guard skinning else { return }
         var pose = player.current
@@ -459,6 +487,10 @@ final class CatOneBody {
             var gait = walkCycle.sampleLoop(walkTime)
             if let runCycle, runShare > 0 { gait = gait.mix(runCycle.sampleLoop(runTime), runShare) }
             pose = pose.mix(gait, u)
+        }
+        if squareness > 0 {
+            let u = squareness * squareness * (3 - 2 * squareness)
+            pose = pose.mix(SkeletonPose(bones: pose.bones.count), u)
         }
         var local = pose.bones.indices.map { pose.bones[$0].pose(about: heads[$0]) }
         func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {

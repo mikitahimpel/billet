@@ -32,7 +32,7 @@ fur trained there before was blotchy and smeared. The r8 export cleans what show
 | Turning on the spot | MochiOne | No turn clips: the walk loop steps her round as she turns, as for a small turn. |
 | Lying down (loaf) | MochiOne | `sit_to_sphinx` down; `sphinx_to_stand` up; back to sitting by `sphinx_to_stand` then `stand_to_sit`. |
 | Sleeping | MochiOne | `loaf_to_sleep` down from her loaf (from sitting, `sit_to_loaf` first): her neck lowered so her chin lies on her forepaws and her face turned to the room, her tail along her side, with breath laid over it; `sleep_to_loaf` up (mochi-base `fur/sleep_face.py`: laid nose down, from the room's camera she showed only the top of her head). Not the released cat's round curl: her head is about as big as her trunk, so a ring doesn't close. With no lid bones her eyes stay open. |
-| Jumps, stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. |
+| Jumps, stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. Her one body straightens out of its relaxed stand into the rig's rest first (`CatOneBody.squareTime`, 0.3 s), and relaxes out of it when she cuts back. |
 | Habits (groom, yawn, look, ...) and the other moves | MochiOne | No clips: her behaviour moves head, ears and tail over the pose she is in, as the released seated cat does. |
 
 ![Standing still: before (the rig's rest) and after (relaxed, shifting her weight)](../images/mochi-one/stand-before-after.webp)

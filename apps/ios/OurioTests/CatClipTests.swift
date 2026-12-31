@@ -6,6 +6,11 @@ import Testing
 
 struct CatClipTests {
     private static let bones = ["hips", "chest", "head"]
+    /// Standing, no bone turns more than 40° from the rig's rest (cos 20°): her elbows give the most, about 31°.
+    private static let relaxedStandCosine: Float = 0.94
+    /// Standing, the bend in her knees weighs the sit's hip-fold shape at most this much (it is 0.06, under 0.6 mm of
+    /// its 9 mm), so the standing body keeps its own hips.
+    private static let relaxedStandFold: Float = 0.1
 
     /// A clip turning the head about x from `a` to `b` radians, with the hips lowered by `drop` at its end.
     private static func clip(_ from: String, _ to: String, frames: Int = 11, a: Float = 0, b: Float = 1,
@@ -210,9 +215,10 @@ struct CatClipTests {
         #expect(forward("loaf", "sleep") == [false])
         #expect(forward(CatOneBody.home, "sleep") == [false, false])
         #expect(forward("sleep", CatOneBody.stand) == [false, false])
-        // Standing she is in the rig's rest, the stance the standing body walks in.
+        // Standing she is close to the rig's rest, the stance the standing body walks in: her body a little lower
+        // between bent legs, her head a little lower (mochi-base stand_relax.py).
         let standing = try #require(body.library.pose(CatOneBody.stand))
-        #expect(standing.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 })
+        #expect(standing.bones.allSatisfy { abs($0.q.real) > Self.relaxedStandCosine && simd_length($0.t) < 0.02 })
         #expect(body.walks)
         // Jumps, the stretch and the tricks stay with the standing splat.
         #expect(!body.standsAlone)
@@ -233,11 +239,37 @@ struct CatClipTests {
             correctives.weights { name in names.firstIndex(of: name).map { pose.bones[$0].q } }
         }
         let library = ClipLibrary(clips: clips.filter { $0.speed == nil })
-        #expect(weights(try #require(library.pose(CatOneBody.stand))).allSatisfy { $0 < 1e-3 })
+        let standing = weights(try #require(library.pose(CatOneBody.stand)))
+        #expect(standing.allSatisfy { $0 < Self.relaxedStandFold })
         // Sitting, each side's sit shape carries nearly all of its side (mochi-base corrective.py's weights).
         let sitting = weights(try #require(library.pose(CatOneBody.home)))
         #expect(sitting.max()! > 0.9)
         #expect(sitting.reduce(0, +) < 2 + 1e-4)
+    }
+
+    @Test func standingStillTheShippedOneBodyShiftsHerWeightAndStraightensForTheStandingSplat() throws {
+        let rig = try CatRig.Files(named: "MochiOne", drawn: false, in: .main)
+        let body = try CatOneBody(CatOneBody.Files(body: rig, clips: try CatClip.all(of: "MochiOne", in: .main)))
+        func inRest() -> Bool { body.bones.allSatisfy { abs($0.q.real) > 0.9999 && simd_length($0.t) < 1e-4 } }
+        body.show(CatOneBody.stand)
+        body.update(1 / 30, look: Self.still)
+        let first = body.bones
+        body.update(1.5, look: Self.still)
+        // Her weight moves while she stands still, and that loop doesn't count as playing: she is free to go.
+        #expect(!body.isPlaying)
+        #expect(zip(first, body.bones).contains { simd_distance($0.t, $1.t) > 1e-3 })
+        #expect(!inRest())
+        // For a cut to the standing splat she straightens into its stance, the rig's rest.
+        body.squaresUp = true
+        body.update(CatOneBody.squareTime, look: Self.still)
+        #expect(body.isSquare)
+        #expect(inRest())
+        // Cut back from it, she starts in that stance and relaxes out of it.
+        body.arriveSquare()
+        body.update(1 / 30, look: Self.still)
+        #expect(!body.isSquare)
+        body.update(CatOneBody.squareTime, look: Self.still)
+        #expect(!inRest())
     }
 
     private static func loop(frames: Int = 4, speed: Float = 0.1) throws -> CatClip {
