@@ -144,16 +144,14 @@
       }
     }
 
-    /// 3D beside the buy, one row; at the accessibility sizes the buy takes the full width under 3D, as
-    /// beside it its words don't fit.
+    /// 3D beside the buy, one row in the sheet's bottom bar; at the accessibility sizes 3D is its
+    /// cube alone, so the buy keeps its words.
     private var actions: some View {
-      let row =
-        typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))
-      return row {
+      HStack(spacing: Space.s) {
         // A short word beside the cube, so the primary button keeps its label on one line on a small phone.
         Button(action: reveal) {
           Label("3D", systemImage: "cube")
+            .labelStyle(ThreeDLabelStyle(cubeOnly: typeSize.isAccessibilitySize))
             .lineLimit(1)
             .fixedSize()
         }
@@ -321,6 +319,19 @@
         default:
           break
         }
+      }
+    }
+  }
+
+  /// The cube with "3D", or the cube alone where the words would crowd the buy.
+  private struct ThreeDLabelStyle: LabelStyle {
+    let cubeOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+      if cubeOnly {
+        configuration.icon
+      } else {
+        Label(configuration)
       }
     }
   }
