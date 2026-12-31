@@ -123,7 +123,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         // The foot of a shop tile in each of its faces; every one is the same height, so a shelf's row stays level.
         HStack(spacing: Space.m) {
             TileButton(.price(90, was: 120), name: "Lamp") {}
-            TileButton(.short(missing: 40), name: "Lamp") {}
+            TileButton(.short(missing: 40, price: 140), name: "Lamp") {}
         }
         HStack(spacing: Space.m) {
             TileButton(.place, name: "Lamp") {}
