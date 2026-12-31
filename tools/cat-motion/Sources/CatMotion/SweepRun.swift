@@ -268,11 +268,13 @@ extension Stage {
     for (body, toWorld) in shown {
       body.settle()
       let underside = Underside.mask(body.name, resources: resources)
-      let moving = body.moving.contents().bindMemory(to: Float.self, capacity: 8 * body.count)
+      // Her one body's splats take 12 floats in `moving` (their log scale too), the others 8.
+      let floats = body.stride
+      let moving = body.moving.contents().bindMemory(to: Float.self, capacity: floats * body.count)
       let still = body.still.contents().bindMemory(to: Float.self, capacity: 8 * body.count)
       // The fourth still value is the splat's opacity before its sigmoid: above 0 it is more than half opaque.
       for i in stride(from: 0, to: body.count, by: every) where still[8 * i + 3] > 0 {
-        let at = toWorld * SIMD4(moving[8 * i], moving[8 * i + 1], moving[8 * i + 2], 1)
+        let at = toWorld * SIMD4(moving[floats * i], moving[floats * i + 1], moving[floats * i + 2], 1)
         points.append(([at.x, at.y, at.z], i < underside.count && underside[i]))
       }
     }
