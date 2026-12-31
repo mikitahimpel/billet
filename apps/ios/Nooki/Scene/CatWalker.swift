@@ -2070,5 +2070,24 @@ final class CatWalker {
             free = true
             keyframes([(0, contact), (0.1, forward), (0.24, settle), (0.55, .stand)], u * 0.55)
         }
+        returnOneOnFoot()
+    }
+
+    /// Back from the standing splat to her one body on foot once a move only the splat has (a jump) is over and its
+    /// paws are square: her one body takes over in a frame, in the splat's stance, the rig's rest, and relaxes out of
+    /// it. The turns and steps after it are her one body's clips; on the splat's own gait her paws slide as she turns.
+    private func returnOneOnFoot() {
+        guard let one, one.walks, standing.entity != nil else { return }
+        queuedOnFoot = true
+        var waited: Float = 0
+        add(until: { [unowned self] dt in
+            waited += dt
+            guard gait.isSquare || waited >= Self.squareUpLimit else { return false }
+            one.show(CatOneBody.stand)
+            one.arriveSquare()
+            swap(seated: true)
+            oneOnFoot = true
+            return true
+        })
     }
 }
