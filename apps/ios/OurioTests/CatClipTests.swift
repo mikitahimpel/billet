@@ -275,7 +275,12 @@ struct CatClipTests {
     @Test func inTheDonutHerTailLiesOnTheRingAndMovesFromOnePlaceToTheNextAsAClipPlays() throws {
         let files = try CatOneBody.Files(named: "MochiOne", drawn: false)
         let tails = try #require(files.bedTails)
-        #expect(Set(tails.poses.keys) == [CatOneBody.home, "loaf", "sleep"])
+        #expect(Set(tails.beds.keys) == ["base-donutbed", "catbed"])
+        let donut = try #require(tails.beds["base-donutbed"])
+        #expect(Set(donut.keys.filter { !$0.contains(">") }) == [CatOneBody.home, "loaf", "sleep"])
+        #expect(Set(donut.keys.filter { $0.contains(">") }) == ["sit>loaf#1", "loaf>sleep#1", "sleep>loaf#1"])
+        // The cat bed's loaf keeps the clip's tail (mochi-base bed_tail.py).
+        #expect(Set(try #require(tails.beds["catbed"]).keys) == [CatOneBody.home, "sleep"])
         let root = try #require(files.body.rig.bones.firstIndex { $0.name == tails.bones[0] })
         let body = try CatOneBody(files)
         func degrees(_ a: Pose, _ b: Pose) -> Float { 2 * acos(min(1, abs(simd_dot(a.q.vector, b.q.vector)))) * 180 / .pi }
@@ -286,18 +291,27 @@ struct CatClipTests {
         body.update(CatOneBody.bedTailTime, look: Self.still)
         #expect(degrees(body.bones[root], shared) < 0.1)
         // In it, her tail comes up onto the ring over `bedTailTime`.
-        body.inBed = true
+        body.inBed = "base-donutbed"
         body.update(CatOneBody.bedTailTime / 2, look: Self.still)
         let halfway = degrees(body.bones[root], shared)
         body.update(CatOneBody.bedTailTime, look: Self.still)
         let laid = degrees(body.bones[root], shared)
         #expect(halfway > 1 && halfway < laid)
         #expect(laid > 20)
+        // In a cat bed, its own tail: out of the donut's and into the cat bed's.
+        body.inBed = "catbed"
+        body.update(1 / 30, look: Self.still)
+        #expect(degrees(body.bones[root], shared) > 20)
+        body.inBed = nil
+        body.update(CatOneBody.bedTailTime * 1.1, look: Self.still)
+        #expect(degrees(body.bones[root], shared) < 0.1)
+        body.inBed = "base-donutbed"
+        body.update(CatOneBody.bedTailTime * 1.1, look: Self.still)
         // On the way to her loaf it goes from its place sitting to its place lying, turning no faster from frame to
         // frame than the clip's own tail does (her body turns as she lies down, and her tail with it).
         func fastestTurn(inBed: Bool) throws -> Float {
             let walk = try CatOneBody(files)
-            walk.inBed = inBed
+            walk.inBed = inBed ? "base-donutbed" : nil
             walk.show(CatOneBody.home)
             walk.update(CatOneBody.bedTailTime, look: Self.still)
             walk.go(to: "loaf")

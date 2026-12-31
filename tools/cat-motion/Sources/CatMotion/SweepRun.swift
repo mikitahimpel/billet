@@ -90,6 +90,7 @@ final class SweepRun {
     // DioramaScene.arrange: in the room's own bed she settles onto its dish.
     let ownBed = layout.layout.catHome()?.item == "base-donutbed"
     stage.walker.homeNestle = ownBed ? HomeCatAnchors.bedNestle : 0
+    stage.walker.homeBed = layout.layout.catHome()?.item
     if lively != nil {
       // CatDirector.liven: the places she may look at, by how much she cares for each.
       stage.walker.interests = visits.spots.compactMap { spot, destination in

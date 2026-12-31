@@ -558,6 +558,7 @@ final class DioramaScene: CatRoom {
             bed.position = [seatPoint.x, 0.014, seatPoint.z]
             walker?.homeNestle = home.item == "base-donutbed" ? HomeCatAnchors.bedNestle : 0
             walker?.homeStand = home.item == "base-donutbed" ? Self.bedOneStand : .zero
+            walker?.homeBed = home.item
             walker?.rehome(at: origin, yaw: yaw, main: treeVisit)
         } else {
             bed.isEnabled = false

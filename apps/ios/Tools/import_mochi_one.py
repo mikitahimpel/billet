@@ -17,7 +17,7 @@ Writes into Nooki/Resources:
   root's shift. CatClip's `rotations` are those rotations in world axes at rest (F R Fᵀ, F the bone's rest frame),
   relative to the parent; its `root` is the shift. The npz's `verts` and `corrective_weights` are not used: the app
   poses the mesh from `theta` and weighs the correctives itself.
-- MochiOne.bedTails.json from the clips' donut_tails.npz, her tail laid over the donut bed's ring in each rest pose.
+- MochiOne.bedTails.json from the clips' bed_tails.npz, her tail laid over a bed's rim in each rest pose there.
 - MochiOne.usdz, the body mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
 - Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
@@ -53,9 +53,9 @@ CLIP_FPS = 30
 # Loops she rests in, played over and over from their pose and back to it, by file stem: (the app's action, the pose).
 # Each ends on its first frame, so one run follows the last without a jump (mochi-base stand_relax.py).
 RESTING_LOOPS = {"stand_idle": ("standIdle", "stand")}
-# Her tail over the donut bed's ring (mochi-base donut_tail.py): per rest pose of the app's, a whole theta whose tail
-# bones are turned; only those bones are written.
-BED_TAILS = "donut_tails"
+# Her tail over a bed's rim (mochi-base bed_tail.py): per bed and rest pose of the app's, keyed `<bed>:<pose>`, a
+# whole theta whose tail bones are turned; only those bones are written.
+BED_TAILS = "bed_tails"
 TAIL_BONES = ["tail.001", "tail.002", "tail.003", "tail.004"]
 # The walk: an in-place loop at 60 frames a second, made for this forward speed (m/s; mochi-base walk_fix.py).
 WALK = "walk"
@@ -258,7 +258,7 @@ def import_clips(clips, skeleton, out):
 
 
 def write_bed_tails(clips, names, frames, out):
-    """MochiOne.bedTails.json: per rest pose, the tail bones' rotations as a clip gives them."""
+    """MochiOne.bedTails.json: per bed and rest pose, the tail bones' rotations as a clip gives them."""
     target = out / f"{NAME}.bedTails.json"
     target.unlink(missing_ok=True)
     source = clips / f"{BED_TAILS}.npz"
@@ -266,9 +266,12 @@ def write_bed_tails(clips, names, frames, out):
         return
     tails = np.load(source)
     bones = [names.index(b) for b in TAIL_BONES]
-    poses = {pose: local_quats(tails[pose].astype(float), frames)[bones].round(6).tolist() for pose in tails.files}
-    target.write_text(json.dumps({"bones": TAIL_BONES, "poses": poses}, separators=(",", ":")) + "\n")
-    print(f"bed tails: {', '.join(poses)}")
+    beds = {}
+    for key in tails.files:
+        bed, pose = key.split(":")
+        beds.setdefault(bed, {})[pose] = local_quats(tails[key].astype(float), frames)[bones].round(6).tolist()
+    target.write_text(json.dumps({"bones": TAIL_BONES, "beds": beds}, separators=(",", ":")) + "\n")
+    print(f"bed tails: {', '.join(f'{bed} ({len(poses)})' for bed, poses in beds.items())}")
 
 
 def write_simulator_mesh(out, splats):

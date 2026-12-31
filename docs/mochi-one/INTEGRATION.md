@@ -37,12 +37,15 @@ fur trained there before was blotchy and smeared. The r8 export cleans what show
 
 ![Standing still: before (the rig's rest) and after (relaxed, shifting her weight)](../images/mochi-one/stand-before-after.webp)
 
-In the donut bed her tail lies over the ring (`MochiOne.bedTails.json`, mochi-base `fur/donut_tail.py`): the shared
-rest poses curl it at the level she sits on, and the donut's dish is lower than its ring, so it ran into the ring
-behind her. Per rest pose (sit, loaf, sleep) the four tail bones are turned, as little as will do, until the tail lies
-on the donut's top as `tools/cat-motion/run.sh tops base-donutbed` gives it, placed as the walker places her settled
-there. `CatOneBody.inBed` lays it: resting, each pose's tail on the ring; between two such poses, from the one to the
-other as the clip plays; to or from standing, that pose's turn comes in or goes with the clip.
+In a bed whose floor is lower than its rim her tail lies over the rim (`MochiOne.bedTails.json`, mochi-base
+`fur/bed_tail.py`): the shared rest poses curl it at the level she sits on, which ran it into the rim behind her. Per
+bed (the donut at home, the shop's cat bed) and rest pose (sit, loaf, sleep; the cat bed's loaf keeps the clip's
+tail) the four tail bones are turned, as little as will do, until the tail lies on the bed's top as
+`tools/cat-motion/run.sh tops <item>` gives it, placed as the walker places her there; and for each way between two
+such poses, at its clip's middle. `CatOneBody.inBed` (the walker's `homeBed`, or a place's `Destination.bed`) lays
+it: resting, each pose's tail on the rim; between two such poses, from the one through the way's middle to the
+other as the clip plays; to or from standing, that pose's turn comes in or goes with the clip. Laid, only the
+tail's tip still flicks.
 
 ![In the donut bed: before (tail in the ring) and after (over it), from behind](../images/mochi-one/bed-tail-before-after.webp)
 
@@ -110,7 +113,7 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
   --export ~/Developer/mochi-base/fur/out/oldshape/r8/app \
   --clips ~/Developer/mochi-base/out/old/clips/stance   # stand_relax.py on clips/ground, the two sleep clips from clips/face,
-                                                        # donut_tails.npz from fur/donut_tail.py on those clips
+                                                        # bed_tails.npz from fur/bed_tail.py on those clips
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
 ```
 
