@@ -2,11 +2,10 @@ import QuizInterface
 import Testing
 
 struct QuizCopyTests {
-  @Test func everyTopicOfTheContentHasItsOwnPicture() {
-    let topics = ["little-things", "home", "plans", "weekends", "evenings", "future", "trips"]
-    let pictures = topics.map(QuizCopy.emoji(topic:))
-    #expect(Set(pictures).count == topics.count)
-    #expect(!pictures.contains(QuizCopy.emoji(topic: "a-topic-to-come")))
+  @Test func theHowManyLineIsLeftOutWhereTheQuestionSaysIt() {
+    #expect(QuizCopy.pickHint(question: "Pick up to two for a long weekend away.", max: 2) == nil)
+    #expect(QuizCopy.pickHint(question: "What matters most at home?", max: 2) == "Pick up to 2.")
+    #expect(QuizCopy.pickHint(question: "What matters most at home?", max: 1) == "Pick one.")
   }
 
   @Test func theSavedPageNamesThePartnerOrSaysYourPartner() {
