@@ -377,7 +377,7 @@ final class BakeStation: KitchenStation {
             let glow = Float(min(pan.brown / GoldenWindow.start, 1))
             let warm = Browning.color([1, 1 - 0.2 * glow, 1 - 0.45 * glow])
             window?.kitchenTint(warm)
-            let label = pan.inWindow ? "Golden! Open it" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Baking")
+            let label = pan.inWindow ? "Open it!" : (pan.brown > GoldenWindow.end ? "Hurry!" : "Baking")
             kit.deck.show(min(pan.brown, 1), label)
         }
         guard let result, !reported, angle.settled || angle.x > Self.openAngle * 0.95 else { return nil }
@@ -394,12 +394,10 @@ final class BakeStation: KitchenStation {
 
 // MARK: - Mix
 
-/// The stand mixer (`MixMachine`): a sideways drag moves its speed slider, notch by notch, against the wander; the
+/// The stand mixer (`MixMachine`): the tray's speed dial sets its lever, notch by notch, against the wander; the
 /// ticket's parts wait on the island and are flicked up into the bowl one by one as the batter is ready for each.
 @MainActor
 final class MixStation: KitchenStation {
-    /// Points of sideways drag that move the slider from one end to the other, and its notches.
-    private static let leverWidth: CGFloat = 200
     private static let notches = 8
     /// Points up the screen that throw a held part into the bowl.
     private static let flick: CGFloat = 30
@@ -409,7 +407,6 @@ final class MixStation: KitchenStation {
     private let mixer: SIMD3<Float>
     private let bowl: SIMD3<Float>
     private var state: MixMachine.State
-    private var lever: (point: CGPoint, from: Double)?
     private var notch = 0
     private var parts: [(model: Entity, home: SIMD3<Float>)] = []
     private var holding: (index: Int, start: CGPoint, at: TimeInterval)?
@@ -423,7 +420,6 @@ final class MixStation: KitchenStation {
     private var clock: Float = 0
     private var result: StepResult?
     private var reported = false
-    private var touched = false
 
     init(foods: [Food], kit: StationKit) {
         self.foods = foods
@@ -453,7 +449,8 @@ final class MixStation: KitchenStation {
             parts.append((model, home))
         }
         let first = foods.first?.title.lowercased() ?? "first part"
-        kit.deck.say("Tap the \(first) to drop it in, then set the speed")
+        kit.deck.say("Tap the \(first) to drop it in, then slide the speed into the green")
+        kit.deck.dialMoved = { [weak self] in self?.setLever($0) }
     }
 
     /// How a part waits on the island: the batter in its bowl, an egg whole, fruit cut.
@@ -486,35 +483,30 @@ final class MixStation: KitchenStation {
 
     var cue: GameCue? {
         guard let mixer = mixerState else { return nil }
-        if mixer.added < mixer.ready, mixer.waiting, parts.indices.contains(mixer.added), holding == nil {
-            return GameCue(step: 40 + mixer.added, gesture: .tap, at: parts[mixer.added].home)
+        guard mixer.added < mixer.ready, mixer.waiting, parts.indices.contains(mixer.added), holding == nil else {
+            return nil
         }
-        guard !touched else { return nil }
-        return GameCue(step: 49, gesture: .drag(to: mixer.added > 0 ? bowl + [0.06, 0, 0.04] : bowl),
-                       at: bowl + [-0.04, 0, 0.04])
+        return GameCue(step: 40 + mixer.added, gesture: .tap, at: parts[mixer.added].home)
     }
 
     func began(_ touch: GameTouch) {
         guard let mixer = mixerState else { return }
-        if parts.indices.contains(mixer.added), touch.distance(to: parts[mixer.added].home) < 0.05,
-           !flying.contains(where: { $0.index == mixer.added }) {
-            holding = (mixer.added, touch.point, ProcessInfo.processInfo.systemUptime)
-            return
-        }
-        touched = true
-        lever = (touch.point, mixer.lever)
+        guard parts.indices.contains(mixer.added), touch.distance(to: parts[mixer.added].home) < 0.05,
+              !flying.contains(where: { $0.index == mixer.added }) else { return }
+        holding = (mixer.added, touch.point, ProcessInfo.processInfo.systemUptime)
     }
 
     func moved(_ touch: GameTouch) {
-        if let holding {
-            if let point = touch.onPlane(y: KitchenPlaces.islandTop + 0.03) {
-                parts[holding.index].model.position = point
-            }
-            if holding.start.y - touch.point.y > Self.flick { throwIn(holding.index) }
-            return
+        guard let holding else { return }
+        if let point = touch.onPlane(y: KitchenPlaces.islandTop + 0.03) {
+            parts[holding.index].model.position = point
         }
-        guard let lever else { return }
-        let raw = lever.from + Double((touch.point.x - lever.point.x) / Self.leverWidth)
+        if holding.start.y - touch.point.y > Self.flick { throwIn(holding.index) }
+    }
+
+    /// The dial slid to `raw`: the lever snaps to its notches, with a detent at each.
+    private func setLever(_ raw: Double) {
+        guard mixerState != nil else { return }
         let step = 1 / Double(Self.notches)
         let snapped = (min(max(raw, 0), 1) / step).rounded() * step
         let now = Int((snapped / step).rounded())
@@ -526,7 +518,6 @@ final class MixStation: KitchenStation {
     }
 
     func ended(_ touch: GameTouch?) {
-        lever = nil
         guard let holding else { return }
         self.holding = nil
         // A tap on the food drops it in, as a flick does.
@@ -576,6 +567,7 @@ final class MixStation: KitchenStation {
         state = next
         for case .finished(let done) in outputs {
             result = done
+            kit.deck.dial = nil
             kit.deck.cheer()
         }
         flying = flying.compactMap { entry in
@@ -607,11 +599,13 @@ final class MixStation: KitchenStation {
            !flying.contains(where: { $0.index == mixer.added }), mixer.added < mixer.ready {
             parts[mixer.added].model.position = parts[mixer.added].home + [0, abs(sin(clock * 5)) * 0.008, 0]
         }
+        kit.deck.show(GameDial(label: "Speed", value: mixer.lever, actual: mixer.speed, band: MixMachine.band,
+                               notches: Self.notches))
         if mixer.waiting, mixer.added < mixer.parts, foods.indices.contains(mixer.added) {
             kit.deck.show(mixer.progress, foods[mixer.added].title)
         } else {
-            let label = mixer.inBand ? "Just right" : (mixer.speed < 0.5 ? "Faster" : "Slower")
-            kit.deck.show(mixer.progress, label, detail: mixer.inBand ? nil : "Speed")
+            // How the speed reads is the dial's to say; the meter only counts the batter coming together.
+            kit.deck.show(mixer.progress, "Mixing")
         }
     }
 
@@ -619,6 +613,8 @@ final class MixStation: KitchenStation {
         kit.feel.stop()
         beater?.orientation = simd_quatf()
         knob?.position = knobHome
+        kit.deck.dial = nil
+        kit.deck.dialMoved = { _ in }
         root.removeFromParent()
     }
 }
