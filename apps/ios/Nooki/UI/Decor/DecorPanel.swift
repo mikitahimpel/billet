@@ -17,29 +17,30 @@ struct DecorPanel: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 0) {
-                // The header and the actions keep their own height, so the closet is the stack's only flexible
-                // part: a short closet otherwise leaves height the stack offers them in one pass and not the
-                // next, and the card is sized taller than what it draws.
-                header
+        // On the system glass, as the header's and the tab bar's controls are: the panel floats over the room.
+        VStack(alignment: .leading, spacing: 0) {
+            // The header and the actions keep their own height, so the closet is the stack's only flexible
+            // part: a short closet otherwise leaves height the stack offers them in one pass and not the
+            // next, and the card is sized taller than what it draws.
+            header
+                .fixedSize(horizontal: false, vertical: true)
+            if let selected {
+                controls(for: selected)
+                    .padding(.top, Space.m)
+            } else {
+                closet
+                    .padding(.top, Space.m)
+                actionRow
                     .fixedSize(horizontal: false, vertical: true)
-                if let selected {
-                    controls(for: selected)
-                        .padding(.top, Space.m)
-                } else {
-                    closet
-                        .padding(.top, Space.m)
-                    actionRow
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, Space.l)
-                }
+                    .padding(.top, Space.l)
             }
         }
+        .padding(CardMetrics.padding)
+        .glassPanel()
         // One geometry for the card and everything on it: the tiles ride the panel's transition instead of
         // animating to their own frames inside it.
         .geometryGroup()
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, TabMetrics.side)
         .padding(.bottom, Space.m)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("decorPanel")
@@ -79,8 +80,7 @@ struct DecorPanel: View {
     }
 
     private func doneButton(fullWidth: Bool) -> some View {
-        Button("Done") { done() }
-            .buttonStyle(PrimaryButtonStyle(fullWidth: fullWidth))
+        GlassPillButton("Done", prominent: true, fullWidth: fullWidth) { done() }
             .accessibilityIdentifier("decorDone")
     }
 
@@ -130,15 +130,15 @@ struct DecorPanel: View {
 
     @ViewBuilder private var turnButtons: some View {
         if machine.canTurn {
-            PillButton("Rotate", symbol: "rotate.right", fullWidth: true) { state.decor.send(.turned) }
+            GlassPillButton("Rotate", symbol: "rotate.right", fullWidth: true) { state.decor.send(.turned) }
                 .accessibilityIdentifier("decorRotate")
-            PillButton("45°", symbol: "rotate.right", fullWidth: true) { state.decor.send(.turnedFine) }
+            GlassPillButton("45°", symbol: "rotate.right", fullWidth: true) { state.decor.send(.turnedFine) }
                 .accessibilityIdentifier("decorRotateFine")
         }
     }
 
     @ViewBuilder private var keepButtons: some View {
-        PillButton("Store", symbol: "tray.and.arrow.down", fullWidth: true) { state.decor.send(.stored) }
+        GlassPillButton("Store", symbol: "tray.and.arrow.down", fullWidth: true) { state.decor.send(.stored) }
             .accessibilityIdentifier("decorStore")
         undoButton(fullWidth: true)
     }
@@ -249,7 +249,7 @@ struct DecorPanel: View {
 
     @ViewBuilder private func undoButton(fullWidth: Bool) -> some View {
         if machine.book.undo != nil {
-            PillButton("Undo", symbol: "arrow.uturn.backward", fullWidth: fullWidth) { state.decor.send(.undone) }
+            GlassPillButton("Undo", symbol: "arrow.uturn.backward", fullWidth: fullWidth) { state.decor.send(.undone) }
                 .accessibilityIdentifier("decorUndo")
         }
     }
@@ -270,7 +270,7 @@ struct DecorPanel: View {
     }
 
     @ViewBuilder private var actionButtons: some View {
-        PillButton("Reset room", symbol: "arrow.counterclockwise", fullWidth: true) { confirmingReset = true }
+        GlassPillButton("Reset room", symbol: "arrow.counterclockwise", fullWidth: true) { confirmingReset = true }
             .accessibilityIdentifier("decorReset")
         undoButton(fullWidth: true)
     }

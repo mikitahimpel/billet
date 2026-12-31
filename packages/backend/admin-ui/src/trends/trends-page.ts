@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ReloadPanel } from "../flags/flags-api.ts";
-import { ListSavedFunnels } from "../funnels/funnels-api.ts";
+import { ListJourneys } from "../journeys/journeys-api.ts";
 import { AdminRoute, pushHistory } from "../routes.ts";
 import { ChartCard, ChartTable, LineChart, StatGrid, StatTile } from "../ui/chart.ts";
 import { countDelta, tileDelta } from "../ui/delta.ts";
@@ -53,7 +53,7 @@ const TrendsPageDef = Html.component({
   model: Schema.Struct({ hovered: Schema.NullOr(Schema.Number) }),
   message: TrendsPageMessage,
   queries: {
-    events: { query: ListSavedFunnels, args: () => ({}) },
+    events: { query: ListJourneys, args: () => ({}) },
     trends: {
       query: GetTrends,
       args: ({ props }) => {

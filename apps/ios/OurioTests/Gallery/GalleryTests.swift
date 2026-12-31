@@ -32,7 +32,7 @@ import Wire
         let name = "screen-\(screen.rawValue)-\(variant.rawValue)"
         // A task of the view never runs while the drawing waits on the run loop, so a screen that loads is given the
         // answer it would have by the time it is drawn.
-        let model = await screen.loaded()
+        let model = await screen.loaded(variant)
         let image = try #require(Snapshot.render(screen.view(model), variant: variant, fits: false), "\(name) drew nothing")
         try Snapshot.match(image, name: name)
     }
@@ -97,7 +97,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         case whatsNew
     }
 
-    @MainActor func loaded() async -> Loaded {
+    @MainActor func loaded(_ variant: Snapshot.Variant) async -> Loaded {
         switch self {
         case .inbox: return await inbox(.items)
         case .inboxEmpty: return await inbox(.empty)
@@ -131,8 +131,9 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             await model.buy(model.packs[0])
             return .coins(model)
         case .plus: return await Self.plusOffered()
-        case .parcel: return Self.parcel(picked: nil)
-        case .parcelPicked: return Self.parcel(picked: .item(RoomItemId("floorcushion-sage")))
+        case .parcel: return await Self.parcel(picked: nil, variant: variant)
+        case .parcelPicked:
+            return await Self.parcel(picked: .item(RoomItemId("floorcushion-sage")), variant: variant)
         case .whatsNew: return .whatsNew
         }
     }
@@ -148,6 +149,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         model.send(PlusMachine.Event.changed)
         while !Self.offers(model.state) { await Task.yield() }
         model.send(PlusMachine.Event.planPicked(.yearly))
+        // The sheet's pictures decode off the main thread as they come in; the drawing doesn't wait for that.
+        await PlusSheet.prewarm(petName: "Tofu")
         return .plus(model, HomeState(stores: .live(events: .none, directory: scratchFolder())).shop)
     }
 
@@ -157,14 +160,18 @@ enum GalleryScreen: String, CaseIterable, Sendable {
     }
 
     /// A parcel just opened on a pair that owns nothing; the server is never asked.
-    @MainActor private static func parcel(picked: ParcelOffer?) -> Loaded {
+    @MainActor private static func parcel(picked: ParcelOffer?, variant: Snapshot.Variant) async -> Loaded {
         let client = PlusClient(
             read: { () throws(TransportError) in throw TransportError.network("gallery") },
             open: { _ throws(TransportError) in throw TransportError.network("gallery") })
         let model = PlusModel(payments: nil, client: client) { _ in }
         model.send(ParcelMachine.Event.parcelTapped(Parcel(id: "gallery", arrived: "2026-12-01")))
         if let picked { model.send(ParcelMachine.Event.offerPicked(picked)) }
-        return .parcel(model, HomeState(stores: .live(events: .none, directory: scratchFolder())).shop)
+        let shop = HomeState(stores: .live(events: .none, directory: scratchFolder())).shop
+        // The grid's pictures decode off the main thread as they come in; the drawing doesn't wait for that.
+        await ParcelChooser.prewarm(
+            shop: shop, petName: "Tofu", accessibility: variant.dynamicType.isAccessibilitySize)
+        return .parcel(model, shop)
     }
 
     @MainActor private func inbox(_ scenario: InboxFixture.Scenario) async -> Loaded {

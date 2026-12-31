@@ -53,13 +53,13 @@ struct HomeVisits {
 
   /// DioramaScene.arrange: the room's own pieces, each visit starting with the hop down from her bed.
   private static func ownPieces(_ layout: DecorLayout) -> [NookiSpot: CatWalker.Destination] {
-    let from = floored(layout.spawnSpot())
+    let from = floored(layout.bedTakeoff())
     var spots: [NookiSpot: CatWalker.Destination] = [:]
     // RoomController+Decor cuts a visit whose piece she cannot get to.
     func open(_ name: String) -> Bool { layout.canVisit(name) }
     if open("ball"), let stop = layout.visitStop("ball") {
       let to = floored(stop)
-      let pounces = layout.canHop(from: layout.spawnSpot(), to: stop)
+      let pounces = layout.canHop(from: layout.bedTakeoff(), to: stop)
       spots[.ball] = .init(
         id: "ball", path: [.init(at: from, move: .jump), .init(at: to, move: pounces ? .jump : .walk)],
         rest: atan2(-(to.x - from.x), -(to.z - from.z)), play: true)
@@ -99,7 +99,7 @@ struct HomeVisits {
 
   /// RoomController+Decor.cat(places:): down from her bed, to the floor beside the piece, then up onto a seat.
   private static func placed(_ layout: DecorLayout) -> [NookiSpot: CatWalker.Destination] {
-    let spawn = layout.spawnSpot()
+    let spawn = layout.bedTakeoff()
     var spots: [NookiSpot: CatWalker.Destination] = [:]
     for plan in layout.catSpots() {
       var path: [CatWalker.Waypoint] = [
@@ -122,7 +122,8 @@ struct HomeVisits {
         case .catBed: .catBed
         case .crate: .crate
         }
-      spots[spot] = CatWalker.Destination(id: "placed.\(plan.use.rawValue)", path: path, rest: yaw)
+      spots[spot] = CatWalker.Destination(
+        id: "placed.\(plan.use.rawValue)", path: path, rest: yaw, bed: plan.top == nil ? nil : plan.item)
     }
     return spots
   }

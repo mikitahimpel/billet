@@ -49,17 +49,32 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.sheetGround) private var ground
+  /// Handed to the first measure of a fitted sheet, so it lays out at this sheet's type size, in its
+  /// appearance and language. Only these reach it: a fitted sheet's content reads any model from the
+  /// environment as an optional.
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.locale) private var locale
   /// The content with its padding, the header, the actions and the bar over them: what a fitted
   /// detent adds up.
   @State private var fitHeight: CGFloat = 0
+  /// `firstFit`, kept so the body's later passes before the first layout don't measure again.
+  @State private var firstFitCache = FirstFitCache()
   @State private var headerHeight: CGFloat = 0
   @State private var actionsHeight: CGFloat = 0
   @State private var barHeight: CGFloat = 0
-  /// The tallest this sheet has been: its large height, which the first layout (large alone) reaches.
+  /// The tallest this sheet has been: its large height once it has stood at large.
   @State private var tallest: CGFloat = 0
   @State private var askingToDiscard = false
   /// A page pushed with `expandsSheet()` took the sheet to full height, until the root shows again.
   @State private var expanded = false
+  /// The sheet has finished sliding up. Until then it keeps its first measure: on the way the bar
+  /// and the content pass through other sizes, and a detent that followed them would cut the slide
+  /// short.
+  @State private var arrived = false
+  /// The person dragged the sheet up to large; until then a fitted sheet stands at its content's
+  /// height and a medium one at medium.
+  @State private var draggedLarge = false
   /// When this sheet's body first ran, for `FrameTimings`.
   @State private var opened = CACurrentMediaTime()
 
@@ -89,6 +104,9 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
           $0.safeAreaInsets.top
         } action: {
           barHeight = ceil($0)
+          #if canImport(UIKit)
+            if arrived, barHeight > 0 { SheetFit.bar = barHeight }
+          #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(ground == .glass ? Color.clear : Ink.screen)
@@ -100,11 +118,10 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
         // Back at the root from a page that expanded the sheet: a fitted sheet would otherwise stay
         // at full height with its few rows at the top.
         .onAppear(perform: collapse)
-        .confirmationDialog(
-          "Discard changes?", isPresented: $askingToDiscard, titleVisibility: .visible
+        .destructiveConfirmation(
+          "Discard changes?", action: "Discard changes", isPresented: $askingToDiscard
         ) {
-          Button("Discard changes", role: .destructive) { dismiss() }
-          Button("Keep editing", role: .cancel) {}
+          dismiss()
         }
     }
     .onGeometryChange(for: CGFloat.self) {
@@ -115,11 +132,15 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
     #if canImport(UIKit)
       .onAppear { FrameTimings.sheetAppeared(title, body: opened) }
     #endif
+    .task {
+      try? await Task.sleep(for: Self.arrival)
+      arrived = true
+    }
     // On the stack, not its root, so the pages pushed onto it get it too.
     .environment(\.expandSheet, SheetExpansion { expand() })
     .interactiveDismissDisabled(hasChanges ?? false)
     .tint(.honey)
-    .presentationDetents(detents)
+    .presentationDetents(detents, selection: selection)
     .presentationDragIndicator(Look.current == .dusk ? .hidden : .visible)
     .overlay(alignment: .top) { grabber }
     .presentationBackground { groundView }
@@ -148,24 +169,37 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
   @ViewBuilder private func body(of content: Content) -> some View {
     if scrolls {
       ScrollView {
-        SheetContent(content: content, centresEmptyState: size != .fit)
-          .padding(.horizontal, Space.gutter)
-          .padding(.vertical, Space.pageEdge)
-          .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-          } action: {
-            fitHeight = ceil($0)
-          }
-          .frame(maxWidth: .infinity, alignment: .top)
+        VStack(spacing: 0) {
+          SheetContent(content: content, centresEmptyState: size != .fit)
+          secondaryActions
+        }
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.pageEdge)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: {
+          fitHeight = ceil($0)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
       .modifier(SheetHeaderSlot(header: header, height: $headerHeight))
-      .modifier(ActionsBar(actions: actions, height: $actionsHeight))
+      .modifier(ActionsBar(actions: actions, height: $actionsHeight, inSystemBar: true))
     } else {
       content
-        .modifier(ActionsBar(actions: actions, height: $actionsHeight))
+        .modifier(ActionsBar(actions: actions, height: $actionsHeight, inSystemBar: false))
+    }
+  }
+
+  /// The actions' quieter secondary, last in the content: the system bottom bar holds only the
+  /// primary row.
+  @ViewBuilder private var secondaryActions: some View {
+    if #available(iOS 26, macOS 26, *), Actions.self != EmptyView.self {
+      actions
+        .environment(\.actionsInSystemBar, true)
+        .environment(\.actionSlotPart, .secondary)
     }
   }
 
@@ -183,17 +217,82 @@ public struct BilletSheet<Content: View, Header: View, Actions: View>: View {
   /// keep the sheet an inset card even at full height, with the room showing at its sides.
   private var detents: Set<PresentationDetent> {
     if expanded { return [.large] }
-    return switch size {
-    case .fit where scrolls && fitHeight > 0 && fitted < tallest - Self.nearLarge:
-      [.height(fitted), .large]
-    case .fit, .large: [.large]
-    case .medium: [.medium]
-    case .mediumLarge: [.medium, .large]
+    switch size {
+    case .fit where scrolls: return fitDetent.map { [$0, .large] } ?? [.large]
+    case .fit, .large: return [.large]
+    case .medium: return [.medium]
+    case .mediumLarge: return [.medium, .large]
+    }
+  }
+
+  /// A fitted sheet's height, nil when its content would fill the screen anyway. The measure on
+  /// screen replaces the first one off screen as soon as it lands.
+  private var fitDetent: PresentationDetent? {
+    let first = firstFit
+    let height = fitHeight > 0 && (arrived || first == 0) ? fitted : first
+    // A sheet that opened at its fitted height has only been that tall: the window says how tall
+    // large is until the sheet has been there.
+    #if canImport(UIKit)
+      let large = max(tallest, SheetFit.largeHeight)
+    #else
+      let large = tallest
+    #endif
+    let fits = large == 0 || height < large - Self.nearLarge
+    return height > 0 && fits ? .height(height) : nil
+  }
+
+  /// Held on the fitted height as it is measured again: a height detent that left the set
+  /// unselected would send the sheet to large.
+  private var selection: Binding<PresentationDetent> {
+    Binding {
+      if expanded || draggedLarge { return .large }
+      switch size {
+      case .fit where scrolls: return fitDetent ?? .large
+      case .fit, .large: return .large
+      case .medium, .mediumLarge: return .medium
+      }
+    } set: { detent in
+      draggedLarge = detent == .large
     }
   }
 
   /// A custom detent's height leaves out the home indicator's inset, which the system adds under it.
   private var fitted: CGFloat { barHeight + headerHeight + fitHeight + actionsHeight }
+
+  /// The fitted height before the sheet has laid out once, measured off screen from the same parts.
+  /// A sheet that opened at large and then shrank to its content would carry its bottom actions
+  /// in below the screen's edge after the sheet had arrived; measured first, the sheet and its
+  /// actions arrive in one movement.
+  private var firstFit: CGFloat {
+    if let height = firstFitCache.height { return height }
+    #if canImport(UIKit)
+      let parts = VStack(spacing: 0) {
+        if Header.self != EmptyView.self {
+          VStack(alignment: .leading, spacing: SheetHeaderMetrics.spacing) { header }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Space.gutter)
+            .padding(.bottom, SheetHeaderMetrics.bottom)
+        }
+        SheetContent(content: content, centresEmptyState: false)
+          .padding(.horizontal, Space.gutter)
+          .padding(.vertical, Space.pageEdge)
+          .frame(maxWidth: .infinity, alignment: .top)
+        actions
+      }
+      .environment(\.dynamicTypeSize, typeSize)
+      .environment(\.colorScheme, colorScheme)
+      .environment(\.locale, locale)
+      .environment(\.sheetMeasuring, true)
+      let height = SheetFit.bar + SheetFit.height(of: parts)
+    #else
+      let height: CGFloat = 0
+    #endif
+    firstFitCache.height = height
+    return height
+  }
+
+  /// How long a sheet takes to slide up: the system's presentation spring, with room to settle.
+  private static var arrival: Duration { .milliseconds(600) }
 
   /// A fitted detent this close to large reads as large: the system would keep it an inset card.
   private static var nearLarge: CGFloat { Size.control }
@@ -295,9 +394,9 @@ extension ContainerValues {
   @Entry var isEmptyState = false
 }
 
-/// A sheet's content, pinned to the top. An `EmptyState` that is the whole content fills the
-/// scroll view's visible height inside the padding, so it sits centred between the bar and the
-/// actions from the first frame, at any length of its text.
+/// A sheet's content, pinned to the top. An `EmptyState` that is the whole content fills at least
+/// the scroll view's visible height inside the padding, so it sits centred between the bar and the
+/// actions from the first frame, and scrolls when its text is longer than that.
 private struct SheetContent<Content: View>: View {
   let content: Content
   /// False in a fitted sheet, which hugs its content and so centres it already.
@@ -308,13 +407,42 @@ private struct SheetContent<Content: View>: View {
       if centresEmptyState, subviews.count == 1, let only = subviews.first,
         only.containerValues.isEmptyState
       {
-        only.containerRelativeFrame(.vertical) { length, _ in
-          max(0, length - 2 * Space.pageEdge)
+        // The clear layer sets the least height; a taller state at large text grows past it and
+        // scrolls instead of being squeezed.
+        ZStack {
+          Color.clear.containerRelativeFrame(.vertical) { length, _ in
+            max(0, length - 2 * Space.pageEdge)
+          }
+          only
         }
       } else {
-        VStack { subviews }
+        VStack {
+          ForEach(subviews) { subview in
+            SheetColumn { subview }
+          }
+        }
       }
     }
+  }
+}
+
+/// One row of a sheet at the column's width, from the gutter. A row that asks for more (a long
+/// badge beside a long price) spills past its own trailing edge; it never widens the column and
+/// takes every other row off the gutter with it.
+private struct SheetColumn: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let row = subviews.first else { return .zero }
+    let size = row.sizeThatFits(proposal)
+    guard let width = proposal.width, width.isFinite else { return size }
+    return CGSize(width: min(size.width, width), height: size.height)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(
+      at: bounds.origin, anchor: .topLeading,
+      proposal: ProposedViewSize(width: bounds.width, height: proposal.height))
   }
 }
 
@@ -345,17 +473,50 @@ private struct SheetHeaderSlot<Header: View>: ViewModifier {
 private struct ActionsBar<Actions: View>: ViewModifier {
   let actions: Actions
   @Binding var height: CGFloat
+  /// False for content that scrolls itself (a `List`): it keeps both rows in a safe area bar, as
+  /// it has no end of its own to put the secondary at.
+  let inSystemBar: Bool
+  @State private var width: CGFloat = 0
 
   func body(content: Content) -> some View {
     if Actions.self == EmptyView.self {
       content
-    } else if #available(iOS 26, macOS 26, *) {
+    } else if #available(iOS 26, macOS 26, *), !inSystemBar {
       content.safeAreaBar(edge: .bottom, spacing: 0) { measured }
+    } else if #available(iOS 26, macOS 26, *) {
+      // The system's bottom bar, not a safe area bar of ours: under it the system draws its soft
+      // scroll edge, which it left out under a `safeAreaBar` in a presented sheet, so the rows read
+      // through the buttons. The bar lays its items out at their own width; the actions take the
+      // column's.
+      content
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          width = $0
+        }
+        .toolbar {
+          ToolbarItem(placement: Self.systemBar) {
+            measured
+              .environment(\.actionsInSystemBar, true)
+              .environment(\.actionSlotPart, .primary)
+              .labelStyle(.titleAndIcon)
+              .frame(width: max(0, width - 2 * Space.gutter))
+          }
+          .sharedBackgroundVisibility(.hidden)
+        }
     } else {
       content.safeAreaInset(edge: .bottom, spacing: 0) {
         measured.background { Ink.screen.ignoresSafeArea() }
       }
     }
+  }
+
+  private static var systemBar: ToolbarItemPlacement {
+    #if os(iOS)
+      .bottomBar
+    #else
+      .automatic
+    #endif
   }
 
   private var measured: some View {
@@ -464,16 +625,23 @@ extension EnvironmentValues {
 
 extension View {
   /// iOS 26 soft scroll edges; every scroll view uses this, `Page` and `BilletSheet` already do.
-  public func ourioScrollEdges() -> some View { modifier(SoftScrollEdges()) }
+  public func ourioScrollEdges() -> some View { modifier(SoftScrollEdges(hardTop: false)) }
+
+  /// A tab root's scroll edges, under the shared header: the system's hard edge at the top, soft at
+  /// the bottom. The soft edge fades out above the header's lower half, so a line passing behind
+  /// its round controls could still be read between them.
+  public func tabScrollEdges() -> some View { modifier(SoftScrollEdges(hardTop: true)) }
 }
 
 private struct SoftScrollEdges: ViewModifier {
+  let hardTop: Bool
   @Environment(\.softScrollEdges) private var soft
 
   func body(content: Content) -> some View {
     if #available(iOS 26, macOS 26, *) {
       content
-        .scrollEdgeEffectStyle(.soft, for: .top).scrollEdgeEffectStyle(.soft, for: .bottom)
+        .scrollEdgeEffectStyle(hardTop ? .hard : .soft, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrollEdgeEffectHidden(!soft, for: .all)
     } else {
       content
@@ -502,10 +670,10 @@ extension View {
     }
   }
 
-  /// The screen's ground behind the bars over this scroll view (a sheet's title bar, the tabs'
-  /// shared header), drawn only once content scrolls under them, so a row never reads through the
-  /// title. At rest nothing shows. `Page`, `TabPage` and `BilletSheet` apply it; a tab root with a
-  /// scroll view of its own applies it there. Applies `ourioScrollEdges()`.
+  /// The top edge of a sheet or page over this scroll view: on iOS 26 and later the system's soft
+  /// edge under the title, with the content running up to the sheet's edge; before, the screen's
+  /// ground behind the title once content scrolls under it. `Page` and `BilletSheet` apply it.
+  /// Applies `ourioScrollEdges()`.
   public func scrollGround() -> some View {
     modifier(ScrollHeader(header: Color.clear.frame(height: 0), clearAtRest: true))
   }
@@ -520,7 +688,7 @@ enum SheetHeaderMetrics {
 private struct ScrollHeader<Header: View>: ViewModifier {
   let header: Header
   /// The ground draws nothing until the content scrolls: over a backdrop that isn't the sheet's
-  /// colour (the tabs' room-lit ground) it would show as a band at rest.
+  /// colour it would show as a band at rest.
   let clearAtRest: Bool
   @Environment(\.sheetGround) private var ground
   /// How far the content has scrolled up under the header, 0 at rest.
@@ -531,9 +699,13 @@ private struct ScrollHeader<Header: View>: ViewModifier {
   private var fade: Double { Double(min(1, max(0, scrolled / Space.l))) }
 
   func body(content: Content) -> some View {
-    if #available(iOS 26, macOS 26, *) {
-      // The system's edge effect is not drawn under a bar inside a sheet's navigation stack, so the
-      // header carries the sheet's ground itself, up through the title bar and fading out below.
+    if #available(iOS 26, macOS 26, *), clearAtRest {
+      // No header of its own: the content runs up to the sheet's edge under the title, softened by
+      // the system's edge as everywhere else, with no ground of ours cutting it off below the bar.
+      content.ourioScrollEdges()
+    } else if #available(iOS 26, macOS 26, *) {
+      // A pinned header carries the sheet's ground itself, up through the title bar and fading out
+      // below, so the rows never read through its chips or field.
       content
         .ourioScrollEdges()
         // The header's own ground does the fading; the system's soft edge under a bar would also blur the
@@ -689,5 +861,61 @@ private struct InlineSheet<Content: View>: View {
         PrimaryButton("Share") {}
       }
     }
+  }
+}
+
+/// A box, so the body can keep the first measure without changing state while it runs.
+@MainActor private final class FirstFitCache {
+  var height: CGFloat?
+}
+
+#if canImport(UIKit)
+  /// Measures a fitted sheet before it is shown, from the key window's size.
+  @MainActor enum SheetFit {
+    /// The title bar of a sheet with its grabber, as the last sheet measured it once it had arrived;
+    /// the first sheet of a launch uses the height it has on iOS 26 and 27.
+    static var bar: CGFloat = 70
+
+    private static var window: UIWindow? {
+      let windows = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .filter { $0.activationState == .foregroundActive }
+        .flatMap(\.windows)
+      return windows.first(where: \.isKeyWindow) ?? windows.first
+    }
+
+    /// How tall a sheet at the large detent is: the window less the status bar and the gap the
+    /// system leaves above a sheet.
+    static var largeHeight: CGFloat {
+      guard let window else { return 0 }
+      return window.bounds.height - window.safeAreaInsets.top - Space.s
+    }
+
+    /// The height `view` takes at the window's width. Laid out off screen: nothing in it appears, so
+    /// its `onAppear` and `task` don't run.
+    static func height(of view: some View) -> CGFloat {
+      guard let width = window?.bounds.width else { return 0 }
+      let host = UIHostingController(rootView: view.fixedSize(horizontal: false, vertical: true))
+      let size = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+      return ceil(size.height)
+    }
+  }
+#endif
+
+extension EnvironmentValues {
+  /// True while a fitted sheet lays its content out off screen to learn its height.
+  @Entry public var sheetMeasuring = false
+}
+
+/// Content a fitted sheet leaves out of its off-screen measure: a 3D scene or a UIKit view that is
+/// costly to make and doesn't change the layout, inside a frame that sets its size.
+public struct LeftOutOfMeasure<Content: View>: View {
+  let content: Content
+  @Environment(\.sheetMeasuring) private var measuring
+
+  public init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+  public var body: some View {
+    if !measuring { content }
   }
 }

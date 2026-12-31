@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A poster on a shelf that scrolls sideways: the art full bleed and square on top, the name on a
-/// paper ribbon laid over the art's lower edge, and one status line under it. `emphasis` tints the
+/// A poster on a shelf that scrolls sideways: the art full bleed and square on top, the name under
+/// it as a card's title, clear of the art, and one status line under the name. `emphasis` tints the
 /// status when it asks something of the viewer ("Your turn"). The art is a `PosterScene`.
 public struct PosterCard<Art: View>: View {
   let title: String
@@ -36,21 +36,25 @@ public struct PosterCard<Art: View>: View {
               topLeadingRadius: Radius.card, topTrailingRadius: Radius.card, style: .continuous)
           )
           .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: Space.s) {
-          ribbon
-            .padding(.top, -PosterMetrics.ribbonOverlap)
+        VStack(alignment: .leading, spacing: Space.xxs) {
+          Text(title)
+            .font(.ourioHeadline)
+            .foregroundStyle(Ink.text)
+            .lineLimit(1)
           Text(status)
             .font(.ourioCallout.weight(emphasis ? .semibold : .medium))
             .foregroundStyle(emphasis ? Ink.accentText : Ink.textSecondary)
-            // A fixed number of lines: a status that changes with the game never changes the shelf's height.
-            .lineLimit(statusLines, reservesSpace: true)
+            .lineLimit(statusLines)
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
             .animation(Motion.fade(), value: status)
         }
-        .padding([.horizontal, .bottom], CardMetrics.padding)
+        .padding(CardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .topLeading)
       }
+      // As tall as the shelf's row, which is as tall as its longest status: the posters of a row
+      // share one height, and none keeps an empty band for a line it doesn't have.
+      .frame(maxHeight: .infinity, alignment: .top)
       .cardSurface()
       .contentShape(.rect(cornerRadius: Radius.card))
     }
@@ -61,21 +65,6 @@ public struct PosterCard<Art: View>: View {
   private var statusLines: Int {
     typeSize.isAccessibilitySize ? PosterMetrics.statusLinesLargeText : PosterMetrics.statusLines
   }
-
-  private var ribbon: some View {
-    let paper = RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-    return Text(title)
-      .font(.ourioHeadline)
-      .foregroundStyle(Ink.heroInk)
-      .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, Space.m)
-      .padding(.vertical, Space.s)
-      .background {
-        paper.fill(Ink.paperEdge).offset(y: PosterMetrics.lip)
-        paper.fill(Ink.paper)
-      }
-      .rotationEffect(.degrees(-2))
-  }
 }
 
 enum PosterMetrics {
@@ -83,9 +72,6 @@ enum PosterMetrics {
   static let statusLines = 2
   /// Full width at accessibility sizes, the larger words take up to three.
   static let statusLinesLargeText = 3
-  /// How far the ribbon reaches up over the art.
-  static let ribbonOverlap: CGFloat = Space.gutter
-  static let lip: CGFloat = 3
 }
 
 /// A poster's art, composed from the app's own pictures: a warm wall with one pool of lamplight,

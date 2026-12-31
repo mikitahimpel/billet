@@ -93,11 +93,24 @@ public struct ActionSlot<Primary: View, Secondary: View>: View {
 
   /// True while both slots draw nothing (a step with no action): the slot then takes no height.
   @State private var isEmpty = false
+  /// In a sheet's system bottom bar, which sets the actions' margins itself.
+  @Environment(\.actionsInSystemBar) private var inSystemBar
+  @Environment(\.actionSlotPart) private var part
+
+  /// Above the secondary at the end of a sheet's content, the gap to the row before it.
+  private var topPadding: CGFloat {
+    if isEmpty { return 0 }
+    switch part {
+    case .secondary: return Space.item
+    case .primary: return 0
+    case .both: return inSystemBar ? 0 : Space.m
+    }
+  }
 
   public var body: some View {
     VStack(spacing: Space.s) {
-      secondary
-      primary
+      if part != .primary { secondary }
+      if part != .secondary { primary }
     }
     .frame(maxWidth: .infinity)
     .onGeometryChange(for: Bool.self) {
@@ -105,10 +118,19 @@ public struct ActionSlot<Primary: View, Secondary: View>: View {
     } action: {
       isEmpty = $0
     }
-    .padding(.horizontal, Space.gutter)
-    .padding(.top, isEmpty ? 0 : Space.m)
-    .padding(.bottom, isEmpty ? 0 : Space.s)
+    .padding(.horizontal, inSystemBar ? 0 : Space.gutter)
+    .padding(.top, topPadding)
+    .padding(.bottom, isEmpty || inSystemBar ? 0 : Space.s)
   }
+}
+
+/// Which of a slot's actions to draw: a sheet's system bottom bar holds one row, so it takes the
+/// primary and the sheet's content ends with the quieter secondary.
+enum ActionSlotPart { case both, primary, secondary }
+
+extension EnvironmentValues {
+  @Entry var actionsInSystemBar = false
+  @Entry var actionSlotPart = ActionSlotPart.both
 }
 
 extension ActionSlot where Secondary == EmptyView {

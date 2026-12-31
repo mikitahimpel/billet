@@ -9,11 +9,11 @@ final class RoomSwipeTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-uitestNoHints", "YES"]
         app.launch()
 
-        let living = app.segmentedControls["roomSwitch"].buttons["Living room"]
-        XCTAssertTrue(living.waitForExistence(timeout: 60))
+        let rooms = PlaceSwitchControl(app)
+        XCTAssertTrue(rooms.capsule.waitForExistence(timeout: 60))
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.otherElements["launch-splash"])
         wait(for: [gone], timeout: 60)
-        XCTAssertTrue(living.isSelected)
+        XCTAssertEqual(rooms.chosen, "Living room")
 
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
@@ -22,6 +22,6 @@ final class RoomSwipeTests: XCTestCase {
             end.press(forDuration: 0.05, thenDragTo: start)
         }
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertTrue(living.isSelected, "a horizontal drag changed the room")
+        XCTAssertEqual(rooms.chosen, "Living room", "a horizontal drag changed the room")
     }
 }

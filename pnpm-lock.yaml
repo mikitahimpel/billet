@@ -323,6 +323,9 @@ importers:
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
+      '@billet/contracts-journeys':
+        specifier: workspace:*
+        version: link:../../contracts/journeys
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -384,6 +387,9 @@ importers:
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../../contracts/http-api
+      '@billet/contracts-journeys':
+        specifier: workspace:*
+        version: link:../../contracts/journeys
       '@effect/ui':
         specifier: file:../../../vendor/effect-ui/1b89db4/ui.tgz
         version: file:vendor/effect-ui/1b89db4/ui.tgz(effect@4.2.1)
@@ -1304,6 +1310,9 @@ importers:
       '@billet/contracts-http-api':
         specifier: workspace:*
         version: link:../http-api
+      '@billet/contracts-journeys':
+        specifier: workspace:*
+        version: link:../journeys
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -1432,6 +1441,34 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+
+  packages/contracts/journeys:
+    dependencies:
+      '@billet/contracts-domain':
+        specifier: workspace:*
+        version: link:../domain
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+    devDependencies:
+      '@billet/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.82.0(@astrojs/compiler-rs@0.5.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.97.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/contracts/push:
     dependencies:

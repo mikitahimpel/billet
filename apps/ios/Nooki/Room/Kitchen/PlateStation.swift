@@ -16,6 +16,8 @@ final class PlateStation: KitchenStation {
     }
 
     private static let reach: Float = 0.035
+    /// Of the bowl's height, where the first part settles: down inside it, the rest stacking up to the rim.
+    private static let bowlFill: Float = 0.45
     /// Metres a second along the island, toward the plate, that make a release a throw.
     private static let throwSpeed: Float = 0.25
     /// Shakes of the jar (changes of direction over the plate) that sprinkle the dish.
@@ -29,9 +31,12 @@ final class PlateStation: KitchenStation {
     private var tokens: [(garnish: Garnish, model: Entity, home: SIMD3<Float>)] = []
     private var dragging: Int?
     private var trail: [(point: SIMD3<Float>, at: TimeInterval)] = []
+    private var press: (point: CGPoint, at: TimeInterval)?
     private var flights: [(index: Int, flight: Flight, then: Landing)] = []
     private var shaker: (lastX: Float, direction: Float, shakes: Int)?
     private var stackTop: Float
+    /// Where the parts go, in the meter's words: on the plate, in the bowl or in the glass.
+    private let into: String
     private let puffs: Puffs
     private var result: StepResult?
     private var reported = false
@@ -41,13 +46,28 @@ final class PlateStation: KitchenStation {
     }
 
     /// `looks`: how each part looks now, from the steps before.
-    init(ticket: [Food], looks: [Food: FoodState], inGlass: Bool, kit: StationKit) {
+    init(recipe: Recipe, ticket: [Food], looks: [Food: FoodState], kit: StationKit) {
+        let inGlass = recipe.inGlass
         self.kit = kit
         self.inGlass = inGlass
         root = kit.parent.group()
         plate = KitchenPlaces.board
-        root.group(at: plate).addChild(KitchenArt.part(.tool(inGlass ? .glass : .plate), inGlass ? "glass" : "plate"))
-        stackTop = plate.y + (inGlass ? KitchenSizes.glassHeight * 0.6 : KitchenSizes.plateFloor)
+        // The dish is put together in what it is served in, so the served dish takes its place unchanged.
+        let vessel: KitchenArtTool
+        if inGlass {
+            vessel = .glass
+            stackTop = plate.y + KitchenSizes.glassHeight * 0.6
+            into = "In the glass"
+        } else if recipe.inBowl {
+            vessel = .bowl
+            stackTop = plate.y + KitchenSizes.bowlHeight * Self.bowlFill
+            into = "In the bowl"
+        } else {
+            vessel = .plate
+            stackTop = plate.y + KitchenSizes.plateFloor
+            into = "On the plate"
+        }
+        root.group(at: plate).addChild(KitchenArt.part(.tool(vessel), vessel.rawValue))
         state = PlateMachine.start(ticket)
         puffs = Puffs(under: root)
         // The parts wait at the island's left end, clear of the board's plate and of the hob on the right.
@@ -60,7 +80,17 @@ final class PlateStation: KitchenStation {
             root.addChild(model)
             parts.append(Part(food: food, home: home, model: model))
         }
-        kit.deck.say("Plate it: " + ticket.map(\.title).joined(separator: ", then "))
+        let names = ticket.map { Self.plateTitle($0, looks[$0] ?? .raw, in: recipe) }
+        kit.deck.say("Tap in order: " + names.joined(separator: ", then "))
+    }
+
+    /// What the ticket calls a food by the time it is plated: cooked batter is the cake it was baked into or a
+    /// pancake, baked dough cookies.
+    private static func plateTitle(_ food: Food, _ state: FoodState, in recipe: Recipe) -> String {
+        guard state != .raw else { return food.title }
+        if food == .batter { return recipe == .cake ? "Cake" : "Pancake" }
+        if food == .dough { return "Cookies" }
+        return food.title
     }
 
     /// Batter and dough are cooked by the time they are plated; a raw bread is served sliced.
@@ -72,16 +102,22 @@ final class PlateStation: KitchenStation {
         }
     }
 
+    /// The waiting parts on the left, the plate and the garnishes' strip in front of it, and no more: the hob on the
+    /// right has no part in plating, and a wider frame makes the foods too small to tap.
     var focus: [SIMD3<Float>] {
-        [plate + [-0.17, 0, 0.05], plate + [0.18, 0, 0.05], plate + [0.0, 0.1, -0.06]]
+        [plate + [-0.16, 0, 0.07], plate + [0.07, 0, 0.09], plate + [0.0, 0.06, -0.06]]
     }
+
+    var framing: (pad: Float, rise: Float) { (0.05, 0.35) }
 
     var cue: GameCue? {
         switch state {
         case .placing(let ticket):
-            guard ticket.placed == 0, ticket.mistakes == 0, let next = ticket.next,
-                  let part = parts.first(where: { $0.food == next }) else { return nil }
-            return GameCue(step: 60, gesture: .drag(to: plate), at: part.home)
+            // The ticket's next food, shown again whenever the player waits (`GameCoach`).
+            guard let next = ticket.next, let part = parts.first(where: { $0.food == next && !$0.onPlate }) else {
+                return nil
+            }
+            return GameCue(step: 60 + ticket.placed, gesture: .tap, at: part.home)
         case .garnishing:
             guard let jar = tokens.first(where: { $0.garnish == .sprinkles }) else { return nil }
             return GameCue(step: 61, gesture: .rub, at: jar.home + [0, 0.02, 0])
@@ -105,6 +141,7 @@ final class PlateStation: KitchenStation {
             if let nearest, touch.distance(to: parts[nearest].home) < Self.reach * 2 {
                 dragging = nearest
                 trail = []
+                press = (touch.point, ProcessInfo.processInfo.systemUptime)
             }
         case .garnishing:
             let hit = tokens.min { touch.distance(to: $0.home) < touch.distance(to: $1.home) }
@@ -158,15 +195,23 @@ final class PlateStation: KitchenStation {
         }
         guard let dragging else { return }
         self.dragging = nil
+        let tapped = isTap(touch)
+        press = nil
         let model = parts[dragging].model
         let over = simd_distance(SIMD2(model.position.x, model.position.z), SIMD2(plate.x, plate.z)) < Self.reach * 1.6
-        if over || thrownAtPlate(from: model.position) {
+        if over || tapped || thrownAtPlate(from: model.position) {
             let flight = Flight(model, to: stackPose(for: model), duration: over ? 0.2 : 0.45,
                                 height: over ? 0.01 : 0.05)
             flights.append((dragging, flight, .place))
         } else {
             flights.append((dragging, Flight(model, to: homePose(dragging), duration: 0.3), .home))
         }
+    }
+
+    /// A tap on a food sends it to the plate, as a drag there does.
+    private func isTap(_ touch: GameTouch?) -> Bool {
+        guard let press, let touch else { return false }
+        return KitchenGesture.isTap(from: press.point, at: press.at, to: touch.point)
     }
 
     /// Whether the finger was moving toward the plate fast enough, as it let go, for the part to fly there.
@@ -282,7 +327,7 @@ final class PlateStation: KitchenStation {
             }
         }
         if case .placing(let ticket) = state {
-            kit.deck.show(Double(ticket.placed) / Double(max(ticket.ticket.count, 1)), "On the plate")
+            kit.deck.show(Double(ticket.placed) / Double(max(ticket.ticket.count, 1)), into)
         }
         guard let result, !reported, flights.isEmpty else { return nil }
         reported = true

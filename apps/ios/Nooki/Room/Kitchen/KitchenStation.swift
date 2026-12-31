@@ -65,12 +65,21 @@ enum KitchenPlaces {
     }
 }
 
-/// The angle of a touch round a point on a level plane, for drawing circles, and how fast it goes round.
+/// Circles drawn anywhere on the screen, any size: the turning of the finger's path, not its angle round a point, so
+/// a circle beside the bowl or a small one off to the side counts as fully as one traced round the rim. The tool's
+/// place on its circle follows the way the finger heads.
 struct Circling {
     /// The shortest time a pace is read over, so two reads in one instant do not divide by nothing.
     private static let shortest: TimeInterval = 1.0 / 120
+    /// Points the finger must travel before its heading is read again: shorter steps are mostly jitter.
+    private static let step: CGFloat = 6
+    /// The sharpest turn one step may count, so a jab back and forth is not taken for circles.
+    private static let sharpest: Double = .pi / 2
     let center: SIMD3<Float>
-    private var last: Float?
+    private var anchor: CGPoint?
+    private var heading: Double?
+    /// Which way the last turn went on the screen: 1 clockwise, -1 the other way.
+    private var sense: Double = 1
     /// Turns swept since the pace was last read, and when that was.
     private var unread = 0.0
     private var readAt = ProcessInfo.processInfo.systemUptime
@@ -79,14 +88,23 @@ struct Circling {
 
     /// Turns swept since the last touch, either way.
     mutating func turns(_ touch: GameTouch) -> Double {
-        guard let point = touch.onPlane(y: center.y) else { return 0 }
-        let angle = atan2(point.z - center.z, point.x - center.x)
-        defer { last = angle }
-        guard let last else { return 0 }
-        var delta = angle - last
+        guard let anchor else {
+            anchor = touch.point
+            return 0
+        }
+        let dx = touch.point.x - anchor.x
+        let dy = touch.point.y - anchor.y
+        guard hypot(dx, dy) >= Self.step else { return 0 }
+        self.anchor = touch.point
+        let now = atan2(Double(dy), Double(dx))
+        defer { heading = now }
+        guard let heading else { return 0 }
+        var delta = now - heading
         if delta > .pi { delta -= 2 * .pi }
         if delta < -.pi { delta += 2 * .pi }
-        let turns = Double(abs(delta) / (2 * .pi))
+        guard abs(delta) <= Self.sharpest else { return 0 }
+        if delta != 0 { sense = delta > 0 ? 1 : -1 }
+        let turns = abs(delta) / (2 * .pi)
         unread += turns
         return turns
     }
@@ -101,16 +119,36 @@ struct Circling {
         return pace
     }
 
-    mutating func lift() { last = nil }
+    mutating func lift() {
+        anchor = nil
+        heading = nil
+    }
 
-    var angle: Float? { last }
+    /// Where on its circle the tool is, round `center` on the counter (x right, z toward the player, as the screen's
+    /// x and y): a quarter turn behind the way the finger heads, on the side the circle curves toward.
+    var angle: Float? {
+        heading.map { Float($0 - sense * .pi / 2) }
+    }
+}
+
+/// What every station takes for a tap: a touch that moves less than `tapSlop` points and lifts within `tapTime`.
+enum KitchenGesture {
+    static let tapSlop: CGFloat = 12
+    static let tapTime: TimeInterval = 0.35
+
+    /// Whether a touch that went down at `start` and lifts at `end` now was a tap.
+    static func isTap(from start: CGPoint, at time: TimeInterval, to end: CGPoint) -> Bool {
+        let moved = hypot(end.x - start.x, end.y - start.y)
+        return moved < tapSlop && ProcessInfo.processInfo.systemUptime - time < tapTime
+    }
 }
 
 // MARK: - Chop
 
-/// Chop: the knife hangs over the food and follows the finger across it; a swipe down brings it through the food
-/// there (`ChopMachine`). Each cut parts the food at that line, and a piece cut free on both sides tips over onto its
-/// cut face. The dashed guides show where the lines are and light up while the knife is over one.
+/// Chop: the knife hangs over the food and follows the finger across it, settling onto the uncut line nearest the
+/// finger; a swipe down, or a tap, brings it through the food there (`ChopMachine`). Anywhere on the food is a
+/// target. Each cut parts the food at that line, and a piece cut free on both sides tips over onto its cut face. The
+/// dashed guides show where the lines are, and the one the knife is on is lit.
 @MainActor
 final class ChopStation: KitchenStation {
     /// Points the finger moves down the screen to bring the knife through.
@@ -137,7 +175,7 @@ final class ChopStation: KitchenStation {
     private var fallen: Set<Int> = []
     private var cutLines: Set<Int> = []
     private var lit: Set<Int> = []
-    private var stroke: CGPoint?
+    private var stroke: (point: CGPoint, at: TimeInterval)?
     private var struck = false
     private var strikeHold: Float = 0
     private var jiggle = Spring<SIMD2<Float>>(scalar: 0, stiffness: 500, damping: 9)
@@ -171,11 +209,14 @@ final class ChopStation: KitchenStation {
         let knifeModel = KitchenArt.part(.tool(.knife), "knife")
         // Blade across the food with the handle toward the player and turned a little to the right, so the edge comes
         // down across the food's x and the blade still shows from the front.
+        // The blade's middle, not its heel, over the line: the handle then lies clear of the food, toward the player.
         knifeModel.orientation = simd_quatf(angle: -1.15, axis: [0, 1, 0])
-        knifeModel.position = [0, 0, 0.03]
-        knife = root.group(at: [center.x + 0.06, top + Self.hover, center.z])
+        knifeModel.position = [0.015, 0, 0.065]
+        // Over the first line from the start, where the hand shows the first cut.
+        let ready = boundaries.first ?? center.x
+        knife = root.group(at: [ready, top + Self.hover, center.z])
         knife.addChild(knifeModel)
-        knifeX = Spring(scalar: center.x + 0.06, stiffness: 380, damping: 30)
+        knifeX = Spring(scalar: ready, stiffness: 380, damping: 30)
         knifeY = Spring(scalar: top + Self.hover, stiffness: 900, damping: 34)
         for x in boundaries {
             let dashes = (-1...1).map { i in
@@ -184,7 +225,7 @@ final class ChopStation: KitchenStation {
             }
             guides.append(dashes)
         }
-        kit.deck.say("Swipe down through the food on each dashed line")
+        kit.deck.say("Swipe down or tap on the food to cut")
     }
 
     var focus: [SIMD3<Float>] {
@@ -194,10 +235,19 @@ final class ChopStation: KitchenStation {
     /// Close and from above: the knife, the slices parting and the pieces landing are the game, and they are small.
     var framing: (pad: Float, rise: Float) { (0.045, 0.6) }
 
+    /// On the next line to cut, again whenever the player waits (`GameCoach`).
     var cue: GameCue? {
-        guard !touched, let first = boundaries.first else { return nil }
+        guard result == nil, let line = nextLine else { return nil }
+        let x = boundaries[line]
         let z = center.z + 0.02
-        return GameCue(step: 10, gesture: .drag(to: [first, center.y, z]), at: [first, top + 0.05, z])
+        return GameCue(step: 10, gesture: .drag(to: [x, center.y, z]), at: [x, top + 0.05, z])
+    }
+
+    /// The uncut line the knife would take: the one nearest the knife, or the first, before any touch.
+    private var nextLine: Int? {
+        guard case .chopping(let board) = state else { return nil }
+        guard touched else { return board.nearestOpen(to: 0) }
+        return board.nearestOpen(to: machineAt(knifeX.goal))
     }
 
     /// Where along the machine's 0...1 a point across the food falls: each cut boundary is the machine's line, and
@@ -216,29 +266,43 @@ final class ChopStation: KitchenStation {
 
     func began(_ touch: GameTouch) {
         touched = true
-        stroke = touch.point
+        stroke = (touch.point, ProcessInfo.processInfo.systemUptime)
         struck = false
         aim(touch)
     }
 
     func moved(_ touch: GameTouch) {
         guard let stroke else { return }
+        if !struck, touch.point.y - stroke.point.y > Self.swipe { strike() }
         if !struck { aim(touch) }
-        if !struck, touch.point.y - stroke.y > Self.swipe { strike() }
     }
 
-    func ended(_ touch: GameTouch?) { stroke = nil }
+    func ended(_ touch: GameTouch?) {
+        defer { stroke = nil }
+        guard let stroke, let touch, !struck else { return }
+        if KitchenGesture.isTap(from: stroke.point, at: stroke.at, to: touch.point) { strike() }
+    }
 
+    /// The knife goes over the finger and settles on the uncut line nearest it, so a cut anywhere on the food lands
+    /// on a line; off the food it follows the finger freely.
     private func aim(_ touch: GameTouch) {
         guard let point = touch.onPlane(y: top) else { return }
-        knifeX.goal = min(max(point.x, span.lowerBound - 0.015), span.upperBound + 0.015)
+        let x = min(max(point.x, span.lowerBound - 0.015), span.upperBound + 0.015)
+        knifeX.goal = snapped(x) ?? x
+    }
+
+    private func snapped(_ x: Float) -> Float? {
+        guard span.contains(x), case .chopping(let board) = state else { return nil }
+        guard let line = board.nearestOpen(to: machineAt(x)) else { return nil }
+        return boundaries[line]
     }
 
     private func strike() {
         struck = true
         knifeY.goal = center.y + 0.001
         strikeHold = 0.14
-        let (next, outputs) = ChopMachine.transition(state, .cut(at: machineAt(knifeX.x)))
+        // Where the knife is going, not where its spring has reached: a quick tap cuts on the line it settles on.
+        let (next, outputs) = ChopMachine.transition(state, .cut(at: machineAt(knifeX.goal)))
         state = next
         for output in outputs {
             switch output {
@@ -250,7 +314,7 @@ final class ChopStation: KitchenStation {
             case .missed:
                 kit.feel.thump()
                 jiggle.velocity.x = 6
-                kit.deck.say("Close! Aim for a dashed line", for: 2)
+                kit.deck.say("Cut on the food itself", for: 2)
             case .finished(let done):
                 result = done
                 tipOver(all: true)
@@ -314,19 +378,20 @@ final class ChopStation: KitchenStation {
         }
         lightGuides()
         if case .chopping(let board) = state {
-            kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), "Cuts")
+            let left = board.lines.count - board.cuts.count
+            let label = left == 1 ? "1 cut left" : "\(left) cuts left"
+            kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), label)
         }
         guard let result, !reported, flights.isEmpty else { return nil }
         reported = true
         return result
     }
 
-    /// The dashes under the knife turn honey while a cut there would take their line.
+    /// The next line's dashes are honey: the one the knife is on, or the first before any touch.
     private func lightGuides() {
-        let over = machineAt(knifeX.x)
-        guard case .chopping(let board) = state else { return }
+        let next = nextLine
         for (line, dashes) in guides.enumerated() where !cutLines.contains(line) {
-            let near = abs(board.lines[line] - over) <= 0.1
+            let near = line == next
             // Only on a change: a new material every frame starves the renderer.
             guard near != lit.contains(line) else { continue }
             if near { lit.insert(line) } else { lit.remove(line) }
@@ -366,13 +431,14 @@ final class PaceStation: KitchenStation {
     private let puffs: Puffs
     private var waiting: [(food: Food, model: Entity, home: SIMD3<Float>)] = []
     private var dragging: Int?
+    /// Where the touch that may be a tap went down: a tap anywhere drops the nearest waiting food into the pot.
+    private var press: (point: CGPoint, at: TimeInterval)?
     private var dropping: [Flight] = []
     private var swept = 0.0
     private var broken = 0
     private var clock: Float = 0
     private var result: StepResult?
     private var reported = false
-    private var touched = false
 
     init(kind: PaceMachine.Kind, foods: [Food], kit: StationKit) {
         self.kind = kind
@@ -402,7 +468,7 @@ final class PaceStation: KitchenStation {
             }
             tool = root.group(at: center)
             tool.addChild(KitchenArt.part(.tool(.whisk), "whisk"))
-            kit.deck.say("Draw circles in the bowl, steady")
+            kit.deck.say("Draw circles anywhere, steady")
         case .stir:
             center = KitchenPlaces.ring + [0, 0.012, 0]
             root.group(at: center).addChild(KitchenArt.part(.tool(.pot), "pot"))
@@ -417,16 +483,17 @@ final class PaceStation: KitchenStation {
             let spoon = KitchenArt.part(.tool(.spoon), "spoon")
             spoon.orientation = simd_quatf(angle: 1.3, axis: [1, 0, 0])
             tool.addChild(spoon)
-            // The cut food waits on the island beside the pot, to be dragged in.
+            // The cut food waits on the island's free strip in front of the pot, to be tapped or dragged in: beside
+            // it, on the left, stands the hob's other ring with the pan, and the food would look as if frying.
             for (i, food) in foods.enumerated() {
-                let home = center + [-0.085, -0.012, -0.02 + Float(i) * 0.05]
+                let home = center + [-0.07 + Float(i) * 0.05, -0.012, 0.075]
                 let model = FoodLook.make(food, .chopped)
                 model.scale = .init(repeating: 0.55)
                 model.position = home
                 root.addChild(model)
                 waiting.append((food, model, home))
             }
-            kit.deck.say(waiting.isEmpty ? "Stir to keep the pot simmering" : "Drag the food into the pot")
+            kit.deck.say(waiting.isEmpty ? "Draw circles anywhere to stir" : "Tap the food to drop it in the pot")
         }
         tip = Spring(center + [Self.reach, 0, 0], stiffness: 140, damping: 14)
         circling = Circling(center: center)
@@ -438,27 +505,27 @@ final class PaceStation: KitchenStation {
     private var cooking: Bool { waiting.isEmpty && dropping.isEmpty }
 
     var focus: [SIMD3<Float>] {
-        let left: Float = kind == .stir ? -0.11 : -0.07
-        return [center + [left, 0, 0.04], center + [0.07, 0, 0.04], center + [0, 0.11, 0]]
+        // The stir's frame reaches forward to the food waiting in front of the pot.
+        let front: Float = kind == .stir ? 0.1 : 0.04
+        return [center + [-0.08, 0, front], center + [0.07, 0, front], center + [0, 0.11, 0]]
     }
 
+    /// Shown again whenever the player waits (`GameCoach`).
     var cue: GameCue? {
-        if let first = waiting.first {
-            return GameCue(step: 21, gesture: .drag(to: center + [0, 0.03, 0]), at: first.home)
-        }
-        guard !touched else { return nil }
+        if let first = waiting.first { return GameCue(step: 21, gesture: .tap, at: first.home) }
+        guard result == nil else { return nil }
         return GameCue(step: 20, gesture: .drag(to: center + [0.03, 0, 0.03]), at: center + [-0.03, 0, -0.01])
     }
 
     func began(_ touch: GameTouch) {
         if !waiting.isEmpty {
+            press = (touch.point, ProcessInfo.processInfo.systemUptime)
             let nearest = waiting.indices.min {
                 touch.distance(to: waiting[$0].home) < touch.distance(to: waiting[$1].home)
             }
             if let nearest, touch.distance(to: waiting[nearest].home) < 0.06 { dragging = nearest }
             return
         }
-        touched = true
         circling.lift()
         _ = circling.turns(touch)
     }
@@ -480,11 +547,13 @@ final class PaceStation: KitchenStation {
 
     func ended(_ touch: GameTouch?) {
         circling.lift()
-        guard let index = dragging else { return }
+        let tapped = isTap(touch)
+        press = nil
+        guard let index = dragging ?? (tapped && !waiting.isEmpty ? 0 : nil) else { return }
         dragging = nil
         let part = waiting[index]
         let flat = SIMD2(part.model.position.x - center.x, part.model.position.z - center.z)
-        guard simd_length(flat) < KitchenSizes.potRadius * 1.6 else {
+        guard tapped || simd_length(flat) < KitchenSizes.potRadius * 1.6 else {
             let home = Transform(scale: part.model.scale, translation: part.home)
             dropping.append(Flight(part.model, to: home, duration: 0.3))
             return
@@ -494,7 +563,13 @@ final class PaceStation: KitchenStation {
         into.translation = center + [0, KitchenSizes.potHeight * 0.6, 0]
         into.scale = .init(repeating: 0.4)
         dropping.append(Flight(part.model, to: into, duration: 0.35, height: 0.03))
-        if waiting.isEmpty { kit.deck.say("Stir to keep the pot simmering") }
+        kit.feel.tick(0.6)
+        if waiting.isEmpty { kit.deck.say("Draw circles anywhere to stir") }
+    }
+
+    private func isTap(_ touch: GameTouch?) -> Bool {
+        guard let press, let touch else { return false }
+        return KitchenGesture.isTap(from: press.point, at: press.at, to: touch.point)
     }
 
     func update(_ dt: Float) -> StepResult? {

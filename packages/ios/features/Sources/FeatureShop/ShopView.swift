@@ -47,7 +47,7 @@
           }
         }
         .environment(scrolling)
-        .scrollGround()
+        .tabScrollEdges()
         .onChange(of: state.shopFocus, initial: true) { _, focus in
           guard let focus else { return }
           switch focus {
@@ -69,6 +69,18 @@
         }
         .task {
           #if DEBUG
+            // `-shopDelay 10` holds the sheets below until the app has settled after launch, for
+            // recordings of a sheet arriving.
+            if let delay = state.launchValue("shopDelay").flatMap(Double.init) {
+              try? await Task.sleep(for: .seconds(delay))
+            }
+            // `-shopPlus YES` opens the Ourio Plus sheet, `-shopCoinsSheet YES` the Coins sheet.
+            if state.launchValue("shopPlus") == "YES" { showsPlus = true }
+            if state.launchValue("shopCoinsSheet") == "YES" { state.shop.askForCoins() }
+            // `-shopShelf furniture` (a shelf's raw value) opens that shelf.
+            if let shelf = state.launchValue("shopShelf").flatMap(ShopCategory.init(rawValue:)) {
+              state.shopCategory = shelf
+            }
             // `-shopItem tower` on launch opens that item's sheet, for screenshots.
             if let id = state.launchValue("shopItem") {
               sheetItem = Catalog.item(id, cat: state.petName)
@@ -222,27 +234,35 @@
 
   }
 
-  /// The Shop's shelves on one glass bar in the header's slot under its controls, the same control, size and place
-  /// as the Moments switch; the shelves scroll sideways inside it, so the page never shows between them.
+  /// The Shop's shelves as chips in the header's slot under its controls. They scroll sideways to
+  /// the screen's edges, resting on the gutter, so a shelf past the screen is half seen at its edge,
+  /// never cut off inside a bar; the chosen one is brought into view.
   public struct ShopChips: View {
     let state: any ShopHost
 
     public init(state: any ShopHost) { self.state = state }
 
     public var body: some View {
-      GlassSegmented(
-        ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.title(cat: state.petName)) },
-        selection: Binding(get: { state.shopCategory }, set: { state.shopCategory = $0 }),
-        identifier: "shopShelf",
-        identifiers: Dictionary(
-          uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map {
-            ($0, $0.rawValue)
-          }),
-        symbols: Dictionary(
-          uniqueKeysWithValues: ShopCategory.shown(kitchen: state.kitchenOn).map { ($0, $0.symbol) }
-        )
-      )
-      .frame(maxWidth: .infinity)
+      let shelves = ShopCategory.shown(kitchen: state.kitchenOn)
+      ScrollViewReader { reader in
+        ChipRow {
+          ForEach(shelves) { shelf in
+            FilterChip(
+              shelf.title(cat: state.petName), symbol: shelf.symbol,
+              isSelected: shelf == state.shopCategory
+            ) {
+              state.shopCategory = shelf
+            }
+            .accessibilityIdentifier("shopShelf.\(shelf.rawValue)")
+            .id(shelf)
+          }
+        }
+        .onChange(of: state.shopCategory, initial: true) { _, shelf in
+          withAnimation(Motion.spring(0.3)) { reader.scrollTo(shelf, anchor: .center) }
+        }
+      }
+      .haptic(.selection, trigger: state.shopCategory)
+      .accessibilityElement(children: .contain)
       .accessibilityLabel("Shop shelves")
     }
   }

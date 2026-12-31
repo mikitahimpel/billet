@@ -26,7 +26,6 @@ import { FlagsService } from "@billet/backend-flags/flags-service";
 import { FlowEditor } from "@billet/backend-flows/flow-editor";
 import { basinEventReads } from "./admin-basin-live.ts";
 import { AdminDataLive } from "./admin-data-live.ts";
-import { FunnelStoreLive } from "./funnel-store-live.ts";
 import { ShopArtLive } from "./shop-art-live.ts";
 import { ShopStoreLive } from "./shop-store-live.ts";
 import { OnboardingCatalogue } from "@billet/backend-onboarding/catalogue";
@@ -180,7 +179,6 @@ const dataLayer = (env: WorkerEnv, experiments: ReadonlyArray<Experiment>) =>
     FlagsRepositoryLive(env.DB),
     FlagConfigRepositoryLive(env.DB, caches.default),
     AdminDataLive(env.DB, basinEventReads(env)),
-    FunnelStoreLive(env.DB),
     ShopStoreLive(env.DB),
     ShopArtLive(env.MEDIA),
     OnboardingCatalogue.seed,

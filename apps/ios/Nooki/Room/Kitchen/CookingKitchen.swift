@@ -6,8 +6,8 @@ import UIKit
 /// their ceiling fade, and baked contact blobs. Nothing in it moves; the steps bring their own props.
 enum CookingKitchen {
     /// Where she sits while the pair cooks: on the floor right of the island, facing the player, high enough to
-    /// look over its top.
-    static let catSeat = SIMD3<Float>(0.3, TabletopRoom.floorTop + 0.003, 0.1)
+    /// look over its top, and far enough right that the hob's close frame leaves her out rather than cut at its edge.
+    static let catSeat = SIMD3<Float>(0.42, TabletopRoom.floorTop + 0.003, 0.1)
 
     /// The corner frame's origin in the pivot: the layout's y is up from the floor's top.
     static func lift(_ point: SIMD3<Float>) -> SIMD3<Float> { point + [0, TabletopRoom.floorTop, 0] }
@@ -74,8 +74,9 @@ extension CookingKitchenLayout {
                                     parts: parts[appliance] ?? [], frame: spot(appliance)))
         }
         if owned.contains(.stove) {
+            // Handle toward the back: to the left it would lie across the board, under the plate.
             fixtures.append(Fixture(name: "pan", asset: .tool(.pan), parts: ["pan"],
-                                    frame: hob.moved([KitchenSizes.hobRings[0].x, 0.012, 0], yaw: .pi)))
+                                    frame: hob.moved([KitchenSizes.hobRings[0].x, 0.012, 0], yaw: .pi / 2)))
             fixtures.append(Fixture(name: "pot", asset: .tool(.pot), parts: ["pot", "lid"],
                                     frame: KitchenFrame(at: [0.16, counterTop, backZ + 0.07])))
         }

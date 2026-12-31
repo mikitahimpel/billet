@@ -1,0 +1,50 @@
+{
+  "id": "first-game",
+  "version": 1,
+  "title": "Onboarding → pair → first game",
+  "description": "From the first onboarding question to the pair's first game, with an NPS two hours after it.",
+  "key": "account",
+  "order": "strict",
+  "window": "14d",
+  "steps": [
+    {
+      "id": "onboarding",
+      "label": "Saw onboarding",
+      "events": ["OnboardingStepViewed"],
+      "where": [{ "field": "detail", "is": "age" }]
+    },
+    { "id": "paired", "label": "Pair formed", "events": ["PairClaimed"] },
+    { "id": "first-game", "label": "First game", "events": ["GameStarted"], "by": "pair" }
+  ],
+  "breakdowns": ["app_version", "os", { "experiment": "hints" }],
+  "surveys": [
+    {
+      "id": "nps",
+      "at": { "step": "first-game", "delay": "2h" },
+      "show": {
+        "platforms": ["ios"],
+        "sample": 50,
+        "frequency": "once",
+        "cooldown": "7d",
+        "skipAnswered": true
+      },
+      "first": "score",
+      "questions": [
+        {
+          "id": "score",
+          "text": "first-game.nps.score",
+          "kind": { "_tag": "Nps" },
+          "next": [
+            { "when": { "atMost": 6 }, "goto": "why-low" },
+            { "when": { "atLeast": 7 }, "goto": "end" }
+          ]
+        },
+        {
+          "id": "why-low",
+          "text": "first-game.nps.why-low",
+          "kind": { "_tag": "Text", "maxLength": 280 }
+        }
+      ]
+    }
+  ]
+}

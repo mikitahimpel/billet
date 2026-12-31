@@ -30,6 +30,7 @@ public struct Toast<Content: View>: View {
       .padding(CardMetrics.padding)
       .frame(maxWidth: .infinity, alignment: .leading)
       .cardSurface()
+      .cardShadow()
   }
 }
 

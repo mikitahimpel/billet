@@ -62,7 +62,9 @@ until the room has drawn whole, then fades out over it.**
 - **In the app: a picture of the room** as it last was, taken the moment it leaves the screen (a tab, a sheet, a
   room switch, a game). A picture is the room itself, so it is never a "missing" look.
 - **With no picture** (a new coat, a sheet that was already presenting when the room left), the room is held
-  invisible on the warm backdrop and fades in once whole.
+  invisible on the warm backdrop and fades in once whole. A picture of the other tab's place counts as none: the
+  World's rooms never stand in for Moments' board, or the board for them, since the picture carries that tab's
+  header.
 - **When it lifts.** On `RoomEvent.drew`: the room waited on is built, finished (`DioramaScene.isReady`:
   furnished, with her walker), driven, its view back at full size, and its frames have reached the screen. Never
   later than `RoomCoverMachine.longestWait` (8 s): a cover that never lifted would hide a room that works.
@@ -87,7 +89,7 @@ of what was tried.
 ## How it is built
 
 - `RoomCoverMachine` (RoomInterface): `live`, `away(stand)`, `waiting(stand, wait)`, `lifting(stand, wait)`; events
-  `left(pictured:)`, `shown`, `drew`, `waited(id)`, `faded(id)`. Each wait carries an id, so a late wait or fade is
+  `left(pictured:)`, `pictureElsewhere`, `shown`, `drew`, `waited(id)`, `faded(id)`. Each wait carries an id, so a late wait or fade is
   a legal event that changes nothing. The table, rejected pairs included, is in `RoomCoverMachineTests`.
 - The stage tells the controller (`RoomHost.swift`): `coverLeft()` when the room's visibility drops, when the scene
   is replaced and when a corner game starts; `coverShown(scene)` when it is back. `coatChanged()` does both around

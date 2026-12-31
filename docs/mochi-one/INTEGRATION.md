@@ -8,7 +8,18 @@ so the App Store build shows the released cat unchanged.
 The body comes from the mochi-base pipeline: the released cat's shape and fur, rigged to a 33-bone skeleton
 (`out/old/rig/skeleton.json`), fur bound to the body mesh's triangles, the collar and bell as rigid unbound sets. In
 the r6 export the flanks, rump and thighs carry the released cat's own fur (mochi-base `fur/body_from_old.py`); the
-fur trained there before was blotchy and smeared.
+fur trained there before was blotchy and smeared. The r8 export cleans what showed on the one body
+(mochi-base, each step on the export before it):
+
+- `fur/backing.py`: an opaque flat splat under the tail's fur on each of its triangles, 1.2 mm under the skin and
+  coloured as the fur over it. The released tail's fur is thin in places (faint outer hairs, gaps where it curls), and
+  the room showed through it as pale specks; now the gaps show the tail's own colour, stripes included.
+- `fur/collar_clean.py`: the collar band's baked dark smudges take the colour of the clean red around them, and its
+  grey fringe over the fur the colour of that fur. The bell and its loop are left as they are.
+- `fur/throat_clean.py`: the throat splats under the jaw, which came over from the released chin, take the colour of
+  the fur around them, so they no longer lay a pale smear on the grey sides of her neck.
+
+![The tail, collar and throat before and after r8](../images/mochi-one/fur-r8-before-after.webp)
 
 ## What she does in Labs mode
 
@@ -16,12 +27,28 @@ fur trained there before was blotchy and smeared.
 | --- | --- | --- |
 | Sitting | MochiOne | The sit pose the clips hold, with breath, head look, ears and tail laid over it. |
 | Standing up, sitting down | MochiOne | `sit_to_stand`, `stand_to_sit`. |
-| Walking | MochiOne | The `walk` loop (60 fps, 0.3417 m/s), paced by the distance she covers. |
+| Standing still | MochiOne | A relaxed stand: her body 9 mm (model) lower between her legs than the rig's rest, so knees, hocks and elbows give, and her head a little lower. Over it the `standIdle` loop (6 s) shifts her weight side to side and back to front, paws planted; it rests while she walks or turns and doesn't count as playing. mochi-base `fur/stand_relax.py`: the rig's rest is the released standing statue, four straight legs and nothing moving. |
+| Walking | MochiOne | The `walk` loop (60 fps, 0.3417 m/s), paced by the distance she covers, its neck lowered as she stands. |
 | Turning on the spot | MochiOne | No turn clips: the walk loop steps her round as she turns, as for a small turn. |
 | Lying down (loaf) | MochiOne | `sit_to_sphinx` down; `sphinx_to_stand` up; back to sitting by `sphinx_to_stand` then `stand_to_sit`. |
-| Sleeping | MochiOne | `loaf_to_sleep` down from her loaf (from sitting, `sit_to_loaf` first): her head laid nose down on her forepaws, her tail along her side, with breath laid over it; `sleep_to_loaf` up. Not the released cat's round curl: her head is about as big as her trunk, so a ring doesn't close, and with no lid bones her eyes stay open, so she hides her face instead. |
-| Jumps, stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. |
+| Sleeping | MochiOne | `loaf_to_sleep` down from her loaf (from sitting, `sit_to_loaf` first): her neck lowered so her chin lies on her forepaws and her face turned to the room, her tail along her side, with breath laid over it; `sleep_to_loaf` up (mochi-base `fur/sleep_face.py`: laid nose down, from the room's camera she showed only the top of her head). Not the released cat's round curl: her head is about as big as her trunk, so a ring doesn't close. With no lid bones her eyes stay open. |
+| Jumps | MochiOne | `jumpUp`, `jumpDown` (mochi-base `fur/jump_clips.py`): made in place from her stand and back to it. She gathers, springs, flies stretched, reaches for the landing and lands fore paws first; her paws leave and meet the ground at `CatClipInfo.jumpAir` (0.3 and 0.62 of the clip), and the walker carries her along the arc between (`jumpOnOne`). Her legs are solved per frame (stand_relax `plant`), so a planted paw stays put. |
+| Stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. Her one body straightens out of its relaxed stand into the rig's rest first (`CatOneBody.squareTime`, 0.3 s), and relaxes out of it when she cuts back. |
 | Habits (groom, yawn, look, ...) and the other moves | MochiOne | No clips: her behaviour moves head, ears and tail over the pose she is in, as the released seated cat does. |
+
+![Standing still: before (the rig's rest) and after (relaxed, shifting her weight)](../images/mochi-one/stand-before-after.webp)
+
+In a bed whose floor is lower than its rim her tail lies over the rim (`MochiOne.bedTails.json`, mochi-base
+`fur/bed_tail.py`): the shared rest poses curl it at the level she sits on, which ran it into the rim behind her. Per
+bed (the donut at home, the shop's cat bed) and rest pose (sit, loaf, sleep; the cat bed's loaf keeps the clip's
+tail) the four tail bones are turned, as little as will do, until the tail lies on the bed's top as
+`tools/cat-motion/run.sh tops <item>` gives it, placed as the walker places her there; and for each way between two
+such poses, at its clip's middle. `CatOneBody.inBed` (the walker's `homeBed`, or a place's `Destination.bed`) lays
+it: resting, each pose's tail on the rim; between two such poses, from the one through the way's middle to the
+other as the clip plays; to or from standing, that pose's turn comes in or goes with the clip. Laid, only the
+tail's tip still flicks.
+
+![In the donut bed: before (tail in the ring) and after (over it), from behind](../images/mochi-one/bed-tail-before-after.webp)
 
 No animation is made up for the missing moves. Routes between poses use clips played forward; a clip played
 backward is used only where no forward route exists (none with the shipped clips).
@@ -31,6 +58,20 @@ Clips meeting in a pose don't quite agree on it (the sit that `stand_to_sit` end
 0.15 s, and a segment in a route that doesn't start where the one before ended blends in the same way.
 
 Her eyes don't blink: the rig has no lid bones.
+
+## On the ground
+
+Her one body's soles end at its origin: in every pose she rests in, the lowest point of its posed mesh is within
+2 mm (model) of it, and the clips are kept on the ground frame by frame (mochi-base `fur/ground_clips.py` lowers a
+frame whose lowest vertex is above the floor by the root's shift; `sit_to_sphinx` and `sphinx_to_stand` lifted her
+up to 7.6 mm mid-way). The Home room stands her origin `CatSeats.gap` (9 mm) above the floor and every seat, where
+the released bodies' fur reaches; so there the one body is drawn that much lower (`CatRoom.catLift`), the Bedroom
+stands her on its surfaces. `CatContactTests` poses the shipped body by its clips and checks, at each place she rests
+(floor, donut bed's dish, window seat, cat tree, the shop's seats, the Bedroom's floor, bed and cat bed), that she
+floats at most 1 mm and sinks at most 2 mm, in the room. Her splat contact shadow (`CatContactShadow`) lies on the
+same surface.
+
+![Before and after, as RealityKit draws her: floor, window seat, donut bed, cat tree](../images/mochi-one/contact-before-after.webp)
 
 ## Correctives
 
@@ -71,8 +112,9 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 
 ```sh
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
-  --export ~/Developer/mochi-base/fur/out/oldshape/r6/app \
-  --clips ~/Developer/mochi-base/out/old/clips/final
+  --export ~/Developer/mochi-base/fur/out/oldshape/r8/app \
+  --clips ~/Developer/mochi-base/out/old/clips/stance   # stand_relax.py on clips/ground, the two sleep clips from clips/face,
+                                                        # bed_tails.npz from fur/bed_tail.py on those clips
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
 ```
 
@@ -97,6 +139,6 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 - Lid bones, so she blinks.
 - A phone run: splats draw only on iOS 27 devices with Apple7 GPUs. Frame time and memory (about 189k splats).
 - The stills (hero, portraits, coat pickers, widgets) still come from the old models.
-- Fur faults left in r6: a 1–2 mm gap on her right shoulder where the white bib shows through from behind (a few
+- Fur faults left in r8: a 1–2 mm gap on her right shoulder where the white bib shows through from behind (a few
   pixels, seen from above and behind), and a few pale broad patches on her rump while she sits. Both need a fix in
   mochi-base and a new export.

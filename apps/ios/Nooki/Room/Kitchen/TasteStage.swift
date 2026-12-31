@@ -41,9 +41,10 @@ final class TasteStage: GameStage {
         deck.say("\(from) cooked something for you")
     }
 
-    /// Beside the table, close enough to sniff.
+    /// Beside the table, close enough to sniff, and level with it rather than in front: from the kitchen's camera she
+    /// would otherwise stand between the player and the cloche.
     private static var sniffSpot: SIMD3<Float> {
-        CookingKitchen.lift(CookingKitchenLayout.table.point([0.12, 0, 0.08]))
+        CookingKitchen.lift(CookingKitchenLayout.table.point([0.17, 0, -0.02]))
     }
 
     var focus: [SIMD3<Float>] {

@@ -201,9 +201,8 @@ public enum TiersCopy {
   public static let newGame = "New game"
   public static let pastGames = "Past games"
   public static let plusLine = "New games come with Ourio Plus."
-  public static let howTitle = "Rank it, then compare"
   public static func howLine(partner: String) -> String {
-    "You and \(partner) each put the same twelve cards in rows from S to D, on your own. Then you see both lists side by side."
+    "You and \(partner) each rank the same cards on your own, then see both lists side by side."
   }
   /// The partner under a small picture, where "Your partner" would not fit: their name, or
   /// "Partner".

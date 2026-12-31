@@ -62,7 +62,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         let hero = { (streak: LoveStreak, together: Int?) in
             StreakHero(
                 copy: StreakCopy(streak: streak, on: .now, daysTogether: together, partner: PartnerWords(name: "Alex"), cat: "Mochi"),
-                restorable: streak.count, restore: {}
+                restorable: streak.count, restore: {}, takeTurn: {}
             ) {
                 PrimaryButton("Pair with your partner", symbol: "heart.fill") {}
             }
@@ -108,6 +108,13 @@ enum GalleryPage: String, CaseIterable, Sendable {
                             identifier: "moments")
             }
         }
+        // A panel's buttons over the room (Decorate): the header's glass, the main one honey.
+        GlassGroup {
+            HStack(spacing: GlassMetrics.gap) {
+                GlassPillButton("Store", symbol: "tray.and.arrow.down") {}
+                GlassPillButton("Done", prominent: true) {}
+            }
+        }
         ActionRow {
             SecondaryButton("Later", fullWidth: false) {}
             PrimaryButton("Answer now", fullWidth: false) {}
@@ -136,6 +143,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         HStack {
             FilterChip("Today", isSelected: true) {}
             FilterChip("Cats", isSelected: false) {}
+                .firstMoveCue(true)
         }
         HStack(alignment: .top, spacing: Space.s) {
             LaneLabel("S", tint: .honey)

@@ -71,6 +71,7 @@ struct StyleGallery: View {
                 HStack {
                     ForEach(["Today", "Cats", "Rooms"].indices, id: \.self) { index in
                         FilterChip(["Today", "Cats", "Rooms"][index], isSelected: chip == index) { chip = index }
+                            .firstMoveCue(chip == 0 && index == 2)
                     }
                 }
                 .rowCell()

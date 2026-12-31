@@ -18,9 +18,10 @@ final class CatOneBody {
         let body: CatRig.Files
         let clips: [CatClip]
         let holds: [String: Hold]
+        let bedTails: BedTails?
 
-        /// The splat, skin and rig from `bundle` (a coat's, `CatCoat.bundle`), the clips and `<name>.holds.json`
-        /// from `clipsBundle`.
+        /// The splat, skin and rig from `bundle` (a coat's, `CatCoat.bundle`), the clips, `<name>.holds.json` and
+        /// `<name>.bedTails.json` from `clipsBundle`.
         init(named name: String, drawn: Bool, in bundle: Bundle = .main, clipsIn clipsBundle: Bundle = .main) throws {
             body = try CatRig.Files(named: name, drawn: drawn, in: bundle)
             clips = try CatClip.all(of: name, in: clipsBundle)
@@ -28,13 +29,26 @@ final class CatOneBody {
             holds = try clipsBundle.url(forResource: "\(name).holds", withExtension: "json").map {
                 try JSONDecoder().decode([String: Hold].self, from: Data(contentsOf: $0))
             } ?? [:]
+            bedTails = try clipsBundle.url(forResource: "\(name).bedTails", withExtension: "json").map {
+                try JSONDecoder().decode(BedTails.self, from: Data(contentsOf: $0))
+            }
         }
 
-        init(body: CatRig.Files, clips: [CatClip], holds: [String: Hold] = [:]) {
+        init(body: CatRig.Files, clips: [CatClip], holds: [String: Hold] = [:], bedTails: BedTails? = nil) {
             self.body = body
             self.clips = clips
             self.holds = holds
+            self.bedTails = bedTails
         }
+    }
+
+    /// Her tail laid over a bed's rim in each rest pose she takes there (mochi-base `fur/bed_tail.py`): in the shared
+    /// poses it lies curled at the level she sits on, and in a bed whose floor is lower than its rim (the donut, the
+    /// cat bed) that runs it into the rim behind her. Per bed (its catalogue id) and pose, the tail bones' rotations
+    /// as a clip gives them.
+    nonisolated struct BedTails: Decodable, Equatable {
+        let bones: [String]
+        let beds: [String: [String: [SIMD4<Float>]]]
     }
 
     /// Where the splat made for one of her rest poses lies over that pose of this body, in this body's model space:
@@ -58,7 +72,7 @@ final class CatOneBody {
 
     /// The rest pose she starts in and, sitting, returns to.
     static let home = "sit"
-    /// Her standing pose: the rig's rest, the standing splat's stance, which she walks on.
+    /// Her standing pose, which she walks on: relaxed, a little lower than the rig's rest on bent legs.
     static let stand = "stand"
     /// The loop she walks by, in place over her standing pose.
     static let walk = "walk"
@@ -76,6 +90,8 @@ final class CatOneBody {
     let library: ClipLibrary
     /// The rest pose she is in, or on her way to.
     private(set) var shown: String
+    /// Each bone's move from its rest, model space, as last skinned: what her mesh and splats were posed by.
+    private(set) var bones: [Pose] = []
 
     private let skinner: SplatSkinner?
     /// The hip fold's pose-space shapes, weighed each frame by how her thighs and shins are turned.
@@ -163,6 +179,7 @@ final class CatOneBody {
         let bound = try files.clips.map { try BoundClip($0, bones: names) }
         let ways = bound.filter { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil }
         library = ClipLibrary(clips: ways)
+        bedTails = Self.bedTails(files.bedTails, bones: rig.bones.map(\.name), library: library)
         actions = Dictionary(bound.compactMap { clip in clip.action.map { ($0, clip) } }) { first, _ in first }
         walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
         runCycle = bound.first { $0.speed != nil && $0.from == Self.run }
@@ -251,8 +268,9 @@ final class CatOneBody {
     /// Model units per second the walk loop was made for, when she walks on this body.
     var walkSpeed: Float? { walks ? walkCycle?.speed : nil }
 
-    /// Whether a clip or a blend is under way; her breathing loop in her loaf doesn't count, being her rest.
-    var isPlaying: Bool { player.isPlaying && !isBreathing }
+    /// Whether a clip or a blend is under way; her breathing loop in her loaf and her weight shifting standing still
+    /// don't count, being her rest.
+    var isPlaying: Bool { player.isPlaying && !isIdling }
 
     /// Whether she stands, or a clip takes her up to standing or down from it: her paws carry her, not her seat.
     var isOnFeet: Bool {
@@ -274,10 +292,16 @@ final class CatOneBody {
     static let loafIn = "loafIn"
     static let loafOut = "loafOut"
 
+    /// The clip she shifts her weight by, over and over, while she stands still.
+    static let standLoop = "standIdle"
+
     private var isBreathing: Bool {
         guard let action = player.segment?.clip.action else { return false }
         return action == Self.loafLoop || action == Self.loafIn
     }
+
+    /// Whether a loop she rests in is under way: her breathing in her loaf, or her weight shifting standing still.
+    private var isIdling: Bool { isBreathing || player.segment?.clip.action == Self.standLoop }
 
     /// Whether she lies in the low loaf, down from the sphinx by `loafIn`, so leaving takes `loafOut` first.
     private var lowered = false
@@ -288,6 +312,137 @@ final class CatOneBody {
 
     /// Whether any of the walk loop still shows over her standing pose.
     var isWalking: Bool { walkWeight > 0 }
+
+    /// Her tail over each bed's rim by rest pose (`BedTails`): each tail bone, its rotation on the rim, and the turn to
+    /// it from the pose's own rotation.
+    private let bedTails: [String: [String: [LaidBone]]]
+
+    private struct LaidBone {
+        let bone: Int
+        let onRing: simd_quatf
+        let turn: simd_quatf
+    }
+    /// The bed she rests in (its catalogue id), as the walker places her; nil elsewhere.
+    var inBed: String? {
+        didSet { if let inBed { lastBed = inBed } }
+    }
+    /// The bed she was last in, whose tail eases out after she leaves it.
+    private var lastBed: String?
+    /// How much of her tail on the rim shows: all of it in a bed, eased in and out as she comes and goes.
+    private var bedTailShare: Float = 0
+    /// Seconds her tail takes to come up onto the ring, and to go back to the clip's.
+    static let bedTailTime: Float = 0.35
+
+    private func advanceBedTail(_ dt: Float) {
+        let goal: Float = inBed != nil ? 1 : 0
+        let step = dt / Self.bedTailTime
+        bedTailShare = goal > bedTailShare ? min(bedTailShare + step, goal) : max(bedTailShare - step, goal)
+    }
+
+    /// `tails` by bed and bone index; a pose the clips don't reach, rotations that don't match the bones, or a bone
+    /// the rig lacks, is left out.
+    private static func bedTails(
+        _ tails: BedTails?, bones: [String], library: ClipLibrary
+    ) -> [String: [String: [LaidBone]]] {
+        guard let tails else { return [:] }
+        let indices = tails.bones.map { bones.firstIndex(of: $0) }
+        return tails.beds.mapValues { poses in laid(poses, indices: indices, library: library) }
+    }
+
+    private static func laid(
+        _ poses: [String: [SIMD4<Float>]], indices: [Int?], library: ClipLibrary
+    ) -> [String: [LaidBone]] {
+        var out: [String: [LaidBone]] = [:]
+        for (pose, rotations) in poses {
+            // A way between two poses ("sit>loaf") has no pose of its own to turn from: only its rotations count.
+            let own = pose.contains(Self.wayMark) ? SkeletonPose(bones: indices.count) : library.pose(pose)
+            guard rotations.count == indices.count, let own else { continue }
+            var laid: [LaidBone] = []
+            for (index, rotation) in zip(indices, rotations) {
+                guard let index else { break }
+                let onRing = simd_normalize(simd_quatf(vector: rotation))
+                let from = index < own.bones.count ? own.bones[index].q : Self.noTurn
+                laid.append(LaidBone(bone: index, onRing: onRing, turn: simd_normalize(onRing * from.inverse)))
+            }
+            if laid.count == indices.count { out[pose] = laid }
+        }
+        return out
+    }
+
+    /// `pose` with her tail laid on the rim of `lastBed` by `bedTailShare`. Resting, each tail bone takes its
+    /// pose's rotation on the rim. On a way between two poses that both have one, it goes from the one to the other
+    /// as the clip plays, by the way's own middle where there is one, the clip's own tail left out: laid over a tail
+    /// mid-swing, a pose's turn could point it into the rim. On a way to or from a pose without one (standing), that
+    /// pose's turn comes in or goes as the clip plays.
+    private func layTail(_ pose: SkeletonPose) -> SkeletonPose {
+        guard bedTailShare > 0, let bed = lastBed, let bedTails = bedTails[bed] else { return pose }
+        let inside = bedTailShare * bedTailShare * (3 - 2 * bedTailShare)
+        var laid = pose
+        func lay(_ bone: Int, toward target: simd_quatf, by share: Float) {
+            guard bone < laid.bones.count, share > 0 else { return }
+            let turn = simd_normalize(target * laid.bones[bone].q.inverse)
+            laid.bones[bone].q = simd_slerp(Self.noTurn, turn, share) * laid.bones[bone].q
+        }
+        guard let segment = player.segment, segment.clip.action == nil, let progress = player.progress else {
+            for bone in bedTails[shown] ?? [] { lay(bone.bone, toward: bone.onRing, by: inside) }
+            return laid
+        }
+        let u = progress * progress * (3 - 2 * progress)
+        switch (bedTails[segment.start], bedTails[segment.end]) {
+        case let (from?, to?):
+            // By the way's own keys where it has them, laid along the clip: straight from one rim to the other the
+            // tail passes through it.
+            let way = segment.start + String(Self.wayMark) + segment.end
+            var keys: [[LaidBone]] = []
+            while let key = bedTails["\(way)#\(keys.count + 1)"] { keys.append(key) }
+            let path = [from] + keys + [to]
+            let spans = Float(path.count - 1)
+            let span = min(Int(progress * spans), path.count - 2)
+            let w = keys.isEmpty ? u : progress * spans - Float(span)
+            for k in from.indices {
+                let target = simd_slerp(path[span][k].onRing, path[span + 1][k].onRing, w)
+                lay(from[k].bone, toward: target, by: inside)
+            }
+        case let (from?, nil):
+            for bone in from { lay(bone.bone, toward: bone.turn * laid.bones[bone.bone].q, by: (1 - u) * inside) }
+        case let (nil, to?):
+            for bone in to { lay(bone.bone, toward: bone.turn * laid.bones[bone.bone].q, by: u * inside) }
+        case (nil, nil):
+            break
+        }
+        return laid
+    }
+
+    private static let noTurn = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+    /// Joins the two poses of a way in `BedTails` ("sit>loaf").
+    private static let wayMark: Character = ">"
+
+    /// Seconds she takes to straighten from her relaxed stand into the rig's rest, and to relax out of it.
+    static let squareTime: Float = 0.3
+    /// Whether she straightens into the rig's rest, the standing splat's stance: the two bodies line up only there,
+    /// so a cut from one to the other waits for it.
+    var squaresUp = false
+    /// 0 her own pose, 1 the rig's rest.
+    private var squareness: Float = 0
+    /// Whether she stands all the way in the rig's rest.
+    var isSquare: Bool { squareness == 1 }
+
+    /// Back from the standing splat she starts in its stance, the rig's rest, and relaxes out of it.
+    func arriveSquare() {
+        squareness = 1
+        squaresUp = false
+    }
+
+    /// Her own pose again at once, for a cut that places her anew.
+    func relax() {
+        squareness = 0
+        squaresUp = false
+    }
+
+    private func advanceSquare(_ dt: Float) {
+        let step = dt / Self.squareTime
+        squareness = squaresUp ? min(squareness + step, 1) : max(squareness - step, 0)
+    }
 
     /// The pose `action` starts from, where she has a clip for it and clips lead there from sitting.
     func base(of action: String) -> String? {
@@ -311,6 +466,13 @@ final class CatOneBody {
         player.play([breath], blend: Self.loafSettle)
     }
 
+    /// Standing still she shifts her weight by its loop, each time it ends again; walking or turning, the loop rests.
+    private func shiftWeight() {
+        guard shown == Self.stand, !player.isPlaying, turning == nil, walkWeight == 0,
+              let loop = actions[Self.standLoop], loop.from == Self.stand else { return }
+        player.play([ClipSegment(clip: loop, reversed: false)])
+    }
+
     /// The way up out of the low loaf to the sphinx, when she lies in it.
     private var risingFromLoaf: ClipSegment? {
         guard lowered, let rise = actions[Self.loafOut] else { return nil }
@@ -328,8 +490,8 @@ final class CatOneBody {
         shown = clip.to
     }
 
-    /// Whether an action clip is under way, her breathing loop aside.
-    var isActing: Bool { player.segment?.clip.action != nil && !isBreathing }
+    /// Whether an action clip is under way, the loops she rests in aside.
+    var isActing: Bool { player.segment?.clip.action != nil && !isIdling }
 
     /// Whether she is turning on the spot by a clip.
     var isTurning: Bool { turning != nil }
@@ -337,7 +499,7 @@ final class CatOneBody {
     /// Whether she can turn on the spot by `angle` radians (positive to her left) with a clip: standing still, and
     /// the turn large enough that stepping round would show.
     func canTurn(by angle: Float) -> Bool {
-        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !player.isPlaying && turning == nil
+        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !isPlaying && turning == nil
             && turnClips.contains { ($0.angle > 0) == (angle > 0) }
     }
 
@@ -431,8 +593,11 @@ final class CatOneBody {
                 stride: Float? = nil, turn: Float = 0) {
         player.advance(dt)
         breatheInLoaf()
+        shiftWeight()
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
+        advanceSquare(dt)
+        advanceBedTail(dt)
         looking += ((isActing ? 0 : 1) - looking) * min(dt / Self.lookHandover, 1)
         guard skinning else { return }
         var pose = player.current
@@ -443,6 +608,11 @@ final class CatOneBody {
             if let runCycle, runShare > 0 { gait = gait.mix(runCycle.sampleLoop(runTime), runShare) }
             pose = pose.mix(gait, u)
         }
+        if squareness > 0 {
+            let u = squareness * squareness * (3 - 2 * squareness)
+            pose = pose.mix(SkeletonPose(bones: pose.bones.count), u)
+        }
+        pose = layTail(pose)
         var local = pose.bones.indices.map { pose.bones[$0].pose(about: heads[$0]) }
         func over(_ bone: Int?, _ turn: simd_quatf, about pivot: SIMD3<Float>? = nil) {
             guard let bone else { return }
@@ -464,9 +634,12 @@ final class CatOneBody {
             over(lid.upper, .x(-CatRig.lidSwing.upper * shut))
             over(lid.lower, .x(CatRig.lidSwing.lower * shut), about: heads[lid.upper])
         }
+        // Laid over a bed's rim, her tail stays there: only its tip still flicks.
+        let laid = bedTailShare * bedTailShare * (3 - 2 * bedTailShare)
         for (i, bone) in tail.enumerated() where i < look.tail.count {
             let j = look.tail[i]
-            over(bone, .y(j.sway * looking) * .x(-j.lift * looking) * .z(j.lean * looking))
+            let moving = looking * (i == tail.count - 1 ? 1 : 1 - laid)
+            over(bone, .y(j.sway * moving) * .x(-j.lift * moving) * .z(j.lean * moving))
         }
         var world = [Pose](repeating: Pose(), count: local.count)
         for bone in order {
@@ -479,6 +652,7 @@ final class CatOneBody {
             }
             world[bone] = posed
         }
+        bones = world
         let weights = correctives?.weights { name in boneNames.firstIndex(of: name).map { pose.bones[$0].q } } ?? []
         skinner?.run(world.map(DualQuat.init), correctives: weights, paced: paced)
         mesh?.update(world)

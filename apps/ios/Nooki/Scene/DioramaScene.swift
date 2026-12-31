@@ -29,6 +29,9 @@ private enum Tone {
 /// Room_*.usdz) in the room's own coordinates.
 /// Coordinates are meters; the floor's top surface sits at y = 0, the room spans x, z in -0.5...0.5.
 final class DioramaScene: CatRoom {
+    /// Her origin goes `CatSeats.gap` above the floor and every seat here (`HomeCatAnchors`, `CatSeats`).
+    override var catLift: Float { Float(CatSeats.gap) }
+
     private var flame = Entity()
     private var candleLight = Entity()
     private var bulbs: [Entity] = []
@@ -460,6 +463,10 @@ final class DioramaScene: CatRoom {
     private static let candleLightHome: SIMD3<Float> = [-0.37, 0.33, 0.38]
     private static let lampLightHome: SIMD3<Float> = [-0.15, 0.314, -0.34]
     private static let restYaw: Float = 0.75 + .pi
+    /// Where her one body stands in the donut bed from her standing origin there, room units in her frame: 10 mm
+    /// ahead, 2 mm to her left and 9 mm down, so all four paws rest on the dish and the ring's inner slope, within
+    /// 3 mm (read off `tools/cat-motion/run.sh tops base-donutbed` against her standing paws).
+    private static let bedOneStand: SIMD3<Float> = [-0.002, -0.009, -0.010]
 
     /// Brings what belongs to the room's own pieces (the hit boxes, the candle and the lamp light, the toys, and
     /// every place she goes) to where the player stood them. Cheap when nothing moved.
@@ -483,7 +490,7 @@ final class DioramaScene: CatRoom {
         place(lampLight, "base-lamp", Self.lampLightHome)
         flame.orientation = .identity
 
-        let spawn = next.spawnSpot()
+        let spawn = next.bedTakeoff()
         let floor: Float = 0.023
         let from: SIMD3<Float> = [Float(spawn.x), floor, Float(spawn.z)]
 
@@ -550,6 +557,8 @@ final class DioramaScene: CatRoom {
             bed.isEnabled = true
             bed.position = [seatPoint.x, 0.014, seatPoint.z]
             walker?.homeNestle = home.item == "base-donutbed" ? HomeCatAnchors.bedNestle : 0
+            walker?.homeStand = home.item == "base-donutbed" ? Self.bedOneStand : .zero
+            walker?.homeBed = home.item
             walker?.rehome(at: origin, yaw: yaw, main: treeVisit)
         } else {
             bed.isEnabled = false

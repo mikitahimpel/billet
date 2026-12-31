@@ -23,8 +23,6 @@ import { AdminPanelRoutes, CurrentAdmin, PanelEnvironment } from "../src/admin-p
 import { inMemoryFlowEditor, inMemoryReview } from "./panel-stand-ins.ts";
 import { AppStatusStore } from "../src/app-status-store.ts";
 import { makeInMemoryAppStatusStore } from "./in-memory-app-status-store.ts";
-import { makeInMemoryFunnelStore } from "./in-memory-funnel-store.ts";
-import { FunnelStore } from "../src/funnel-store.ts";
 import { InMemoryShopArt } from "@billet/backend-shop/test/in-memory-shop-art";
 import { InMemoryShopStore } from "@billet/backend-shop/test/in-memory-shop-store";
 
@@ -69,15 +67,14 @@ const pairing = makeInMemoryPairingRepository();
 let configs = makeInMemoryFlagConfigRepository();
 let assignments = makeInMemoryFlagsRepository();
 let appStatus = makeInMemoryAppStatusStore();
-const funnels = makeInMemoryFunnelStore();
 // One layer, so the handlers of every owner see the same items.
 const shopStore = InMemoryShopStore();
 
 const api = {
   me: `${panelApiPrefix}/me`,
   appEvents: `${panelApiPrefix}/app-events`,
-  funnels: `${panelApiPrefix}/funnels`,
-  savedFunnel: `${panelApiPrefix}/funnels/:id`,
+  journeys: `${panelApiPrefix}/journeys`,
+  draftJourney: `${panelApiPrefix}/journey-draft`,
   flag: `${panelApiPrefix}/flags/:key`,
   experimentAction: `${panelApiPrefix}/experiments/:key/:action`,
   pairOverride: `${panelApiPrefix}/pairs/:pairId/overrides/:key`,
@@ -89,7 +86,6 @@ const api = {
   shopArt: `${panelApiPrefix}/shop-art`,
   overview: `${panelApiPrefix}/overview`,
   retention: `${panelApiPrefix}/retention`,
-  funnel: `${panelApiPrefix}/funnel`,
   trends: `${panelApiPrefix}/trends`,
   features: `${panelApiPrefix}/features`,
   flags: `${panelApiPrefix}/flags`,
@@ -131,6 +127,22 @@ const handlerFor = (email: string) =>
               Layer.succeed(AdminData, {
                 events: Effect.sync(() => events),
                 details: Effect.sync(() => details),
+                journeyEvents: (query) =>
+                  Effect.sync(() =>
+                    events
+                      .filter(({ name }) => query.names.includes(name))
+                      .map((row) => ({
+                        at: row.firstAt,
+                        name: row.name,
+                        detail: "",
+                        userId: row.userId,
+                        pairId: row.pairId,
+                        appVersion: "",
+                        os: "",
+                        platform: "ios" as const,
+                        capped: false,
+                      })),
+                  ),
                 installs: Effect.succeed([
                   {
                     day: today,
@@ -202,7 +214,6 @@ const handlerFor = (email: string) =>
                       : { members: 0, pairedAt: null },
                   ),
               }),
-              Layer.succeed(FunnelStore, funnels.store),
               Layer.succeed(AppStatusStore, {
                 current: Effect.suspend(() => appStatus.store.current),
                 history: (limit) => appStatus.store.history(limit),
@@ -410,49 +421,43 @@ describe("the admin API", () => {
     expect((await call(`${api.retention}?version=my%20phone`)).status).toBe(400);
   });
 
-  it("builds a funnel, refuses a bad one, and saves, lists and removes funnels", async () => {
+  it("lists the journeys, counts one, and refuses a bad breakdown or draft", async () => {
     events.push(...makeSeed({ today, weeks: 4 }).events);
-    const built = await call(
-      `${api.funnel}?steps=PairClaimed,NoteSent&window=7d&unit=pair&range=all&split=home-layout`,
-    );
-    expect(built.status).toBe(200);
-    expect(built.body.definition).toEqual({
-      steps: ["PairClaimed", "NoteSent"],
-      window: "7d",
-      unit: "pair",
-    });
-    expect(built.body.groups[0].entered).toBeGreaterThan(5);
-    for (const bad of [
-      "steps=PairClaimed&window=7d&unit=pair",
-      "steps=PairClaimed,Nope&window=7d&unit=pair",
-      "steps=PairClaimed,NoteSent&window=2d&unit=pair",
-      "steps=PairClaimed,NoteSent&window=7d&unit=couple",
-      "steps=PairClaimed,NoteSent&window=7d&unit=pair&split=Not%20A%20Key",
-    ]) {
-      expect((await call(`${api.funnel}?${bad}`)).status).toBe(400);
-    }
-
-    const definition = { steps: ["AppOpened", "NoteSent"], window: "day", unit: "person" };
-    const saved = await call(api.funnels, "POST", { name: "Open to note", definition });
-    expect(saved.status).toBe(201);
-    expect(saved.body).toMatchObject({ name: "Open to note", createdBy: "owner@example.com" });
-    const listed = (await call(api.funnels)).body;
-    expect(listed.funnels).toEqual([saved.body]);
+    const listed = (await call(api.journeys)).body;
+    expect(listed.journeys.map(({ id }: { id: string }) => id)).toContain("pair-first-week");
     expect(listed.events).toContain("PairClaimed");
     expect(listed.events).not.toContain("AccountDeleted");
-    expect((await call(api.funnels, "POST", { name: "", definition })).status).toBe(400);
+
+    const report = await call(
+      `${api.journeys}/pair-first-week?range=all&breakdown=experiment:hints`,
+    );
+    expect(report.status).toBe(200);
+    expect(report.body.groups[0].entered).toBeGreaterThan(5);
+    expect(report.body.breakdown).toBe("experiment:hints");
+    expect((await call(`${api.journeys}/pair-first-week?breakdown=os`)).status).toBe(400);
+    expect((await call(`${api.journeys}/nowhere`)).status).toBe(404);
+
+    const draft = {
+      id: "draft",
+      version: 1,
+      title: "Open to note",
+      key: "account",
+      order: "strict",
+      window: "1d",
+      steps: [
+        { id: "open", label: "Open", events: ["AppOpened"] },
+        { id: "note", label: "Note", events: ["NoteSent"] },
+      ],
+      breakdowns: [],
+    };
+    const query = (journey: unknown) =>
+      `${api.draftJourney}?journey=${encodeURIComponent(JSON.stringify(journey))}&range=all`;
+    expect((await call(query(draft))).status).toBe(200);
+    expect((await call(query({ ...draft, key: "invite" }))).status).toBe(400);
+    expect((await call(query({ ...draft, steps: [draft.steps[0]] }))).status).toBe(400);
     expect(
-      (
-        await call(api.funnels, "POST", {
-          name: "x",
-          definition: { ...definition, steps: [] },
-        })
-      ).status,
+      (await call(query({ ...draft, steps: [{ ...draft.steps[0], events: ["Nope"] }] }))).status,
     ).toBe(400);
-    const path = api.savedFunnel.replace(":id", saved.body.id);
-    expect((await call(path, "DELETE")).status).toBe(204);
-    expect((await call(path, "DELETE")).status).toBe(404);
-    expect((await call(api.funnels)).body.funnels).toEqual([]);
   });
 
   it("serves trends, and refuses a bad query", async () => {

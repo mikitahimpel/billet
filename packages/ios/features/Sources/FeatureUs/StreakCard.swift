@@ -7,14 +7,14 @@ import UsInterface
 import WidgetInterface
 import WidgetUI
 
-/// The top of Us: the couple's days together in one big number, and the love streak in a ring that fills toward its
-/// next badge, with one line on what today needs. Unpaired, the number gives way to the wait for the partner and a
-/// way to invite them.
+/// The top of Us: the couple's days together and the love streak as two figures of one style, with one line on what
+/// today needs. Unpaired, the days give way to the wait for the partner and a way to invite them.
 struct StreakCard: View {
   let store: StreakStore
   let daysTogether: Int?
   let partner: PartnerWords
   let events: EventReporter
+  let takeTurn: () -> Void
 
   var body: some View {
     // Ticks each minute so the midnight rollover shows while the tab is open.
@@ -22,7 +22,8 @@ struct StreakCard: View {
       StreakHero(
         copy: copy(on: context.date),
         restorable: store.streak.count,
-        restore: { Task { await store.restore() } }
+        restore: { Task { await store.restore() } },
+        takeTurn: takeTurn
       ) {
         #if canImport(UIKit)
           PairToPlayButton(fullWidth: true)
@@ -47,55 +48,55 @@ struct StreakCard: View {
   }
 }
 
-/// The hero for one moment of the streak. Paired, the days together and the ring are two equal columns on one
-/// centre line, their labels on one baseline; unpaired, the ring stands at the trailing edge beside the wait.
-/// `invite` is the way to pair, shown while unpaired.
+/// The hero for one moment of the streak. Paired, the days together and the streak are two figures side by side in
+/// one style, numbers on one baseline and labels on another; under them today's line, with a button while today
+/// waits on this phone. Unpaired, the wait for the partner takes the days' place. `invite` is the way to pair, shown
+/// while unpaired.
 public struct StreakHero<Invite: View>: View {
   let copy: StreakCopy
   let restorable: Int
   let restore: () -> Void
+  let takeTurn: () -> Void
   let invite: Invite
   @Environment(\.dynamicTypeSize) private var typeSize
 
   /// - Parameter restorable: The days a restore would bring back.
+  /// - Parameter takeTurn: Goes to where this phone does its part (the cat), from the line's button.
   public init(
     copy: StreakCopy, restorable: Int, restore: @escaping () -> Void,
-    @ViewBuilder invite: () -> Invite
+    takeTurn: @escaping () -> Void, @ViewBuilder invite: () -> Invite
   ) {
     self.copy = copy
     self.restorable = restorable
     self.restore = restore
+    self.takeTurn = takeTurn
     self.invite = invite()
   }
 
   public var body: some View {
-    Card(warm: true) {
+    Card {
       VStack(alignment: .leading, spacing: Space.m) {
-        VStack(alignment: .leading, spacing: Space.m) {
+        Group {
           if let days = copy.daysTogether {
-            // Two columns while both labels keep their line; the ring goes under the number at the largest sizes.
+            // Side by side while both labels keep their line; one over the other at the largest sizes.
             ViewThatFits(in: .horizontal) {
-              pair(days)
-              stacked { together(days) }
+              figures(days)
+              VStack(alignment: .leading, spacing: Space.m) {
+                figure(days, label: daysLabel(days))
+                figure(copy.days, label: streakLabel)
+              }
             }
-          } else if typeSize.isAccessibilitySize {
-            stacked { waiting }
           } else {
-            // Copy wraps, so it has no width of its own for ViewThatFits to try: the text size decides.
-            beside { waiting }
-          }
-          if let line = copy.line {
-            // Its lead words in full ink, the rest quieter.
-            (Text(line.lead).font(.ourioCallout.weight(.semibold)).foregroundStyle(Ink.text)
-              + Text(line.rest).font(.ourioCallout).foregroundStyle(Ink.textSecondary))
-              .multilineTextAlignment(centresLine ? .center : .leading)
-              .frame(maxWidth: .infinity, alignment: centresLine ? .center : .leading)
-              .fixedSize(horizontal: false, vertical: true)
+            waiting
           }
         }
+        // Read out whole, today's line included, so the line itself is only the turn's button to VoiceOver.
         .accessibilityElement(children: .combine)
         .accessibilityLabel(copy.spoken)
         .accessibilityIdentifier("usStreak")
+        if let line = copy.line {
+          todayLine(line)
+        }
         if copy.status == .restorable {
           Button(action: restore) {
             Label("Restore \(restorable)-day streak", systemImage: "arrow.counterclockwise")
@@ -111,22 +112,14 @@ public struct StreakHero<Invite: View>: View {
     .animation(Motion.spring(0.3), value: copy.days)
   }
 
-  private func beside(@ViewBuilder _ lead: () -> some View) -> some View {
-    HStack(alignment: .center, spacing: Space.m) {
-      lead().frame(maxWidth: .infinity, alignment: .leading)
-      ring
-    }
-  }
-
-  /// The days together and the streak as two equal columns: the number and the ring share a centre line, and
-  /// their labels a baseline.
-  private func pair(_ days: Int) -> some View {
-    Grid(horizontalSpacing: Space.m, verticalSpacing: Space.xs) {
-      GridRow(alignment: .center) {
-        daysNumber(days)
-          .frame(maxWidth: .infinity)
-        dial
-          .frame(maxWidth: .infinity)
+  /// Two equal columns: the numbers share a baseline, and so do their labels.
+  private func figures(_ days: Int) -> some View {
+    Grid(alignment: .leading, horizontalSpacing: Space.m, verticalSpacing: Space.xxs) {
+      GridRow(alignment: .lastTextBaseline) {
+        number(days)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        number(copy.days)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
       GridRow(alignment: .firstTextBaseline) {
         daysLabel(days)
@@ -135,42 +128,42 @@ public struct StreakHero<Invite: View>: View {
     }
   }
 
-  /// Centred under the two centred columns; beside the wait, and stacked, it reads from the leading edge.
-  private var centresLine: Bool {
-    copy.daysTogether != nil && !typeSize.isAccessibilitySize
-  }
-
-  private func stacked(@ViewBuilder _ lead: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: Space.m) {
-      lead()
-      ring.frame(maxWidth: .infinity)
+  private func figure(_ value: Int, label: some View) -> some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      number(value)
+      label
     }
   }
 
-  private func together(_ days: Int) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      daysNumber(days)
-      daysLabel(days)
-    }
-  }
-
-  private func daysNumber(_ days: Int) -> some View {
-    Text(days, format: .number)
-      .font(.ourioHeroDigits)
+  private func number(_ value: Int) -> some View {
+    Text(value, format: .number)
+      .font(.ourioLargeTitleDigits)
       .foregroundStyle(Ink.text)
+      .contentTransition(.numericText())
       .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       // A count of a thousand and more shrinks to its half of the card rather than break a digit off.
       .lineLimit(1)
-      .minimumScaleFactor(Self.daysMinimumScale)
+      .minimumScaleFactor(Self.numberMinimumScale)
   }
 
-  private static var daysMinimumScale: CGFloat { 0.6 }
+  private static var numberMinimumScale: CGFloat { 0.6 }
 
   private func daysLabel(_ days: Int) -> some View {
     Text(days == 1 ? "day together" : "days together")
-      .font(.ourioHeadline)
+      .font(.ourioCallout)
       .foregroundStyle(Ink.textSecondary)
       .lineLimit(1)
+  }
+
+  /// The flame says how today stands, so the number beside the days stays a plain figure.
+  private var streakLabel: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+      Flame(days: copy.days, state: flame)
+      Text("day streak")
+    }
+    .font(.ourioCallout)
+    .foregroundStyle(Ink.textSecondary)
+    .lineLimit(1)
   }
 
   private var waiting: some View {
@@ -186,40 +179,31 @@ public struct StreakHero<Invite: View>: View {
     }
   }
 
-  private var ring: some View {
-    VStack(spacing: Space.xs) {
-      dial
-      streakLabel
-    }
-  }
-
-  private var dial: some View {
-    ProgressRing(
-      value: copy.next.map { Double(copy.days) / Double($0) } ?? 1,
-      tint: Color(light: .honeyDeep, dark: .honeyBright)
-    ) {
-      VStack(spacing: 0) {
-        Flame(days: copy.days, state: flame)
-        Text(copy.days, format: .number)
-          .font(.ourioTitleDigits)
-          .foregroundStyle(Ink.text)
-          .contentTransition(.numericText())
-      }
-    }
-  }
-
-  /// Beside the days together it takes their label's style, so the two read as one row of figures.
-  private var streakLabel: some View {
-    Group {
-      if copy.daysTogether == nil {
-        Text("day streak").font(.ourioCaption)
+  /// Its lead words in full ink, the rest quieter; with the turn's button at its end while it is this phone's turn,
+  /// or over the button when the two don't fit on one row.
+  private func todayLine(_ line: (lead: String, rest: String)) -> some View {
+    let words =
+      (Text(line.lead).font(.ourioCallout.weight(.semibold)).foregroundStyle(Ink.text)
+      + Text(line.rest).font(.ourioCallout).foregroundStyle(Ink.textSecondary))
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityHidden(true)
+    return Group {
+      if let action = copy.turnAction {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Space.m) {
+            words
+            PillButton(action, action: takeTurn).fixedSize()
+          }
+          VStack(alignment: .leading, spacing: Space.s) {
+            words
+            PillButton(action, action: takeTurn)
+          }
+        }
       } else {
-        Text("day streak").font(.ourioHeadline)
+        words
       }
     }
-    .foregroundStyle(Ink.textSecondary)
-    .lineLimit(1)
-    .minimumScaleFactor(0.8)
   }
 
   private var flame: Flame.State {
@@ -263,7 +247,6 @@ private struct Flame: View {
           .opacity(opacity)
       }
     }
-    .font(.ourioLargeTitleDigits)
     .accessibilityHidden(true)
   }
 }

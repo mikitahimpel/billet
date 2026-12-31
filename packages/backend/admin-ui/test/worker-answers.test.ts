@@ -9,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeSeed } from "@billet/backend-admin/seed-data";
 import { AdminData } from "@billet/backend-admin/admin-data";
 import { AppStatusStore } from "@billet/backend-admin/app-status-store";
-import { FunnelStore } from "@billet/backend-admin/funnel-store";
 import {
   AdminPanelRoutes,
   CurrentAdmin,
@@ -22,7 +21,6 @@ import { InMemoryFlowRunStore } from "@billet/backend-flows/test/in-memory-flow-
 import { InMemoryFlowStore } from "@billet/backend-flows/test/in-memory-flow-store";
 import couplesQuiz from "@billet/contracts-flows/couples-quiz.json" with { type: "json" };
 import { makeInMemoryAppStatusStore } from "@billet/backend-admin/test/in-memory-app-status-store";
-import { makeInMemoryFunnelStore } from "@billet/backend-admin/test/in-memory-funnel-store";
 import { Experiments } from "@billet/backend-flags/experiments";
 import { FlagConfigRepository } from "@billet/backend-flags/flag-config-repository";
 import { FlagsRepository } from "@billet/backend-flags/flags-repository";
@@ -45,7 +43,7 @@ import { GetAppEvents } from "../src/events/events-api.ts";
 import { ListExperiments } from "../src/experiments/experiments-api.ts";
 import { GetFeatures } from "../src/features/features-api.ts";
 import { FlagHistory, ListFlags } from "../src/flags/flags-api.ts";
-import { GetFunnel, ListSavedFunnels } from "../src/funnels/funnels-api.ts";
+import { GetJourneyReport, ListJourneys } from "../src/journeys/journeys-api.ts";
 import { GetStatus, StatusHistory } from "../src/maintenance/status-api.ts";
 import { GetOnboarding } from "../src/onboarding/onboarding-api.ts";
 import { GetOverview } from "../src/overview/overview-api.ts";
@@ -194,7 +192,6 @@ const makeWorker = (seeded: boolean) => {
   const configs = makeInMemoryFlagConfigRepository();
   const pairing = makeInMemoryPairingRepository();
   const appStatus = makeInMemoryAppStatusStore();
-  const funnels = makeInMemoryFunnelStore();
   const routes = Layer.mergeAll(AdminPanelRoutes, AdminReadRoutes(panelApiPrefix)).pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -215,6 +212,22 @@ const makeWorker = (seeded: boolean) => {
             Layer.succeed(AdminData, {
               events: Effect.succeed(seed?.events ?? []),
               details: Effect.succeed(seed?.details ?? []),
+              journeyEvents: (query) =>
+                Effect.succeed(
+                  (seed?.events ?? [])
+                    .filter(({ name }) => query.names.includes(name))
+                    .map((row) => ({
+                      at: row.firstAt,
+                      name: row.name,
+                      detail: "",
+                      userId: row.userId,
+                      pairId: row.pairId,
+                      appVersion: row.appVersion ?? "",
+                      os: row.os ?? "",
+                      platform: "ios" as const,
+                      capped: false,
+                    })),
+                ),
               installs: Effect.succeed([]),
               assignments: Effect.succeed(seed?.flags ?? []),
               userCount: Effect.succeed(seed?.users.length ?? 0),
@@ -227,7 +240,6 @@ const makeWorker = (seeded: boolean) => {
               reports: () => Effect.succeed(seeded ? records.reports : { reports: [], total: 0 }),
               pair: () => Effect.succeed({ members: 2, pairedAt: seeded ? 1_000 : null }),
             }),
-            Layer.succeed(FunnelStore, funnels.store),
             Layer.succeed(ReviewService, reviewService(seeded)),
             Layer.succeed(AppStatusStore, appStatus.store),
             Experiments.live,
@@ -291,10 +303,6 @@ const makeWorker = (seeded: boolean) => {
     });
     await write("/admin/api/experiments/home-layout/start", "POST", { expectedVersion: 0 });
     await write("/admin/api/pairs/pair-1/overrides/home-layout", "PUT", { variant: "classic" });
-    await write("/admin/api/funnels", "POST", {
-      name: "Claimed to note",
-      definition: { steps: ["PairClaimed", "NoteSent"], window: "7d", unit: "pair" },
-    });
   };
   return { client, prepare, dispose: () => web.dispose() };
 };
@@ -339,13 +347,11 @@ describe.each([
     appEvents: run(GetAppEvents, GetAppEvents.layer, { days: "30" }),
     retention: run(GetRetention, GetRetention.layer, {}),
     features: run(GetFeatures, GetFeatures.layer, { split: "home-layout" }),
-    savedFunnels: run(ListSavedFunnels, ListSavedFunnels.layer, {}),
-    funnel: run(GetFunnel, GetFunnel.layer, {
-      steps: ["PairClaimed", "NoteSent"],
-      window: "7d",
-      unit: "pair",
+    journeys: run(ListJourneys, ListJourneys.layer, {}),
+    journey: run(GetJourneyReport, GetJourneyReport.layer, {
+      source: { _tag: "Catalog", id: "pair-first-week" },
       range: "90",
-      split: "home-layout",
+      breakdown: "app_version",
     }),
     trends: run(GetTrends, GetTrends.layer, {
       event: "AppOpened",

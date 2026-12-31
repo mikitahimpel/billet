@@ -90,7 +90,8 @@ private func run<M: Machine>(_ machine: M.Type, _ state: M.State, _ events: [M.E
   }
 
   @Test func aStillPotHeatsUpAndBurns() {
-    let ticks = Array(repeating: PaceMachine.Event.tick(0.5), count: 14)
+    let toBurn = (1 - PaceMachine.startHeat) / PaceMachine.heatRise
+    let ticks = Array(repeating: PaceMachine.Event.tick(0.5), count: Int(toBurn / 0.5) + 2)
     let (state, outputs) = run(PaceMachine.self, PaceMachine.start(.stir), ticks)
     #expect(outputs.last == .finished(.burntFood))
     guard case .done(_, let result) = state else {

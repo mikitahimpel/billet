@@ -1,0 +1,57 @@
+{
+  "id": "invite-partner",
+  "version": 1,
+  "title": "Onboarding → invite → pair",
+  "description": "Who invites their partner after onboarding, and why the rest don't.",
+  "key": "account",
+  "order": "strict",
+  "window": "7d",
+  "steps": [
+    {
+      "id": "onboarded",
+      "label": "Finished onboarding",
+      "events": ["OnboardingStepAnswered", "OnboardingStepSkipped"],
+      "where": [{ "field": "detail", "is": "goals" }]
+    },
+    { "id": "invited", "label": "Shared an invite", "events": ["InviteShared"] },
+    { "id": "paired", "label": "Pair formed", "events": ["PairClaimed"] }
+  ],
+  "breakdowns": ["app_version", "os"],
+  "surveys": [
+    {
+      "id": "why-no-invite",
+      "at": { "dropOff": { "after": "onboarded", "before": "paired", "within": "48h" } },
+      "show": {
+        "platforms": ["ios"],
+        "languages": ["en", "ru"],
+        "sample": 100,
+        "frequency": "once",
+        "cooldown": "3d",
+        "skipAnswered": true
+      },
+      "first": "reason",
+      "questions": [
+        {
+          "id": "reason",
+          "text": "invite-partner.why.reason",
+          "kind": {
+            "_tag": "Single",
+            "options": ["not-ready", "partner-no-iphone", "just-looking", "didnt-know-how", "other"]
+          },
+          "next": [
+            { "when": { "option": "other" }, "goto": "other" },
+            { "when": { "option": "not-ready" }, "goto": "end" },
+            { "when": { "option": "partner-no-iphone" }, "goto": "end" },
+            { "when": { "option": "just-looking" }, "goto": "end" },
+            { "when": { "option": "didnt-know-how" }, "goto": "end" }
+          ]
+        },
+        {
+          "id": "other",
+          "text": "invite-partner.why.other",
+          "kind": { "_tag": "Text", "maxLength": 280 }
+        }
+      ]
+    }
+  ]
+}

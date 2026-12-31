@@ -18,6 +18,8 @@ extension HomeState: UsHost {
 
     func refreshGifts() async { await gifts.refresh() }
 
+    func visitCat() { tab = .world }
+
     func gamesSection() -> AnyView { AnyView(UsGamesSection(state: self)) }
 
     func gameScreen(_ game: UsGame) -> AnyView { AnyView(UsGameScreen(state: self, game: game)) }

@@ -35,6 +35,12 @@ extension View {
     modifier(RoleGlass(shape: shape, role: role))
   }
 
+  /// A panel that floats over the room with controls on it (Decorate): the bars' glass at a card's
+  /// corner, so it reads as the chrome it sits beside, not as a slab of content.
+  public func glassPanel() -> some View {
+    glass(RoundedRectangle(cornerRadius: Radius.card, style: .continuous), role: .bar)
+  }
+
   /// For art inside content and full-screen canvases; chrome uses `glass(_:role:)`.
   public func glass<S: Shape>(
     _ shape: S, tint: Color? = nil, clear: Bool = false, interactive: Bool = false

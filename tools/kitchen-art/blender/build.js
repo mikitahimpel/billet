@@ -24,24 +24,25 @@ const RECIPE_IDS = [
   "smoothie",
 ];
 
-// Texture size per kind: foods and dishes carry several looks in one atlas. `icon` names the
-// Shop's or the recipe book's picture of the asset, and the parts it shows.
+// Texture size per kind: foods and dishes carry several looks in one atlas, and the chop and the
+// served dish fill most of the screen, so they need the most pixels to stay sharp up close.
+// `icon` names the Shop's or the recipe book's picture of the asset, and the parts it shows.
 const KINDS = {
   foods: {
     ids: Object.keys(FOODS),
-    size: 768,
+    size: 2048,
     file: (id) => `food-${id}`,
     build: (id, p) => FOODS[id](p),
   },
   tools: {
     ids: Object.keys(TOOLS),
-    size: 512,
+    size: 1024,
     file: (id) => `tool-${id}`,
     build: (id) => TOOLS[id](),
   },
   dishes: {
     ids: Object.keys(DISHES),
-    size: 768,
+    size: 1536,
     file: (id) => `dish-${id}`,
     build: (id, p) => dishParts(id, p),
     icon: (id) => ({ name: `dish-${RECIPE_IDS.indexOf(id)}`, parts: ["dish"] }),

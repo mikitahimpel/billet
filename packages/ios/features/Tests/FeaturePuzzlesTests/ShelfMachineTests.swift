@@ -221,6 +221,56 @@ import Testing
     #expect(Self.play(state)?.board.placed[Self.mine.id] == (expected.1 == nil ? expected.0 : nil))
   }
 
+  // MARK: The first move
+
+  @Test func theFirstMoveStartsByPickingOneOfYours() throws {
+    let play = try #require(Self.play(Self.playing()))
+    guard case .pick(let id) = play.coach else {
+      Issue.record("no pick: \(String(describing: play.coach))")
+      return
+    }
+    #expect(Self.level.piece(id)?.owner == .first)
+    #expect(play.outline == nil)
+  }
+
+  /// Held, the coach asks for a turn until the thing lies as its outline, then for the tap.
+  @Test func aHeldThingIsTurnedToItsOutlineThenPlaced() throws {
+    let piece = Self.mine
+    let spot = try #require(Self.level.solution[piece.id])
+    var (state, _) = Self.run(Self.playing(), [.picked(piece.id)])
+    for _ in 0..<4 {
+      let play = try #require(Self.play(state))
+      let held = try #require(play.held)
+      let matches = piece.shape.turned(held.turns) == piece.shape.turned(spot.turns)
+      #expect(play.coach == (matches ? .place(piece: piece.id) : .turn(piece: piece.id)))
+      #expect(play.outline == piece.id)
+      state = M.transition(state, .turned).0
+    }
+  }
+
+  @Test func theFirstThingPutDownEndsTheCoachingForGood() throws {
+    let (placed, _) = Self.run(Self.playing(), Self.placeAsSolved(Self.mine))
+    #expect(Self.play(placed)?.coach == nil)
+    let spot = try #require(Self.level.solution[Self.mine.id])
+    let cell = try #require(Self.play(placed)?.board.cells(of: Self.mine, spot).first)
+    let (lifted, _) = M.transition(placed, .tapped(cell))
+    #expect(Self.play(lifted)?.board.placed[Self.mine.id] == nil)
+    #expect(Self.play(lifted)?.coach == nil)
+  }
+
+  @Test func thePartnersFirstThingLeavesYoursStillToTeach() throws {
+    let spot = try #require(Self.level.solution[Self.theirs.id])
+    let move = PuzzleMove(
+      id: "t1", n: 2, by: "them", kind: .place,
+      args: [Self.theirs.id, spot.at.x, spot.at.y, spot.turns])
+    let (state, _) = M.transition(Self.playing(), .relayed(round: Self.level.roundID, move))
+    #expect(Self.play(state)?.board.placed[Self.theirs.id] == spot)
+    guard case .pick = Self.play(state)?.coach else {
+      Issue.record("coaching ended by the partner's move")
+      return
+    }
+  }
+
   // MARK: The partner
 
   @Test func thePartnersThingArrivesAndATakenHeldThingIsLetGo() {

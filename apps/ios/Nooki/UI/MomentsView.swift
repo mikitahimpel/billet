@@ -49,7 +49,7 @@ struct MomentsView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                .ourioScrollEdges()
+                .tabScrollEdges()
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { emptyHeight = $0 }
             } else {
                 TabPage {

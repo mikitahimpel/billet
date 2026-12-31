@@ -11,11 +11,13 @@ Writes into Nooki/Resources:
 - MochiOne.{ply,skin,mesh,bind,rig.json,correctives}, copied unchanged from the export (mochi-base
   fur/export_newbase.py). The app reads all six as they are, so a newer export of the same rig can also be copied in
   by hand; this script then only refreshes the coats and the Simulator's mesh.
-- MochiOne.<from>_to_<to>.clip.json from each clip in CLIPS, and MochiOne.walk.clip.json from the walk. A clip is an
+- MochiOne.<from>_to_<to>.clip.json from each clip in CLIPS, MochiOne.<action>.clip.json from each loop in
+  RESTING_LOOPS and each move in MOVES the clips have, and MochiOne.walk.clip.json from the walk. A clip is an
   npz of `theta` per frame: per bone (skeleton.json order) a rotation vector in the bone's own rest frame, then the
   root's shift. CatClip's `rotations` are those rotations in world axes at rest (F R Fᵀ, F the bone's rest frame),
   relative to the parent; its `root` is the shift. The npz's `verts` and `corrective_weights` are not used: the app
   poses the mesh from `theta` and weighs the correctives itself.
+- MochiOne.bedTails.json from the clips' bed_tails.npz, her tail laid over a bed's rim in each rest pose there.
 - MochiOne.usdz, the body mesh skinned to the same bones for the Simulator, which draws no splats: joints named after
   the bones and resting unrotated at their heads (as CatMeshRig expects), coloured from the nearest splats.
 - Coats/MochiOne-<coat>.fdh and Coats/MochiOneColor-<coat>.jpg for every coat the standing splat has (CatCoat): each
@@ -48,6 +50,16 @@ SH_C0 = 0.28209479177387814
 CLIPS = {"stand_to_sit": "stand_to_sit", "sit_to_stand": "sit_to_stand", "sit_to_sphinx": "sit_to_loaf",
          "sphinx_to_stand": "loaf_to_stand", "sphinx_to_sleep": "loaf_to_sleep", "sleep_to_sphinx": "sleep_to_loaf"}
 CLIP_FPS = 30
+# Loops she rests in, played over and over from their pose and back to it, by file stem: (the app's action, the pose).
+# Each ends on its first frame, so one run follows the last without a jump (mochi-base stand_relax.py).
+RESTING_LOOPS = {"stand_idle": ("standIdle", "stand")}
+# Moves played once from a pose and back to it, by file stem: (the app's action, the pose). Her jumps are made in
+# place, the room carrying her along the arc while she is in the air (mochi-base jump_clips.py).
+MOVES = {"jump_up": ("jumpUp", "stand"), "jump_down": ("jumpDown", "stand")}
+# Her tail over a bed's rim (mochi-base bed_tail.py): per bed and rest pose of the app's, keyed `<bed>:<pose>`, a
+# whole theta whose tail bones are turned; only those bones are written.
+BED_TAILS = "bed_tails"
+TAIL_BONES = ["tail.001", "tail.002", "tail.003", "tail.004"]
 # The walk: an in-place loop at 60 frames a second, made for this forward speed (m/s; mochi-base walk_fix.py).
 WALK = "walk"
 WALK_FPS = 60
@@ -236,10 +248,33 @@ def import_clips(clips, skeleton, out):
         clip, _ = convert(clips / f"{stem}.npz", names, frames, CLIP_FPS)
         start, end = way.split("_to_")
         write_clip(out, way, clip | {"from": start, "to": end})
+    for stem, (action, pose) in RESTING_LOOPS.items() | MOVES.items():
+        if not (clips / f"{stem}.npz").exists():
+            continue
+        clip, _ = convert(clips / f"{stem}.npz", names, frames, CLIP_FPS)
+        write_clip(out, action, clip | {"from": pose, "to": pose, "action": action})
     walk, theta = convert(clips / f"{WALK}.npz", names, frames, WALK_FPS)
     if np.abs(theta[0] - theta[-1]).max() < LOOP_CLOSE_TOLERANCE:
         walk["frames"] = walk["frames"][:-1]
     write_clip(out, WALK, walk | {"loop": True, "speed": WALK_SPEED})
+    write_bed_tails(clips, names, frames, out)
+
+
+def write_bed_tails(clips, names, frames, out):
+    """MochiOne.bedTails.json: per bed and rest pose, the tail bones' rotations as a clip gives them."""
+    target = out / f"{NAME}.bedTails.json"
+    target.unlink(missing_ok=True)
+    source = clips / f"{BED_TAILS}.npz"
+    if not source.exists():
+        return
+    tails = np.load(source)
+    bones = [names.index(b) for b in TAIL_BONES]
+    beds = {}
+    for key in tails.files:
+        bed, pose = key.split(":")
+        beds.setdefault(bed, {})[pose] = local_quats(tails[key].astype(float), frames)[bones].round(6).tolist()
+    target.write_text(json.dumps({"bones": TAIL_BONES, "beds": beds}, separators=(",", ":")) + "\n")
+    print(f"bed tails: {', '.join(f'{bed} ({len(poses)})' for bed, poses in beds.items())}")
 
 
 def write_simulator_mesh(out, splats):
@@ -266,8 +301,8 @@ def write_coats(out, splats, verts, faces):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r6/app")
-    parser.add_argument("--clips", type=Path, default=BASE / "out/old/clips/final")
+    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r8/app")
+    parser.add_argument("--clips", type=Path, default=BASE / "out/old/clips/stance")
     parser.add_argument("--skeleton", type=Path, default=BASE / "out/old/rig/skeleton.json")
     parser.add_argument("--resources", type=Path, default=RESOURCES)
     args = parser.parse_args()

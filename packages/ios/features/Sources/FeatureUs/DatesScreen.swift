@@ -98,9 +98,11 @@
           Text(
             likedAlone != nil
               ? "Saved. If \(partner) loves it too, it's a match"
-              : deck.first.map { us.isSecondLook($0.id, for: state.viewer) } == true
-                ? "Another look at the ones you skipped"
-                : "Your turn, then \(partner)"
+              : us.swipes[state.viewer, default: [:]].isEmpty
+                ? "Swipe right on an idea you'd love, left to pass"
+                : deck.first.map { us.isSecondLook($0.id, for: state.viewer) } == true
+                  ? "Another look at the ones you skipped"
+                  : "Your turn, then \(partner)"
           )
           .font(.ourioCaption.weight(.semibold))
           .foregroundStyle(Ink.textSecondary)
@@ -164,21 +166,23 @@
         } else {
           "Loosen a filter for more."
         }
-      return VStack(spacing: Space.m) {
-        EmptyState(
-          icon: .init(symbol: "rectangle.stack.fill", tint: .lilac), title: "That's the whole deck",
-          text: text)
-        if toPlan > 0 {
-          PrimaryButton(toPlan == 1 ? "Plan your match" : "Plan one of \(toPlan) matches") {
-            withAnimation(Motion.spring(0.25)) { mode = .dates }
+      return EmptyState(
+        icon: .init(symbol: "rectangle.stack.fill", tint: .lilac), title: "That's the whole deck",
+        text: text
+      ) {
+        VStack(spacing: Space.m) {
+          if toPlan > 0 {
+            PrimaryButton(toPlan == 1 ? "Plan your match" : "Plan one of \(toPlan) matches") {
+              withAnimation(Motion.spring(0.25)) { mode = .dates }
+            }
           }
-        }
-        secondaryButton("Surprise us") {
-          withAnimation(Motion.spring(0.25)) { mode = .surprise }
-        }
-        if !filter.isEmpty {
-          secondaryButton("Clear filters") {
-            withAnimation(Motion.spring(0.2)) { filter = DateFilter() }
+          secondaryButton("Surprise us") {
+            withAnimation(Motion.spring(0.25)) { mode = .surprise }
+          }
+          if !filter.isEmpty {
+            secondaryButton("Clear filters") {
+              withAnimation(Motion.spring(0.2)) { filter = DateFilter() }
+            }
           }
         }
       }

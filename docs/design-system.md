@@ -75,12 +75,13 @@ sits only between a title and the line under it.
    until something changed, closing asks "Discard changes?" and a swipe down is blocked meanwhile. A count under
    the title is `subtitle:`, in the same slot.
 4. **One card, one inset.** Cards and grouped sections are `cardSurface()` at `Radius.card`
-   ([cards-v2.md](design/cards-v2.md): an opaque fill lit from above, a 1 pt highlight edge, one pre-rendered
-   shadow), padded by
+   (one flat `Ink.surface` a rung above the screen and a hairline edge, no shadow: shadows belong to what floats,
+   `Toast`, sheets and glass), padded by
    `CardMetrics.padding` (`check-design.mjs` fails on a `.cardSurface()` padded by anything else on every side); screens and sheets keep `Space.gutter` (20) at the sides, 16 over the room. A card that opens
-   something starts with `CardHeader`. The surface's gradient, edge and shadow are the package's; feature code adds
-   none of its own, and a card with its own fill takes `.cardShadow()`. One `warm` card per screen. No blur or
-   material on a card.
+   something starts with `CardHeader`. The surface and its edge are the package's; feature code adds none of its
+   own, and no shadow (`.cardShadow()` is `Toast`'s). One `warm` card per screen at most; on a screen of cards
+   (Us) they all share the one surface. No blur or material on a card. A card that is itself the button shows
+   its step as a `StepPill`, the pill button's face, not a `Chip` tag (`ModuleCard`).
 5. **One shape language** (see [Shape](#shape)): corners come from `Radius`, fields from `Field`, and nothing in
    feature code writes a radius as a number. CI fails on a new one (`check-design.mjs`, `radius-baseline.json`).
 6. **One primary action per screen:** `PrimaryButton`, honey, full width. Next to it `SecondaryButton`. A
@@ -104,19 +105,23 @@ sits only between a title and the line under it.
     quiet, so a screen never shows more than a few clay tiles.
 13. **Switches, not tabs.** Toggles are `.toggleStyle(.switch)` with the honey tint. No segmented control in
     content. Where you are among a few places (the World's rooms, Moments' Photos | Board) is one
-    `PlaceSwitch` in the header's `below` slot: the system's segmented control on its own glass track, every place in
-    view, one tap, the system's thumb; past three places the same control is a menu. The Shop's shelves are
+    `PlaceSwitch` in the header's `below` slot: one glass capsule naming the place with a chevron, and the system menu of
+    them on a tap; never a segmented control, so the header holds the same capsule in every mode. The Shop's shelves are
     `GlassSegmented`, one glass bar with an icon on each that scrolls sideways inside its capsule (`symbols:`),
     the segments fading out at its ends rather than cut by its rim. Chips of their own over the page would let it show between and behind them.
 14. **Scroll edges are soft.** Every scroll view fades out under bars, the header and the tab bar with
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
     below the bar, so only what has scrolled under it softens. Before iOS 26 Home's bars draw the fade themselves.
-    Never a hard edge, and never a gradient or ground of your own laid under a bar: it shows as a band. In a
-    sheet and under the tabs' shared header the system draws no edge effect, so the package lays a **scroll
-    ground**: `.scrollGround()` draws the screen's colour behind the bars once content scrolls under them, fading
-    out over `Space.xl` below, and nothing at rest. `BilletSheet`, `Page`, `TabPage` and the Shop apply it; a tab
-    root with a scroll view of its own adds it there. Chips, a search field or a subtitle pinned over a sheet's
+    Never a gradient or ground of your own laid under a bar: it shows as a band. The one hard edge is a tab root's
+    top, under the shared header: `.tabScrollEdges()` (`TabPage` applies it), because the soft edge fades out
+    above the header's lower half and a line passing behind its round controls stayed readable between them. The tabs
+    sit on one flat `Ink.screen`, with no glow, vignette or bokeh, and their roots (`TabPage`, the Shop) take the
+    system's edge under the shared header and the tab bar. In a sheet the system draws no edge effect under its
+    bar, so the package lays a **scroll ground**: `.scrollGround()` draws the screen's colour behind the bar once
+    content scrolls under it, fading out over `Space.xl` below, and nothing at rest. `BilletSheet` and `Page`
+    apply it. A horizontal shelf inside a page (Us's Games) runs to the screen's edges with `contentMargins` and
+    stays clipped, never `scrollClipDisabled()`, which draws it past the page's soft edge. Chips, a search field or a subtitle pinned over a sheet's
     list go in the header slot (`header:`, or `.sheetHeader { }` on a sheet's own scroll view), which carries the
     same ground; `.scrollHeader { }` is the bare slot for a header that lays out its own insets. `check-design.mjs` fails on a scroll view without either in a file on the design package,
     and on `.scrollEdgeEffectStyle` or `.scrollEdgeEffectHidden` outside the design package.
@@ -195,7 +200,7 @@ sits only between a title and the line under it.
 | A whole row that opens something | `RowButtonStyle()`: the row lights up while pressed; a card or tile takes `PressScaleStyle()` |
 | Try a failed load or send again | `RetryButton` under an `EmptyState` or in a card; `RetryButton(compact: true)` in a row |
 | A round control in a header | `GlassIconButton(symbol:label:badge:action:)` |
-| Where you are, among a few places, in a header (the World's rooms, Photos \| Board) | `PlaceSwitch(label, places:, selection:, identifier:, badge:)`: up to three places, the system's segmented control on its own glass track; more, a `GlassMenuButton` with the system menu of them |
+| Where you are, among a few places, in a header (the World's rooms, Photos \| Board) | `PlaceSwitch(label, places:, selection:, identifier:, badge:)`: a `GlassMenuButton` naming the place, with the system menu of them |
 | Any other surface that floats | `glass(_:role:)` inside the bar's `GlassGroup`; the main action `accentGlass()` |
 | A badge on glass | `glassBadge(_:)` |
 | Nothing here yet | `EmptyState`, sized to its content; `EmptyState(symbol:title:text:action:perform:)` for the one thing to do about it |
@@ -207,6 +212,7 @@ sits only between a title and the line under it.
 | A filter or category | `FilterChip` |
 | A price in coins | `PriceButton(price, was:)`; a deal's old price sits inside it |
 | A small action inside a card or toast (Place, Undo) | `PillButton(title, symbol:)`, 36 pt tall with a 44 pt tap area, the price tag's height |
+| An action on a panel that floats over the room (Decorate's Done, Store, Undo) | `GlassPillButton(title, symbol:, prominent:)` on a panel drawn with `glass(_:role: .bar)`: the header's glass, no outline; `prominent` is honey glass for the panel's one main action |
 | A passing confirmation over the screen | `Toast { }`: card surface and padding, above the tab bar with `Space.m` to spare |
 | A first-run hint on a control | `.hint(tip, arrowEdge:, target:)`: a card drawn over Home with its arrow at the target, and a ring on it |
 | The same card outside TipKit | `Callout(symbol:title:message:close:)` on `.calloutBubble(pointer:)` |
@@ -214,7 +220,7 @@ sits only between a title and the line under it.
 | A note's stamp and seal | `PostageStamp`, `WaxSeal`, or `.postage(stamp:seal:width:postmark:)` on the note's face |
 | A screen's few big actions side by side | `ActionTiles([ActionTile(title, status:, symbol:, tint:) {}])`: equal squares while every label fits on one line, a `GroupedSection` of rows otherwise |
 | A progress toward one goal, in a hero | `ProgressRing(value:tint:) { centre }` |
-| Something to open on a shelf that scrolls sideways, with art | `PosterCard(title, status:, emphasis:, action:) { PosterScene(tone:framing:hero:prop:) }`, the title on a paper ribbon over the art, three fifths of the width each (`containerRelativeFrame(count: 5, span: 3)`), stacked at accessibility sizes |
+| Something to open on a shelf that scrolls sideways, with art | `PosterCard(title, status:, emphasis:, action:) { PosterScene(tone:framing:hero:prop:) }`, the title under the art as a card title, never over it, three fifths of the width each (`containerRelativeFrame(count: 5, span: 3)`), stacked at accessibility sizes |
 | A stamp on its own | `PostageStamp(_:size:rare:postmark:pinned:)`: `.small` in a control, `.regular` in a row, `.large` alone; `pinned` in a row, `postmark` once sent |
 
 ### Do and don't
@@ -344,7 +350,7 @@ bottom action slot the action is the sheet's `primary:` instead. Loading is the 
 `ErrorState` (with the one `RetryButton`), never a spinner at the top.
 
 **5. A tab's root** (Moments, Shop, Us): `TabPage { sections }` under the shared header; its own scroll view takes
-`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.scrollGround()`. A tab's switch is a
+`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.tabScrollEdges()`. A tab's switch is a
 `PlaceSwitch` (or the shelves' `GlassSegmented`) in the header's `below` slot. No title of its own.
 
 **6. A pushed page or a list of cards** (Settings, Us, the Shop's Today): `Page { ... }`, then

@@ -14,7 +14,7 @@ const AO_STRENGTH = 0.45;
 // Occlusion reach in model units: a part shades its neighbour, not the whole piece.
 const AO_DISTANCE = 0.12;
 // Enough for clay colour at phone size; the textures are most of the kitchen's download.
-const JPEG_QUALITY = 82;
+const JPEG_QUALITY = 92;
 // How far apart the parts stand while baking: wider than any piece.
 const PART_SPACING = 4;
 

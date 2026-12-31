@@ -63,7 +63,7 @@ public enum MixMachine: Machine {
     case finished(StepResult)
   }
 
-  static let band = 0.42...0.68
+  public static let band = 0.42...0.68
   static let needs = 6.0
   /// The wander's size and its pace, in radians a second.
   static let wander = 0.22

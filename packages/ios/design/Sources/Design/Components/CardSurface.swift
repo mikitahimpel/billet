@@ -9,16 +9,16 @@ public enum CardState: Hashable, Sendable {
 }
 
 extension View {
-  /// The card: an opaque fill lit from above, a hairline of light on its upper edge and a soft shadow
-  /// under it. `warm` is for a screen's one hero card. Also the container shape, so a
-  /// `ConcentricRectangle` inside follows its corners.
+  /// The card: one flat surface a rung above the screen and a hairline edge, no shadow; shadows
+  /// belong to what floats (`Toast`, sheets, glass). `warm` is for a screen's one hero card. Also the
+  /// container shape, so a `ConcentricRectangle` inside follows its corners.
   public func cardSurface(
     radius: CGFloat = Radius.card, warm: Bool = false, state: CardState = .rest
   ) -> some View {
     modifier(CardSurface(radius: radius, warm: warm, state: state))
   }
 
-  /// The card's shadow alone, for a card that draws a fill of its own.
+  /// A shadow under a card that floats over the screen, such as `Toast`.
   public func cardShadow() -> some View {
     background { CardShadow() }
   }
@@ -43,7 +43,6 @@ private struct CardSurface: ViewModifier {
     case .disabled:
       shape.fill(Ink.disabledFill)
     case .rest, .selected:
-      CardShadow(radius: radius)
       if warm {
         shape.fill(Ink.warmFill)
         shape.fill(
@@ -51,7 +50,7 @@ private struct CardSurface: ViewModifier {
             colors: [Ink.warmGlow, Ink.warmGlow.opacity(0)], center: UnitPoint(x: 0.85, y: 0),
             startRadiusFraction: 0, endRadiusFraction: 0.6))
       } else {
-        shape.fill(Ink.cardFill)
+        shape.fill(Ink.surface)
       }
     }
   }
@@ -59,16 +58,7 @@ private struct CardSurface: ViewModifier {
   @ViewBuilder private var edge: some View {
     switch state {
     case .rest:
-      shape.strokeBorder(
-        LinearGradient(
-          stops: [
-            .init(color: Ink.cardRimTop, location: 0),
-            .init(color: Ink.cardRimBottom, location: 0.55),
-          ],
-          startPoint: .top, endPoint: .bottom),
-        lineWidth: 1
-      )
-      .allowsHitTesting(false)
+      shape.strokeBorder(Ink.cardRimBottom, lineWidth: 1).allowsHitTesting(false)
     case .selected:
       shape.strokeBorder(Color.honey, lineWidth: 2).allowsHitTesting(false)
     case .disabled:

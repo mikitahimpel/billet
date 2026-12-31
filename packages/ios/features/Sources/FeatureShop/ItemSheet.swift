@@ -17,6 +17,8 @@
     @State private var turntable: any ItemPreview
     /// Still frame stays up until the 3D preview has really had a chance to draw.
     @State private var showsPlaceholder = true
+    /// The stage's still is decoded at its own size, after the grid's smaller one stood in for it.
+    @State private var stillIsSharp = false
     @State private var celebrating = false
     @State private var phase: ItemSheetMachine.State
 
@@ -38,13 +40,13 @@
         VStack(alignment: .leading, spacing: Space.item) {
           badges
           stage
-          if let mood = item.mood {
-            MochiReaction(name: state.petName, mood: mood, avatar: state.coatAvatarName)
-          }
           Text(item.blurb)
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
+          if let mood = item.mood {
+            MochiReaction(name: state.petName, mood: mood, avatar: state.coatAvatarName)
+          }
           if !owned, !affordable {
             Text(
               "Earn coins by answering today's question, keeping your streak and opening the daily gift."
@@ -74,9 +76,9 @@
         // Same camera as the thumbnail (ItemTurntable.frame), so the still dissolves into the model
         // without the two showing side by side. Always on screen, so RealityKit is already drawing; the
         // model stays hidden until the turntable fades it in (ItemTurntable.isRevealed).
-        turntable.scene(for: item)
+        LeftOutOfMeasure { turntable.scene(for: item) }
 
-        if let image = Thumbnails.image(item.thumbnail, maxPixels: 900) {
+        if let image = still {
           Image(uiImage: image)
             .resizable()
             .scaledToFit()
@@ -86,22 +88,37 @@
         }
 
         // Horizontal drags spin the model; vertical ones are left to the sheet's own pan.
-        HorizontalDragCatcher(
-          onBegan: {
-            turntable.isDragging = true
-            reveal()
-          },
-          onChanged: { dx in turntable.spin(Float(dx) * 0.012) },
-          onEnded: { turntable.isDragging = false }
-        )
+        LeftOutOfMeasure {
+          HorizontalDragCatcher(
+            onBegan: {
+              turntable.isDragging = true
+              reveal()
+            },
+            onChanged: { dx in turntable.spin(Float(dx) * 0.012) },
+            onEnded: { turntable.isDragging = false }
+          )
+        }
       }
       .frame(height: ItemStage.height)
       .wellSurface(.card)
       .corners(.card)
+      .task {
+        await Thumbnails.prefetch([item.thumbnail], maxPixels: ItemStage.stillPixels)
+        stillIsSharp = true
+      }
       .scaleEffect(celebrating ? 1.03 : 1)
       .accessibilityElement()
       .accessibilityLabel(item.name)
       .accessibilityHint("Drag sideways to turn it")
+    }
+
+    /// The stage's picture without a decode in the sheet's first frame, which would hold the main
+    /// thread while the sheet slides up: the grid's tile stands in until the sharper one is ready.
+    private var still: UIImage? {
+      _ = stillIsSharp
+      return Thumbnails.cached(item.thumbnail, maxPixels: ItemStage.stillPixels)
+        ?? Thumbnails.cached(item.thumbnail, maxPixels: Thumbnails.gridTilePixels)
+        ?? Thumbnails.image(item.thumbnail, maxPixels: ItemStage.stillPixels)
     }
 
     private func reveal() {
@@ -127,16 +144,14 @@
       }
     }
 
-    /// 3D beside the buy, one row; at the accessibility sizes the buy takes the full width under 3D, as
-    /// beside it its words don't fit.
+    /// 3D beside the buy, one row in the sheet's bottom bar; at the accessibility sizes 3D is its
+    /// cube alone, so the buy keeps its words.
     private var actions: some View {
-      let row =
-        typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))
-      return row {
+      HStack(spacing: Space.s) {
         // A short word beside the cube, so the primary button keeps its label on one line on a small phone.
         Button(action: reveal) {
           Label("3D", systemImage: "cube")
+            .labelStyle(ThreeDLabelStyle(cubeOnly: typeSize.isAccessibilitySize))
             .lineLimit(1)
             .fixedSize()
         }
@@ -166,8 +181,9 @@
     private var buyLabel: some View {
       HStack(spacing: Space.s) {
         if affordable {
-          Text("Buy for")
-          CoinPrice(price: cost, was: isDeal ? item.price : nil)
+          BuyLine(words: Text("Buy for")) {
+            CoinPrice(price: cost, was: isDeal ? item.price : nil)
+          }
         } else {
           Image(systemName: "plus.circle.fill")
           Text("Need \(state.shop.shortBy(cost)) more")
@@ -303,6 +319,19 @@
         default:
           break
         }
+      }
+    }
+  }
+
+  /// The cube with "3D", or the cube alone where the words would crowd the buy.
+  private struct ThreeDLabelStyle: LabelStyle {
+    let cubeOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+      if cubeOnly {
+        configuration.icon
+      } else {
+        Label(configuration)
       }
     }
   }

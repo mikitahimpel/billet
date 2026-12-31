@@ -101,7 +101,8 @@ struct GameView: View {
                     .buttonStyle(.plain)
                     .font(.ourioHeadline)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(Ink.glassGlyph)
+                    // Honey, as the system draws close on every sheet.
+                    .foregroundStyle(Ink.accentText)
                     .frame(width: Size.control, height: Size.control)
                     .contentShape(.circle)
                     .background { Color.clear.glass(.circle, role: .control).allowsHitTesting(false) }
@@ -111,16 +112,7 @@ struct GameView: View {
 
             Spacer(minLength: 0)
 
-            if let result = session.finished, !resultIsSheet {
-                ResultToast(result: result, again: session.playAgain, done: end)
-                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { session.cardMoved(top: $0) }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if session.finished == nil {
-                GameTray(
-                    hint: session.shownHint, bar: session.deck.bar, symbol: session.game.symbol,
-                    action: session.action, assist: session.assist, act: session.act, assistAct: session.assistAct)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+            tray
         }
         .padding(.top, Space.s)
         .padding(.bottom, Space.l)
@@ -130,6 +122,32 @@ struct GameView: View {
         .animation(reduceMotion ? nil : Motion.spring(), value: session.action)
         .animation(reduceMotion ? nil : Motion.spring(), value: session.assist)
         .animation(.easeInOut(duration: 0.2), value: session.pointer == nil)
+    }
+
+    /// One surface for the round and its result: the tray stays and its contents cross-fade into the result, so the
+    /// card, its words and its buttons arrive together.
+    @ViewBuilder private var tray: some View {
+        let playing = GameTray(
+            hint: session.shownHint, bar: session.deck.bar, dial: session.deck.dial,
+            setDial: { session.deck.dialMoved($0) }, symbol: session.game.symbol, action: session.action, assist: session.assist, act: session.act, assistAct: session.assistAct)
+        // A result shown as a sheet leaves the tray empty under it.
+        let toast = resultIsSheet ? nil : session.finished
+        if toast != nil || (session.finished == nil && playing.isShown) {
+            TraySurface {
+                Group {
+                    if let result = toast {
+                        ResultToast(result: result, again: session.playAgain, done: end).contents
+                    } else {
+                        playing.contents
+                    }
+                }
+                .transition(.opacity)
+            }
+            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { top in
+                if toast != nil { session.cardMoved(top: top) }
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 
     private func end() {
@@ -237,37 +255,47 @@ private struct HandMotion {
 struct GameTray: View {
     var hint: String?
     var bar: GameMeter?
+    var dial: GameDial? = nil
+    var setDial: (Double) -> Void = { _ in }
     var symbol: String
     var action: String?
     var assist: String?
     var act: () -> Void
     var assistAct: () -> Void
 
+    var isShown: Bool { hint != nil || bar != nil || dial != nil || action != nil || assist != nil }
+
     var body: some View {
-        if hint != nil || bar != nil || action != nil || assist != nil {
-            TraySurface {
-                if let hint {
-                    GoalHint(text: hint)
-                        .dynamicTypeSize(...GameView.overlayType)
-                        .transition(.opacity)
-                        .id(hint)
-                }
-                if let bar {
-                    GameBar(meter: bar, symbol: symbol)
-                        .dynamicTypeSize(...GameView.overlayType)
-                }
-                if let action {
-                    Button(action: act) { Text(action).frame(maxWidth: .infinity) }
-                        .buttonStyle(PrimaryButtonStyle())
-                        .accessibilityIdentifier("game.action")
-                }
-                if let assist {
-                    Button(assist, action: assistAct)
-                        .buttonStyle(QuietButtonStyle())
-                        .accessibilityHint("Wipes up the puddle for you")
-                        .accessibilityIdentifier("game.assist")
-                }
-            }
+        if isShown {
+            TraySurface { contents }
+        }
+    }
+
+    @ViewBuilder var contents: some View {
+        if let hint {
+            GoalHint(text: hint)
+                .dynamicTypeSize(...GameView.overlayType)
+                .transition(.opacity)
+                .id(hint)
+        }
+        if let dial {
+            GameDialControl(dial: dial, set: setDial)
+                .dynamicTypeSize(...GameView.overlayType)
+        }
+        if let bar {
+            GameBar(meter: bar, symbol: symbol)
+                .dynamicTypeSize(...GameView.overlayType)
+        }
+        if let action {
+            Button(action: act) { Text(action).frame(maxWidth: .infinity) }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("game.action")
+        }
+        if let assist {
+            Button(assist, action: assistAct)
+                .buttonStyle(QuietButtonStyle())
+                .accessibilityHint("Wipes up the puddle for you")
+                .accessibilityIdentifier("game.assist")
         }
     }
 }
@@ -376,6 +404,82 @@ private struct GameBar: View {
     }
 }
 
+/// A setting to slide, in the tray: a gauge, a track with the right range in green, a thumb where the finger set it and
+/// a thin needle where the machine really runs, then how it reads. The finger drags the thumb or taps the track;
+/// VoiceOver swipes it up and down a notch.
+private struct GameDialControl: View {
+    let dial: GameDial
+    let set: (Double) -> Void
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var width: CGFloat = 0
+
+    private static let trackHeight: CGFloat = 12
+    private static let thumb: CGFloat = 24
+    private static let needle = CGSize(width: 3, height: 22)
+
+    private var reading: String {
+        if dial.band.contains(dial.actual) { return "Just right" }
+        return dial.actual < dial.band.lowerBound ? "Too slow" : "Too fast"
+    }
+
+    var body: some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+            : AnyLayout(HStackLayout(spacing: Space.m))
+        layout {
+            // The name is for VoiceOver; on screen the gauge leaves the track the width its green range needs.
+            Image(systemName: "gauge.with.dots.needle.33percent")
+            track
+            Text(reading)
+                .lineLimit(1)
+                .contentTransition(.opacity)
+        }
+        .font(.ourioHeadline)
+        .foregroundStyle(Ink.glassGlyph)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(dial.label)
+        .accessibilityValue(reading)
+        .accessibilityAdjustableAction { direction in
+            let notch = 1 / Double(max(dial.notches, 1))
+            switch direction {
+            case .increment: set(min(dial.value + notch, 1))
+            case .decrement: set(max(dial.value - notch, 0))
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("game.dial")
+    }
+
+    private var track: some View {
+        let inset = Self.thumb / 2
+        let span = max(width - Self.thumb, 1)
+        let x = { (value: Double) in inset + span * CGFloat(min(max(value, 0), 1)) }
+        return ZStack(alignment: .leading) {
+            Capsule()
+                .fill(Ink.glassGlyphSecondary.opacity(0.35))
+                .frame(height: Self.trackHeight)
+            Capsule()
+                .fill(Color.sage)
+                .frame(width: x(dial.band.upperBound) - x(dial.band.lowerBound), height: Self.trackHeight)
+                .offset(x: x(dial.band.lowerBound))
+            Capsule()
+                .fill(Ink.glassGlyph)
+                .frame(width: Self.needle.width, height: Self.needle.height)
+                .offset(x: x(dial.actual) - Self.needle.width / 2)
+            Circle()
+                .fill(.honeyGradient)
+                .overlay { Circle().strokeBorder(Ink.glassGlyph, lineWidth: 2) }
+                .frame(width: Self.thumb, height: Self.thumb)
+                .offset(x: x(dial.value) - inset)
+        }
+        .frame(minWidth: Size.control * 3, maxWidth: .infinity, minHeight: Size.control, alignment: .leading)
+        .contentShape(.rect)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+            set(Double((drag.location.x - inset) / span))
+        })
+    }
+}
+
 /// The finished game, on the tray it was played from: what it came to, what it earned, then back to the room, the
 /// main action, and another round under it.
 struct ResultToast: View {
@@ -384,27 +488,29 @@ struct ResultToast: View {
     var done: () -> Void
 
     var body: some View {
-        TraySurface {
-            Text(result.line(pronouns: CatProfile.pronouns()))
-                .font(.ourioTitle)
-                .foregroundStyle(Ink.glassGlyph)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .fixedSize(horizontal: false, vertical: true)
-                // The card stands over the game: past this the title and the earnings would push the buttons off an SE.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            // Side by side at one width while both fit, else stacked, each the tray's inner width as the buttons are.
-            ViewThatFits(in: .horizontal) {
-                EqualRow(spacing: Space.s) { earned }
-                VStack(spacing: Space.s) { earned }
-            }
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            PrimaryButton("Back to the room", action: done)
-            // A dish is tasted once: there is nothing to play again.
-            if result.game != .taste {
-                Button(result.game == .cook ? "Cook again" : "Play again", action: again)
-                    .buttonStyle(QuietButtonStyle())
-            }
+        TraySurface { contents }
+    }
+
+    @ViewBuilder var contents: some View {
+        Text(result.line(pronouns: CatProfile.pronouns()))
+            .font(.ourioTitle)
+            .foregroundStyle(Ink.glassGlyph)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+            // The card stands over the game: past this the title and the earnings would push the buttons off an SE.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        // Side by side at one width while both fit, else stacked, each the tray's inner width as the buttons are.
+        ViewThatFits(in: .horizontal) {
+            EqualRow(spacing: Space.s) { earned }
+            VStack(spacing: Space.s) { earned }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        PrimaryButton("Back to the room", action: done)
+        // A dish is tasted once: there is nothing to play again.
+        if result.game != .taste {
+            Button(result.game == .cook ? "Cook again" : "Play again", action: again)
+                .buttonStyle(QuietButtonStyle())
         }
     }
 
@@ -432,8 +538,10 @@ private struct KitchenResultSheet: View {
     var body: some View {
         BilletSheet(result.line(pronouns: CatProfile.pronouns()), size: .fit) {
             GroupedSection {
-                Row(result.careLabel, symbol: result.game.symbol) { EmptyView() }
-                    .accessibilityIdentifier("game.care")
+                Row(result.careLabel, symbol: result.game.symbol) {
+                    if result.game == .cook { stars }
+                }
+                .accessibilityIdentifier("game.care")
                 // Tasting a dish earns nothing, and says so by leaving the coins out.
                 if result.coins > 0 {
                     Row("Coins", symbol: "star.circle.fill") {
@@ -462,6 +570,15 @@ private struct KitchenResultSheet: View {
                 SecondaryButton("Cook again", style: .quiet, action: again)
             }
         }
+    }
+
+    /// The dish's stars: the cook's score is its stars out of three (`CookStage.finish`).
+    private var stars: some View {
+        let count = min(max(Int((Double(result.score) * 3 / 100).rounded()), 0), 3)
+        return Text(String(repeating: "★", count: count) + String(repeating: "☆", count: 3 - count))
+            .font(.ourioHeadline)
+            .foregroundStyle(Ink.text)
+            .accessibilityLabel("\(count) of 3 stars")
     }
 }
 

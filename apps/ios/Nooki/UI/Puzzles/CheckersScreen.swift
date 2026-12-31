@@ -77,7 +77,7 @@ struct CheckersScreen: View {
     @ViewBuilder private var primary: some View {
         switch store.state {
         case .intro(let intro):
-            PrimaryButton(intro.last == nil ? "Start" : "New game") {
+            PrimaryButton(intro.last == nil ? "Play" : "New game", symbol: intro.last == nil ? "play.fill" : nil) {
                 guard playGate.allowsNew(.checkers) else {
                     locked = LockedPlay(game: .checkers)
                     return
@@ -128,37 +128,19 @@ struct CheckersScreen: View {
     // MARK: Intro
 
     private func introduce(_ intro: CheckersMachine.Intro) -> some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            PuzzleIntroArt(state: state)
-            Card {
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text(together ? "Pass the phone" : "One move at a time")
-                        .font(.ourioHeadline)
-                        .foregroundStyle(Ink.text)
-                    Text(together
-                        ? "Playing alone: you hold both sides. Honey moves first."
-                        : "Each of you plays from your own phone. When your move is done, \(partner.subject) "
-                            + "hears it's their turn, whenever they look.")
-                        .font(.ourioBody)
-                        .foregroundStyle(Ink.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Captures are a must. Reach the far side to crown a king.")
-                        .font(.ourioCallout)
-                        .foregroundStyle(Ink.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if !together {
-                Text(intro.startsNext ? "You make the first move." : "\(partner.sentenceStart) makes the first move.")
-                    .font(.ourioCallout)
-                    .foregroundStyle(Ink.textSecondary)
-                    .accessibilityIdentifier("checkersWhoStarts")
-            }
+        GameIntro(together
+            ? "Pass the phone: you hold both sides, and honey moves first."
+            : "One move at a time, each from your own phone. Nothing is timed.") {
+            GameIntroPoster(state: state, game: .checkers)
+        } detail: {
             if intro.offline {
                 Text("The room is out of reach. A game started now stays here until it's back.")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
+                    .multilineTextAlignment(.center)
+            } else if !together {
+                Chip(intro.startsNext ? "You move first" : "\(partner.sentenceStart) moves first", style: .quiet)
+                    .accessibilityIdentifier("checkersWhoStarts")
             }
         }
     }
@@ -177,7 +159,7 @@ struct CheckersScreen: View {
                     .foregroundStyle(Ink.textSecondary)
                     .lineLimit(2, reservesSpace: true)
             }
-            CheckersBoardCanvas(play: play) { store.send(.tapped($0)) }
+            CheckersBoardCanvas(play: play, cue: cue(play)) { store.send(.tapped($0)) }
             Legend(partner: partner, together: together)
             if play.sync.unsent {
                 Text("Saved on this phone. It goes over to \(partner.subject) once you're online.")
@@ -193,8 +175,20 @@ struct CheckersScreen: View {
         return "\(partner.sentenceStartPossessive) move"
     }
 
+    private func cue(_ play: CheckersMachine.Play) -> Int? {
+        switch play.coach {
+        case .piece(let square), .target(let square): square
+        case nil: nil
+        }
+    }
+
     private func hint(_ play: CheckersMachine.Play) -> String {
         guard play.isMyTurn else { return "You'll hear when it's your turn." }
+        switch play.coach {
+        case .piece: return "Tap the ringed piece to pick it up. Pieces move diagonally forward."
+        case .target: return "Now tap the ringed square to move there."
+        case nil: break
+        }
         if play.board.chain != nil { return "The same piece can take another. Jump again." }
         if play.board.mustCapture { return "A capture is waiting. The ringed pieces can take." }
         return play.selected == nil ? "Tap one of your pieces, then where it goes." : "Tap a dot to move there."

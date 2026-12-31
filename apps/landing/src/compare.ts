@@ -50,6 +50,7 @@ export const december1: Checked = { iso: "2026-12-01", label: "December 1, 2026"
 export const december8: Checked = { iso: "2026-12-08", label: "December 8, 2026" };
 export const december9: Checked = { iso: "2026-12-09", label: "December 9, 2026" };
 export const december13: Checked = { iso: "2026-12-13", label: "December 13, 2026" };
+export const december30: Checked = { iso: "2026-12-30", label: "December 30, 2026" };
 
 export const ourio: App = {
   name: "Ourio",
@@ -528,10 +529,10 @@ export const nearby: App[] = [
     what: "24 turn-based games inside iMessage: 8-Ball, Mini Golf, Word Hunt, Anagrams and more",
     price: "Free; GamePigeon+ $4.99, game packs $1.99 to $4.99",
     android: false,
-    rating: "4.0 (234k ratings)",
+    rating: "4.0 (235k ratings)",
     has: ["games"],
     sources: ["https://apps.apple.com/us/app/id1124197642"],
-    checked: november30,
+    checked: december30,
   },
   {
     name: "Couple Game",
@@ -541,21 +542,21 @@ export const nearby: App[] = [
     rating: "4.5 (5.7k ratings)",
     has: ["games", "chat"],
     sources: ["https://apps.apple.com/us/app/id1391022038"],
-    checked: november30,
+    checked: december30,
   },
   {
     name: "Plato",
     what: "About 50 multiplayer games in a chat app: cards, pool, darts, Werewolf and more",
-    price: "Free; coins $0.49 to $49.99",
+    price: "Free; coins and extras $0.99 to $99.99",
     android: true,
-    rating: "4.7 (289k ratings)",
+    rating: "4.7 (290k ratings)",
     has: ["games", "chat"],
     sources: [
       "https://apps.apple.com/us/app/id1054747306",
       "https://platoapp.com",
       "https://play.google.com/store/apps/details?id=com.plato.android",
     ],
-    checked: november30,
+    checked: december30,
   },
   {
     name: "My Love",
@@ -659,6 +660,84 @@ export const nearby: App[] = [
       "https://play.google.com/store/apps/details?id=com.tinkdate.tink",
     ],
     checked: december13,
+  },
+  {
+    name: "Note Widget - Love Drawing",
+    what: "Text, picture, video and drawing widgets for a partner or several friends",
+    price: "Free; $2.99 a week, $4.99 a month, $14.99 a year or $4.99 for life",
+    android: false,
+    rating: "4.6 (12k ratings)",
+    has: ["widgets", "drawing"],
+    sources: ["https://apps.apple.com/us/app/id1608348687"],
+    checked: december30,
+  },
+  {
+    name: "lovelee",
+    what: "Letters, doodles and photos on your partner's Home Screen, with a daily question and games",
+    price: "Free; pro $4.99 a week, $7.99 a month, $24.99 a year or $39.99 for life",
+    android: true,
+    rating: "4.6 (964 ratings)",
+    has: ["questions", "games", "widgets", "drawing", "pet"],
+    sources: [
+      "https://apps.apple.com/us/app/id6754182711",
+      "https://www.lovelee-app.com",
+      "https://play.google.com/store/apps/details?id=com.lovelee_app",
+    ],
+    checked: december30,
+  },
+  {
+    name: "Loveya",
+    what: "Handwritten notes that replay stroke by stroke, with mood, distance and countdown widgets",
+    price: "Free; Premium $9.99 a month or $29.99 a year",
+    android: false,
+    rating: "4.9 (25 ratings)",
+    has: ["widgets", "drawing", "calendar"],
+    sources: ["https://apps.apple.com/us/app/id6758742897"],
+    checked: december30,
+  },
+  {
+    name: "Love Notes Widget by PumPum",
+    what: "Short typed notes in a widget on your partner's Home Screen or Lock Screen",
+    price: "Free; the store page lists no in-app purchases",
+    android: false,
+    rating: "5.0 (1 rating)",
+    has: ["widgets"],
+    sources: ["https://apps.apple.com/us/app/id6741867482"],
+    checked: december30,
+  },
+  {
+    name: "LoveSketch",
+    what: "Drawn notes sent to a Home Screen widget in three sizes",
+    price: "Free for 1 canvas and 2 sends a day; Premium $2.99 to $6.99 a week or $24.99 a year",
+    android: false,
+    rating: "No ratings yet",
+    has: ["widgets", "drawing"],
+    sources: ["https://apps.apple.com/us/app/id6754363538"],
+    checked: december30,
+  },
+  {
+    name: "Words With Friends",
+    what: "A turn-based crossword-style word game, with a friend or a matched opponent",
+    price:
+      "Free with ads; Ad Free Bundle $9.99, coins $0.99 to $49.99, season pass $9.99 to $12.99",
+    android: true,
+    rating: "4.6 (755k ratings)",
+    has: ["games"],
+    sources: [
+      "https://apps.apple.com/us/app/id1196764367",
+      "https://play.google.com/store/apps/details?id=com.zynga.words3",
+    ],
+    checked: december30,
+  },
+  {
+    name: "Couppy",
+    what: "More than 50 two-player games on one phone, or live on two phones with a room code",
+    price: "Free; $4.99 a week or a month, $14.99 to $59.99 a year, $19.99 to $39.99 for life",
+    android: false,
+    rating: "2.8 (13 ratings)",
+    has: ["games"],
+    sources: ["https://apps.apple.com/us/app/id6756029328"],
+    checked: december30,
   },
 ];
 
@@ -823,7 +902,7 @@ export const alternatives: Alternative[] = [
     summary:
       "Ourio vs Couple Joy: widgets, questions and games for two, free with no premium tier.",
     h1: "A Couple Joy alternative with nothing to unlock.",
-    lead: "Couple Joy has couple widgets, mood, a distance tracker, daily questions and games, with Couple Joy Premium from $12.99 to $39.99 and paid streak repairs. Ourio is a free alternative for iPhone: widgets, five daily questions, two games, a love streak you can restore for free, a shared cat and drawings on your partner's Lock Screen, with no premium tier.",
+    lead: "Couple Joy has couple widgets, mood, a distance tracker, daily questions and games, with Couple Joy Premium from $12.99 to $39.99 and paid streak repairs. Ourio is a free alternative for iPhone: widgets, five daily questions, four games, a love streak you can restore for free, a shared cat and drawings on your partner's Lock Screen, with no premium tier.",
     theyFit: [
       "You want to see how far apart you are: Couple Joy has a distance tracker. Ourio never uses your location.",
       "You want to chat about your answers inside the app; Ourio has no chat.",
@@ -1182,7 +1261,7 @@ export const alternatives: Alternative[] = [
     oursFit: [
       "No subscription and no daily limit: everything in Ourio is free.",
       "You both swipe date ideas, and only the ones you both love show up as matches.",
-      "Something to do every day: a shared cat, two games, widgets and a love streak.",
+      "Something to do every day: a shared cat, four games, widgets and a love streak.",
     ],
     questions: [
       {
