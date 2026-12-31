@@ -35,6 +35,11 @@ not a fix.
   that clips the scroll (30 Dec 2026, TF 85, Ourio Plus).
 - Nothing floats in the middle of the room's floor. The Home bottom is one row in one system: no
   full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85).
+- A page's blocks sit one gap apart (`Space.section`), the cards in a block `Space.item` apart, with one inset
+  (`CardMetrics.padding`) for tiles and cards; a card is as tall as its words. A poster's title sits under its art,
+  never on a plate over it (31 Dec 2026, TF 87, Us tab).
+- Panels that float over the room (Decorate) are the system glass with glass buttons, like the header; no dark
+  slab with outlined buttons (31 Dec 2026, TF 87).
 - Two numbers side by side share one style and one baseline (30 Dec 2026, TF 85, Us header).
 
 ## Motion
