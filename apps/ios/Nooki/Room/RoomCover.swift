@@ -43,17 +43,33 @@ struct RoomCover: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(.rect)
-        // A gesture of its own, so the touch ends here and the room's gestures underneath never begin.
-        .onTapGesture {}
         .ignoresSafeArea()
-        .allowsHitTesting(stands)
-        .accessibilityElement()
-        .accessibilityLabel("The room is loading")
-        .accessibilityHidden(!stands)
-        .accessibilityIdentifier("room-cover")
+        .modifier(CoverTouch(stands: stands))
         .onChange(of: state.stand == nil) { _, gone in
             if gone { controller.coverFaded() }
+        }
+    }
+}
+
+/// While the cover stands it takes every touch and is the one element over the room. Once gone it is nothing at
+/// all: a tap gesture keeps a view in the accessibility tree even when hidden, and a full-screen element there would
+/// stand over the room for VoiceOver and for UI tests' hit checks.
+private struct CoverTouch: ViewModifier {
+    let stands: Bool
+
+    func body(content: Content) -> some View {
+        if stands {
+            content
+                .contentShape(.rect)
+                // A gesture of its own, so the touch ends here and the room's gestures underneath never begin.
+                .onTapGesture {}
+                .accessibilityElement()
+                .accessibilityLabel("The room is loading")
+                .accessibilityIdentifier("room-cover")
+        } else {
+            content
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }
