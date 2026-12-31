@@ -253,8 +253,9 @@ final class CatOneBody {
     /// Model units per second the walk loop was made for, when she walks on this body.
     var walkSpeed: Float? { walks ? walkCycle?.speed : nil }
 
-    /// Whether a clip or a blend is under way; her breathing loop in her loaf doesn't count, being her rest.
-    var isPlaying: Bool { player.isPlaying && !isBreathing }
+    /// Whether a clip or a blend is under way; her breathing loop in her loaf and her weight shifting standing still
+    /// don't count, being her rest.
+    var isPlaying: Bool { player.isPlaying && !isIdling }
 
     /// Whether she stands, or a clip takes her up to standing or down from it: her paws carry her, not her seat.
     var isOnFeet: Bool {
@@ -276,10 +277,16 @@ final class CatOneBody {
     static let loafIn = "loafIn"
     static let loafOut = "loafOut"
 
+    /// The clip she shifts her weight by, over and over, while she stands still.
+    static let standLoop = "standIdle"
+
     private var isBreathing: Bool {
         guard let action = player.segment?.clip.action else { return false }
         return action == Self.loafLoop || action == Self.loafIn
     }
+
+    /// Whether a loop she rests in is under way: her breathing in her loaf, or her weight shifting standing still.
+    private var isIdling: Bool { isBreathing || player.segment?.clip.action == Self.standLoop }
 
     /// Whether she lies in the low loaf, down from the sphinx by `loafIn`, so leaving takes `loafOut` first.
     private var lowered = false
@@ -313,6 +320,13 @@ final class CatOneBody {
         player.play([breath], blend: Self.loafSettle)
     }
 
+    /// Standing still she shifts her weight by its loop, each time it ends again; walking or turning, the loop rests.
+    private func shiftWeight() {
+        guard shown == Self.stand, !player.isPlaying, turning == nil, walkWeight == 0,
+              let loop = actions[Self.standLoop], loop.from == Self.stand else { return }
+        player.play([ClipSegment(clip: loop, reversed: false)])
+    }
+
     /// The way up out of the low loaf to the sphinx, when she lies in it.
     private var risingFromLoaf: ClipSegment? {
         guard lowered, let rise = actions[Self.loafOut] else { return nil }
@@ -330,8 +344,8 @@ final class CatOneBody {
         shown = clip.to
     }
 
-    /// Whether an action clip is under way, her breathing loop aside.
-    var isActing: Bool { player.segment?.clip.action != nil && !isBreathing }
+    /// Whether an action clip is under way, the loops she rests in aside.
+    var isActing: Bool { player.segment?.clip.action != nil && !isIdling }
 
     /// Whether she is turning on the spot by a clip.
     var isTurning: Bool { turning != nil }
@@ -339,7 +353,7 @@ final class CatOneBody {
     /// Whether she can turn on the spot by `angle` radians (positive to her left) with a clip: standing still, and
     /// the turn large enough that stepping round would show.
     func canTurn(by angle: Float) -> Bool {
-        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !player.isPlaying && turning == nil
+        abs(angle) >= Self.leastClipTurn && shown == Self.stand && !isPlaying && turning == nil
             && turnClips.contains { ($0.angle > 0) == (angle > 0) }
     }
 
@@ -433,6 +447,7 @@ final class CatOneBody {
                 stride: Float? = nil, turn: Float = 0) {
         player.advance(dt)
         breatheInLoaf()
+        shiftWeight()
         advanceWalk(dt, stride: stride)
         advanceBend(dt, turn: turn)
         looking += ((isActing ? 0 : 1) - looking) * min(dt / Self.lookHandover, 1)

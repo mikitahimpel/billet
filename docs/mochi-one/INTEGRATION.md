@@ -27,12 +27,15 @@ fur trained there before was blotchy and smeared. The r8 export cleans what show
 | --- | --- | --- |
 | Sitting | MochiOne | The sit pose the clips hold, with breath, head look, ears and tail laid over it. |
 | Standing up, sitting down | MochiOne | `sit_to_stand`, `stand_to_sit`. |
-| Walking | MochiOne | The `walk` loop (60 fps, 0.3417 m/s), paced by the distance she covers. |
+| Standing still | MochiOne | A relaxed stand: her body 9 mm (model) lower between her legs than the rig's rest, so knees, hocks and elbows give, and her head a little lower. Over it the `standIdle` loop (6 s) shifts her weight side to side and back to front, paws planted; it rests while she walks or turns and doesn't count as playing. mochi-base `fur/stand_relax.py`: the rig's rest is the released standing statue, four straight legs and nothing moving. |
+| Walking | MochiOne | The `walk` loop (60 fps, 0.3417 m/s), paced by the distance she covers, its neck lowered as she stands. |
 | Turning on the spot | MochiOne | No turn clips: the walk loop steps her round as she turns, as for a small turn. |
 | Lying down (loaf) | MochiOne | `sit_to_sphinx` down; `sphinx_to_stand` up; back to sitting by `sphinx_to_stand` then `stand_to_sit`. |
 | Sleeping | MochiOne | `loaf_to_sleep` down from her loaf (from sitting, `sit_to_loaf` first): her neck lowered so her chin lies on her forepaws and her face turned to the room, her tail along her side, with breath laid over it; `sleep_to_loaf` up (mochi-base `fur/sleep_face.py`: laid nose down, from the room's camera she showed only the top of her head). Not the released cat's round curl: her head is about as big as her trunk, so a ring doesn't close. With no lid bones her eyes stay open. |
 | Jumps, stretch, crouch, hop, pats, pounce, spin | `MochiStanding` | No clips: the standing splat takes over on a frame where both stand in the rig's rest (a hard cut, about one frame's motion), as before. |
 | Habits (groom, yawn, look, ...) and the other moves | MochiOne | No clips: her behaviour moves head, ears and tail over the pose she is in, as the released seated cat does. |
+
+![Standing still: before (the rig's rest) and after (relaxed, shifting her weight)](../images/mochi-one/stand-before-after.webp)
 
 No animation is made up for the missing moves. Routes between poses use clips played forward; a clip played
 backward is used only where no forward route exists (none with the shipped clips).
@@ -97,7 +100,7 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 ```sh
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
   --export ~/Developer/mochi-base/fur/out/oldshape/r8/app \
-  --clips <dir>   # out/old/clips/ground, with sphinx_to_sleep and sleep_to_sphinx from out/old/clips/face
+  --clips ~/Developer/mochi-base/out/old/clips/stance   # stand_relax.py on clips/ground, the two sleep clips from clips/face
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
 ```
 
