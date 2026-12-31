@@ -98,8 +98,8 @@
         ("heart.fill", .blush, "Look after \(state.petName) and play together"),
         ("gift.fill", .coral, "Open the daily gift"),
         ("checklist", .sage, "Tick off things you want to do"),
-        ("sparkles", .lilac, "Match on a date idea, then rate the date"),
-        ("shippingbox.fill", .sky, "Mark a wished-for gift as received"),
+        ("sparkles", .coral, "Match on a date idea, then rate the date"),
+        ("shippingbox.fill", .sage, "Mark a wished-for gift as received"),
         ("square.grid.2x2.fill", .honey, "Complete a collection"),
       ]
     }

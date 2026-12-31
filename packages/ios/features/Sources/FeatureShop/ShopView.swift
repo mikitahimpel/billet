@@ -160,7 +160,7 @@
         .shopAppear()
 
       VStack(alignment: .leading, spacing: Space.m) {
-        SectionHeader("Bundles", symbol: "shippingbox.fill", tint: ShopInk.plum) {
+        SectionHeader("Bundles", symbol: "shippingbox.fill", tint: ShopInk.terracotta) {
           Text("Less than one by one")
         }
         ForEach(state.shop.offers.bundles, id: \.id) { bundle in
@@ -174,7 +174,7 @@
       .id("bundles")
 
       VStack(alignment: .leading, spacing: Space.m) {
-        SectionHeader("Collections", symbol: "square.grid.2x2.fill", tint: ShopInk.teal) {
+        SectionHeader("Collections", symbol: "square.grid.2x2.fill", tint: ShopInk.olive) {
           Text("A bonus for each full set")
         }
         ForEach(Catalog.collections(cat: state.petName)) { collection in

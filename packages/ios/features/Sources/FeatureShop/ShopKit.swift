@@ -6,8 +6,8 @@
 
   public enum ShopInk {
     public static let coral = Color(hex: 0xFF7A59)
-    static let plum = Color(hex: 0xA466E8)
-    static let teal = Color(hex: 0x3CC8E0)
+    static let terracotta = Ink.rarityEpic.tint
+    static let olive = Ink.rarityRare.tint
     static let gold = Color(hex: 0xFFB52E)
     static var lamplight: RadialGradient {
       RadialGradient(
