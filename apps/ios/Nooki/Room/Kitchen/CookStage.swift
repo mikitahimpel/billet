@@ -80,6 +80,8 @@ final class CookStage: GameStage {
 
     private func begin(_ step: RecipeStep) {
         station?.remove()
+        // A step shows its own meter once it has something to measure; the last step's must not linger meanwhile.
+        deck.bar = nil
         guard case .cooking(let cooking) = state else { return }
         let looks = Dictionary(uniqueKeysWithValues: recipe.foods.map { ($0, cooking.state(of: $0)) })
         let food = step.foods.first ?? .tomato
@@ -92,7 +94,7 @@ final class CookStage: GameStage {
         case .bake: station = BakeStation(foods: step.foods, kit: kit)
         case .mix: station = MixStation(foods: step.foods, kit: kit)
         case .blend: station = BlendStation(foods: step.foods, kit: kit)
-        case .plate: station = PlateStation(ticket: step.foods, looks: looks, inGlass: recipe.inGlass, kit: kit)
+        case .plate: station = PlateStation(recipe: recipe, ticket: step.foods, looks: looks, kit: kit)
         }
     }
 
