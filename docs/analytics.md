@@ -188,7 +188,8 @@ retention; Basin keeps every event.
 
 The Worker sends each accepted event to the stream `EventStream` (binding `EVENT_STREAM`); the
 pipeline `EventPipeline` writes it to the Iceberg table `analytics.events` in the bucket
-`Analytics`, through the sink `EventTable`. One row per event:
+`Analytics`, through the sink `EventTable`. The site's visits go to their own table,
+`analytics.web_events` ([web-analytics.md](web-analytics.md)). One row per event:
 
 | Column | What |
 | --- | --- |

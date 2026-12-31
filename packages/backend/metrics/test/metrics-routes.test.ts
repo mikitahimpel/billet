@@ -12,7 +12,9 @@ import { clientHeaders, routes } from "@billet/contracts-http-api/routes";
 import { EventStore, type PendingEvent } from "../src/event-store.ts";
 import { InstallRepository } from "../src/install-repository.ts";
 import { Metrics } from "../src/metrics.ts";
+import { webEventsRoute } from "@billet/contracts-web-events/web-event";
 import { MetricsRoutes } from "../src/metrics-routes.ts";
+import { type WebEventRecord, WebEventStore } from "../src/web-event-store.ts";
 
 describe("events route", () => {
   const tokenOf = (name: string) => name.padEnd(43, "x");
@@ -46,6 +48,7 @@ describe("events route", () => {
   const RecordingStore = Layer.succeed(EventStore, {
     append: (events) => Effect.sync(() => void sent.push(...events)),
   });
+  const webSent: Array<WebEventRecord> = [];
   const NoInstalls = Layer.succeed(InstallRepository, {
     recordInstall: () => Effect.void,
     installs: Effect.succeed([]),
@@ -57,6 +60,9 @@ describe("events route", () => {
           FakeAuth,
           Metrics.layer.pipe(Layer.provide(RecordingStore), Layer.provide(NoInstalls)),
           Layer.succeed(PairingRepository, pairs.repository),
+          Layer.succeed(WebEventStore, {
+            append: (records) => Effect.sync(() => void webSent.push(...records)),
+          }),
         ),
       ),
     ),
@@ -193,6 +199,47 @@ describe("events route", () => {
     ]);
     expect(JSON.stringify(sent)).not.toContain("ignored");
     expect(JSON.stringify(sent)).not.toContain("love letter");
+  });
+
+  describe("the site's events", () => {
+    const postWeb = (body: unknown) =>
+      handler(
+        new Request(`http://billet.test${webEventsRoute.path}`, {
+          method: webEventsRoute.method,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    it("takes them with no session and writes each row with the columns only", async () => {
+      const view = {
+        name: "WebPageViewed",
+        path: "/faq/",
+        referrer: "www.google.com",
+        utmSource: "tiktok",
+        device: "ios",
+      };
+      const response = await postWeb({ events: [view, { ...view, path: "no-slash" }] });
+      expect(response.status).toBe(204);
+      expect(webSent).toEqual([
+        expect.objectContaining({
+          name: "WebPageViewed",
+          path: "/faq/",
+          referrer: "www.google.com",
+          utm_source: "tiktok",
+          utm_medium: null,
+          campaign: null,
+          invite: null,
+          device: "ios",
+        }),
+      ]);
+    });
+
+    it("refuses a batch over the limit", async () => {
+      const view = { name: "WebPageViewed", path: "/", device: "ios" };
+      const response = await postWeb({ events: Array.from({ length: 11 }, () => view) });
+      expect(response.status).toBe(400);
+    });
   });
 
   it("answers 204 for an empty list without sending anything", async () => {

@@ -96,6 +96,7 @@ import { ShopArtLive } from "./shop-art-live.ts";
 import { ShopStoreLive } from "./shop-store-live.ts";
 import { ShopCatalogRoutes } from "@billet/backend-shop/shop-routes";
 import { MetricsLive } from "./metrics-live.ts";
+import { WebEventStoreLive } from "./web-event-store-live.ts";
 import { PairMoodsLive } from "./pair-moods-live.ts";
 import { PairProfileRepositoryLive } from "./pair-profile-repository-live.ts";
 import { PairingObserverLive } from "./pairing-observer-live.ts";
@@ -302,6 +303,7 @@ const apiRoutes = (
         OnboardingRepositoryLive(env.DB),
         OnboardingCatalogue.seed,
         MetricsLive(env),
+        WebEventStoreLive(env.WEB_EVENT_STREAM),
         Experiments.with(experiments),
         MediaStoreLive(env.MEDIA),
         ShopStoreLive(env.DB),
