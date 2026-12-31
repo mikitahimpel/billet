@@ -1,6 +1,7 @@
 // The cooking tools, each the parts its USDZ ships (`Kitchen_tool-<tool>.usdz`), sized from
 // KitchenProps (room metres times ten). A part the app moves on its own (the pot's lid) is its own
 // part. Units as kit.js.
+import bpy from "bpy";
 import { surface, lathe, hex, mix, smooth, fbm, TAU } from "./kit.js";
 import { slab, roundRect, tube, capped, bladeShape } from "./shapes.js";
 import { finish } from "./foods.js";
@@ -19,6 +20,9 @@ const walnutLight = hex(0x7a5236);
 const wood = hex(0xc98f5e);
 const woodLight = hex(0xdcae80);
 const glassTone = hex(0xd8ebee);
+const oak = hex(0xc9a174);
+const oakLight = hex(0xdfc39c);
+const oakLine = hex(0x9c7448);
 
 // A tube swept along a path: `path(t)` for t in 0..1, `radius(t)`; the ends close to points.
 export function sweep(name, { path, radius, rings = 32, segs = 10, paint }) {
@@ -69,6 +73,50 @@ function vessel(name, { outer, inner, segs = 40, paint }) {
   return lathe(name, { profile, segs, paint: (p, u, v) => paint(p, v > rim + 1e-6) });
 }
 
+// Oak for the board, in the board's own coordinates: long bands of grain along x with darker
+// late-wood lines, drawn per texel at bake time, since its vertices are too sparse to hold grain.
+// The vertex colour multiplies it, so the handle's hole stays dark.
+function oakMaterial() {
+  const existing = bpy.data.materials.get("Oak");
+  if (existing) return existing;
+  const m = bpy.data.materials.new("Oak");
+  const nt = m.node_tree;
+  const bsdf = nt.nodes.get("Principled BSDF");
+  const coord = nt.nodes.new("ShaderNodeTexCoord");
+  const map = nt.nodes.new("ShaderNodeMapping");
+  // Stretched along the board's length, so the bands run with it.
+  map.inputs.get("Scale").default_value = [0.25, 1, 1];
+  nt.links.new(coord.outputs.get("Object"), map.inputs.get("Vector"));
+  const wave = nt.nodes.new("ShaderNodeTexWave");
+  wave.wave_type = "BANDS";
+  wave.bands_direction = "Y";
+  wave.inputs.get("Scale").default_value = 9;
+  wave.inputs.get("Distortion").default_value = 5;
+  wave.inputs.get("Detail").default_value = 4;
+  wave.inputs.get("Detail Scale").default_value = 1.5;
+  nt.links.new(map.outputs.get("Vector"), wave.inputs.get("Vector"));
+  const ramp = nt.nodes.new("ShaderNodeValToRGB");
+  const stops = ramp.color_ramp.elements;
+  stops[0].position = 0;
+  stops[0].color = [...oakLight, 1];
+  stops[1].position = 0.62;
+  stops[1].color = [...oak, 1];
+  const line = stops.new(0.9);
+  line.color = [...oakLine, 1];
+  nt.links.new(wave.outputs.get("Fac"), ramp.inputs.get("Fac"));
+  const col = nt.nodes.new("ShaderNodeVertexColor");
+  col.layer_name = "Col";
+  const tint = nt.nodes.new("ShaderNodeMix");
+  tint.data_type = "RGBA";
+  tint.blend_type = "MULTIPLY";
+  tint.inputs.get("Factor").default_value = 1;
+  nt.links.new(ramp.outputs.get("Color"), tint.inputs[6]);
+  nt.links.new(col.outputs.get("Color"), tint.inputs[7]);
+  nt.links.new(tint.outputs[2], bsdf.inputs.get("Base Color"));
+  bsdf.inputs.get("Roughness").default_value = 0.55;
+  return m;
+}
+
 export function board() {
   const top = 0.12;
   const ob = slab("board", {
@@ -82,14 +130,13 @@ export function board() {
     segs: 64,
     capRings: 8,
     rimRings: 6,
-    paint: (p) => {
-      let c = grain(p, wood, woodLight, 18);
-      if (Math.hypot(p[0] - 0.92, p[1]) < 0.05) c = walnut;
-      if (p[2] > top - 0.005) c = mix(c, woodLight, 0.25);
-      return c;
-    },
+    // White multiplies the oak unchanged; the hole is dark.
+    paint: (p) => (Math.hypot(p[0] - 0.92, p[1]) < 0.05 ? walnut : [1, 1, 1]),
   });
-  return [{ name: "board", objects: [finish(ob)], tris: 700 }];
+  finish(ob);
+  ob.data.materials.clear();
+  ob.data.materials.append(oakMaterial());
+  return [{ name: "board", objects: [ob.name], tris: 2400, ownMaterial: true, flatTop: true }];
 }
 
 // Standing on its edge, blade toward -x: the chop game holds it this way; the app lays it down.

@@ -86,6 +86,7 @@ enum KitchenArt {
             Task {
                 do {
                     let model = try await Entity(named: file, in: .main)
+                    KitchenFinish.apply(asset, to: model)
                     arrived(model, file: file)
                 } catch {
                     // A missing model leaves its holders empty: the scene stays playable without that prop.

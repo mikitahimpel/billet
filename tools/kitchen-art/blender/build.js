@@ -38,6 +38,8 @@ const KINDS = {
     ids: Object.keys(TOOLS),
     size: 1024,
     file: (id) => `tool-${id}`,
+    // The board fills the chop's frame: its grain needs the pixels.
+    sizes: { board: 2048 },
     build: (id) => TOOLS[id](),
   },
   dishes: {
@@ -91,7 +93,7 @@ for (const id of ids) {
   const parts = await kind.build(id, `b_${id}`);
   const res = await bakePiece(file, parts, {
     tris: 1000,
-    size: kind.size,
+    size: kind.sizes?.[id] ?? kind.size,
     out: `${params.out}/usd/textures`,
   });
   await exportUsd(res.lows, `${params.out}/usd/Kitchen_${file}.usdc`);

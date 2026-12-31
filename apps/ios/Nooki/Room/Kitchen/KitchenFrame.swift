@@ -28,18 +28,23 @@ struct KitchenFrame {
     func tilted(_ local: simd_quatf) -> KitchenFrame { KitchenFrame(origin: origin, turn: turn * local) }
 }
 
-/// The kitchen's colours, the Living room's clay palette with the kitchen's own.
+/// The kitchen's colours, the owner's scheme B: sage doors and oak wood on off-white walls and a pale stone
+/// worktop, so the board, the food and the dishes on it stand apart from what they rest on.
 enum KitchenTone {
-    static let wood: UInt32 = 0xC4946A
-    static let woodDark: UInt32 = 0x8A5A3C
-    static let walnut: UInt32 = 0x5B3A28
-    static let sage: UInt32 = 0x9DB88A
-    static let sageDeep: UInt32 = 0x7E9C6C
+    static let wood: UInt32 = 0xC8A97F
+    static let woodDark: UInt32 = 0x9A7B58
+    static let walnut: UInt32 = 0x5E4B3C
+    static let sage: UInt32 = 0xA2B596
+    static let sageDeep: UInt32 = 0x7F9474
+    static let stone: UInt32 = 0xE7E4DE
     static let steel: UInt32 = 0xD6DEE4
     static let steelDark: UInt32 = 0x8E9AA4
-    static let cream: UInt32 = 0xFFF3E2
-    static let oat: UInt32 = 0xE9DCC6
-    static let coral: UInt32 = 0xE98A5B
+    static let cream: UInt32 = 0xF7F5F0
+    static let oat: UInt32 = 0xE6E2DA
+    static let wall: UInt32 = 0xF4F2EE
+    static let wallTop: UInt32 = 0xE4E1DB
+    static let daylight: UInt32 = 0xF3F2EC
+    static let coral: UInt32 = 0xD98C6E
     static let terracotta: UInt32 = 0xD8653F
     static let charcoal: UInt32 = 0x2B323A
     static let slate: UInt32 = 0x4A5560

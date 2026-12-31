@@ -57,8 +57,8 @@ enum CookingKitchenLayout {
     ]
 
     private static func floor(_ b: inout MeshBatch) {
-        let tones: [UInt32] = [0xD9AE78, 0xCFA26A, 0xE0B884]
-        let seam: UInt32 = 0xB98A5E
+        let tones: [UInt32] = [0xCDB48F, 0xC4A983, 0xD4BC98]
+        let seam: UInt32 = 0xA88E6C
         let width: Float = 0.07
         let top: Float = 0.0018
         var z = backZ
@@ -73,8 +73,8 @@ enum CookingKitchenLayout {
 
     private static func rug(_ b: inout MeshBatch) {
         let center = SIMD3<Float>(0, 0, 0.12)
-        b.box([0.7, 0.003, 0.28], at: center + [0, 0.0015, 0], 0xE9C9A0, roughness: 1)
-        b.box([0.64, 0.0034, 0.22], at: center + [0, 0.0017, 0], 0xF3E6D2, roughness: 1)
+        b.box([0.7, 0.003, 0.28], at: center + [0, 0.0015, 0], 0xD9D3C7, roughness: 1)
+        b.box([0.64, 0.0034, 0.22], at: center + [0, 0.0017, 0], 0xEFEBE3, roughness: 1)
         for z: Float in [-0.08, 0.08] {
             b.box([0.6, 0.0038, 0.012], at: center + [0, 0.0019, z], Tone.sage, roughness: 1)
         }
@@ -84,7 +84,7 @@ enum CookingKitchenLayout {
         let length = runTo - runFrom
         let middle = (runFrom + runTo) / 2
         b.box([length, 0.014, counterDepth + 0.01], at: [middle, counterTop - 0.007, backZ + (counterDepth + 0.01) / 2],
-              Tone.wood, roughness: 0.6)
+              Tone.stone, roughness: 0.45)
         b.box([length, 0.014, 0.1], at: [middle, 0.007, backZ + 0.06], Tone.walnut, roughness: 0.9)
         var x = runFrom + 0.07
         while x < runTo {
@@ -115,13 +115,13 @@ enum CookingKitchenLayout {
         let c = SIMD3<Float>(0.14, 0.42, backZ)
         let w: Float = 0.3, h: Float = 0.22
         b.box([w + 0.03, h + 0.03, 0.01], at: c + [0, 0, 0.005], Tone.cream, roughness: 0.5)
-        b.box([w, h, 0.012], at: c + [0, 0, 0.006], 0xFFE2B0, roughness: 0.2)
+        b.box([w, h, 0.012], at: c + [0, 0, 0.006], Tone.daylight, roughness: 0.2)
         b.box([0.008, h, 0.016], at: c + [0, 0, 0.008], Tone.cream, roughness: 0.5)
         b.box([w, 0.008, 0.016], at: c + [0, 0.02, 0.008], Tone.cream, roughness: 0.5)
         b.box([w + 0.06, 0.012, 0.045], at: c + [0, -h / 2 - 0.016, 0.022], Tone.cream, roughness: 0.5)
         // The plant stands at the sill's right end, clear of the tap below its left half.
         let pot = c + SIMD3<Float>(0.11, -h / 2 - 0.01, 0.03)
-        b.cylinder(height: 0.03, radius: 0.017, at: pot + [0, 0.015, 0], 0xC7744A, roughness: 0.7)
+        b.cylinder(height: 0.03, radius: 0.017, at: pot + [0, 0.015, 0], Tone.coral, roughness: 0.7)
         for i in 0..<5 {
             let t = Float(i) / 4 - 0.5
             b.box([0.01, 0.05, 0.004], at: pot + [t * 0.04, 0.05, 0], rotation: .z(-t * 0.9),
@@ -132,8 +132,8 @@ enum CookingKitchenLayout {
     private static func pendant(_ b: inout MeshBatch) {
         let at = SIMD3<Float>(-0.02, 0.5, -0.1)
         b.cylinder(height: 1.4, radius: 0.0012, at: at + [0, 0.7, 0], Tone.charcoal)
-        b.lathe([[0, 0.05], [0.012, 0.048], [0.02, 0.03], [0.042, 0.002], [0.044, 0]], at: at, Tone.coral,
+        b.lathe([[0, 0.05], [0.012, 0.048], [0.02, 0.03], [0.042, 0.002], [0.044, 0]], at: at, Tone.sageDeep,
                 roughness: 0.4, sides: 22)
-        b.sphere(radius: 0.012, at: at + [0, -0.004, 0], 0xFFE9B8, roughness: 0.3)
+        b.sphere(radius: 0.012, at: at + [0, -0.004, 0], Tone.cream, roughness: 0.3)
     }
 }
