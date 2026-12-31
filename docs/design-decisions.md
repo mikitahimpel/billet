@@ -42,8 +42,8 @@ not a fix.
   (`CardMetrics.padding`) for tiles and cards. A module card keeps two status lines' height whatever it says, so
   the tab never moves when its words arrive (design-system rule 20). A poster's title sits under its art,
   never on a plate over it (31 Dec 2026, TF 87, Us tab).
-- A module card has one action: the whole card, one row of art (centred), title, status and chevron, with no
-  button of its own under the words. A game's sheet that opens on the game going on shows it as a `GameIntro`
+- A module card has one action: the whole card, one row of art (a clay tile, centred, no well around it),
+  title, status and chevron, with no button of its own under the words. A game's sheet that opens on the game going on shows it as a `GameIntro`
   with its own picture and pins its action at the bottom; never a lone card with an emoji at the top of an empty
   sheet (31 Dec 2026, TF 88, Us tab and Tier lists).
 - Panels that float over the room (Decorate) are the system glass with glass buttons, like the header; no dark

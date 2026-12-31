@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A feature's card on the Us tab, one row like a system list's: its art in a well, its name and
+/// A feature's card on the Us tab, one row like a system list's: its art as a clay tile, its name and
 /// where things stand, and a chevron. The whole card is the one button, pressed like the tiles above
 /// it; `step` is what a tap does, said to VoiceOver. `yourTurn` draws the status in honey while the
 /// partner is waiting on this phone. `loading` draws the status in the loading style while the
@@ -57,22 +57,22 @@ public struct ModuleCard<Art: View>: View {
   @ViewBuilder private var layout: some View {
     if dynamicTypeSize.isAccessibilitySize {
       VStack(alignment: .leading, spacing: Space.s) {
-        artWell
+        artTile
         words
       }
     } else {
       HStack(alignment: .center, spacing: Space.m) {
-        artWell
+        artTile
         words
         RowChevron()
       }
     }
   }
 
-  private var artWell: some View {
+  /// The art is its own tile (a clay `RowIcon` of `ModuleCardMetrics.art`), never boxed in a well.
+  private var artTile: some View {
     art
       .frame(width: ModuleCardMetrics.art, height: ModuleCardMetrics.art)
-      .wellSurface()
   }
 
   /// The status keeps room for both its lines even when it needs one, so every module's card is as
@@ -99,9 +99,9 @@ public struct ModuleCard<Art: View>: View {
 }
 
 public enum ModuleCardMetrics {
-  /// The art well: a card mark ringed by `Space.s`, about as tall as the title and two status lines
-  /// beside it, so the row's height is the art's.
-  public static let art: CGFloat = Size.cardMark + Space.l
+  /// The art tile: about as tall as the title and two status lines beside it, so the row is as
+  /// tall as its art.
+  public static let art: CGFloat = Size.button + Space.xs
   /// The status's slot: the longest line a module writes fits in two at the larger text sizes.
   public static let statusLines = 2
   /// Stand-in words of a usual length, drawn as bars by the placeholder.
@@ -160,23 +160,22 @@ public struct RankBoardThumbnail: View {
         "Tier lists", status: "Rank twelve things on your own, then compare.", step: "Start",
         open: {}
       ) {
-        RankBoardThumbnail([
-          .init("S", tint: .honey, emoji: ["🍕", "🍣"]),
-          .init("A", tint: .honeyBright, emoji: ["🌮"]),
-          .init("B", tint: .sage, emoji: ["🥗", "🍜"]),
-        ])
+        RowIcon(
+          symbol: "list.number", tint: .honeyBright, size: ModuleCardMetrics.art, style: .clay)
       }
       ModuleCard(
         "Couple quiz", status: "Sam answered. Your turn.", step: "Answer", yourTurn: true,
         open: {}
       ) {
         RowIcon(
-          symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: Size.cardMark,
+          symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink,
+          size: ModuleCardMetrics.art,
           style: .clay)
       }
       ModuleCard.placeholder("Couple quiz") {
         RowIcon(
-          symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: Size.cardMark,
+          symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink,
+          size: ModuleCardMetrics.art,
           style: .clay)
       }
     }
