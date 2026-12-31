@@ -627,8 +627,19 @@ final class MixStation: KitchenStation {
 final class BlendStation: KitchenStation {
     /// The lid's middle, in the blender's frame, for its wobble.
     private static let lidPivot = SIMD3<Float>(0, 0.141, 0)
-    /// The smoothie rising in the jar: a unit cylinder scaled to the jar's inside.
-    private static let fillRadius: Float = 0.026
+    /// The smoothie's width as a share of the jar's: room for the glass walls.
+    private static let fillShare: Float = 0.95
+    /// For a jar whose size is not known yet, and the bounds a measured one is held to.
+    private static let fillRadiusFallback: Float = 0.03
+    private static let fillRadiusRange: ClosedRange<Float> = 0.022...0.045
+    /// How high the smoothie stands once blended, in metres.
+    private static let fullHeight: Float = 0.055
+    /// Seen through the glass: dense enough for a colour, thin enough to show the bits in it.
+    private static let liquidOpacity: Float = 0.72
+    /// The foam cap's height as a share of its width, at rest; the vortex pulls its middle down while the motor runs.
+    private static let foamRise: Float = 0.2
+    private static let foamChurn: Float = 0.55
+    private static let bitCount = 16
     private let kit: StationKit
     private let root: Entity
     private let base: SIMD3<Float>
@@ -640,7 +651,13 @@ final class BlendStation: KitchenStation {
     private let buttonHome: SIMD3<Float>
     private let jar: Entity?
     private let chunks: Entity
+    private let floorY: Float
+    private let fillRadius: Float
     private let fill: ModelEntity
+    private let foam: ModelEntity
+    /// Fruit bits held in the smoothie, turning with the vortex: each with its height as a share of the fill's.
+    private let swirl: Entity
+    private var bits: [(model: Entity, share: Float)] = []
     private let puffs: Puffs
     private var spin: Float = 0
     private var lidPop: Float = 0
@@ -669,9 +686,33 @@ final class BlendStation: KitchenStation {
             cut.position = [Float(i) * 0.012 - 0.006, Float(i) * 0.012, 0]
             chunks.addChild(cut)
         }
-        let tone: UInt32 = foods.contains(.strawberry) ? 0xF29AA8 : 0xF2DFA0
-        fill = root.cylinder(1, 1, Clay.matte(tone, roughness: 0.3), at: floor)
-        fill.scale = [Self.fillRadius, 0.0001, Self.fillRadius]
+        floorY = floor.y
+        // Front to back: the jar's width across takes in its handle.
+        let depth = jar?.visualBounds(relativeTo: root).extents.z ?? 0
+        let measured = depth > 0 ? depth / 2 * Self.fillShare : Self.fillRadiusFallback
+        fillRadius = min(max(measured, Self.fillRadiusRange.lowerBound), Self.fillRadiusRange.upperBound)
+        let berry = foods.contains(.strawberry)
+        var liquid = Clay.matte(berry ? 0xEE8C9C : 0xF2DFA0, roughness: 0.18)
+        liquid.clearcoat = .init(floatLiteral: 0.6)
+        fill = root.cylinder(1, 1, liquid, at: floor)
+        fill.scale = [fillRadius, 0.0001, fillRadius]
+        fill.kitchenOpacity(Self.liquidOpacity)
+        foam = root.sphere(fillRadius * 0.97, Clay.matte(berry ? 0xF9D9DF : 0xFBF1D2, roughness: 0.95), at: floor,
+                           scale: [1, Self.foamRise, 1])
+        foam.isEnabled = false
+        swirl = root.group(at: floor)
+        let tones: [UInt32] = foods.flatMap { food -> [UInt32] in
+            food == .strawberry ? [0xB8283F, 0xD94660, 0x4A3020] : [0xF3E6A8]
+        }
+        for i in 0..<Self.bitCount {
+            let turn = Float(i) * 2.4
+            let out = fillRadius * (0.5 + 0.42 * (Float(i) * 0.37).truncatingRemainder(dividingBy: 1))
+            let size = 0.0032 + 0.0024 * (Float(i) * 0.53).truncatingRemainder(dividingBy: 1)
+            let bit = swirl.sphere(size, Clay.matte(tones[i % max(tones.count, 1)], roughness: 0.6),
+                                   at: [cos(turn) * out, 0, sin(turn) * out], scale: [1, 0.7, 1])
+            bit.isEnabled = false
+            bits.append((bit, (Float(i) * 0.618).truncatingRemainder(dividingBy: 1)))
+        }
         puffs = Puffs(under: root)
         kit.deck.say("Press and hold to blend, in short bursts")
     }
@@ -737,8 +778,7 @@ final class BlendStation: KitchenStation {
         chunks.orientation = simd_quatf(angle: spin * 0.3, axis: [0, 1, 0])
         let size = Float(0.4 + 0.6 * jarState.chunks)
         for child in chunks.children { child.scale = .init(repeating: 0.55 * size) }
-        fill.scale = [Self.fillRadius, max(Float(1 - jarState.chunks) * 0.055, 0.0001), Self.fillRadius]
-        fill.position.y = base.y + KitchenSizes.blenderJarBase + 0.008 + fill.scale.y / 2
+        showSmoothie(height: max(Float(1 - jarState.chunks) * Self.fullHeight, 0.0001), running: running)
         let shake: Float = running ? 0.0012 : 0
         let jitter = SIMD3<Float>(sin(clock * 90) * shake, 0, cos(clock * 77) * shake)
         jar?.position = jitter
@@ -750,6 +790,26 @@ final class BlendStation: KitchenStation {
         kit.feel.hum(running ? Float(0.35 + jarState.pressure * 0.6) : 0, sharpness: 0.85)
         let label = jarState.wobbling ? "Let go!" : (running ? "Blending" : "Hold")
         kit.deck.show(1 - jarState.chunks, label)
+    }
+
+    /// The smoothie at `height`: its body, the foam cap on it, and the bits under its top, all turning with the blades.
+    private func showSmoothie(height: Float, running: Bool) {
+        fill.scale = [fillRadius, height, fillRadius]
+        fill.position.y = floorY + height / 2
+        let foamMinimum: Float = 0.004
+        foam.isEnabled = height > foamMinimum
+        foam.position.y = floorY + height
+        let rise = Self.foamRise * (running ? Self.foamChurn : 1)
+        foam.scale = [fillRadius * 0.97, fillRadius * 0.97 * rise, fillRadius * 0.97]
+        foam.orientation = simd_quatf(angle: spin * 0.5, axis: [0, 1, 0])
+        swirl.orientation = simd_quatf(angle: spin * 0.6, axis: [0, 1, 0])
+        // A bit shows once the smoothie has risen past it, and keeps clear of the foam on top.
+        let underFoam: Float = 0.004
+        for bit in bits {
+            let y = bit.share * height
+            bit.model.position.y = y
+            bit.model.isEnabled = y < height - underFoam
+        }
     }
 
     func remove() {
