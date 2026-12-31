@@ -113,7 +113,9 @@ sits only between a title and the line under it.
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
     below the bar, so only what has scrolled under it softens. Before iOS 26 Home's bars draw the fade themselves.
-    Never a hard edge, and never a gradient or ground of your own laid under a bar: it shows as a band. The tabs
+    Never a gradient or ground of your own laid under a bar: it shows as a band. The one hard edge is a tab root's
+    top, under the shared header: `.tabScrollEdges()` (`TabPage` applies it), because the soft edge fades out
+    above the header's lower half and a line passing behind its round controls stayed readable between them. The tabs
     sit on one flat `Ink.screen`, with no glow, vignette or bokeh, and their roots (`TabPage`, the Shop) take the
     system's edge under the shared header and the tab bar. In a sheet the system draws no edge effect under its
     bar, so the package lays a **scroll ground**: `.scrollGround()` draws the screen's colour behind the bar once
@@ -348,7 +350,7 @@ bottom action slot the action is the sheet's `primary:` instead. Loading is the 
 `ErrorState` (with the one `RetryButton`), never a spinner at the top.
 
 **5. A tab's root** (Moments, Shop, Us): `TabPage { sections }` under the shared header; its own scroll view takes
-`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.ourioScrollEdges()`. A tab's switch is a
+`.tabContentInsets()`, `.padding(.horizontal, TabMetrics.side)` and `.tabScrollEdges()`. A tab's switch is a
 `PlaceSwitch` (or the shelves' `GlassSegmented`) in the header's `below` slot. No title of its own.
 
 **6. A pushed page or a list of cards** (Settings, Us, the Shop's Today): `Page { ... }`, then
