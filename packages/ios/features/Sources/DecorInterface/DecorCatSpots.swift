@@ -54,9 +54,10 @@ extension DecorLayout {
       } else {
         approach = seatApproach
         top = CatSeats.seat(on: item).map { (spot.point, $0) }
-        heading = spot.heading.map {
-          Self.heading($0, at: spot.point, on: span, in: occupancy, from: seatApproach)
-        }
+        heading =
+          spot.heading.map {
+            Self.heading($0, at: spot.point, on: span, in: occupancy, from: seatApproach)
+          } ?? Self.openHeading(at: spot.point, on: span, in: occupancy)
       }
       seen.insert(use)
       plans.append(
@@ -110,6 +111,27 @@ extension DecorLayout {
     let headings = [facing, facing + towardApproach, facing - towardApproach]
     return headings.first { !isShut(ahead: $0, of: seat, on: span, in: occupancy) } ?? facing
   }
+
+  /// Her heading on a round seat with no open side (a cat bed): nil, the room's way as RoomController
+  /// gives such a seat (`roomFacing`), unless a wall or another piece stands within her lying reach
+  /// ahead; then the nearest eighth turn from it that is clear. Turned to the nightstand from a cat
+  /// bed beside it, her crouch and pounce went 32 mm into it.
+  static func openHeading(
+    at seat: Occupancy.Point, on span: Span, in occupancy: Occupancy
+  ) -> Double? {
+    guard isShut(ahead: roomFacing, of: seat, on: span, in: occupancy) else { return nil }
+    let eighth = Double.pi / 4
+    for step in 1...4 {
+      for side in [1.0, -1.0] {
+        let heading = roomFacing + side * Double(step) * eighth
+        if !isShut(ahead: heading, of: seat, on: span, in: occupancy) { return heading }
+      }
+    }
+    return nil
+  }
+
+  /// The way she faces on a seat with no heading of its own (RoomController's `cat(places:)`).
+  public static let roomFacing = 0.75 * Double.pi
 
   /// Whether a wall or a piece other than her seat stands within `lyingReach` ahead of `seat`. The
   /// room is walled on its -x and -z sides only.

@@ -217,6 +217,22 @@ import Testing
     #expect(!crowded.occupancy().isBlocked(at: close))
   }
 
+  @Test func inACatBedBesideTheNightstandSheTurnsAwayFromIt() throws {
+    // Where the sweep found her crouch and pounce 32 mm into the nightstand.
+    let layout = DecorLayout().putting(Placement(item: "catbed", surface: .floor, u: -3, v: 5))
+    let plan = try #require(layout.catSpots().first { $0.item == "catbed" })
+    let seat = try #require(plan.top).point
+    let heading = try #require(plan.heading)
+    let placement = try #require(layout.placement(of: "catbed"))
+    let item = try #require(DecorItem.item(shopID: "catbed"))
+    let span = try #require(DecorLayout.span(of: placement, item: item))
+    #expect(DecorLayout.isShut(ahead: DecorLayout.roomFacing, of: seat, on: span, in: layout.occupancy()))
+    #expect(!DecorLayout.isShut(ahead: heading, of: seat, on: span, in: layout.occupancy()))
+    // With room ahead she keeps the room's way.
+    let open = DecorLayout().putting(Placement(item: "catbed", surface: .floor, u: 3, v: 3))
+    #expect(try #require(open.catSpots().first { $0.item == "catbed" }).heading == nil)
+  }
+
   @Test func shePouncesOnTheBallOnlyWithNothingBetweenAndNotFromAfar() throws {
     let fresh = DecorLayout()
     let ball = try #require(fresh.visitStop("ball"))
