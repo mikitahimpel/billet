@@ -505,11 +505,15 @@ private struct ActionsBar<Actions: View>: ViewModifier {
         }
         .toolbar {
           ToolbarItem(placement: Self.systemBar) {
-            measured
+            barRow
               .environment(\.actionsInSystemBar, true)
-              .environment(\.actionSlotPart, .primary)
               .labelStyle(.titleAndIcon)
               .frame(width: max(0, width - 2 * Space.gutter))
+              .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+              } action: {
+                height = ceil($0)
+              }
           }
           .sharedBackgroundVisibility(.hidden)
         }
@@ -526,6 +530,14 @@ private struct ActionsBar<Actions: View>: ViewModifier {
     #else
       .automatic
     #endif
+  }
+
+  /// The primary row alone, not the slot round it: stretched to the column inside the bar's item,
+  /// `ActionSlot`'s stack took its buttons out of the accessibility tree (VoiceOver found an empty
+  /// "Toolbar"), where the row itself stays in it.
+  private var barRow: AnyView {
+    (actions as? any BarPrimary)?.barPrimary
+      ?? AnyView(actions.environment(\.actionSlotPart, .primary))
   }
 
   private var measured: some View {
