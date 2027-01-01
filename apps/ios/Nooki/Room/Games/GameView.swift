@@ -520,7 +520,7 @@ struct ResultToast: View {
 }
 
 /// The kitchen's result on the sheet template: the dish's line as the title, what it earned as rows of one grouped
-/// section, Back to the room as the main action and Cook again quieter above it.
+/// section, Cook again as the one action and the sheet's close as the way back to the room.
 private struct KitchenResultSheet: View {
     let result: GameResult
     var again: () -> Void
@@ -556,11 +556,11 @@ private struct KitchenResultSheet: View {
                     .accessibilityIdentifier("kitchenResultPlus")
             }
         } primary: {
-            PrimaryButton("Back to the room", action: done)
-        } secondary: {
-            // A dish is tasted once: there is nothing to cook again.
+            // One way out, the sheet's close; a dish is tasted once, so tasting has nothing to cook again.
             if result.game == .cook {
-                SecondaryButton("Cook again", style: .quiet, action: again)
+                PrimaryButton("Cook again", action: again)
+            } else {
+                PrimaryButton("Back to the room", action: done)
             }
         }
     }
