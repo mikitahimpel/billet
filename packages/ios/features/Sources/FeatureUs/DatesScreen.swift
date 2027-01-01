@@ -355,7 +355,7 @@
       HStack(spacing: Space.s) {
         PlaceSwitch(
           "Mode", places: Mode.allCases.map { ($0, title(of: $0)) }, selection: $mode,
-          identifier: "datesMode", badge: mode != .dates && !us.matches.isEmpty)
+          identifier: "datesMode")
         Spacer(minLength: 0)
         filtersMenu
       }
