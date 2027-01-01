@@ -398,6 +398,16 @@ struct PlayPresenting: ViewModifier {
                 }
             }
             .sheet(item: $screen) { screen in UsGameScreen(state: state, game: screen.game) }
+            .task {
+                #if DEBUG
+                // `-playGame checkers` (or keys, shelf, sudoku, whoKnows, drawGuess) opens that game's sheet, for
+                // screenshots without tapping through a room that never holds still.
+                if let game = UserDefaults.standard.string(forKey: "playGame").flatMap(Self.launchGame) {
+                    try? await Task.sleep(for: .seconds(2))
+                    screen = PlayScreen(game: game)
+                }
+                #endif
+            }
             .sheet(isPresented: $hideAndSeek) { MischiefSheet(state: state) }
             .playLockedPage($locked, state: state)
             .sheet(item: $openModule, onDismiss: moduleClosed) { open in
@@ -408,6 +418,18 @@ struct PlayPresenting: ViewModifier {
     }
 
     private var access: PlayAccessMachine.State { session?.playAccess.state ?? .unknown }
+
+    private static func launchGame(_ name: String) -> UsGame? {
+        switch name {
+        case "whoKnows": .whoKnows
+        case "drawGuess": .drawGuess
+        case "sudoku": .sudoku
+        case "shelf": .shelf
+        case "keys": .keys
+        case "checkers": .checkers
+        default: nil
+        }
+    }
 
     private func moduleClosed() {
         module(shownModule)?.closed()

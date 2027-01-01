@@ -12,25 +12,29 @@ public struct RoundButton: View {
   let symbol: String
   let label: String
   let style: Style
+  /// `Size.control` for a toolbar's or a row's button; `Size.dial` for a game piece.
+  let diameter: CGFloat
   let action: () -> Void
   @Environment(\.isEnabled) private var isEnabled
 
   public init(
-    symbol: String, label: String, style: Style = .quiet, action: @escaping () -> Void
+    symbol: String, label: String, style: Style = .quiet, diameter: CGFloat = Size.control,
+    action: @escaping () -> Void
   ) {
     self.symbol = symbol
     self.label = label
     self.style = style
+    self.diameter = diameter
     self.action = action
   }
 
   public var body: some View {
     Button(action: action) {
       Image(systemName: symbol)
-        .font(.ourioHeadline)
+        .font(diameter > Size.control ? .ourioTitle : .ourioHeadline)
         .foregroundStyle(glyph)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(width: Size.control, height: Size.control)
+        .frame(width: diameter, height: diameter)
         .background { Circle().fill(fill) }
         .contentShape(.circle)
     }
@@ -62,6 +66,7 @@ public struct RoundButton: View {
         RoundButton(symbol: "plus", label: "Add", style: .honey) {}
         RoundButton(symbol: "arrow.uturn.backward", label: "Undo") {}
         RoundButton(symbol: "checkmark", label: "Added") {}.disabled(true)
+        RoundButton(symbol: "moon.fill", label: "Dial", style: .honey, diameter: Size.dial) {}
       }
     }
     .padding(Space.gutter)
