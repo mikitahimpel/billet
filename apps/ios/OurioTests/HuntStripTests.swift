@@ -34,8 +34,8 @@ import Testing
 
     @Test func theClueIsTheHidersLine() {
         let withLine = MischiefHide(id: "h", by: "leo", spot: .slippers, line: "cosy toes", at: .now, found: nil)
-        #expect(HuntStrip.clue(withLine, partner: PartnerWords(name: "Leo")) == "Leo’s clue: “cosy toes”")
-        #expect(HuntStrip.clue(withLine, partner: PartnerWords(name: nil)) == "Your partner’s clue: “cosy toes”")
+        #expect(HuntStrip.clue(withLine, partner: PartnerWords(name: "Leo")) == "Leo's clue: “cosy toes”")
+        #expect(HuntStrip.clue(withLine, partner: PartnerWords(name: nil)) == "Your partner's clue: “cosy toes”")
     }
 
     @Test func withoutALineTheClueNamesTheRoom() {
