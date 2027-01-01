@@ -22,16 +22,30 @@ struct InboxSheet: View {
     var opensModel = true
     var now: () -> Date = { .now }
 
+    @Environment(ServerSession.self) private var session: ServerSession?
+    @State private var pairing = false
+
+    /// As in Profile: signed in with no partner yet.
+    private var canInvite: Bool {
+        guard let session else { return false }
+        return !session.isPaired && session.signIn.state == .signedIn
+    }
+
     var body: some View {
         let partner = state.profile.partnerWords
         InboxView(model: model, names: .app(partner: partner, cat: state.petName), isPaired: state.profile.couple.pair != nil,
-                  opensModel: opensModel, now: now,
+                  opensModel: opensModel, now: now, invite: canInvite ? { pairing = true } : nil,
                   open: open) { actor in
             InboxAvatar(actor: actor, state: state)
         } face: { mood in
             MoodArt(mood: PartnerMood(rawValue: mood.rawValue), size: 24)
         } notice: { insets in
             DeliveryNotice(partner: partner.subject, insets: insets)
+        }
+        .sheet(isPresented: $pairing) {
+            if let session {
+                PairingSheet(model: session.pairing, server: session.baseURL) { session.pairingFinished() }
+            }
         }
     }
 }
