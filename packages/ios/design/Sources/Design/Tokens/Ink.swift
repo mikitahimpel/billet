@@ -90,9 +90,8 @@ public enum Ink {
   public static let cardFill = LinearGradient(
     colors: [Palette.surfaceTop.color, Palette.surfaceBottom.color], startPoint: .top,
     endPoint: .bottom)
-  static let warmFill = LinearGradient(
-    colors: [Palette.warmTop.color, Palette.warmBottom.color], startPoint: .top, endPoint: .bottom)
-  static let warmGlow = Palette.warmGlow.color
+  /// A hero card's one flat warm fill: the hierarchy is its colour, never a gradient or a glow.
+  static let warmFill = Palette.warmBottom.color
   static let cardRimTop = Palette.cardRimTop.color
   static let cardRimBottom = Palette.cardRimBottom.color
   public static let text = Palette.text.color
