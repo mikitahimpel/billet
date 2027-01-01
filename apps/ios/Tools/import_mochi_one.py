@@ -60,6 +60,8 @@ MOVES = {"jump_up": ("jumpUp", "stand"), "jump_down": ("jumpDown", "stand")}
 # whole theta whose tail bones are turned; only those bones are written.
 BED_TAILS = "bed_tails"
 TAIL_BONES = ["tail.001", "tail.002", "tail.003", "tail.004"]
+# In the donut her fore legs are laid too (on its rim), and her body lifts: per bed and pose, `<bed>:<pose>:lift`.
+BED_BONES = TAIL_BONES + ["upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"]
 # The walk: an in-place loop at 60 frames a second, made for this forward speed (m/s; mochi-base walk_fix.py).
 WALK = "walk"
 WALK_FPS = 60
@@ -268,12 +270,16 @@ def write_bed_tails(clips, names, frames, out):
     if not source.exists():
         return
     tails = np.load(source)
-    bones = [names.index(b) for b in TAIL_BONES]
-    beds = {}
+    bones = [names.index(b) for b in BED_BONES]
+    beds, lifts = {}, {}
     for key in tails.files:
-        bed, pose = key.split(":")
+        bed, pose, *lift = key.split(":")
+        if lift:
+            lifts.setdefault(bed, {})[pose] = round(float(tails[key]), 6)
+            continue
         beds.setdefault(bed, {})[pose] = local_quats(tails[key].astype(float), frames)[bones].round(6).tolist()
-    target.write_text(json.dumps({"bones": TAIL_BONES, "beds": beds}, separators=(",", ":")) + "\n")
+    body = {"bones": BED_BONES, "beds": beds, "lifts": lifts}
+    target.write_text(json.dumps(body, separators=(",", ":")) + "\n")
     print(f"bed tails: {', '.join(f'{bed} ({len(poses)})' for bed, poses in beds.items())}")
 
 

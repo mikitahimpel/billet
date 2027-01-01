@@ -43,10 +43,19 @@ In a bed whose floor is lower than its rim her tail lies over the rim (`MochiOne
 bed (the donut at home, the shop's cat bed) and rest pose (sit, loaf, sleep; the cat bed's loaf keeps the clip's
 tail) the four tail bones are turned, as little as will do, until the tail lies on the bed's top as
 `tools/cat-motion/run.sh tops <item>` gives it, placed as the walker places her there; and for each way between two
-such poses, at its clip's middle. `CatOneBody.inBed` (the walker's `homeBed`, or a place's `Destination.bed`) lays
-it: resting, each pose's tail on the rim; between two such poses, from the one through the way's middle to the
+such poses, at seven evenly spaced places along its clip. `CatOneBody.inBed` (the walker's `homeBed`, or a place's `Destination.bed`) lays
+it: resting, each pose's tail on the rim; between two such poses, from the one through the way's places to the
 other as the clip plays; to or from standing, that pose's turn comes in or goes with the clip. Laid, only the
 tail's tip still flicks.
+
+The donut's dish is lower than her paws: sitting, the ring in front hid her chest, and lying down (loaf, sleep) it cut
+her at the chin, only her head and back showing. In the donut the solve also turns her fore legs and lifts her body
+(`lifts` in the same file, model metres): sitting 11 mm, lying 42 mm, her fore paws on the ring. On a way the lift
+goes evenly from one pose's to the next's and only her tail and legs are solved, so she rises with no bobbing.
+
+On a rug the walker keeps her on the floor, a centimetre under its top, and her paws sank into its pile, showing as
+a pale fringe: `CatRoom.standOnRug` raises her model onto the top of the flat piece under her (`FlatSurface`), eased
+over about a step at its edge. The sweep raises her the same way.
 
 ![In the donut bed: before (tail in the ring) and after (over it), from behind](../images/mochi-one/bed-tail-before-after.webp)
 
