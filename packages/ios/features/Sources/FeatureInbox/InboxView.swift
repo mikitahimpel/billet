@@ -22,12 +22,15 @@ public struct InboxView<Avatar: View, Face: View, Notice: View>: View {
   let opensModel: Bool
   /// The clock the days and the "4 minutes ago" lines are read against.
   let now: () -> Date
+  /// Starts pairing, while this phone could invite a partner; the empty Inbox then offers it rather than leaving the
+  /// person at a dead end.
+  let invite: (() -> Void)?
 
   @Environment(\.dismiss) private var dismiss
 
   public init(
     model: InboxModel, names: InboxLine.Names, isPaired: Bool = false, opensModel: Bool = true,
-    now: @escaping () -> Date = { .now },
+    now: @escaping () -> Date = { .now }, invite: (() -> Void)? = nil,
     open: @escaping (ActivityTarget) -> Void,
     @ViewBuilder avatar: @escaping (ActivityActor) -> Avatar,
     @ViewBuilder face: @escaping (CheckInMood) -> Face,
@@ -42,6 +45,7 @@ public struct InboxView<Avatar: View, Face: View, Notice: View>: View {
     self.isPaired = isPaired
     self.opensModel = opensModel
     self.now = now
+    self.invite = invite
   }
 
   public var body: some View {
@@ -62,7 +66,13 @@ public struct InboxView<Avatar: View, Face: View, Notice: View>: View {
           symbol: "tray", title: "Nothing here yet",
           text: isPaired
             ? "What you both do with \(names.cat) shows up here."
-            : "Once your partner joins, what you both do with \(names.cat) shows up here.")
+            : "Once your partner joins, what you both do with \(names.cat) shows up here."
+        ) {
+          if let invite, !isPaired {
+            PrimaryButton("Invite your partner", action: invite)
+              .accessibilityIdentifier("inboxInvite")
+          }
+        }
       }
     case .failed:
       InboxCentred {

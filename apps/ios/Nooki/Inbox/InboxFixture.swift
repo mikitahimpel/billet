@@ -53,6 +53,8 @@ enum InboxFixture {
 
     enum Scenario {
         case items, quiet, empty, failed, loading
+        /// Signed in with no partner: the server has no pair to list.
+        case unpaired
     }
 
     /// A model that answers from the fixture: the newest three are unread until marked.
@@ -61,13 +63,14 @@ enum InboxFixture {
             switch scenario {
             case .items: items(now: now)
             case .quiet: quietItems(now: now)
-            case .empty, .failed, .loading: []
+            case .empty, .failed, .loading, .unpaired: []
             }
         return InboxModel(
             list: { (before) async throws(TransportError) in
                 try? await Task.sleep(for: delay)
                 switch scenario {
                 case .failed: throw TransportError.network("offline")
+                case .unpaired: throw TransportError.api(.notFound)
                 case .loading:
                     try? await Task.sleep(for: .seconds(3600))
                     throw TransportError.network("cancelled")

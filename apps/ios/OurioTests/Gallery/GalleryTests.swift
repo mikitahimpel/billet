@@ -4,6 +4,7 @@ import FeatureShop
 import Foundation
 import GamesInterface
 import Payments
+import ProfileInterface
 import RoomInterface
 import ShopInterface
 import SwiftUI
@@ -60,6 +61,7 @@ enum GalleryScreen: String, CaseIterable, Sendable {
     case inboxEmpty = "inbox-empty"
     case inboxFailed = "inbox-failed"
     case inboxLoading = "inbox-loading"
+    case inboxUnpaired = "inbox-unpaired"
     case settings
     case whoKnowsIntro = "whoknows-intro"
     case whoKnowsAnswer = "whoknows-answer"
@@ -84,6 +86,8 @@ enum GalleryScreen: String, CaseIterable, Sendable {
 
     enum Loaded {
         case inbox(InboxModel)
+        /// Signed in, no partner yet: the empty Inbox offers the invite.
+        case inboxInvite(InboxModel)
         case whoKnows(WhoKnowsModel)
         case drawGuess(DrawGuessModel)
         case settings
@@ -102,6 +106,10 @@ enum GalleryScreen: String, CaseIterable, Sendable {
         case .inbox: return await inbox(.items)
         case .inboxEmpty: return await inbox(.empty)
         case .inboxFailed: return await inbox(.failed)
+        case .inboxUnpaired:
+            let model = InboxFixture.model(.unpaired, now: Self.now)
+            await model.open()
+            return .inboxInvite(model)
         case .inboxLoading:
             // The fixture's first page never comes; the model stays loading while the page is drawn.
             let model = InboxFixture.model(.loading, now: Self.now)
@@ -189,6 +197,15 @@ enum GalleryScreen: String, CaseIterable, Sendable {
             }
             // The delivery notice draws what this phone last found; a store of its own keeps it out on every run.
             .defaultAppStorage(Self.freshStorage())
+        case .inboxInvite(let model):
+            // The app's sheet offers the invite only with a signed-in session, which the gallery has not: the
+            // feature's view is drawn with the action on.
+            NavigationStack {
+                InboxView(model: model, names: .app(partner: PartnerWords(name: nil), cat: "Mochi"), opensModel: false,
+                          now: { Self.now }, invite: {}, open: { _ in }) { _ in EmptyView() } face: { _ in
+                    EmptyView()
+                } notice: { _ in EmptyView() }
+            }
         case .whoKnows(let model):
             NavigationStack { WhoKnowsScreen(state: HomeState(stores: .live(events: .none, directory: scratchFolder())), model: model) }
                 // The intro shows until this phone has seen the round; a store of its own keeps it unseen on every run.
