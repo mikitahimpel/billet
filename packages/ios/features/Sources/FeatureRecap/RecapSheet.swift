@@ -65,14 +65,11 @@
     @ViewBuilder private func insights(_ insights: RecapInsights) -> some View {
       switch insights {
       case .active(let lines) where !lines.isEmpty:
-        VStack(alignment: .leading, spacing: Space.item) {
-          SectionHeader(RecapCopy.insightsHeader)
-          Card {
-            VStack(alignment: .leading, spacing: Space.m) {
-              ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                insightLine(line)
-              }
-            }
+        // Rows in a grouped section like the counts above, so both cards share one inset and hairline.
+        GroupedSection(header: RecapCopy.insightsHeader) {
+          ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            Row(
+              RecapCopy.line(line, gameTitle: gameTitle), symbol: Self.symbol(line), tint: .sage)
           }
         }
       case .offered:
@@ -82,18 +79,6 @@
       case .active, .closed:
         EmptyView()
       }
-    }
-
-    private func insightLine(_ insight: RecapInsight) -> some View {
-      HStack(spacing: Space.m) {
-        RowIcon(symbol: Self.symbol(insight), tint: .lilac)
-        Text(RecapCopy.line(insight, gameTitle: gameTitle))
-          .font(.ourioBody)
-          .foregroundStyle(Ink.text)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .accessibilityElement(children: .combine)
     }
 
     private static func symbol(_ insight: RecapInsight) -> String {
