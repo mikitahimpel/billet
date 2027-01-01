@@ -127,7 +127,7 @@ private nonisolated func room(_ balance: Int, giftDay: String? = nil) -> ShopRes
     let model = shop()
     await model.connect(client())
     model.opened()
-    for item in Catalog.items(in: .furniture, cat: "Mochi").prefix(5) {
+    for item in Catalog.items(of: .furniture, cat: "Mochi").prefix(5) {
       model.viewed(item)
       _ = model.buy(item)
     }
