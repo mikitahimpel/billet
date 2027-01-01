@@ -222,7 +222,8 @@ final class ChopStation: KitchenStation {
         let ready = boundaries.first ?? center.x
         knife = root.group(at: [ready, top + Self.hover, center.z])
         knife.addChild(knifeModel)
-        shade = root.group(at: [ready, center.y, center.z])
+        // On the board's face, where the food stands: lower, the board hides it but for what hangs past its edge.
+        shade = root.group(at: [ready, bounds.min.y, center.z])
         let lying = shade.group(at: [knifeModel.position.x, 0, knifeModel.position.z], rotation: knifeModel.orientation)
         lying.contactBlob(at: [Self.knifeMiddle, 0, 0], width: Self.knifeLength, depth: 0.018, lift: 0.0015)
         knifeX = Spring(scalar: ready, stiffness: 380, damping: 30)
@@ -390,8 +391,9 @@ final class ChopStation: KitchenStation {
         lightGuides()
         if case .chopping(let board) = state {
             let left = board.lines.count - board.cuts.count
-            // The food's name with the count: a new food starts again from 0 %, and the label says why.
-            let label = left == 1 ? "\(food.title): 1 cut left" : "\(food.title): \(left) cuts left"
+            // The food's name with the count: a new food starts again from 0 %, and the label says why. Short, so it
+            // fits beside the meter on an SE.
+            let label = "\(food.title) · \(left)"
             kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), label)
         }
         guard let result, !reported, flights.isEmpty else { return nil }
