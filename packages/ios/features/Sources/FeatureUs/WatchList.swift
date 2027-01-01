@@ -55,7 +55,14 @@
     @State private var showsWatched = false
     @State private var picking = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: Space.m), count: 3)
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Three posters a row; two at the accessibility sizes, where a third left a title a few letters.
+    private var columns: [GridItem] {
+      Array(
+        repeating: GridItem(.flexible(), spacing: Space.m),
+        count: typeSize.isAccessibilitySize ? 2 : 3)
+    }
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.l) {

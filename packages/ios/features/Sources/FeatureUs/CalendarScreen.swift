@@ -120,27 +120,16 @@
   /// The nearest date as a card of its own: the number of days large, the date's name and day beside it.
   private struct NextUp: View {
     let item: Upcoming
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
       Card(warm: true) {
         HStack(spacing: Space.l) {
-          VStack(spacing: 0) {
-            if item.daysLeft == 0 {
-              Image(systemName: item.icon.symbol)
-                .font(.ourioTitle)
-                .foregroundStyle(item.icon.tint.color)
-            } else {
-              Text(item.daysLeft.formatted())
-                .font(.ourioNumber.monospacedDigit())
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-                .foregroundStyle(Ink.accentText)
-              Text(item.daysLeft == 1 ? "day" : "days")
-                .font(.ourioCallout)
-                .foregroundStyle(Ink.textSecondary)
-            }
+          // At the accessibility sizes the large number would leave the name a few letters a line; the
+          // chip says how many days already.
+          if !typeSize.isAccessibilitySize {
+            countdown
           }
-          .frame(minWidth: 88)
           VStack(alignment: .leading, spacing: Space.xxs) {
             Chip(Countdown.words(item.daysLeft), symbol: item.icon.symbol, style: .honey)
             Text(item.title)
@@ -154,6 +143,26 @@
         }
       }
       .accessibilityElement(children: .combine)
+    }
+
+    private var countdown: some View {
+      VStack(spacing: 0) {
+        if item.daysLeft == 0 {
+          Image(systemName: item.icon.symbol)
+            .font(.ourioTitle)
+            .foregroundStyle(item.icon.tint.color)
+        } else {
+          Text(item.daysLeft.formatted())
+            .font(.ourioNumber.monospacedDigit())
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .foregroundStyle(Ink.accentText)
+          Text(item.daysLeft == 1 ? "day" : "days")
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
+        }
+      }
+      .frame(minWidth: 88)
     }
   }
 

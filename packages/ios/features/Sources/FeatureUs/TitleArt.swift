@@ -23,12 +23,19 @@
     var kind: ListMediaKind?
     var scale: Scale
     var showsText = true
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// A tile's glyph stands over its title's first line at the accessibility sizes, so it gives way there.
+    private var showsGlyph: Bool {
+      guard showsText || scale == .thumbnail else { return false }
+      return !(scale == .tile && typeSize.isAccessibilitySize)
+    }
 
     var body: some View {
       Self.tint(for: title).color
         .overlay(alignment: .topTrailing) {
           // A backdrop behind other words draws the tint alone.
-          if showsText || scale == .thumbnail {
+          if showsGlyph {
             glyph
               .foregroundStyle(Ink.heroInk.opacity(0.55))
               .padding(padding)

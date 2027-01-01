@@ -91,27 +91,24 @@
     let item: ListItem
     let profile: CoupleStore
     var done = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
       HStack(spacing: Space.m) {
         UsCheck(done: done)
-        Text(item.text)
-          .font(.ourioHeadline)
-          .foregroundStyle(Ink.text)
-          .strikethrough(done)
-          .lineLimit(2)
-        Spacer(minLength: 8)
-        let quantity = item.quantity.map { $0.allSatisfy(\.isNumber) ? "×\($0)" : $0 }
-        let detail = [quantity, item.note].compactMap(\.self).filter { !$0.isEmpty }.joined(
-          separator: " · ")
-        if !detail.isEmpty {
-          Text(detail)
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textSecondary)
-            .lineLimit(1)
-        }
-        if !item.author.isEmpty {
-          Monogram(partner: item.author, profile: profile, size: 20)
+        // At the accessibility sizes the quantity and who added it go under the name, which keeps the
+        // row's width: beside it they left "Strawberries" a few letters a line.
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: Space.xxs) {
+            name
+            HStack(spacing: Space.s) { trailing }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          name
+            .lineLimit(2)
+          Spacer(minLength: Space.s)
+          trailing
         }
       }
       .padding(.horizontal, Space.l)
@@ -124,6 +121,28 @@
       )
       .accessibilityValue(done ? "Bought" : "")
       .accessibilityAddTraits(.isButton)
+    }
+
+    private var name: some View {
+      Text(item.text)
+        .font(.ourioHeadline)
+        .foregroundStyle(Ink.text)
+        .strikethrough(done)
+    }
+
+    @ViewBuilder private var trailing: some View {
+      let quantity = item.quantity.map { $0.allSatisfy(\.isNumber) ? "×\($0)" : $0 }
+      let detail = [quantity, item.note].compactMap(\.self).filter { !$0.isEmpty }.joined(
+        separator: " · ")
+      if !detail.isEmpty {
+        Text(detail)
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textSecondary)
+          .lineLimit(1)
+      }
+      if !item.author.isEmpty {
+        Monogram(partner: item.author, profile: profile, size: 20)
+      }
     }
   }
 #endif
