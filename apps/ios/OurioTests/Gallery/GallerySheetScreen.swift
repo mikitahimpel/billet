@@ -46,6 +46,7 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     case checkersIntro = "checkers-intro"
     case checkersBoard = "checkers-board"
     case twoKeysIntro = "twokeys-intro"
+    case twoKeysBoard = "twokeys-board"
     case tiersEmpty = "tiers-empty"
     case tiersCurrent = "tiers-current"
     case tiersRanking = "tiers-ranking"
@@ -81,7 +82,8 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
              .usPaired:
             .window
         case .profile, .shopItem, .shopSet, .dates, .wishlists, .calendar, .sudokuIntro, .sudokuBoard, .wayUpIntro,
-             .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .tiersEmpty, .tiersCurrent, .tiersRanking,
+             .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .twoKeysBoard, .tiersEmpty, .tiersCurrent,
+             .tiersRanking,
              .tiersWaiting, .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing,
              .playFree,
              .playFirstFree, .playLocked, .playPlus, .playLockedPage:
@@ -159,6 +161,11 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
                 moves: [Self.start(args: [CheckersGame.First.starter.rawValue])])
             return Self.sheet(
                 CheckersScreen(state: home, client: Self.puzzles(round), me: Self.me, together: true, relay: nil))
+        case .twoKeysBoard:
+            let round = PuzzleRound(
+                game: .keys, id: KeysLock.roundID(seed: Self.seed, level: .gentle), moves: [Self.start()])
+            return Self.sheet(
+                KeysScreen(state: home, client: Self.puzzles(round), me: Self.me, together: true, relay: nil))
         case .twoKeysIntro:
             return Self.sheet(
                 KeysScreen(state: home, client: Self.puzzles(nil), me: Self.me, together: true, relay: nil))
