@@ -137,8 +137,8 @@ struct MomentsView: View {
         }
     }
 
-    /// The board room shows underneath; over it the history of notes at the top and, always, the way to add one at
-    /// the foot, so it is plain where a note comes from.
+    /// The board room shows underneath, the history of notes over it at the top. A note or a doodle is added from the
+    /// tab bar's "+", as everywhere else: nothing of its own stands over the tab bar.
     private var boardOverlay: some View {
         VStack(spacing: Space.m) {
             if !notes.isEmpty {
@@ -148,51 +148,15 @@ struct MomentsView: View {
             }
             Spacer(minLength: 0)
             if notes.isEmpty, store.pinned.isEmpty {
-                Text("The board is empty. Leave the first note.")
+                Text("The board is empty. Leave the first note with +.")
                     .font(.ourioCallout)
                     .foregroundStyle(Ink.glassGlyph)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Space.l)
             }
-            // Stacked once the pair is wider than the screen; side by side they would break mid-word.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: GlassMetrics.gap) { addButtons }
-                VStack(spacing: GlassMetrics.gap) { addButtons }
-            }
-            .padding(.bottom, Space.l)
         }
+        .padding(.bottom, Space.l)
         .tabContentInsets()
-    }
-
-    @ViewBuilder private var addButtons: some View {
-        BoardAddButton(title: "New note", symbol: "note.text", identifier: "boardNewNote") {
-            state.composingNote = .write
-        }
-        BoardAddButton(title: "Doodle", symbol: "scribble", identifier: "boardNewDoodle") {
-            state.composingNote = .draw
-        }
-    }
-}
-
-private struct BoardAddButton: View {
-    let title: String
-    let symbol: String
-    let identifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.ourioCallout.weight(.semibold))
-                .lineLimit(1)
-                .fixedSize()
-                .foregroundStyle(Ink.glassGlyph)
-                .padding(.horizontal, Space.l)
-                .frame(minHeight: Size.control)
-                .glass(.capsule, role: .bar)
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -373,8 +337,6 @@ struct WallStrip: View {
     let store: MomentStore
     @Binding var pick: PhotosPickerItem?
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: Space.m) {
@@ -383,10 +345,8 @@ struct WallStrip: View {
                 } detail: {
                     Text(WallCopy.detail(pinned: store.pinned.count, slots: store.wallSlots))
                 } trailing: {
-                    if !typeSize.isAccessibilitySize { addPhoto }
+                    EmptyView()
                 }
-                // Beside the title at these sizes the pill is wider than the screen and pushes the whole tab out.
-                if typeSize.isAccessibilitySize { addPhoto }
                 VStack(spacing: Space.s) {
                     ForEach(rows, id: \.self) { row in
                         HStack(spacing: Space.s) {
@@ -400,16 +360,6 @@ struct WallStrip: View {
                 }
             }
         }
-    }
-
-    private var addPhoto: some View {
-        PhotosPicker(selection: $pick, matching: .images) {
-            Label("Add photo", systemImage: "plus")
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .buttonStyle(PillButtonStyle())
-        .accessibilityIdentifier("wallAddPhoto")
     }
 
     /// As many prints as the room's first garland holds; more go on a second row, as in the room.
@@ -436,10 +386,10 @@ struct WallStrip: View {
 /// The wall card's line under its title.
 enum WallCopy {
     static func detail(pinned: Int, slots: Int) -> String {
-        if pinned == 0 { return "Empty · tap + to hang a photo" }
+        if pinned == 0 { return "Empty" }
         if pinned > slots { return "\(pinned) up · unpin to \(slots) to pin a new one" }
         if pinned >= slots { return "\(pinned) of \(slots) · full; a new pin swaps the oldest" }
-        return "\(pinned) of \(slots) · tap + to hang one"
+        return "\(pinned) of \(slots)"
     }
 }
 
