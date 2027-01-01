@@ -359,24 +359,8 @@ public struct GlassPillButton: View {
   }
 }
 
-/// The pill button's face for a card that is itself the button (`ModuleCard`): its step reads as the
-/// action it is, not as a tag. `prominent` fills it with honey, while the partner waits on this phone.
-public struct StepPill: View {
-  let title: String
-  let prominent: Bool
-
-  public init(_ title: String, prominent: Bool = false) {
-    self.title = title
-    self.prominent = prominent
-  }
-
-  public var body: some View {
-    Text(title).modifier(PillFace(look: prominent ? .filled : .outlined, fills: false))
-  }
-}
-
 struct PillFace: ViewModifier {
-  enum Look { case outlined, filled, disabled }
+  enum Look { case outlined, disabled }
 
   let look: Look
   let fills: Bool
@@ -396,7 +380,6 @@ struct PillFace: ViewModifier {
   private var ink: Color {
     switch look {
     case .outlined: Ink.accentText
-    case .filled: Ink.heroInk
     case .disabled: Ink.disabledText
     }
   }
@@ -404,7 +387,6 @@ struct PillFace: ViewModifier {
   private var fill: AnyShapeStyle {
     switch look {
     case .outlined: AnyShapeStyle(Ink.surfaceRaised)
-    case .filled: Ink.accentFace
     case .disabled: AnyShapeStyle(Ink.disabledFill)
     }
   }

@@ -49,6 +49,7 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     case checkersBoard = "checkers-board"
     case twoKeysIntro = "twokeys-intro"
     case tiersEmpty = "tiers-empty"
+    case tiersCurrent = "tiers-current"
     case tiersRanking = "tiers-ranking"
     case tiersWaiting = "tiers-waiting"
     case tiersSideBySide = "tiers-sidebyside"
@@ -82,8 +83,9 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
              .usPaired:
             .window
         case .profile, .shopItem, .shopSet, .dates, .wishlists, .calendar, .sudokuIntro, .sudokuBoard, .wayUpIntro,
-             .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .tiersEmpty, .tiersRanking, .tiersWaiting,
-             .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing, .playFree,
+             .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .tiersEmpty, .tiersCurrent, .tiersRanking,
+             .tiersWaiting, .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing,
+             .playFree,
              .playFirstFree, .playLocked, .playPlus, .playLockedPage:
             .sheet
         }
@@ -168,6 +170,12 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
                 KeysScreen(state: home, client: Self.puzzles(nil), me: Self.me, together: true, relay: nil))
         case .tiersEmpty:
             return Self.tiers(await Self.tiers("empty"))
+        case .tiersCurrent:
+            // A game to rank, its sheet back on the overview: the game going on as its first page.
+            let model = await Self.tiers("ranking")
+            model.send(.backTapped)
+            await model.settled()
+            return Self.tiers(model)
         case .tiersRanking:
             return Self.tiers(await Self.tiers("ranking"))
         case .tiersWaiting:

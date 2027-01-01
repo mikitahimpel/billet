@@ -56,7 +56,7 @@
   /// A week on a calendar page: the recap's mark.
   struct RecapCardArt: View {
     var body: some View {
-      RowIcon(symbol: "calendar", tint: .sage, size: Size.cardMark, style: .clay)
+      RowIcon(symbol: "calendar", tint: .sage, size: ModuleCardMetrics.art, style: .clay)
     }
   }
 #endif

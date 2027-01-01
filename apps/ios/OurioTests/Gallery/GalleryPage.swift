@@ -161,11 +161,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
 
     @MainActor @ViewBuilder private static var cardsPage: some View {
         ModuleCard("Tier lists", status: "Rank twelve things on your own, then compare.", step: "Start", open: {}) {
-            RankBoardThumbnail([
-                .init("S", tint: .honey, emoji: ["🍕", "🍣"]),
-                .init("A", tint: .honeyBright, emoji: ["🌮"]),
-                .init("B", tint: .sage, emoji: ["🥗", "🍜"]),
-            ])
+            RowIcon(symbol: "list.number", tint: .honeyBright, size: ModuleCardMetrics.art, style: .clay)
         }
         Card(warm: true) {
             CardHeader("Anniversary", detail: "In 12 days · Friday 21 November", symbol: "heart.fill")
