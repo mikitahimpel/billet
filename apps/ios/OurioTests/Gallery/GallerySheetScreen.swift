@@ -209,7 +209,7 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
             model.send(.appeared)
             await model.settled()
             return Self.sheet(
-                RecapSheet(model: model, cat: "Mochi", gameTitle: { MiniGame(rawValue: $0)?.title }) {
+                RecapSheet(model: model, cat: "Mochi", gameTitle: { _ in "Draw & guess" }) {
                     AnyView(EmptyView())
                 })
         case .mood:
