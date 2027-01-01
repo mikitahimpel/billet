@@ -103,15 +103,14 @@
           Text(row.title)
             .font(.ourioHeadline)
             .foregroundStyle(Ink.text)
-          if let caption = row.caption {
+          if let caption = caption(row) {
             Text(caption)
               .font(.ourioCaption)
               .foregroundStyle(Ink.textSecondary)
-              .lineLimit(1)
+              .lineLimit(2)
           }
         }
         Spacer(minLength: Space.s)
-        Monogram(partner: item.author, profile: state.profile, size: 20)
         Button {
           if been {
             withAnimation(Motion.spring(0.25)) {
@@ -146,6 +145,19 @@
           Label("Delete", systemImage: "trash")
         }
       }
+    }
+
+    /// The row's places or visit, then who put it on the list, in words: the row's one control is
+    /// its tick, so who added it is said, not drawn as a second mark beside it.
+    private func caption(_ row: PlaceRow) -> String? {
+      let author = row.item.author
+      let addedBy: String? =
+        author.isEmpty
+        ? nil
+        : author == state.viewer
+          ? "Added by you" : "Added by \(state.profile.partnerWords.subject)"
+      let parts = [row.caption, addedBy].compactMap(\.self)
+      return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// The item, with any other item naming the same country.
