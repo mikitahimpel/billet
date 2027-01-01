@@ -141,7 +141,11 @@ struct ShelfScreen: View {
                     .foregroundStyle(Ink.textSecondary)
                     .multilineTextAlignment(.center)
             } else {
-                Chip(together ? "Pass the phone" : "You and \(partner.subject), half each", style: .quiet)
+                // Words, not a capsule: nothing here to tap.
+                Text(together ? "Pass the phone between you." : "You and \(partner.subject), half each.")
+                    .font(.ourioCaption)
+                    .foregroundStyle(Ink.textSecondary)
+                    .multilineTextAlignment(.center)
             }
         }
     }
@@ -208,14 +212,20 @@ struct ShelfScreen: View {
                     }
                 }
             }
-            .buttonStyle(PillButtonStyle())
+            .buttonStyle(ToggleButtonStyle(isOn: false))
             .disabled(play.held == nil)
             .firstMoveCue(Self.isTurn(play.coach))
             .accessibilityIdentifier("shelfTurn")
-            Spacer(minLength: 0)
-            PillButton("Ask \(cat)", symbol: "pawprint.fill") { store.send(.askedCat) }
-                .accessibilityIdentifier("shelfAsk")
+            // The same style as Turn beside it, as Sudoku's Pencil, Erase and Ask share one.
+            Button {
+                store.send(.askedCat)
+            } label: {
+                Label("Ask \(cat)", systemImage: "pawprint.fill")
+            }
+            .buttonStyle(ToggleButtonStyle(isOn: false))
+            .accessibilityIdentifier("shelfAsk")
         }
+        .labelStyle(.titleAndIcon)
         // Turn and Ask share one row; past xxLarge they would be cut.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
