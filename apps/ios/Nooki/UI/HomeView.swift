@@ -414,8 +414,9 @@ struct HomeView: View {
 
     private var layout: some View {
         ZStack {
-            // One flat ground on every tab: no glow, vignette or bokeh behind the room or a page.
-            Ink.screen.ignoresSafeArea()
+            // The bokeh drifts only around a room: under the Shop, Moments and Us it holds still, so their scrolling
+            // and the glass over them never redraw a moving backdrop every frame.
+            WarmBackdrop(drifts: roomOnScreen && perfLab.isOn(.drift) && perfLab.tier.plan.sway)
 
             // The City window's view, seen through the hole in the room's wall; never takes a touch.
             RoomHost(input: roomInput, controller: room).equatable()
