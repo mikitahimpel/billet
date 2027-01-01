@@ -123,8 +123,7 @@
       } label: {
         HStack(spacing: Space.m) {
           PosterImage(
-            path: title.posterPath, title: title.title, size: .small, showsTitle: false,
-            kind: title.kind
+            path: title.posterPath, title: title.title, size: .small, showsTitle: false
           )
           .frame(width: Size.control, height: 64)
           .corners(.inner)

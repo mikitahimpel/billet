@@ -14,7 +14,7 @@ import WidgetUI
 
   nonisolated static let sheets: [Machine.Sheet] = [
     .rename, .confirmingDelete, .editing(itemID: item), .addingTitle, .addingPlace,
-    .markingBeen(itemID: item), .openedTitle(itemID: item),
+    .markingBeen(itemID: item), .openedTitle(itemID: item), .confirmingClear, .pickingTonight,
   ]
 
   @Test(arguments: sheets)
@@ -31,6 +31,7 @@ import WidgetUI
     (Machine.State.showing(.rename), Machine.Event.open(.addingTitle)),
     (.showing(.addingPlace), .open(.markingBeen(itemID: item))),
     (.showing(.confirmingDelete), .open(.confirmingDelete)),
+    (.showing(.pickingTonight), .open(.confirmingClear)),
     (.browsing, .closed),
   ])
   func rejectedEventsChangeNothing(state: Machine.State, event: Machine.Event) {

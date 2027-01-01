@@ -155,7 +155,7 @@
 
     /// Our own title card, with the title and the caption printed on it.
     private func drawnCard(_ card: PickCard) -> some View {
-      TitleArt(title: card.name, caption: caption(card), kind: card.media?.wireKind, scale: .card)
+      TitleArt(title: card.name, caption: caption(card), scale: .card, radius: Radius.card)
         .aspectRatio(2 / 3, contentMode: .fit)
         .corners(.card)
         .accessibilityElement(children: .ignore)

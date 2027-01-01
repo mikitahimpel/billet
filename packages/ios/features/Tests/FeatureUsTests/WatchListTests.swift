@@ -85,13 +85,6 @@ import Wire
   }
 
   #if canImport(UIKit)
-    @Test func aTitleKeepsItsTintAndNeverTakesBlush() {
-      #expect(TitleArt.tint(for: "Arrival") == TitleArt.tint(for: "Arrival"))
-      #expect(!TitleArt.tints.contains(.blush))
-      let titles = ["Arrival", "Dune", "Past Lives", "Severance", "The Bear", "Anora", "Silo"]
-      #expect(Set(titles.map(TitleArt.tint(for:))).count > 1)
-    }
-
     @Test func whereToWatchShowsOnlyWhenTheSourceKnowsSomething() {
       #expect(!MovieCard.knowsWhereToWatch(WatchOptions(country: "PT")))
       #expect(

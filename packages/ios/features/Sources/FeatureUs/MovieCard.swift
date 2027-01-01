@@ -95,8 +95,7 @@
       let path = item.media?.posterPath ?? info?.summary.posterPath
       return VStack(alignment: .leading, spacing: 0) {
         PosterImage(
-          path: info?.backdropPath ?? path, title: item.text, size: .card, showsTitle: false,
-          kind: item.media?.wireKind
+          path: info?.backdropPath ?? path, title: item.text, size: .card, showsTitle: false
         )
         .frame(height: 250)
         .frame(maxWidth: .infinity)
@@ -109,8 +108,7 @@
             path: path, title: item.text, size: .grid,
             caption: TitleCaption.card(
               year: item.media?.year ?? info?.summary.year, genre: info?.genres.first,
-              kind: item.media?.wireKind),
-            kind: item.media?.wireKind
+              kind: item.media?.wireKind)
           )
           .frame(width: 96, height: 142)
           .corners(.inner)
