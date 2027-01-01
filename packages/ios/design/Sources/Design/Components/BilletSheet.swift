@@ -390,8 +390,17 @@ extension BilletSheet {
 }
 
 extension ContainerValues {
-  /// Set by `EmptyState`, so a sheet can tell when the empty state is all it shows.
+  /// Set by `EmptyState` and `centredInSheet()`, so a sheet can tell when the one view it shows
+  /// stands centred between its bar and its actions.
   @Entry var isEmptyState = false
+}
+
+extension View {
+  /// The whole of a sheet's content, such as a game's board, centred between its bar and its
+  /// actions as an `EmptyState` is; taller than that, it scrolls from the top.
+  public func centredInSheet() -> some View {
+    containerValue(\.isEmptyState, true)
+  }
 }
 
 /// A sheet's content, pinned to the top. An `EmptyState` that is the whole content fills at least
