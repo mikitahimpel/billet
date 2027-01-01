@@ -41,6 +41,9 @@ not a fix.
   full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85). The same on
   Moments: a note or a doodle comes from the tab bar's "+", and the wall card adds a photo only through its
   "+" tile (1 Jan 2027, walk before build 89).
+- What the partner did while you were away ("Partner petted Mochi at 2:28") hangs under the World's header row
+  under the cat's portrait, in the header's glass at a control's height, and goes back into it after a few
+  seconds; never a lone dark capsule over the tab bar (1 Jan 2027, build 88).
 - A page's blocks sit one gap apart (`Space.section`), the cards in a block `Space.item` apart, with one inset
   (`CardMetrics.padding`) for tiles and cards. A module card keeps two status lines' height whatever it says, so
   the tab never moves when its words arrive (design-system rule 20). A poster's title sits under its art,
