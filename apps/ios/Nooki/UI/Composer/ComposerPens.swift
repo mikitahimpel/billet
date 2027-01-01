@@ -36,14 +36,23 @@ struct Pen: View {
                 .opacity(owned ? 1 : 0.55)
             }
             .overlay(Capsule().strokeBorder(.white.opacity(selected ? 0.9 : 0), lineWidth: 2).padding(-3))
+            // Every pen still for sale says so the same quiet way: a lock on the pen and its price under it, with no
+            // tag of its own, so a row of them reads as one strip and not as a row of chips.
+            .overlay(alignment: .bottom) {
+                if !owned {
+                    Image(systemName: "lock.fill")
+                        .font(.ourioMicro)
+                        .foregroundStyle(Ink.text)
+                        .padding(.bottom, Space.xs)
+                }
+            }
             if !owned {
                 HStack(spacing: 2) {
                     CoinIcon(size: 12)
                     Text("\(ink.price)").font(.ourioMicro.monospacedDigit())
                 }
-                .foregroundStyle(Ink.text)
-                .padding(.horizontal, Space.xs)
-                .background(.thinMaterial, in: .capsule)
+                .foregroundStyle(Ink.textSecondary)
+                .fixedSize()
             }
         }
         .offset(y: selected ? -8 : 0)
@@ -89,7 +98,8 @@ struct PenHolder: View {
     }
 
     private func pens(length: CGFloat = 54) -> some View {
-        HStack(alignment: .bottom, spacing: Space.s) {
+        // A price is wider than its pen: at `Space.m` apart two prices never run into each other.
+        HStack(alignment: .bottom, spacing: Space.m) {
             ForEach(state.shop.inks) { ink in
                 PenButton(ink: ink, state: state, selected: selection == ink, length: length) { picked in
                     choose(picked, state: state, select: { selection = $0; cupOpen = false }, closeForStore: closeForStore)
