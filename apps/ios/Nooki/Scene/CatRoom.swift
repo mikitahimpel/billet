@@ -113,6 +113,8 @@ class CatRoom {
         var direction: SIMD3<Float> = simd_normalize(SIMD3<Float>(1, 0.82, 1))
         var far: Float = 7.0
         var near: Float = 2.6
+        /// A taller screen's extra height goes above the room (`RoomFit.drop`); a game's table stays centred.
+        var keepsFloorDown = true
     }
     var framing: Framing { Framing() }
     var yawLimit: Float { 0.75 }
