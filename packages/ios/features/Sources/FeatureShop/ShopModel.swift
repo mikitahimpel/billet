@@ -222,12 +222,14 @@ public final class ShopModel: CoinsBalanceProviding, CoinEarning, TreatBuying {
   /// A kitchen appliance (`docs/kitchen-cooking.md`), for the pair and for good. `id` is its wire id.
   @discardableResult
   public func buyAppliance(_ id: String, title: String, price: Int) -> Bool {
-    let owned = ShopOrder.applianceID(id)
-    guard !self.owned.contains(owned) else { return false }
-    return place(
-      ShopOrder(
-        offer: .appliance(ApplianceId(id)), itemIDs: [owned], cost: price, title: title,
-        kind: .appliance))
+    guard !owned.contains(ShopOrder.applianceID(id)) else { return false }
+    return place(Self.applianceOrder(id, title: title, price: price))
+  }
+
+  static func applianceOrder(_ id: String, title: String, price: Int) -> ShopOrder {
+    ShopOrder(
+      offer: .appliance(ApplianceId(id)), itemIDs: [ShopOrder.applianceID(id)], cost: price,
+      title: title, kind: .appliance)
   }
 
   /// Takes a buy back within its Undo window, before the server hears of it.

@@ -15,6 +15,7 @@
     @Environment(\.kitchenGate) private var gate
     @Environment(PlusModel.self) private var plus: PlusModel?
     @State private var showsPlus = false
+    @State private var shortTaps = 0
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.m) {
@@ -36,12 +37,24 @@
 
     /// The coin price, and Plus beside it: never instead of it, and its sheet only on a tap.
     @ViewBuilder private func buy(_ appliance: Appliance) -> some View {
-      Design.PriceButton(
-        appliance.price,
-        label: "Buy the \(appliance.title.lowercased()), \(appliance.price) coins"
-      ) {
-        state.shop.buyAppliance(appliance.rawValue, title: appliance.title, price: appliance.price)
+      let face = ShopPriceFace(price: appliance.price, coins: state.shop.balance, owned: false)
+      TileButton(face.tileFace, name: "The \(appliance.title.lowercased())") {
+        switch face.tap {
+        case .askForCoins(let missing):
+          shortTaps += 1
+          // Straight to Coins, finishing the buy once they're there: a refused order says nothing.
+          state.shop.askForCoins(
+            missing: missing,
+            then: ShopModel.applianceOrder(
+              appliance.rawValue, title: appliance.title, price: appliance.price))
+        case .buy:
+          state.shop.buyAppliance(
+            appliance.rawValue, title: appliance.title, price: appliance.price)
+        case .place, .none:
+          break
+        }
       }
+      .haptic(.wrong, trigger: shortTaps)
       // Only while Plus is offered and the pair has none (docs/subscription.md).
       if let plus, !plus.hasPlus, plus.entry != .hidden {
         Button("With Ourio Plus") { showsPlus = true }
