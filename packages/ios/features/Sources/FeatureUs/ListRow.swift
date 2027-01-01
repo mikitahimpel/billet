@@ -18,11 +18,18 @@
       }
     }
 
+    /// The same counts as the list's own sheet: Places to go counts each country and loose place
+    /// once, as its rows do, not every item under them.
     private var counts: String {
-      let open = list.open.count
-      let done = list.finished.count
+      let (open, done) = tally
       if list.kind.isChecklist || done == 0 { return "\(open)" }
       return "\(open) · \(done) ✓"
+    }
+
+    private var tally: (open: Int, done: Int) {
+      guard list.kind == .travel else { return (list.open.count, list.finished.count) }
+      let rows = PlaceRow.rows(of: list)
+      return (rows.want.count, rows.been.count)
     }
   }
 #endif
