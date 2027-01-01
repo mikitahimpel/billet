@@ -119,9 +119,9 @@ struct CheckersScreen: View {
         case .intro(let intro):
             introduce(intro)
         case .playing(let play):
-            playing(play)
+            playing(play).centredInSheet()
         case .over(let play):
-            over(play)
+            over(play).centredInSheet()
         }
     }
 
@@ -129,7 +129,7 @@ struct CheckersScreen: View {
 
     private func introduce(_ intro: CheckersMachine.Intro) -> some View {
         GameIntro(together
-            ? "Pass the phone: you hold both sides, and honey moves first."
+            ? "Pass the phone between you and play both sides. Nothing is timed."
             : "One move at a time, each from your own phone. Nothing is timed.") {
             GameIntroPoster(state: state, game: .checkers)
         } detail: {
@@ -154,10 +154,12 @@ struct CheckersScreen: View {
                     .font(.ourioHeadline)
                     .foregroundStyle(Ink.text)
                     .accessibilityIdentifier("checkersTurn")
-                Text(hint(play))
+                // One line's room kept, so the board doesn't jump as the line comes and goes.
+                Text(hint(play) ?? " ")
                     .font(.ourioCaption)
                     .foregroundStyle(Ink.textSecondary)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(1, reservesSpace: true)
+                    .accessibilityHidden(hint(play) == nil)
             }
             CheckersBoardCanvas(play: play, cue: cue(play)) { store.send(.tapped($0)) }
             Legend(partner: partner, together: together)
@@ -170,7 +172,7 @@ struct CheckersScreen: View {
     }
 
     private func turnLine(_ play: CheckersMachine.Play) -> String {
-        if together { return play.board.turn == .dark ? "Honey's move" : "Lilac's move" }
+        if together { return play.board.turn == .dark ? "Honey's move" : "Sage's move" }
         if play.isMyTurn { return play.board.chain == nil ? "Your move" : "Keep jumping" }
         return "\(partner.sentenceStartPossessive) move"
     }
@@ -182,16 +184,13 @@ struct CheckersScreen: View {
         }
     }
 
-    private func hint(_ play: CheckersMachine.Play) -> String {
+    /// Only what the rings on the board can't say; the first moves are taught by the ringed piece and square.
+    private func hint(_ play: CheckersMachine.Play) -> String? {
         guard play.isMyTurn else { return "You'll hear when it's your turn." }
-        switch play.coach {
-        case .piece: return "Tap the ringed piece to pick it up. Pieces move diagonally forward."
-        case .target: return "Now tap the ringed square to move there."
-        case nil: break
-        }
-        if play.board.chain != nil { return "The same piece can take another. Jump again." }
-        if play.board.mustCapture { return "A capture is waiting. The ringed pieces can take." }
-        return play.selected == nil ? "Tap one of your pieces, then where it goes." : "Tap a dot to move there."
+        if play.coach != nil { return nil }
+        if play.board.chain != nil { return "Jump again with the same piece." }
+        if play.board.mustCapture { return "A capture is waiting." }
+        return nil
     }
 
     // MARK: Over
@@ -210,7 +209,7 @@ struct CheckersScreen: View {
 
     private func ending(_ play: CheckersMachine.Play) -> String {
         switch play.board.outcome {
-        case .won(let side) where together: side == .dark ? "Honey won." : "Lilac won."
+        case .won(let side) where together: side == .dark ? "Honey won." : "Sage won."
         case .won(let side) where side == play.mine: "You won!"
         case .won: "\(partner.sentenceStart) won this one."
         case .drawn: "A draw: forty moves each without a capture."
@@ -227,7 +226,7 @@ private struct Legend: View {
     var body: some View {
         HStack(spacing: Space.m) {
             swatch(CheckersBoardCanvas.mine, together ? "Honey" : "Yours")
-            swatch(CheckersBoardCanvas.theirs, together ? "Lilac" : partner.sentenceStartPossessive)
+            swatch(CheckersBoardCanvas.theirs, together ? "Sage" : partner.sentenceStartPossessive)
             Spacer(minLength: 0)
         }
         .foregroundStyle(Ink.textSecondary)
