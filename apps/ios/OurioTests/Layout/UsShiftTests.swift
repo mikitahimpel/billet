@@ -143,7 +143,10 @@ private final class UsTab {
         for module in session.modules(events: state.events) { module.appeared() }
         layout = HostedLayout(UsView(state: state).environment(session), phone: phone)
         layout.settle(1)
-        for _ in 0..<8 where layout.element(id: "quizCard") == nil { layout.settle(0.5) }
+        // A busy runner lays the tab out over a few turns: wait for every card the tests measure, not only the quiz.
+        for _ in 0..<8 where layout.element(id: "quizCard") == nil || layout.element(id: "usStreak") == nil {
+            layout.settle(0.5)
+        }
     }
 
     deinit {
