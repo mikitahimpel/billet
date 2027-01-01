@@ -169,7 +169,7 @@
           "Loosen a filter for more."
         }
       return EmptyState(
-        icon: .init(symbol: "rectangle.stack.fill", tint: .sky), title: "That's the whole deck",
+        icon: .init(symbol: "rectangle.stack.fill", tint: .sage), title: "That's the whole deck",
         text: text
       ) {
         VStack(spacing: Space.m) {
