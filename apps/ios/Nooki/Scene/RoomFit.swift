@@ -13,4 +13,12 @@ enum RoomFit {
         let half = tan(degrees * .pi / 360) * referenceAspect / aspect
         return 2 * atan(half) * 180 / .pi
     }
+
+    /// How far the room drops on a screen taller than the reference, in tangent units of the vertical view (times the
+    /// camera's distance, a length): the height it gains goes above the room, under the header, so the floor keeps its
+    /// place over the tab bar instead of floating up with a band of nothing under it.
+    static func drop(_ degrees: Float, aspect: Float) -> Float {
+        let tall = verticalFieldOfView(degrees, aspect: aspect)
+        return tan(tall * .pi / 360) - tan(degrees * .pi / 360)
+    }
 }

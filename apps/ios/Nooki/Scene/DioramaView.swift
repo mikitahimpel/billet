@@ -255,9 +255,13 @@ final class ZoomRig {
         didSet {
             guard aspect != oldValue else { return }
             camera.camera.fieldOfViewInDegrees = RoomFit.verticalFieldOfView(Self.baseFieldOfView, aspect: aspect)
+            drop = RoomFit.drop(Self.baseFieldOfView, aspect: aspect)
         }
     }
-    private static let baseFieldOfView: Float = 22
+    /// Wide enough that both walls' far ends and what stands against them (the bedroom's window, the cat tree) are in
+    /// the picture on every phone.
+    private static let baseFieldOfView: Float = 24
+    private var drop: Float = 0
 
     private var framing = CatRoom.Framing()
     private var focusDistance: Float = 0.8
@@ -302,6 +306,13 @@ final class ZoomRig {
         let rotatedCat = simd_quatf(angle: yaw, axis: [0, 1, 0]).act(focus)
         var target = CameraFollow.target(framing: framing.target, cat: rotatedCat, zoom: z, follow: follow)
         var eye = target + framing.direction * distance
+        if framing.keepsFloorDown, drop > 0 {
+            // Camera up, so the room moves down the screen; none of it in a close-up, which centres on her.
+            let up = simd_normalize(SIMD3<Float>(0, 1, 0) - framing.direction * framing.direction.y)
+            let lift = up * (drop * distance * (1 - z))
+            target += lift
+            eye += lift
+        }
         if photo > 0, let photoPose {
             let s = photo * photo * (3 - 2 * photo)
             target = simd_mix(target, photoPose.center, SIMD3(repeating: s))

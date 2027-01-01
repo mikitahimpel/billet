@@ -31,7 +31,7 @@ final class BoardRoomScene: CatRoom {
     var onDraw: (() -> Void)?
 
     override var framing: Framing {
-        Framing(target: [-0.06, 0.6, -0.1], direction: simd_normalize([0, 0.16, 1]), far: 6.2, near: 3.4)
+        Framing(target: [0, 0.6, -0.1], direction: simd_normalize([0, 0.16, 1]), far: 6.8, near: 3.4)
     }
     override var yawLimit: Float { 0.2 }
     override var focusDistance: Float { 1.3 }

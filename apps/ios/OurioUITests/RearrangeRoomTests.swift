@@ -110,7 +110,7 @@ final class RearrangeRoomTests: XCTestCase {
     func testTheLastBedCannotBeStored() {
         launchDecorate()
         // The cat's bed is in the middle of the rug.
-        at(0.55, 0.54).tap()
+        at(0.5, 0.62).tap()
         XCTAssertTrue(app.staticTexts["Cat bed"].waitForExistence(timeout: 10))
         app.buttons["decorStore"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'needs a bed or a sofa'")).firstMatch

@@ -29,9 +29,11 @@ final class TabletopRoom: CatRoom {
     override var framing: Framing {
         // Cooking is played on the island's top, so the camera looks down onto it; the floor games look along it.
         if cooks {
-            return Framing(target: [0, 0.12, -0.06], direction: simd_normalize([0.06, 0.62, 1]), far: 2.6, near: 2.6)
+            return Framing(target: [0, 0.12, -0.06], direction: simd_normalize([0.06, 0.62, 1]), far: 2.6, near: 2.6,
+                           keepsFloorDown: false)
         }
-        return Framing(target: [0, 0.07, 0.02], direction: simd_normalize([0.1, 0.24, 1]), far: 3.2, near: 3.2)
+        return Framing(target: [0, 0.07, 0.02], direction: simd_normalize([0.1, 0.24, 1]), far: 3.2, near: 3.2,
+                       keepsFloorDown: false)
     }
     /// Dressed as the cooking kitchen.
     private let cooks: Bool
