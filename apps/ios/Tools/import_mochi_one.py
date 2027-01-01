@@ -53,9 +53,13 @@ CLIP_FPS = 30
 # Loops she rests in, played over and over from their pose and back to it, by file stem: (the app's action, the pose).
 # Each ends on its first frame, so one run follows the last without a jump (mochi-base stand_relax.py).
 RESTING_LOOPS = {"stand_idle": ("standIdle", "stand")}
-# Moves played once from a pose and back to it, by file stem: (the app's action, the pose). Her jumps are made in
-# place, the room carrying her along the arc while she is in the air (mochi-base jump_clips.py).
-MOVES = {"jump_up": ("jumpUp", "stand"), "jump_down": ("jumpDown", "stand")}
+# Moves played once from a pose and back to it, by file stem: (the app's action, the pose). Her jumps and her hop
+# are made in place, the room carrying her along the arc while she is in the air (mochi-base jump_clips.py,
+# stand_moves.py); the crouch she wiggles in, her paw pats and her stretch stay where she stands.
+MOVES = {
+    "jump_up": ("jumpUp", "stand"), "jump_down": ("jumpDown", "stand"), "pounce": ("pounce", "stand"),
+    "bow": ("bow", "stand"), "pat": ("pat", "stand"), "stretch": ("stretch", "stand"),
+}
 # Her tail over a bed's rim (mochi-base bed_tail.py): per bed and rest pose of the app's, keyed `<bed>:<pose>`, a
 # whole theta whose tail bones are turned; only those bones are written.
 BED_TAILS = "bed_tails"

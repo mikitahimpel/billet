@@ -225,8 +225,12 @@ struct CatClipTests {
             #expect(body.base(of: jump) == CatOneBody.stand)
             #expect(body.length(of: jump).map { $0 > 1 } == true)
         }
-        // The stretch and the tricks stay with the standing splat.
-        #expect(!body.standsAlone)
+        // Her stretch and her tricks too, each from her stand and back: the standing splat is never needed.
+        for move in ["stretch", "pounce", "pat", "bow"] {
+            #expect(body.base(of: move) == CatOneBody.stand, "\(move)")
+            #expect(body.length(of: move).map { $0 > 1 && $0 < 3 } == true, "\(move)")
+        }
+        #expect(body.standsAlone)
         #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil })
         body.show(CatOneBody.stand)
         #expect(!body.canTurn(by: .pi / 2))
