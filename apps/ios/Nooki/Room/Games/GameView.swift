@@ -331,24 +331,17 @@ private struct GoalHint: View {
     }
 }
 
-/// Which game this is, at a glance: its icon and short name. The name goes at accessibility sizes, the icon stays.
+/// Which game this is, for VoiceOver only: on screen the room and the tray's icon say it, and a glass capsule with
+/// the name read as a button that did nothing.
 private struct GameTitle: View {
     let game: MiniGame
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: Space.s) {
-            Image(systemName: game.symbol).dynamicTypeSize(...GameView.overlayType)
-            if !type.isAccessibilitySize { Text(game.shortTitle) }
-        }
-        .font(.ourioHeadline)
-        .foregroundStyle(Ink.glassGlyph)
-        .padding(.horizontal, Space.m)
-        .frame(minHeight: Size.control)
-        .glass(.capsule, role: .bar)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(game.shortTitle)
-        .accessibilityAddTraits(.isHeader)
+        Color.clear
+            .frame(width: Size.control, height: Size.control)
+            .accessibilityElement()
+            .accessibilityLabel(game.shortTitle)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
