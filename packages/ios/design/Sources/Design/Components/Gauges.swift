@@ -22,7 +22,8 @@ public struct MeterBar: View {
   }
 }
 
-/// The filled end of a `MeterBar`: never shorter than it is tall, so a low value is still a dot.
+/// The filled end of a `MeterBar`: never shorter than it is tall, so a low value, and none at all, is still a dot
+/// where the bar starts. An empty track with nothing in it reads as broken.
 private struct MeterFill: Shape {
   var value: Double
 
@@ -32,7 +33,6 @@ private struct MeterFill: Shape {
   }
 
   func path(in rect: CGRect) -> Path {
-    guard value > 0 else { return Path() }
     let width = max(rect.height, rect.width * value)
     return Path(
       roundedRect: CGRect(
