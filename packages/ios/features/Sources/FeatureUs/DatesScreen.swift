@@ -23,7 +23,6 @@
 
     @State private var mode: Mode = .swipe
     @State private var filter = DateFilter()
-    @State private var filtersOpen = false
 
     @State private var matched: DateIdea?
     @State private var planner: PlannerTarget?
@@ -36,7 +35,6 @@
     @State private var rerolls = 0
     @State private var rolling = false
     @State private var didRoll = false
-    @State private var hatAngle: Double = 0
     /// The scroll view's height inside its bars and the content's padding: what the swipe page fills.
     @State private var freeHeight: CGFloat = 0
     /// The swipe page's height without its card: the line over the deck, the stack's edge, the buttons.
@@ -51,7 +49,9 @@
             switch mode {
             case .swipe: swipeContent
             case .dates: datesContent
-            case .surprise: surpriseContent
+            case .surprise:
+              surpriseContent
+                .haptic(trigger: surpriseIdea?.id) { _, new in new == nil ? nil : .success }
             }
           }
           .padding(.horizontal, Space.gutter)
@@ -62,19 +62,19 @@
         .scrollIndicators(.hidden)
         .sheetHeader {
           SheetSubtitle(text: "Swipe together, or let \(CatProfile.name()) pick")
-          modeRow
-          if mode != .dates { filterBar }
+          controls
         }
         .overlay { matchOverlay }
+      } primary: {
+        primaryAction
+      } secondary: {
+        secondaryAction
       }
       .sheet(item: $planner) { target in
         DatePlannerSheet(state: state, target: target) { mode = .dates }
       }
       .sheet(item: $finishing) { plan in
         DateDoneSheet(state: state, plan: plan)
-      }
-      .sheet(isPresented: $filtersOpen) {
-        DateFilterSheet(filter: $filter, count: fitting)
       }
     }
 
@@ -145,13 +145,15 @@
     /// Room under the buttons, so they rest clear of the home indicator.
     private static let contentBottom = Space.xl + Space.s
 
-    /// The card takes the height the sheet has left, so the deck and its buttons fill the page instead of
-    /// leaving its lower part empty; on a short screen or at a large text size it keeps its own height and
-    /// the page scrolls.
+    /// What a card with a picture is given: the height the sheet has left, so the deck and its buttons
+    /// fill the page; on a short screen or at a large text size `minimumCard`, and the page scrolls. A
+    /// card of words alone ignores it and is as tall as its words.
     private var swipeCardHeight: CGFloat {
-      guard freeHeight > 0, swipeChrome > 0 else { return DateIdeaCard.height }
-      return max(DateIdeaCard.height, freeHeight - swipeChrome)
+      guard freeHeight > 0, swipeChrome > 0 else { return Self.minimumCard }
+      return max(Self.minimumCard, freeHeight - swipeChrome)
     }
+
+    private static let minimumCard: CGFloat = 420
 
     /// What to do once this partner has liked every card that fits; skipped ones come back in the deck.
     private var deckEnd: some View {
@@ -167,7 +169,7 @@
           "Loosen a filter for more."
         }
       return EmptyState(
-        icon: .init(symbol: "rectangle.stack.fill", tint: .lilac), title: "That's the whole deck",
+        icon: .init(symbol: "rectangle.stack.fill", tint: .sage), title: "That's the whole deck",
         text: text
       ) {
         VStack(spacing: Space.m) {
@@ -176,11 +178,11 @@
               withAnimation(Motion.spring(0.25)) { mode = .dates }
             }
           }
-          secondaryButton("Surprise us") {
+          SecondaryButton("Surprise us") {
             withAnimation(Motion.spring(0.25)) { mode = .surprise }
           }
           if !filter.isEmpty {
-            secondaryButton("Clear filters") {
+            SecondaryButton("Clear filters") {
               withAnimation(Motion.spring(0.2)) { filter = DateFilter() }
             }
           }
@@ -192,21 +194,12 @@
       VStack(alignment: .leading, spacing: Space.s) {
         sectionTitle("To plan", caption: "You both loved these")
         ScrollView(.horizontal) {
-          HStack(spacing: Space.m) {
+          HStack(alignment: .top, spacing: Space.item) {
             ForEach(matches) { idea in
               Button {
                 planner = PlannerTarget(ideaID: idea.id)
               } label: {
-                DateScenePicture(art: idea.art)
-                  .overlay(alignment: .bottomLeading) {
-                    Text(idea.title)
-                      .font(.ourioMicro)
-                      .foregroundStyle(.white)
-                      .lineLimit(2)
-                      .padding(Space.s)
-                  }
-                  .frame(width: 104, height: 124)
-                  .corners(.card)
+                MatchTile(idea: idea)
               }
               .buttonStyle(PressScaleStyle())
             }
@@ -243,64 +236,37 @@
 
     // MARK: Surprise
 
+    @ViewBuilder
     private var surpriseContent: some View {
-      VStack(spacing: Space.l) {
-        if let idea = surpriseIdea {
-          DateIdeaCard(idea: idea)
-          PrimaryButton("Plan it") {
-            planner = PlannerTarget(ideaID: idea.id)
-          }
-          anotherButton
-        } else {
-          VStack(spacing: Space.l) {
-            UsIcon(glyph: .init(symbol: "wand.and.stars", tint: .lilac), size: 72)
-              .rotationEffect(.degrees(hatAngle), anchor: .bottom)
-            Text(surpriseCaption)
-              .font(.ourioHeadline)
-              .foregroundStyle(Ink.text)
-              .multilineTextAlignment(.center)
-              .padding(.horizontal, Space.section)
-          }
-          .padding(.bottom, Space.xl)
-          .frame(maxWidth: .infinity)
-          .frame(height: DateIdeaCard.height, alignment: .bottom)
-          .background { DateScenePicture() }
-          .corners(.card)
-
-          PrimaryButton("Surprise us", symbol: "dice") { roll() }
-            .opacity(rolling ? 0.6 : 1)
-            .disabled(rolling)
-        }
+      if let idea = surpriseIdea {
+        DateIdeaCard(idea: idea)
+      } else {
+        EmptyState(
+          icon: .init(symbol: "dice.fill", tint: .blush), title: surpriseTitle, text: surpriseText
+        )
+        .frame(maxWidth: .infinity, minHeight: freeHeight)
       }
     }
 
-    private var surpriseCaption: String {
+    private var surpriseTitle: String {
       if rolling { return "\(CatProfile.name()) is digging…" }
-      if didRoll { return "Nothing fits. Loosen a filter." }
-      return "\(CatProfile.name()) will pull a date out of the hat"
+      if didRoll { return "Nothing fits" }
+      return "Let \(CatProfile.name()) pick"
     }
 
-    private var anotherButton: some View {
-      secondaryButton(
-        rerolls >= 3 ? "\(CatProfile.name()) is getting grumpy" : "Another one", action: reroll)
-    }
-
-    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
-      SecondaryButton(title, action: action)
+    private var surpriseText: String {
+      if didRoll, !rolling { return "Loosen a filter and draw again." }
+      return "One idea out of the hat, from the ones that fit your filters."
     }
 
     private func roll() {
       guard !rolling else { return }
       rolling = true
       withAnimation(Motion.spring(0.2)) { surpriseIdea = nil }
-      withAnimation(.easeInOut(duration: 0.1).repeatCount(8, autoreverses: true)) {
-        hatAngle = 12
-      }
       Task { @MainActor in
         try? await Task.sleep(for: .seconds(0.8))
         let pick = us.randomIdea(filter: filter, excluding: shown)
         withAnimation(Motion.spring(0.3)) {
-          hatAngle = 0
           surpriseIdea = pick
           if let pick { shown.insert(pick.id) }
           didRoll = true
@@ -324,14 +290,11 @@
       let comingUp = us.comingUp
       let done = us.done
       if toPlan.isEmpty, comingUp.isEmpty, done.isEmpty {
-        VStack(spacing: Space.m) {
-          EmptyState(
-            icon: .init(symbol: "heart.text.square.fill", tint: .blush), title: "No dates yet",
-            text: "Swipe together. When you both love an idea, it lands here.")
-          PrimaryButton("Start swiping") {
-            withAnimation(Motion.spring(0.25)) { mode = .swipe }
-          }
-        }
+        EmptyState(
+          icon: .init(symbol: "heart.text.square.fill", tint: .blush), title: "No dates yet",
+          text: "Swipe together. When you both love an idea, it lands here."
+        )
+        .frame(maxWidth: .infinity, minHeight: freeHeight)
       } else {
         VStack(alignment: .leading, spacing: Space.section) {
           if !toPlan.isEmpty { matchesRow(toPlan) }
@@ -349,6 +312,10 @@
           }
         }
       }
+    }
+
+    private var hasNoDates: Bool {
+      us.matches.isEmpty && us.comingUp.isEmpty && us.done.isEmpty
     }
 
     private func planCard(_ plan: PlannedDate) -> some View {
@@ -382,48 +349,105 @@
 
     // MARK: Shared controls
 
-    private var modeRow: some View {
+    /// One row in every mode, so the header keeps its height: the mode leading, the filters trailing
+    /// and disabled where they don't apply.
+    private var controls: some View {
       HStack(spacing: Space.s) {
-        ForEach(Mode.allCases, id: \.self) { item in
-          let waiting = item == .dates ? us.matches.count : 0
-          FilterChip(
-            waiting > 0 ? "\(item.rawValue) · \(waiting)" : item.rawValue, isSelected: mode == item
-          ) {
-            withAnimation(Motion.spring(0.25)) { mode = item }
-          }
-        }
+        PlaceSwitch(
+          "Mode", places: Mode.allCases.map { ($0, title(of: $0)) }, selection: $mode,
+          identifier: "datesMode")
+        Spacer(minLength: 0)
+        filtersMenu
       }
     }
 
-    private var filterBar: some View {
-      ChipRow {
-        filtersButton
-        if filter.isEmpty {
-          ForEach(DatePreset.all) { preset in
-            FilterChip(preset.title, isSelected: false) {
-              withAnimation(Motion.spring(0.2)) { filter = preset.filter }
-            }
-          }
-        } else {
-          ForEach(filter.tags, id: \.self) { tag in
-            removableChip(tag)
-          }
-        }
-      }
+    private func title(of item: Mode) -> String {
+      let waiting = item == .dates ? us.matches.count : 0
+      return waiting > 0 ? "\(item.rawValue) · \(waiting)" : item.rawValue
     }
 
-    private var filtersButton: some View {
-      FilterChip(
+    private var filtersMenu: some View {
+      let fits = fitting(filter)
+      return GlassMenuButton(
         filter.isEmpty ? "Filters" : "Filters · \(filter.tags.count)",
-        symbol: "line.3.horizontal.decrease", isSelected: !filter.isEmpty
-      ) { filtersOpen = true }
+        symbol: "line.3.horizontal.decrease"
+      ) {
+        Text(fits == 1 ? "1 idea fits" : "\(fits) ideas fit")
+        Section("Quick picks") {
+          ForEach(DatePreset.all) { preset in
+            Toggle(preset.title, isOn: presetBinding(preset))
+          }
+        }
+        tagSection("Where", DateIdea.Place.allCases.map(DateFilter.Tag.place))
+        tagSection("Budget", DateIdea.Cost.allCases.map(DateFilter.Tag.cost))
+        tagSection("Time", DateIdea.Length.allCases.map(DateFilter.Tag.length))
+        if !filter.isEmpty {
+          Button("Clear filters", systemImage: "xmark.circle", role: .destructive) {
+            filter = DateFilter()
+          }
+        }
+      }
+      .disabled(mode == .dates)
+      .accessibilityIdentifier("datesFilters")
+      .haptic(.selection, trigger: filter)
     }
 
-    private func removableChip(_ tag: DateFilter.Tag) -> some View {
-      FilterChip(tag.title, symbol: tag.symbol, isSelected: true) {
-        withAnimation(Motion.spring(0.2)) { filter.toggle(tag) }
+    /// The menu stays open while tags are ticked, so several can be chosen in one go.
+    private func tagSection(_ title: String, _ tags: [DateFilter.Tag]) -> some View {
+      Section(title) {
+        ForEach(tags, id: \.self) { tag in
+          Toggle(isOn: tagBinding(tag)) {
+            Label(tag.title, systemImage: tag.symbol)
+          }
+        }
       }
-      .accessibilityLabel("Remove \(tag.title)")
+      .menuActionDismissBehavior(.disabled)
+    }
+
+    private func tagBinding(_ tag: DateFilter.Tag) -> Binding<Bool> {
+      Binding {
+        filter.contains(tag)
+      } set: { _ in
+        filter.toggle(tag)
+      }
+    }
+
+    private func presetBinding(_ preset: DatePreset) -> Binding<Bool> {
+      Binding {
+        filter == preset.filter
+      } set: { isOn in
+        filter = isOn ? preset.filter : DateFilter()
+      }
+    }
+
+    // MARK: Actions
+
+    @ViewBuilder
+    private var primaryAction: some View {
+      switch mode {
+      case .swipe:
+        EmptyView()
+      case .dates:
+        if hasNoDates {
+          PrimaryButton("Start swiping") { mode = .swipe }
+        }
+      case .surprise:
+        if let idea = surpriseIdea {
+          PrimaryButton("Plan it") { planner = PlannerTarget(ideaID: idea.id) }
+        } else {
+          PrimaryButton(didRoll ? "Draw again" : "Draw a date", symbol: "dice.fill", action: roll)
+            .disabled(rolling)
+        }
+      }
+    }
+
+    @ViewBuilder
+    private var secondaryAction: some View {
+      if mode == .surprise, surpriseIdea != nil {
+        SecondaryButton(
+          rerolls >= 3 ? "\(CatProfile.name()) is getting grumpy" : "Another one", style: .quiet,
+          action: reroll)
+      }
     }
   }
 

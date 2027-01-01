@@ -207,7 +207,10 @@ private struct BadgeOverGlass: ViewModifier {
       }
     } else {
       content.overlay(alignment: alignment) {
-        badge.allowsHitTesting(false).accessibilityHidden(true)
+        badge
+          .opacity(shown ? 1 : 0)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       }
     }
   }

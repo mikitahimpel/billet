@@ -21,68 +21,6 @@
     ]
   }
 
-  struct DateFilterSheet: View {
-    @Binding var filter: DateFilter
-    let count: (DateFilter) -> Int
-
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-      let fits = count(filter)
-      BilletSheet("Filters", subtitle: fits == 1 ? "1 idea fits" : "\(fits) ideas fit") {
-        VStack(alignment: .leading, spacing: Space.section) {
-          group("Quick picks") {
-            HStack(spacing: Space.s) {
-              ForEach(DatePreset.all) { preset in
-                FilterChip(preset.title, isSelected: filter == preset.filter) {
-                  withAnimation(Motion.spring(0.2)) { filter = preset.filter }
-                }
-              }
-            }
-          }
-          group("Where") {
-            options(DateIdea.Place.allCases.map(DateFilter.Tag.place))
-          }
-          group("Budget") {
-            options(DateIdea.Cost.allCases.map(DateFilter.Tag.cost))
-          }
-          group("Time") {
-            options(DateIdea.Length.allCases.map(DateFilter.Tag.length))
-          }
-        }
-        .toolbar {
-          if !filter.isEmpty {
-            ToolbarItem(placement: .topBarLeading) {
-              Button("Reset") { withAnimation(Motion.spring(0.2)) { filter = DateFilter() } }
-            }
-          }
-        }
-      } primary: {
-        PrimaryButton(fits == 0 ? "Nothing fits" : "Show \(fits) ideas") { dismiss() }
-          .disabled(fits == 0)
-      }
-    }
-
-    private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        Text(title)
-          .font(.ourioHeadline)
-          .foregroundStyle(Ink.textSecondary)
-        content()
-      }
-    }
-
-    private func options(_ tags: [DateFilter.Tag]) -> some View {
-      FlowRow(spacing: Space.s) {
-        ForEach(tags, id: \.self) { tag in
-          FilterChip(tag.title, symbol: tag.symbol, isSelected: filter.contains(tag)) {
-            withAnimation(Motion.spring(0.2)) { filter.toggle(tag) }
-          }
-        }
-      }
-    }
-  }
-
   extension DateIdea.Place {
     var title: String {
       switch self {
@@ -155,7 +93,7 @@
 
     var isEmpty: Bool { places.isEmpty && costs.isEmpty && lengths.isEmpty }
 
-    /// In the sheet's order, so the chips above the deck don't jump around.
+    /// In the menu's order.
     var tags: [Tag] {
       DateIdea.Place.allCases.filter(places.contains).map(Tag.place)
         + DateIdea.Cost.allCases.filter(costs.contains).map(Tag.cost)
