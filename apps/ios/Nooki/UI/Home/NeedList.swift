@@ -46,14 +46,14 @@ struct NeedGrid: View {
                 }
             }
         } else {
-            // Before her needs are known: one calm line rather than four empty gauges.
-            Card {
-                Text(pronouns.say(.needsSettlingIn(name: name)))
-                    .font(.ourioCallout)
-                    .foregroundStyle(Ink.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
+            // Before her needs are known: one calm line rather than four empty gauges, with no card of its own, so
+            // it reads as a note on the sheet and not as a slab to act on.
+            Text(pronouns.say(.needsSettlingIn(name: name)))
+                .font(.ourioCallout)
+                .foregroundStyle(Ink.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, CardMetrics.padding)
         }
     }
 
