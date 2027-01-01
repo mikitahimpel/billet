@@ -157,6 +157,10 @@ final class ChopStation: KitchenStation {
     private static let hover: Float = 0.036
     /// How far the cut parts move apart at a cut, each way: a gap that shows from the camera, so each cut reads.
     private static let part: Float = 0.01
+    /// The blade's middle along the knife model's length and the blade's length, in metres: the blade is the model's
+    /// -x end (`KitchenFinish`).
+    private static let bladeMiddle: Float = -0.045
+    private static let bladeLength: Float = 0.085
     private static let guideOff: UInt32 = 0x5B3A28
     private static let guideOn: UInt32 = 0xF2C94C
 
@@ -168,6 +172,9 @@ final class ChopStation: KitchenStation {
     private let cutGroup: Entity
     private let pieces: [Entity]
     private let knife: Entity
+    /// Soft contact shadows on the board: one under the blade, following it, and one under each piece once it shows.
+    private let bladeShade: Entity
+    private var pieceShades: [Entity] = []
     private var knifeX: Spring<SIMD2<Float>>
     private var knifeY: Spring<SIMD2<Float>>
     private var guides: [[ModelEntity]] = []
@@ -216,6 +223,19 @@ final class ChopStation: KitchenStation {
         let ready = boundaries.first ?? center.x
         knife = root.group(at: [ready, top + Self.hover, center.z])
         knife.addChild(knifeModel)
+        // On the board's face, where the food stands, lying along the blade as the knife above it lies.
+        let face = bounds.min.y
+        bladeShade = root.group(at: [ready, face, center.z])
+        let lying = bladeShade.group(at: [knifeModel.position.x, 0, knifeModel.position.z],
+                                     rotation: knifeModel.orientation)
+        lying.contactBlob(at: [Self.bladeMiddle, 0, 0], width: Self.bladeLength, depth: 0.016)
+        for piece in pieces {
+            let size = piece.visualBounds(relativeTo: root).extents
+            let shade = root.group(at: [piece.position(relativeTo: root).x, face, center.z])
+            shade.contactBlob(at: .zero, width: max(size.x, size.y) * 1.2, depth: size.z * 1.1)
+            shade.isEnabled = false
+            pieceShades.append(shade)
+        }
         knifeX = Spring(scalar: ready, stiffness: 380, damping: 30)
         knifeY = Spring(scalar: top + Self.hover, stiffness: 900, damping: 34)
         for x in boundaries {
@@ -369,6 +389,13 @@ final class ChopStation: KitchenStation {
         knifeX.step(dt)
         knifeY.step(dt)
         knife.position = [knifeX.x, knifeY.x, center.z]
+        bladeShade.position.x = knifeX.x
+        for (piece, shade) in zip(pieces, pieceShades) {
+            shade.isEnabled = piece.isEnabled
+            let at = piece.visualBounds(relativeTo: root).center
+            shade.position.x = at.x
+            shade.position.z = at.z
+        }
         jiggle.step(dt)
         let squash = 1 + jiggle.x * 0.02
         whole.scale = [1 / squash, squash, 1 / squash]

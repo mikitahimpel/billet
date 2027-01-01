@@ -18,7 +18,8 @@ enum KitchenFinish {
     private static let glass = Surface(roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02)
     private static let enamel = Surface(roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.12)
     private static let iron = Surface(roughness: 0.42, clearcoat: 0.2, clearcoatRoughness: 0.3)
-    private static let steel = Surface(roughness: 0.28, metallic: 1)
+    /// Polished: smooth enough that the light lies along the blade as one bright streak.
+    private static let steel = Surface(roughness: 0.14, metallic: 1)
     private static let brushed = Surface(roughness: 0.34, metallic: 0.85)
     /// Fruit and vegetables: a soft sheen, short of wet.
     private static let produce = Surface(roughness: 0.48, clearcoat: 0.12, clearcoatRoughness: 0.35)
