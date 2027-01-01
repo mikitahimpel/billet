@@ -20,12 +20,13 @@ struct ProfileHub: View {
     }
 
     var body: some View {
-        // As tall as its couple and two rows; the pages pushed from it take the sheet to full height.
-        BilletSheet("Profile", size: .fit) {
+        // As tall as Settings, the longest page pushed from it: a sheet that grows on the push draws
+        // that page's lower rows late, after the rise.
+        BilletSheet("Profile") {
             VStack(alignment: .leading, spacing: Space.section) {
                 couple
                 GroupedSection {
-                    NavigationLink { ProfileEditor(profile: state.profile).expandsSheet() } label: {
+                    NavigationLink { ProfileEditor(profile: state.profile) } label: {
                         Row("Edit profile", symbol: "person.2.fill", tint: UsTint.sky.color) { RowChevron() }
                     }
                     if canInvite {
@@ -42,7 +43,6 @@ struct ProfileHub: View {
                             dismiss()
                             erase()
                         }
-                        .expandsSheet()
                     } label: {
                         Row("Settings", symbol: "gearshape.fill", tint: UsTint.lilac.color) { RowChevron() }
                     }
