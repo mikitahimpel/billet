@@ -3,7 +3,13 @@
 // in so its steps name that app's menu; every other browser gets a 302 straight to the listing. Visits are counted from here, as Umami events sent after the
 // response so they add no wait: the page view on GET, app_store_click on the redirect or on the page's tap (a POST).
 
-import { appStoreUrl } from "../src/config.ts";
+import {
+  appStoreClickOf,
+  isCounted,
+  pageViewOf,
+  sendWebEvents,
+} from "@billet/contracts-web-events/web-tracker";
+import { appStoreUrl, countedHost, eventsApi } from "../src/config.ts";
 
 const umami = "https://stats.itsnexis.com/api/e";
 const website = "602fa9cd-5bb9-4de9-bc6d-bcdcce04c264";
@@ -44,11 +50,28 @@ export function onRequest(context) {
   }
   const escaped = !app && url.searchParams.has("from");
   if (request.method === "GET") track(escaped ? { escaped: true } : { view: true, click: !app });
+  if (!escaped) countOurs(context, !app);
   if (app) return page(env, url, app);
   return new Response(null, {
     status: 302,
     headers: { location: appStoreUrl, "cache-control": "no-store" },
   });
+}
+
+// The site's own count (docs/web-analytics.md), besides Umami's: the visit, and the tap when the browser goes
+// straight on to the listing. A tap on the in-app page is a POST and is left to Umami.
+function countOurs(context, click) {
+  const { request } = context;
+  const seen = {
+    url: request.url,
+    method: request.method,
+    headers: request.headers,
+    country: request.cf?.country,
+  };
+  if (!isCounted(seen, countedHost)) return;
+  const view = pageViewOf(seen, countedHost);
+  const events = click ? [view, appStoreClickOf(seen, countedHost, "ios")] : [view];
+  context.waitUntil(sendWebEvents(eventsApi, events));
 }
 
 async function page(env, url, app) {

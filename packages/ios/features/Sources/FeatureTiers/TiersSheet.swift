@@ -55,15 +55,24 @@
     private var chromed: some View {
       content
         .sheetBack(TiersCopy.backTitle, action: goesBack ? { model.send(.backTapped) } : nil)
-        .sheetMenu(isVisible: droppable) {
+        .sheetMenu(isVisible: droppable && !startsOverInPlace) {
           Button(TiersCopy.dropGame, role: .destructive) { confirmingDrop = true }
         }
         .destructiveConfirmation(
-          TiersCopy.dropTitle, message: TiersCopy.dropMessage, action: TiersCopy.dropGame,
+          startsOverInPlace ? TiersCopy.newListTitle : TiersCopy.dropTitle,
+          message: TiersCopy.dropMessage,
+          action: startsOverInPlace ? TiersCopy.newListAction : TiersCopy.dropGame,
           isPresented: $confirmingDrop
         ) {
           model.send(.dropTapped)
         }
+    }
+
+    /// The overview of a game this phone started and may drop offers "New tier list" under its
+    /// main action, so the bar's menu doesn't offer the same thing again.
+    private var startsOverInPlace: Bool {
+      guard let shown, shown.screen == .overview else { return false }
+      return TiersMachine.droppable(shown) != nil
     }
 
     private var shown: TiersShown? {
@@ -116,9 +125,26 @@
         return .page(
           primary: SheetAction(TiersCopy.done, "tiersSideBySideDone") { dismiss() },
           secondary: afterSideBySide(shown.home))
-      case .overview, .themes, .templates, .makeTheme:
+      case .overview:
+        return overviewActions(shown.home)
+      case .themes, .templates, .makeTheme:
         return nil
       }
+    }
+
+    /// The game going on is the overview's one thing to do: rank it, or see my list while the
+    /// partner ranks. A game this phone started can make way for a new one, after a confirmation.
+    private func overviewActions(_ home: TiersHome) -> PinnedActions? {
+      guard let game = home.current else { return nil }
+      let ranks = game.mine == nil
+      let primary =
+        ranks
+        ? SheetAction(TiersCopy.rank, "tiersRank") { model.send(.rankTapped) }
+        : SheetAction(TiersCopy.seeMyList, "tiersSeeMyList") { model.send(.opened) }
+      let newList =
+        startsOverInPlace
+        ? SheetAction(TiersCopy.newList, "tiersNewList") { confirmingDrop = true } : nil
+      return .page(primary: primary, secondary: newList)
     }
 
     /// Under both lists, quieter than "Done": the next game, or Plus where it is sold.
@@ -263,15 +289,14 @@
       }
     }
 
+    /// The game going on as the sheet's first page: both boards as its picture, where it stands,
+    /// and the game's name. Rank is the sheet's primary at the bottom.
     @ViewBuilder private var current: some View {
       if let game = home.current {
-        ContentCard(
-          "\(game.theme.emoji) \(game.theme.title)",
-          subtitle: TiersCopy.card(home, partner: partner).line
-        ) {
-          PrimaryButton(game.mine == nil ? "Rank" : "See my list", fullWidth: false) {
-            model.send(game.mine == nil ? .rankTapped : .opened)
-          }
+        GameIntro(TiersCopy.card(home, partner: partner).line) {
+          TiersPairArt(partner: partner)
+        } detail: {
+          Chip(game.theme.title, style: .honey)
         }
       }
     }
@@ -317,12 +342,21 @@
 
     var body: some View {
       GameIntro(TiersCopy.howLine(partner: partner)) {
-        HStack(alignment: .top, spacing: Space.l) {
-          side(TiersCopy.you, lanes: Self.mine)
-          side(TiersCopy.shortName(partner), lanes: Self.theirs)
-        }
-        .gameArtCard()
+        TiersPairArt(partner: partner)
       }
+    }
+  }
+
+  /// Tier lists' picture: two lists in miniature, mine and the partner's, under their names.
+  struct TiersPairArt: View {
+    let partner: String
+
+    var body: some View {
+      HStack(alignment: .top, spacing: Space.l) {
+        side(TiersCopy.you, lanes: Self.mine)
+        side(TiersCopy.shortName(partner), lanes: Self.theirs)
+      }
+      .gameArtCard()
     }
 
     private func side(_ name: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
@@ -620,7 +654,7 @@
 
     var body: some View {
       HStack(alignment: .top, spacing: Space.xl) {
-        side(TiersCopy.you, lanes: TiersHowItWorks.mine)
+        side(TiersCopy.you, lanes: TiersPairArt.mine)
         side(TiersCopy.shortName(partner), lanes: Self.empty)
       }
       .accessibilityHidden(true)

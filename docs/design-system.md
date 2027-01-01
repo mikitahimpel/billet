@@ -80,8 +80,8 @@ sits only between a title and the line under it.
    `CardMetrics.padding` (`check-design.mjs` fails on a `.cardSurface()` padded by anything else on every side); screens and sheets keep `Space.gutter` (20) at the sides, 16 over the room. A card that opens
    something starts with `CardHeader`. The surface and its edge are the package's; feature code adds none of its
    own, and no shadow (`.cardShadow()` is `Toast`'s). One `warm` card per screen at most; on a screen of cards
-   (Us) they all share the one surface. No blur or material on a card. A card that is itself the button shows
-   its step as a `StepPill`, the pill button's face, not a `Chip` tag (`ModuleCard`).
+   (Us) they all share the one surface. No blur or material on a card. A card that is itself the button has one
+   action: one row of art, title and status, with a chevron, and no button of its own inside (`ModuleCard`).
 5. **One shape language** (see [Shape](#shape)): corners come from `Radius`, fields from `Field`, and nothing in
    feature code writes a radius as a number. CI fails on a new one (`check-design.mjs`, `radius-baseline.json`).
 6. **One primary action per screen:** `PrimaryButton`, honey, full width. Next to it `SecondaryButton`. A
@@ -113,9 +113,11 @@ sits only between a title and the line under it.
     `.ourioScrollEdges()`: the system's iOS 26 scroll edge effect, the same at the top and the bottom, as in the
     system's own sheets. `Page`, `BilletSheet`, `TabPage` and Home's bars already apply it. Content at rest starts
     below the bar, so only what has scrolled under it softens. Before iOS 26 Home's bars draw the fade themselves.
-    Never a gradient or ground of your own laid under a bar: it shows as a band. The one hard edge is a tab root's
-    top, under the shared header: `.tabScrollEdges()` (`TabPage` applies it), because the soft edge fades out
-    above the header's lower half and a line passing behind its round controls stayed readable between them. The tabs
+    Never a gradient or ground of your own laid under a bar: it shows as a band. The one exception is a tab root's
+    top, under the shared header: `.tabScrollEdges()` (`TabPage` applies it) lays `TopEdgeVeil` there, blur heaviest
+    at the screen's edge with a light shade of the ground, whole down to the header's bottom and gone `Space.xl`
+    below it, shown only once content has scrolled under. The system's soft edge fades out above the header's lower
+    half, so a line passing behind its round controls stayed readable; its hard edge is a dense band with a line. The tabs
     sit on one flat `Ink.screen`, with no glow, vignette or bokeh, and their roots (`TabPage`, the Shop) take the
     system's edge under the shared header and the tab bar. In a sheet the system draws no edge effect under its
     bar, so the package lays a **scroll ground**: `.scrollGround()` draws the screen's colour behind the bar once
@@ -212,7 +214,8 @@ sits only between a title and the line under it.
 | A filter or category | `FilterChip` |
 | A price in coins | `PriceButton(price, was:)`; a deal's old price sits inside it |
 | A small action inside a card or toast (Place, Undo) | `PillButton(title, symbol:)`, 36 pt tall with a 44 pt tap area, the price tag's height |
-| An action on a panel that floats over the room (Decorate's Done, Store, Undo) | `GlassPillButton(title, symbol:, prominent:)` on a panel drawn with `glass(_:role: .bar)`: the header's glass, no outline; `prominent` is honey glass for the panel's one main action |
+| An action on a panel that floats over the room (Decorate's Store, Undo) | `GlassPillButton(title, symbol:, prominent:)` on a panel drawn with `glass(_:role: .bar)`: the header's glass, no outline; `prominent` is honey glass for the panel's one main action |
+| A floating panel's confirm, and its rare or heavy actions (Decorate's Done, Reset room) | `GlassConfirmButton` at the panel's title row, the honey checkmark of a sheet's toolbar; `GlassIconMenu(label:) { }` beside it holds the rest, a destructive one asking first with the system's dialog |
 | A passing confirmation over the screen | `Toast { }`: card surface and padding, above the tab bar with `Space.m` to spare |
 | A first-run hint on a control | `.hint(tip, arrowEdge:, target:)`: a card drawn over Home with its arrow at the target, and a ring on it |
 | The same card outside TipKit | `Callout(symbol:title:message:close:)` on `.calloutBubble(pointer:)` |

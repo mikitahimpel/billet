@@ -23,7 +23,6 @@ import {
   SetLiveFlow,
   StoredFlowVersion,
 } from "./flows.ts";
-import { SavedFunnel } from "./funnel.ts";
 import { StoredAppStatus } from "./operations.ts";
 import {
   AppEvents,
@@ -31,13 +30,11 @@ import {
   ExpectedVersion,
   ExperimentActionParams,
   FlagParams,
-  FunnelParams,
   Me,
   OverrideParams,
   Reports,
   ReportsQuery,
   SaveFlag,
-  SaveFunnel,
   SaveShopItem,
   SaveStatus,
   SetOverride,
@@ -100,19 +97,6 @@ export class FlagWritesGroup extends HttpApiGroup.make("flagWrites").add(
     success: HttpApiSchema.NoContent,
     error: [NotFound, Unavailable, Refused],
   }).annotateMerge(describe("Clear a pair's override")),
-) {}
-
-export class FunnelWritesGroup extends HttpApiGroup.make("funnelWrites").add(
-  HttpApiEndpoint.post("saveFunnel", "/funnels", {
-    payload: SaveFunnel,
-    success: created(SavedFunnel),
-    error: [Unavailable, Refused],
-  }).annotateMerge(describe("Save a funnel under a name")),
-  HttpApiEndpoint.delete("deleteFunnel", "/funnels/:id", {
-    params: FunnelParams,
-    success: HttpApiSchema.NoContent,
-    error: [NotFound, Unavailable, Refused],
-  }).annotateMerge(describe("Delete a saved funnel")),
 ) {}
 
 export class StatusWritesGroup extends HttpApiGroup.make("statusWrites").add(
@@ -236,7 +220,6 @@ export class AdminPanelApi extends HttpApi.make("admin-panel")
   .add(SessionGroup)
   .add(InsightsGroup)
   .add(FlagWritesGroup)
-  .add(FunnelWritesGroup)
   .add(StatusWritesGroup)
   .add(ShopWritesGroup)
   .add(FlowsGroup)

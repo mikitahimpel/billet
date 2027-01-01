@@ -18,10 +18,10 @@ import Testing
 
   @Test func shortOfCoinsShowsTheShortfallAndOpensCoinsAtIt() {
     let face = ShopPriceFace(price: 90, coins: 50, owned: false)
-    #expect(face == .short(missing: 40))
+    #expect(face == .short(missing: 40, price: 90))
     #expect(face.tap == .askForCoins(missing: 40))
-    #expect(ShopPriceFace(price: 90, coins: 89, owned: false) == .short(missing: 1))
-    #expect(ShopPriceFace(price: 90, coins: 0, owned: false) == .short(missing: 90))
+    #expect(ShopPriceFace(price: 90, coins: 89, owned: false) == .short(missing: 1, price: 90))
+    #expect(ShopPriceFace(price: 90, coins: 0, owned: false) == .short(missing: 90, price: 90))
   }
 
   @Test func anOwnedPieceTheRoomCanHoldOpensTheRoom() {
@@ -30,7 +30,8 @@ import Testing
     #expect(ShopPriceFace(price: 90, coins: 0, owned: true, standing: .closet).tap == .place)
     #expect(ShopPriceFace(price: 90, coins: 0, owned: true, standing: .room).tap == .place)
     #expect(
-      ShopPriceFace(price: 90, coins: 0, owned: false, standing: .closet) == .short(missing: 90))
+      ShopPriceFace(price: 90, coins: 0, owned: false, standing: .closet)
+        == .short(missing: 90, price: 90))
   }
 
   @Test func ownedIgnoresTheBalanceAndRejectsTheTap() {

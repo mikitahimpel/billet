@@ -17,6 +17,7 @@
     "@billet/backend-dates": "workspace:*",
     "@billet/backend-guess": "workspace:*",
     "@billet/contracts-flows": "workspace:*",
+    "@billet/contracts-web-events": "workspace:*",
     "astro": "catalog:",
     "effect": "catalog:"
   },

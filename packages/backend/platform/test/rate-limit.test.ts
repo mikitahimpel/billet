@@ -32,6 +32,7 @@ describe("rate limit groups", () => {
     ["/v1/pair/reports", undefined],
     ["/v1/events", "events"],
     ["/v1/installs", "events"],
+    ["/v1/web/events", "web"],
     ["/v1/onboarding/answers", "onboarding"],
     ["/v1/onboarding", undefined],
     ["/v1/purchases", "purchases"],

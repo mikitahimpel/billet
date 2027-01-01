@@ -21,9 +21,10 @@ not a fix.
 
 - No page darkener: no brown vignette, gradient, glow or bokeh behind a tab's content. The top and
   bottom edges use the system scroll edge effect (`scrollEdgeEffectStyle`) (30 Dec 2026, TF 85).
-- Under the shared header a tab's content is never readable between its controls. The soft edge fades
-  out above the header's lower half, so a tab root takes the system's hard edge at the top, soft at the
-  bottom (`tabScrollEdges()`) (31 Dec 2026, TF 87, before build 88).
+- Under the shared header a tab's content is never readable between its controls, and the top edge is a
+  progressive blur with a light shade that thins out to nothing just below the header (chips included), with
+  no visible line: `tabScrollEdges()` (31 Dec 2026, build 88). The system's soft edge stops above the header's
+  lower half; its hard edge, a dense band with a line under it, is rejected (build 88).
 - No shadows on content cards; shadows and translucency belong to floating and modal chrome only
   (30 Dec 2026, from memoxia's rules the owner pointed to).
 - Cards on one screen share one surface; heavy opaque brown slabs are rejected (30 Dec 2026, TF 85,
@@ -42,8 +43,14 @@ not a fix.
   (`CardMetrics.padding`) for tiles and cards. A module card keeps two status lines' height whatever it says, so
   the tab never moves when its words arrive (design-system rule 20). A poster's title sits under its art,
   never on a plate over it (31 Dec 2026, TF 87, Us tab).
+- A module card has one action: the whole card, one row of art (a clay tile, centred, no well around it),
+  title, status and chevron, with no button of its own under the words. A game's sheet that opens on the game going on shows it as a `GameIntro`
+  with its own picture and pins its action at the bottom; never a lone card with an emoji at the top of an empty
+  sheet (31 Dec 2026, TF 88, Us tab and Tier lists).
 - Panels that float over the room (Decorate) are the system glass with glass buttons, like the header; no dark
   slab with outlined buttons (31 Dec 2026, TF 87).
+  Its confirm is the honey checkmark, never "Done"; Reset room waits in its `…` menu and asks first (31 Dec
+  2026, walk before build 89).
 - Two numbers side by side share one style and one baseline (30 Dec 2026, TF 85, Us header).
 
 ## Motion

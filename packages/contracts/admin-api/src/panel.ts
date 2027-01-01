@@ -4,7 +4,6 @@ import { ExperimentKey, VariantId } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { ShopCatalogItem } from "@billet/contracts-domain/shop-catalog";
 import { AppStatus } from "@billet/contracts-http-api/status";
-import { FunnelDefinition } from "./funnel.ts";
 import { Limit } from "./share.ts";
 
 export const Me = Schema.Struct({
@@ -111,16 +110,6 @@ export const OverrideParams = { pairId: PairId, key: ExperimentKey };
 
 export const SetOverride = Schema.Struct({ variant: VariantId });
 export type SetOverride = typeof SetOverride.Type;
-
-export const SaveFunnel = Schema.Struct({
-  name: Schema.String.check(Schema.isTrimmed(), Schema.isMinLength(1), Schema.isMaxLength(80)),
-  definition: FunnelDefinition,
-});
-export type SaveFunnel = typeof SaveFunnel.Type;
-
-export const FunnelParams = {
-  id: Schema.String.check(Schema.isPattern(/^[0-9a-f-]{36}$/)),
-};
 
 export const SaveStatus = Schema.Struct({ status: AppStatus, expectedVersion: Schema.Int });
 export type SaveStatus = typeof SaveStatus.Type;

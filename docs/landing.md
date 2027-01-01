@@ -49,7 +49,9 @@ pnpm --filter @billet/landing indexnow https://ourio.app/<changed>/   # changed 
 ```
 
 The middleware sends www.ourio.app and the landing's first domain, ourio.mikitahimpel.com (still in the
-App Store listing of 1.0 and 1.1.0), to ourio.app with a 301.
+App Store listing of 1.0 and 1.1.0), to ourio.app with a 301. It also counts each page and each App Store
+tap on ourio.app, on the server, to the prod API ([web-analytics.md](web-analytics.md)); every App Store
+link is `appStoreHref(where)`, the counting redirect `/go/app-store/`.
 
 ## Images
 

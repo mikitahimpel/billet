@@ -353,18 +353,13 @@ const api = async (request, response, url) => {
     if (options.fail) return json(response, 500, { message: "stand-in failure" });
     return json(response, 200, { items: options.empty ? [] : flags });
   }
-  // Only a saved funnel's POST carries a body here; a flag's PUT is read further down.
-  const readBodyOf = async () =>
-    request.method === "POST" && url.pathname === "/admin/api/funnels"
-      ? await readBody(request)
-      : undefined;
   if (url.pathname !== "/admin/api/flags" && url.pathname.startsWith("/admin/api/")) {
     const isRead = request.method === "GET";
     if (options.fail && isRead && url.pathname !== "/admin/api/flag-history") {
-      const known = analytics("GET", url, undefined);
+      const known = analytics("GET", url);
       if (known !== null) return json(response, 500, { message: "stand-in failure" });
     }
-    const answer = analytics(request.method ?? "GET", url, await readBodyOf());
+    const answer = analytics(request.method ?? "GET", url);
     if (answer !== null) {
       if (answer.body === undefined) {
         response.writeHead(answer.status, securityHeaders);

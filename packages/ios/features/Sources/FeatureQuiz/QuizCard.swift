@@ -63,7 +63,7 @@
   struct QuizCardArt: View {
     var body: some View {
       RowIcon(
-        symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: Size.cardMark,
+        symbol: "bubble.left.and.bubble.right.fill", tint: .blushPink, size: ModuleCardMetrics.art,
         style: .clay)
     }
   }

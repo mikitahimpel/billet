@@ -11,7 +11,8 @@
     "./metrics": "./src/metrics.ts",
     "./install-repository": "./src/install-repository.ts",
     "./metrics-error": "./src/metrics-error.ts",
-    "./metrics-routes": "./src/metrics-routes.ts"
+    "./metrics-routes": "./src/metrics-routes.ts",
+    "./web-event-store": "./src/web-event-store.ts"
   },
   "scripts": {
     "lint": "oxlint .",
@@ -24,6 +25,7 @@
     "@billet/backend-pairing": "workspace:*",
     "@billet/contracts-domain": "workspace:*",
     "@billet/contracts-http-api": "workspace:*",
+    "@billet/contracts-web-events": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

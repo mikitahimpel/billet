@@ -44,7 +44,7 @@ import Testing
         let layout = HostedLayout(view, phone: test.screen.phone)
         layout.settle(0.5)
         // The first window after accessibility comes on can list its elements a pass or two late.
-        for _ in 0..<20 where layout.element(id: "decorDone") == nil || layout.element(id: "decorReset") == nil {
+        for _ in 0..<20 where layout.element(id: "decorDone") == nil || layout.element(id: "decorMore") == nil {
             layout.settle(0.25)
         }
         return layout
@@ -60,29 +60,23 @@ import Testing
         let title = try #require(layout.element(label: "Decorate"), "no title").frame
         let done = try frame(layout, "decorDone")
         let hint = try #require(layout.element(label: "Tap a piece, or place one below."), "no hint").frame
-        let reset = try frame(layout, "decorReset")
+        let more = try frame(layout, "decorMore")
         let tiles = layout.elements().filter { $0.identifier.hasPrefix("decorCloset.") }.map(\.frame)
         // The panel sits at the tabs' gutter, like the header and the tab bar over the same room; it is measured by
         // what it holds.
         let inside = (TabMetrics.side + CardMetrics.padding)...(layout.bounds.width - TabMetrics.side - CardMetrics.padding)
         let contentTop = min(title.minY, done.minY)
-        let cardBottom = reset.maxY + CardMetrics.padding
 
         #expect(contentTop - CardMetrics.padding >= layout.window.safeAreaInsets.top - 1, "the card's top \(contentTop) stays under the status bar")
-        #expect(abs(cardBottom + Space.m - (layout.bounds.maxY - layout.safeBottom)) < 1, "the card's foot \(cardBottom) stands on the safe area")
+        // The title row: the title at the leading inset, the menu and the confirm one glass gap apart at the trailing.
         #expect(abs(done.maxX - inside.upperBound) < 1, "Done \(done) ends at \(inside.upperBound)")
+        #expect(abs(done.minX - more.maxX - GlassMetrics.gap) < 1, "the menu \(more) to Done \(done)")
+        #expect(abs(done.width - Size.control) < 1 && abs(more.width - Size.control) < 1, "header controls \(more) \(done)")
         #expect(abs(title.minX - inside.lowerBound) < 1, "the title \(title) starts at \(inside.lowerBound)")
-        // At the accessibility sizes Done takes the width under the hint; otherwise the hint runs under Done's row.
-        // There Done's frame also reaches some points past its capsule, so what borders it is checked to that slack.
         let largest = test.screen.phone.dynamicType.isAccessibilitySize
-        let doneSlack: CGFloat = largest ? 6 : 1
-        let headerBottom = max(hint.maxY, done.maxY)
-        if largest {
-            #expect(abs(hint.minY - title.maxY - Space.s) < 1, "title to hint: \(hint.minY - title.maxY)")
-            #expect(abs(done.minY - hint.maxY - Space.s) <= doneSlack, "hint to Done: \(done.minY - hint.maxY)")
-        } else {
-            #expect(abs(hint.minY - done.maxY - Space.s) < 1, "title row to hint: \(hint.minY - done.maxY)")
-        }
+        let rowBottom = max(title.maxY, done.maxY)
+        #expect(abs(hint.minY - rowBottom - Space.s) < 1, "title row to hint: \(hint.minY - rowBottom)")
+        let headerBottom = hint.maxY
 
         let closetTop: CGFloat
         let closetBottom: CGFloat
@@ -115,7 +109,7 @@ import Testing
         }
         let slack: CGFloat = 1
         let topGap = closetTop - headerBottom
-        #expect(abs(topGap - Space.m) <= max(slack, doneSlack), "header to closet: \(topGap)")
+        #expect(abs(topGap - Space.m) <= slack, "header to closet: \(topGap)")
         let scroll = layout.scrollViews.first { $0.contentSize.height > $0.bounds.height + 1 }
         if test.pieces > 2 { #expect(scroll != nil, "a long closet scrolls") }
         // At the largest text a short closet may scroll: the empty note alone is taller than the cap.
@@ -123,11 +117,11 @@ import Testing
         if let scroll {
             let shown = scroll.convert(scroll.bounds, to: nil)
             #expect(shown.height <= DecorPanel.closetCap + 1, "the closet \(shown) stays under its cap")
-            #expect(abs(reset.minY - shown.maxY - Space.l) < 1, "closet \(shown) to actions \(reset)")
-        } else {
-            let bottomGap = reset.minY - closetBottom
-            #expect(abs(bottomGap - Space.l) <= slack, "closet to actions: \(bottomGap)")
         }
-        #expect(abs(reset.minX - inside.lowerBound) < 1 && abs(reset.maxX - inside.upperBound) < 1, "Reset \(reset) spans \(inside)")
+        // With nothing to undo the closet is the card's last section.
+        let lastBottom = scroll.map { $0.convert($0.bounds, to: nil).maxY } ?? closetBottom
+        let cardBottom = lastBottom + CardMetrics.padding
+        #expect(abs(cardBottom + Space.m - (layout.bounds.maxY - layout.safeBottom)) < 1, "the card's foot \(cardBottom) stands on the safe area")
+        #expect(layout.element(id: "decorUndo") == nil, "no Undo before a move")
     }
 }

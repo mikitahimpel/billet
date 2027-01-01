@@ -1,6 +1,6 @@
 ---
 import icon from "../assets/app-icon-192b.webp?url";
-import { appStoreLive, appStoreUrl } from "../config";
+import { appStoreHref, appStoreLive } from "../config";
 
 interface Props {
   // The home page's header is fixed: the story's clear header row over the story, then a compact bar once the story
@@ -36,7 +36,7 @@ const links = [
     home ? (
       <a class="nav-soon" href="#get">{appStoreLive ? "Get the app" : "Coming soon"}</a>
     ) : appStoreLive ? (
-      <a class="nav-soon" href={appStoreUrl} data-umami-event="app_store_click" data-umami-event-where="header">
+      <a class="nav-soon" href={appStoreHref("header")} data-umami-event="app_store_click" data-umami-event-where="header">
         Get the app
       </a>
     ) : (

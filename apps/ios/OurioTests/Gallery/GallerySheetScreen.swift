@@ -31,9 +31,7 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     case settingsLabs = "settings-labs"
     case momentsPhotosEmpty = "moments-photos-empty"
     case momentsBoardEmpty = "moments-board-empty"
-    case shopFurniture = "shop-furniture"
-    case shopDecor = "shop-decor"
-    case shopForCat = "shop-forcat"
+    case shopRoom = "shop-room"
     case shopItem = "shop-item"
     case shopSet = "shop-set"
     case usUnpaired = "us-unpaired"
@@ -49,6 +47,7 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     case checkersBoard = "checkers-board"
     case twoKeysIntro = "twokeys-intro"
     case tiersEmpty = "tiers-empty"
+    case tiersCurrent = "tiers-current"
     case tiersRanking = "tiers-ranking"
     case tiersWaiting = "tiers-waiting"
     case tiersSideBySide = "tiers-sidebyside"
@@ -78,12 +77,13 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     var drawing: Drawing {
         switch self {
         case .settingsLabs: .fits
-        case .momentsPhotosEmpty, .momentsBoardEmpty, .shopFurniture, .shopDecor, .shopForCat, .usUnpaired,
+        case .momentsPhotosEmpty, .momentsBoardEmpty, .shopRoom, .usUnpaired,
              .usPaired:
             .window
         case .profile, .shopItem, .shopSet, .dates, .wishlists, .calendar, .sudokuIntro, .sudokuBoard, .wayUpIntro,
-             .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .tiersEmpty, .tiersRanking, .tiersWaiting,
-             .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing, .playFree,
+             .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .tiersEmpty, .tiersCurrent, .tiersRanking,
+             .tiersWaiting, .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing,
+             .playFree,
              .playFirstFree, .playLocked, .playPlus, .playLockedPage:
             .sheet
         }
@@ -118,17 +118,13 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
             // The board's room is the 3D scene, which the gallery leaves out: its words and buttons on the ground.
             home.momentsMode = .board
             return Self.tab(MomentsView(state: home))
-        case .shopFurniture:
-            return Self.shop(home, .furniture)
-        case .shopDecor:
-            return Self.shop(home, .decor)
-        case .shopForCat:
-            return Self.shop(home, .mochi)
+        case .shopRoom:
+            return Self.shop(home, .room)
         case .shopItem:
             // The Shop's Debug launch value opens the sheet from its own `.sheet`, over a shelf that never changes.
-            return Self.shop(home, .furniture, launch: ["shopItem": "armchair"])
+            return Self.shop(home, .room, launch: ["shopItem": "armchair"])
         case .shopSet:
-            return Self.shop(home, .furniture, launch: ["shopSet": "reading-nook"])
+            return Self.shop(home, .room, launch: ["shopSet": "reading-nook"])
         case .usUnpaired:
             return Self.tab(UsView(state: GalleryUsHost(home: home, paired: nil)))
         case .usPaired:
@@ -168,6 +164,12 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
                 KeysScreen(state: home, client: Self.puzzles(nil), me: Self.me, together: true, relay: nil))
         case .tiersEmpty:
             return Self.tiers(await Self.tiers("empty"))
+        case .tiersCurrent:
+            // A game to rank, its sheet back on the overview: the game going on as its first page.
+            let model = await Self.tiers("ranking")
+            model.send(.backTapped)
+            await model.settled()
+            return Self.tiers(model)
         case .tiersRanking:
             return Self.tiers(await Self.tiers("ranking"))
         case .tiersWaiting:

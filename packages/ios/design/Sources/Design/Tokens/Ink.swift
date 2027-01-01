@@ -42,7 +42,8 @@ extension Color {
 }
 
 /// A rarity's colours: `tint` for rings and glows, `light` and `edge` for the soft backdrop behind art. The backdrop
-/// is the light pair in either appearance, so art never sits on dark.
+/// is the light pair in either appearance, so art never sits on dark. One warm scale, sand to olive to terracotta to
+/// honey: no blue or violet in the palette.
 public struct RarityTone: Sendable {
   public let tint: Color
   public let light: Color
@@ -53,9 +54,9 @@ extension Ink {
   public static let rarityCommon = RarityTone(
     tint: Color(hex: 0xE3BD8F), light: Color(hex: 0xFFF1DE), edge: Color(hex: 0xF3DDC2))
   public static let rarityRare = RarityTone(
-    tint: Color(hex: 0x3CC8E0), light: Color(hex: 0xDDF6FA), edge: Color(hex: 0xB9E6EE))
+    tint: Color(hex: 0x93A65A), light: Color(hex: 0xF1F3E0), edge: Color(hex: 0xDDE5C0))
   public static let rarityEpic = RarityTone(
-    tint: Color(hex: 0xA466E8), light: Color(hex: 0xF1E3FF), edge: Color(hex: 0xDCC4F8))
+    tint: Color(hex: 0xD2734C), light: Color(hex: 0xFCE8DD), edge: Color(hex: 0xF3CDB8))
   public static let rarityLegendary = RarityTone(
     tint: Color(hex: 0xFFB52E), light: Color(hex: 0xFFF0C4), edge: Color(hex: 0xFFDB8A))
 }
@@ -89,9 +90,8 @@ public enum Ink {
   public static let cardFill = LinearGradient(
     colors: [Palette.surfaceTop.color, Palette.surfaceBottom.color], startPoint: .top,
     endPoint: .bottom)
-  static let warmFill = LinearGradient(
-    colors: [Palette.warmTop.color, Palette.warmBottom.color], startPoint: .top, endPoint: .bottom)
-  static let warmGlow = Palette.warmGlow.color
+  /// A hero card's one flat warm fill: the hierarchy is its colour, never a gradient or a glow.
+  static let warmFill = Palette.warmBottom.color
   static let cardRimTop = Palette.cardRimTop.color
   static let cardRimBottom = Palette.cardRimBottom.color
   public static let text = Palette.text.color

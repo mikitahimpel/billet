@@ -8,7 +8,7 @@ import RoomPicture from "../components/room-picture.astro";
 import SiteHeader from "../components/site-header.astro";
 import ShopSet from "../components/shop-set.astro";
 import StoreButton from "../components/store-button.astro";
-import { appStoreId, appStoreLive, appStoreUrl, siteDescription, siteTitle } from "../config";
+import { appStoreHref, appStoreId, appStoreLive, appStoreUrl, siteDescription, siteTitle } from "../config";
 import { faq } from "../faq";
 import { featureList } from "../features";
 import Page from "../layouts/page.astro";
@@ -701,7 +701,7 @@ const schema = [
         <p class="appcard-sub">A cat you raise together</p>
         <p class="appcard-tag">Free · iPhone</p>
       </div>
-      {appStoreLive ? <a class="soon" href={appStoreUrl} data-umami-event="app_store_click" data-umami-event-where="end_card">Get</a> : <span class="soon">Coming soon</span>}
+      {appStoreLive ? <a class="soon" href={appStoreHref("end_card")} data-umami-event="app_store_click" data-umami-event-where="end_card">Get</a> : <span class="soon">Coming soon</span>}
     </div>
   </EndCard>
 

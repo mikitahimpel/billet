@@ -71,14 +71,10 @@
     }
   }
 
-  /// Tier lists in miniature: three lanes with a few cards on them.
+  /// A ranked list: tier lists' mark.
   struct TiersCardArt: View {
     var body: some View {
-      RankBoardThumbnail([
-        .init("S", tint: TierTint.color(.s), emoji: ["🍕", "🍣"]),
-        .init("A", tint: TierTint.color(.a), emoji: ["🌮"]),
-        .init("B", tint: TierTint.color(.b), emoji: ["🥗", "🍜"]),
-      ])
+      RowIcon(symbol: "list.number", tint: .honeyBright, size: ModuleCardMetrics.art, style: .clay)
     }
   }
 #endif

@@ -16,7 +16,7 @@ hover.
 | Overview | for the last 7, 30 or 90 days against the same span before it: daily active (mean per day), weekly active (on the last day), new pairs, pair completion (inviters whose first invite fell in the range and are now in a pair), notes per pair per day (notes over the days each pair existed), D1/D7 retention (pairs formed in the range, both partners active on day N), each with its change and a sparkline or its 95% interval; active people and notes per day; the funnel installed → signed in → paired → first note → second day (all time; a person counts in a step only after the one before it, so "second day" is people who sent a first note and were seen on two days) with each step's conversion from the one before | nothing |
 | In the app | every event in the contract (sent by the app or counted by the server): its count in the range against the range before, a daily sparkline, the pairs that had it in the last 7 days, people, and the first and latest day it landed; one event per day on its detail page. An event never reported shows "not seen yet". "Hints against the holdout": per hint, shown to acted for the pairs that saw it against the `hints` holdout, the lift in points and how many closed it (per detail, apart from anyone; under 5 shown, no rate). "Most chosen": the top cats, shop items, room pieces, toys and tricks over the range, with stamps spent on bought items (per detail, with no person or pair; see [analytics.md](analytics.md)) | nothing |
 | Retention | pairs by the week they formed (UTC, from Monday), one row per week and one for all weeks, and columns for day 1, 3, 7, 14, 30 and 60 after forming. Three modes: **both active** (both partners opened the app or a room, or sent a note, on day N), **either active**, and **both sent a note** (the north star at day 7). Filters: an experiment's variant (from `pair_flags`) and the build the pair formed on. Each cell is a share of the week's pairs that have reached that day, coloured from faint to strong within the view; hover shows the count and its 95% Wilson interval. A day no pair of the week has reached is hatched grey, and a share resting on only some of the week's pairs (the others are too young) is in italics. See [below](#retention-grid) | nothing |
-| Funnels | a funnel built from 2 to 6 steps picked from the closed event list, a window (the same UTC day as step 1, within 1 day, within 7 days), counted per pair or per person, for step 1 in the last 7, 30 or 90 days or all time; per step the count, the share of the step before (95% interval on hover), and the median time from the step before; split by an experiment's variants. Saved funnels as chips. See [below](#funnel-builder) | save a funnel under a name, delete one after a confirmation |
+| Journeys | every journey in the catalog ([journeys.md](journeys.md)): its steps, how it is counted and its surveys. A journey's page has its funnel for step 1 in the last 7, 30 or 90 days or all time: per step the count, the share of the step before (95% interval on hover), the median time from the step before (from step 1 on hover), a step counted apart as a ratio, the surveys tied to each step, and how many are still inside the window; broken down by the journey's own breakdowns. "Try a draft" builds a journey from pickers, counts it the same and prints the file to add. See [below](#journeys) | nothing: a journey is a file and a merge |
 | Trends | any event over time, by day or week: its count, unique people, unique pairs or count per pair, over 30, 90, 180 or 365 days, against the same span before (a dashed line, and the change on each total); split by app version, system or an experiment's variant (up to eight groups, the rest as "other"); every value as a table. See [below](#trends-explorer) | nothing |
 | Feature usage | for each product event (cat, room, shop, streak, widget) and each area as a whole, the share of pairs active in the last 7 and the last 30 days that used it, with a bar; split by an experiment's variants side by side; the count and 95% interval on hover. See [below](#feature-usage) | nothing |
 | Experiments | a table of each `experiment` with its status, exposure, variants, pairs and result; on its page the variants side by side (split, pairs, the north star with its 95% Wilson interval, median time to first note), every variant's north star on one axis as an error bar, and a plain verdict: "not enough data yet", "no difference yet", or "B looks better" only when B's interval doesn't overlap any other's; then secondary and guardrail metrics per variant, each with its 95% interval and its difference from the default, and a warning when a guardrail is worse (also a "guardrail worse" pill in the table). See [below](#experiment-metrics) | start, stop, kill, unkill, each after a confirmation |
@@ -32,7 +32,7 @@ hover.
 "Installed" shows "—": installs are counted by App Store Connect, and the app reports nothing
 before sign-in.
 
-**Too few.** In the analytics views (Retention, Funnels, Trends, Feature usage, an experiment's metrics), any group of fewer than 5 pairs shows "too
+**Too few.** In the analytics views (Retention, Journeys, Trends, Feature usage, an experiment's metrics), any group of fewer than 5 pairs shows "too
 few" and no number: the server leaves the count out of the answer, so neither the page nor an agent
 ever sees it. Some users are minors, and a share of 2 pairs says more about those two couples than
 about the app. There are no per-person timelines and no session replay, by design. All figures come from the D1 counts (`docs/experiments.md`); the panel never reads
@@ -104,14 +104,14 @@ only its own layout rules (as `flags/flags.css` does). Nothing writes a `style` 
 - **Seeing it without a backend:** `node scripts/stand-in.mjs` builds the panel and serves it on
   port 4800 with made-up flags, under the Worker's CSP and headers. The analytics routes answer
   with the Worker's own builders over the seed's made-up pairs (`scripts/stand-in-analytics.ts`),
-  so "too few", the filters and saved funnels behave as they do behind Access. `--stage prod`,
+  so "too few", the filters and the journeys behave as they do behind Access. `--stage prod`,
   `--slow <ms>`, `--fail` (the flag list, the analytics and the record pages' reads), `--conflict`,
   `--empty` (no flags, no events, no records) and `--fail-writes` (App Review's actions answer 503)
   show the other states. The record pages' answers are in `scripts/stand-in-records.mjs`.
 
 ## Where the event rows come from
 
-Overview, Retention, Funnels, Trends, In the app, Features and the experiment metrics all take the
+Overview, Retention, Trends, In the app, Features and the experiment metrics all take the
 same rows: per pair, person, name and UTC day, a count, the day's first and last moment, and the
 build and system of the day's latest report; and per name, detail and day, a count and a sum.
 
@@ -143,31 +143,21 @@ build and system of the day's latest report; and per name, detail and day, a cou
   into a migrated D1 and compares every cell, in every mode, with a hand-written query, and the
   variant and build filters with their own queries.
 
-## Funnel builder
+## Journeys
 
-`GET /admin/api/funnel?steps=<a>,<b>[,…]&window=day|1d|7d&unit=pair|person[&range=7|30|90|all][&split=<key>]`,
-built by `buildFunnel` (`packages/backend/admin/src/admin-funnel.ts`) from the same rows as the
-Overview.
+`GET /admin/api/journeys`, `GET /admin/api/journeys/<id>?range=7|30|90|all[&breakdown=<name>]` and
+`GET /admin/api/journey-draft?journey=<json>`, built by `buildJourneyReport`
+(`packages/backend/admin/src/journey-funnel.ts`) from one Basin read per journey
+(`journeyRowsSql`), not from the per-day rows the other pages share, so each step has its own
+moment. What a journey is and how it is counted: [journeys.md](journeys.md).
 
-- **Steps** are names from the closed list (`metrics.ts`, `analytics.md`), 2 to 6, all different.
-  `AccountDeleted` is not offered: it has no person behind it once the account is gone.
-- **A unit enters** at its first step 1 whose day falls in the range (default 90 days). Per pair,
-  the pair's rows after pairing, whichever partner did each step; per person, all their rows.
-- **Each later step** counts at the first moment it happened at or after the step before, and
-  only before the window closes (end of step 1's UTC day, or 24 hours or 7 days after it). The
-  rows keep each day's first and last moment, not every one, so the moment is the row's first
-  when that is not earlier, else its last. A step can be placed later than it was, never
-  earlier, so a conversion is never overstated.
-- **Split** by an experiment key groups units by their stored variant (a person by the pair they
-  joined). Everyone is always the first group.
 - **Too few**: a count, its share and its median are left out when the count or the step before
   it is under 5.
-- **Saved funnels** (`GET`/`POST /admin/api/funnels`, `DELETE /admin/api/funnels/<id>`) are a name
-  and the definition in `admin_funnels`, with the Access email. Writes need the panel's origin,
-  like every other write; the agent API lists them read-only.
-- **Checked against SQL.** `packages/backend/platform/test/admin-funnel.test.ts` runs four funnels
-  (both units, all three windows, ranges and up to four steps) on the seed and compares each step's
-  count and median with a hand-written query, and a variant split per pair with its own.
+- **Nothing is saved in the panel**: journeys are files in `packages/contracts/journeys`, so the
+  panel has no writes for them. A draft lives only in the page's address.
+- **Checked** by `packages/backend/admin/test/journey-funnel.test.ts` (order, window, filters, the
+  pair's steps, steps counted apart, breakdowns, open windows) and the catalog test, which runs
+  `validateJourney` on every file.
 
 ## Trends explorer
 
@@ -455,7 +445,7 @@ Schemas and the errors of every route:
   the agents' Access application: a **service token** (agents) or the owner signed in there by
   email (a **reader**, how `pnpm admin` reads on the owner's machine).
 - `AdminPanelApi`: what only a person may do, under `/admin/api`: who is signed in, app events,
-  reports, and every write (flags, experiments, overrides, saved funnels, status, the shop, web
+  reports, and every write (flags, experiments, overrides, status, the shop, web
   flows, the App Review pair).
 
 The Worker implements them in `admin-read-api-live.ts` and `admin-panel-api-live.ts`
@@ -491,14 +481,14 @@ help. `pnpm admin --help` and `pnpm admin <group> --help` list what there is; an
 
 ```sh
 pnpm -s admin analytics overview --days 7
-pnpm -s admin analytics funnel --steps PairClaimed,NoteSent --window 7d
+pnpm -s admin analytics journey first-game --range 30 --breakdown app_version
 pnpm -s admin experiments experiments
 pnpm -s admin pairs pair <pair id>
 ```
 
 | Group | Commands |
 | --- | --- |
-| `analytics` | `overview`, `retention`, `funnel`, `funnels`, `trends`, `features` |
+| `analytics` | `overview`, `retention`, `journeys`, `journey`, `draft-journey`, `trends`, `features` |
 | `experiments` | `experiments` (with results and verdict), `flags`, `flag-history` |
 | `pairs` | `pair <pair id>` |
 | `operations` | `status`, `status-history`, `purchases`, `economy`, `onboarding` |

@@ -33,9 +33,8 @@
               PostageShelf(state: state)
             case .kitchen:
               if state.kitchenOn { KitchenShelf(state: state) }
-            case .furniture, .decor, .mochi, .room:
-              grid(Catalog.items(in: state.shopCategory, cat: state.petName))
-                .padding(.horizontal, Space.gutter)
+            case .room:
+              roomShelf
             }
           }
           .tabContentInsets()
@@ -103,8 +102,8 @@
       .task(id: state.shopCategory) {
         // The cards draw their art at 512 px: the first rows of the open shelf are decoded now, off the main
         // thread, so the first scroll doesn't stop for each picture. The rest decode as they come into view.
-        let names = Catalog.items(in: state.shopCategory, cat: state.petName).prefix(12).map(
-          \.thumbnail)
+        guard state.shopCategory == .room else { return }
+        let names = Catalog.items(cat: state.petName).prefix(12).map(\.thumbnail)
         await Thumbnails.prefetch(Array(names), maxPixels: 512)
       }
       .onAppear { state.shop.opened() }
@@ -161,7 +160,7 @@
         .shopAppear()
 
       VStack(alignment: .leading, spacing: Space.m) {
-        SectionHeader("Bundles", symbol: "shippingbox.fill", tint: ShopInk.plum) {
+        SectionHeader("Bundles", symbol: "shippingbox.fill", tint: ShopInk.terracotta) {
           Text("Less than one by one")
         }
         ForEach(state.shop.offers.bundles, id: \.id) { bundle in
@@ -175,7 +174,7 @@
       .id("bundles")
 
       VStack(alignment: .leading, spacing: Space.m) {
-        SectionHeader("Collections", symbol: "square.grid.2x2.fill", tint: ShopInk.teal) {
+        SectionHeader("Collections", symbol: "square.grid.2x2.fill", tint: ShopInk.olive) {
           Text("A bonus for each full set")
         }
         ForEach(Catalog.collections(cat: state.petName)) { collection in
@@ -210,6 +209,17 @@
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
 
+    /// Every room piece on one shelf, a section for each kind.
+    private var roomShelf: some View {
+      ForEach(PieceKind.allCases, id: \.self) { kind in
+        VStack(alignment: .leading, spacing: Space.item) {
+          SectionHeader(kind.title(cat: state.petName))
+          grid(Catalog.items(of: kind, cat: state.petName))
+        }
+        .padding(.horizontal, Space.gutter)
+      }
+    }
+
     private func grid(_ items: [ShopItem]) -> some View {
       ItemGrid {
         ForEach(items) { item in
@@ -234,9 +244,9 @@
 
   }
 
-  /// The Shop's shelves as chips in the header's slot under its controls. They scroll sideways to
-  /// the screen's edges, resting on the gutter, so a shelf past the screen is half seen at its edge,
-  /// never cut off inside a bar; the chosen one is brought into view.
+  /// The Shop's shelves on one glass bar in the header's slot under its controls, the same control,
+  /// size and place as the Moments switch. Four or five shelves fit it on a phone; past its width
+  /// they scroll inside it and fade at its ends, so the page never shows between them.
   public struct ShopChips: View {
     let state: any ShopHost
 
@@ -244,25 +254,14 @@
 
     public var body: some View {
       let shelves = ShopCategory.shown(kitchen: state.kitchenOn)
-      ScrollViewReader { reader in
-        ChipRow {
-          ForEach(shelves) { shelf in
-            FilterChip(
-              shelf.title(cat: state.petName), symbol: shelf.symbol,
-              isSelected: shelf == state.shopCategory
-            ) {
-              state.shopCategory = shelf
-            }
-            .accessibilityIdentifier("shopShelf.\(shelf.rawValue)")
-            .id(shelf)
-          }
-        }
-        .onChange(of: state.shopCategory, initial: true) { _, shelf in
-          withAnimation(Motion.spring(0.3)) { reader.scrollTo(shelf, anchor: .center) }
-        }
-      }
-      .haptic(.selection, trigger: state.shopCategory)
-      .accessibilityElement(children: .contain)
+      GlassSegmented(
+        shelves.map { ($0, $0.title(cat: state.petName)) },
+        selection: Binding(get: { state.shopCategory }, set: { state.shopCategory = $0 }),
+        identifier: "shopShelf",
+        identifiers: Dictionary(uniqueKeysWithValues: shelves.map { ($0, $0.rawValue) }),
+        symbols: Dictionary(uniqueKeysWithValues: shelves.map { ($0, $0.symbol) })
+      )
+      .frame(maxWidth: .infinity)
       .accessibilityLabel("Shop shelves")
     }
   }

@@ -2,7 +2,7 @@ import { Route } from "@effect/ui";
 import { ExperimentKey } from "@billet/contracts-domain/flags";
 import { PairId } from "@billet/contracts-domain/pair-id";
 import { Effect, Schema } from "effect";
-import { FunnelRange, FunnelUnit, FunnelWindow } from "@billet/contracts-admin-api/funnel";
+import { BreakdownText, JourneyRange } from "@billet/contracts-admin-api/journeys";
 import {
   TrendInterval,
   TrendMetric,
@@ -49,14 +49,20 @@ export const AdminRoute = Route.union({
   Features: Route.make("/admin/features", {
     search: { split: Schema.optional(ExperimentKeyText) },
   }),
-  /** `steps` is the names joined by commas, as the API takes them; the page checks each. */
-  Funnels: Route.make("/admin/funnels", {
+  Journeys: Route.make("/admin/journeys"),
+  /** Before `Journey`, which would read "draft" as an id. `journey` is the draft as JSON; the
+   * Worker checks it and says why it refuses one. */
+  JourneyDraft: Route.make("/admin/journeys/draft", {
     search: {
-      steps: Schema.optional(Schema.String),
-      window: FunnelWindow.pipe(Schema.withDecodingDefaultKey(Effect.succeed("7d"))),
-      unit: FunnelUnit.pipe(Schema.withDecodingDefaultKey(Effect.succeed("pair"))),
-      range: FunnelRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("90"))),
-      split: Schema.optional(ExperimentKeyText),
+      journey: Schema.optional(Schema.String),
+      range: JourneyRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("90"))),
+    },
+  }),
+  Journey: Route.make("/admin/journeys/:id", {
+    params: { id: Schema.String },
+    search: {
+      range: JourneyRange.pipe(Schema.withDecodingDefaultKey(Effect.succeed("90"))),
+      breakdown: Schema.optional(BreakdownText),
     },
   }),
   Experiments: Route.make("/admin/experiments"),

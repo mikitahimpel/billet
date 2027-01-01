@@ -11,7 +11,7 @@ export type PageId =
   | "overview"
   | "events"
   | "retention"
-  | "funnels"
+  | "journeys"
   | "trends"
   | "features"
   | "web-flows"
@@ -38,7 +38,7 @@ const NAV: ReadonlyArray<{ readonly title: string; readonly items: ReadonlyArray
       { id: "overview", label: "Overview" },
       { id: "events", label: "In the app" },
       { id: "retention", label: "Retention" },
-      { id: "funnels", label: "Funnels" },
+      { id: "journeys", label: "Journeys" },
       { id: "trends", label: "Trends" },
       { id: "features", label: "Feature usage" },
       { id: "web-flows", label: "Web flows" },

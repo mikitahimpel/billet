@@ -105,7 +105,6 @@ export const resetDirectory = async () => {
       "purchases",
       "coin_ledger",
       "app_store_notifications",
-      "admin_funnels",
       "shop_item_changes",
     ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );

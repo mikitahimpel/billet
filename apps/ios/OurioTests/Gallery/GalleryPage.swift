@@ -108,11 +108,12 @@ enum GalleryPage: String, CaseIterable, Sendable {
                             identifier: "moments")
             }
         }
-        // A panel's buttons over the room (Decorate): the header's glass, the main one honey.
+        // A panel's buttons over the room (Decorate): the header's glass, its menu, and the honey confirm.
         GlassGroup {
             HStack(spacing: GlassMetrics.gap) {
                 GlassPillButton("Store", symbol: "tray.and.arrow.down") {}
-                GlassPillButton("Done", prominent: true) {}
+                GlassIconMenu(label: "More") { Button("Reset room") {} }
+                GlassConfirmButton {}
             }
         }
         ActionRow {
@@ -122,7 +123,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
         // The foot of a shop tile in each of its faces; every one is the same height, so a shelf's row stays level.
         HStack(spacing: Space.m) {
             TileButton(.price(90, was: 120), name: "Lamp") {}
-            TileButton(.short(missing: 40), name: "Lamp") {}
+            TileButton(.short(missing: 40, price: 140), name: "Lamp") {}
         }
         HStack(spacing: Space.m) {
             TileButton(.place, name: "Lamp") {}
@@ -161,11 +162,7 @@ enum GalleryPage: String, CaseIterable, Sendable {
 
     @MainActor @ViewBuilder private static var cardsPage: some View {
         ModuleCard("Tier lists", status: "Rank twelve things on your own, then compare.", step: "Start", open: {}) {
-            RankBoardThumbnail([
-                .init("S", tint: .honey, emoji: ["🍕", "🍣"]),
-                .init("A", tint: .honeyBright, emoji: ["🌮"]),
-                .init("B", tint: .sage, emoji: ["🥗", "🍜"]),
-            ])
+            RowIcon(symbol: "list.number", tint: .honeyBright, size: ModuleCardMetrics.art, style: .clay)
         }
         Card(warm: true) {
             CardHeader("Anniversary", detail: "In 12 days · Friday 21 November", symbol: "heart.fill")
