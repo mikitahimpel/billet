@@ -46,8 +46,12 @@ struct DrawGuessScreen: View {
     var body: some View {
         BilletSheet("Draw & guess", scrolls: false) {
             VStack(spacing: 0) {
-                SheetSubtitle(text: subtitle, loading: model.phase == .loading)
-                    .padding(.horizontal, Space.gutter)
+                // Without a game (loading, unpaired, offline) the state is centred in the whole sheet, as
+                // Who knows who's is, with no line kept above it.
+                if hasGame {
+                    SheetSubtitle(text: subtitle)
+                        .padding(.horizontal, Space.gutter)
+                }
                 content
                     .frame(maxHeight: .infinity)
             }
@@ -79,14 +83,17 @@ struct DrawGuessScreen: View {
         }
     }
 
-    private var subtitle: String? {
+    private var hasGame: Bool {
         switch model.phase {
-        case .guess, .waiting, .draw, .ended:
-            if model.series > 0 { return DrawGuessModel.seriesLine(model.series) }
-            return model.best > 0 ? "Best: \(model.best) in a row" : nil
-        case .offline: return "Offline"
-        case .loading, .unpaired: return nil
+        case .guess, .waiting, .draw, .ended: true
+        case .loading, .unpaired, .offline: false
         }
+    }
+
+    private var subtitle: String? {
+        guard hasGame else { return nil }
+        if model.series > 0 { return DrawGuessModel.seriesLine(model.series) }
+        return model.best > 0 ? "Best: \(model.best) in a row" : nil
     }
 
     @ViewBuilder
