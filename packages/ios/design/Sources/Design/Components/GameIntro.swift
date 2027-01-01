@@ -65,6 +65,10 @@ public struct FirstMoveCue: View {
 
   let shape: Shape
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.loopingMotion) private var loopingMotion
+
+  /// Under Reduce Motion, or in a still drawing, the ring holds its resting size.
+  private var still: Bool { reduceMotion || !loopingMotion }
 
   public init(_ shape: Shape = .square) { self.shape = shape }
 
@@ -72,8 +76,8 @@ public struct FirstMoveCue: View {
     ring
       .phaseAnimator([false, true]) { ring, out in
         ring
-          .scaleEffect(reduceMotion ? 1 : out ? FirstMoveCueMetrics.grown : 1)
-          .opacity(reduceMotion || !out ? 1 : FirstMoveCueMetrics.faded)
+          .scaleEffect(still ? 1 : out ? FirstMoveCueMetrics.grown : 1)
+          .opacity(still || !out ? 1 : FirstMoveCueMetrics.faded)
       } animation: { _ in
         .easeInOut(duration: FirstMoveCueMetrics.breath)
       }

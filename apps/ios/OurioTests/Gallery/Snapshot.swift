@@ -54,6 +54,7 @@ enum Snapshot {
         let root = view
             .environment(\.dynamicTypeSize, variant.dynamicType)
             .environment(\.colorScheme, .light)
+            .environment(\.loopingMotion, false)
         let controller = UIHostingController(rootView: root)
         controller.overrideUserInterfaceStyle = .light
         var size = variant.size
@@ -102,6 +103,7 @@ enum Snapshot {
         let root = view
             .environment(\.dynamicTypeSize, variant.dynamicType)
             .environment(\.colorScheme, .light)
+            .environment(\.loopingMotion, false)
         let controller = UIHostingController(rootView: root)
         let size = variant.size
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

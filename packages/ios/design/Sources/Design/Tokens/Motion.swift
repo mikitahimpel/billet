@@ -43,3 +43,10 @@ public enum Motion {
     .padding()
   }
 }
+
+extension EnvironmentValues {
+  /// Motion that loops for as long as it's on screen, such as `FirstMoveCue`'s breath. Off for a
+  /// still drawing (the gallery), where a loop caught at whatever phase the machine reached made the
+  /// same screen differ from one run to the next.
+  @Entry public var loopingMotion = true
+}
