@@ -45,6 +45,8 @@ not a fix.
   never on a plate over it (31 Dec 2026, TF 87, Us tab).
 - Panels that float over the room (Decorate) are the system glass with glass buttons, like the header; no dark
   slab with outlined buttons (31 Dec 2026, TF 87).
+  Its confirm is the honey checkmark, never "Done"; Reset room waits in its `…` menu and asks first (31 Dec
+  2026, walk before build 89).
 - Two numbers side by side share one style and one baseline (30 Dec 2026, TF 85, Us header).
 
 ## Motion

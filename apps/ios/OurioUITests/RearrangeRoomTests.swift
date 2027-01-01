@@ -30,8 +30,11 @@ final class RearrangeRoomTests: XCTestCase {
     @MainActor
     func testResetRoomAsksFirstAndDecorateCloses() {
         launchDecorate()
+        let more = app.buttons["decorMore"]
+        XCTAssertTrue(more.waitForExistence(timeout: 15))
+        more.tap()
         let reset = app.buttons["decorReset"]
-        XCTAssertTrue(reset.waitForExistence(timeout: 15))
+        XCTAssertTrue(reset.waitForExistence(timeout: 10), "Reset room waits in the panel's menu")
         reset.tap()
         let question = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Put everything back'")).firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 20), "Reset room asks before it changes anything")
