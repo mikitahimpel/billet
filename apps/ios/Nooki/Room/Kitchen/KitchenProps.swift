@@ -23,7 +23,8 @@ enum KitchenProps {
     /// The low island she watches from beside: the board, the hob and the oven's place are on it.
     private static func island(_ b: inout MeshBatch, _ f: KitchenFrame) {
         let s = islandSize
-        b.box([s.x, 0.014, s.z], at: f.point([0, s.y - 0.007, 0]), rotation: f.rotation(), Tone.wood, roughness: 0.6)
+        b.box([s.x, 0.014, s.z], at: f.point([0, s.y - 0.007, 0]), rotation: f.rotation(), Tone.stone,
+              roughness: 0.45)
         b.box([s.x - 0.02, s.y - 0.024, s.z - 0.03], at: f.point([0, (s.y - 0.014) / 2 + 0.005, 0]), rotation: f.rotation(),
               Tone.oat, roughness: 0.8)
         b.box([s.x - 0.02, 0.01, s.z - 0.04], at: f.point([0, 0.005, 0]), rotation: f.rotation(), Tone.walnut, roughness: 0.9)
@@ -42,7 +43,7 @@ enum KitchenProps {
     private static func table(_ b: inout MeshBatch, _ f: KitchenFrame) {
         b.cylinder(height: 0.012, radius: 0.09, at: f.point([0, 0.124, 0]), rotation: f.rotation(), Tone.wood,
                    roughness: 0.6, sides: 28)
-        b.cylinder(height: 0.002, radius: 0.084, at: f.point([0, 0.131, 0]), rotation: f.rotation(), 0xF3E6D2,
+        b.cylinder(height: 0.002, radius: 0.084, at: f.point([0, 0.131, 0]), rotation: f.rotation(), Tone.cream,
                    roughness: 1, sides: 28)
         b.lathe([[0.04, 0], [0.034, 0.008], [0.012, 0.016], [0.01, 0.1], [0.024, 0.118]], at: f.point(.zero),
                 rotation: f.rotation(), Tone.woodDark, roughness: 0.6, sides: 16)
@@ -87,12 +88,14 @@ enum KitchenProps {
                 b.box([0.008, 0.03, 0.012], at: f.point([x, y - 0.02, 0.008]), rotation: f.rotation(), Tone.walnut)
             }
         }
-        let jars: [(Float, UInt32, Float)] = [(-0.11, 0xE9C9A0, 0.05), (-0.07, 0xF2A65E, 0.04), (-0.03, 0xA9C27E, 0.056)]
+        let jars: [(Float, UInt32, Float)] = [
+            (-0.11, Tone.oat, 0.05), (-0.07, Tone.coral, 0.04), (-0.03, Tone.sage, 0.056),
+        ]
         for (x, tone, height) in jars {
             b.cylinder(height: height, radius: 0.016, at: f.point([x, 0.005 + height / 2, 0.032]), rotation: f.rotation(),
                        tone, roughness: 0.3)
             b.cylinder(height: 0.008, radius: 0.017, at: f.point([x, 0.009 + height, 0.032]), rotation: f.rotation(),
-                       0xC96F4A, roughness: 0.6)
+                       Tone.woodDark, roughness: 0.6)
         }
         for i in 0..<4 {
             shelfPlate(&b, f.moved([0.07, 0.005 + Float(i) * 0.0075, 0.03]))

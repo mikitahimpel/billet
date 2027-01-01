@@ -45,6 +45,20 @@ function join(objects, name) {
   return objects[0];
 }
 
+// Normals weighted by face area: a large flat face keeps its own normal up to its edge, so the
+// long triangles the decimation leaves on it don't shade as a pillow.
+function weighted(ob) {
+  const mod = ob.modifiers.new("Weighted", "WEIGHTED_NORMAL");
+  mod.mode = "FACE_AREA";
+  mod.keep_sharp = true;
+  const flat = evaluatedCopy(ob, ob.name + "_w");
+  const name = ob.name;
+  D.objects.remove(ob);
+  flat.name = name;
+  flat.data.name = name;
+  return flat;
+}
+
 function triangles(ob) {
   let n = 0;
   for (const p of ob.data.polygons) n += p.loop_total - 2;
@@ -151,7 +165,7 @@ export async function bakePiece(id, parts, { tris = 1200, size = 512, roughness 
     lo.data.name = lo.name;
     // Cut faces and hard edges stay crisp; the clay's curves stay smooth.
     lo.data.set_sharp_from_angle({ angle: 1.05 });
-    lows.push(lo);
+    lows.push(part.flatTop ? weighted(lo) : lo);
   }
   // Only this piece takes part: other pieces, the floor and the look-dev set would shadow it.
   const hidden = [];
@@ -163,11 +177,13 @@ export async function bakePiece(id, parts, { tris = 1200, size = 512, roughness 
     }
   }
   C.scene.world.light_settings.distance = AO_DISTANCE;
-  for (const hi of highs) {
+  // A part with a material of its own (the board's oak) bakes from it; the rest from the clay.
+  highs.forEach((hi, i) => {
+    if (parts[i].ownMaterial) return;
     const src = D.objects.get(hi.name);
     src.data.materials.clear();
     src.data.materials.append(D.materials.get("Clay"));
-  }
+  });
   // The parts of one file overlap (a whole food and its pieces, a dish and its burnt look): each is
   // baked apart from the others, so no part takes another's colour or shadow.
   const apart = (i, sign) => Matrix.Translation(Vector([sign * PART_SPACING * i, 0, 0]));

@@ -228,8 +228,9 @@ final class ChopStation: KitchenStation {
         kit.deck.say("Swipe down or tap on the food to cut")
     }
 
+    /// The whole board with a margin round it, its handle tab on the right included.
     var focus: [SIMD3<Float>] {
-        [center + [-0.065, 0, 0.02], center + [0.065, 0, 0.02], center + [0, 0.06, 0]]
+        [center + [-0.085, 0, 0.02], center + [0.095, 0, 0.02], center + [0, 0.06, 0]]
     }
 
     /// Close and from above: the knife, the slices parting and the pieces landing are the game, and they are small.
