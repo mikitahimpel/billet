@@ -56,6 +56,8 @@ class CatRoom {
     private(set) var walker: CatWalker?
     private var contactShadow: CatContactShadow?
     private var flatsUnder: (at: SIMD2<Float>, flats: [FlatSurface])?
+    /// How far she is raised onto the rug under her, eased so stepping on and off its edge is no jump.
+    private var rugRaise: Float = 0
     /// Her sitting and standing bodies dissolve into each other instead of one replacing the other in a frame.
     var softSwap = false {
         didSet { walker?.dissolve = softSwap ? 0.2 : 0 }
@@ -275,6 +277,8 @@ class CatRoom {
         director?.update(dt)
         walker?.update(dt)
         keepCatInView(dt)
+        lookUpFlats()
+        standOnRug(dt)
         placeContactShadow()
 
         // A quick squash-and-stretch after a tap while her mesh is still loading; posed, she leans into the pet
@@ -363,15 +367,39 @@ class CatRoom {
     /// The rugs under her are looked up again only once she has moved off where they were last looked up.
     private static let flatsReach: Float = 0.01
 
+    private func lookUpFlats() {
+        guard let walker else { return }
+        let flat = SIMD2(walker.at.x, walker.at.z)
+        let isNear = flatsUnder.map { simd_distance($0.at, flat) < Self.flatsReach } ?? false
+        if !isNear { flatsUnder = (flat, flatSurfaces()) }
+    }
+
+    /// How fast `rugRaise` follows the rug's height, per second: about a step's time to climb its edge.
+    private static let rugRaiseRate: Float = 12
+    /// Closer than this, a tenth of a millimetre, it takes the rug's height, so a still cat writes no position.
+    private static let rugRaiseSnap: Float = 0.0001
+
+    /// The walker keeps her on the floor; a rug's top is a centimetre or so above it, and her paws would sink into
+    /// its pile. Her model is raised by the height of the flat piece under her over what she stands on.
+    private func standOnRug(_ dt: Float) {
+        guard let walker else { return }
+        let beneath = walker.ground - catLift
+        let surface = Float(FlatSurface.height(
+            atX: Double(walker.at.x), z: Double(walker.at.z), floor: Double(beneath), over: flatsUnder?.flats ?? []))
+        let target = surface - beneath
+        rugRaise += (target - rugRaise) * min(1, dt * Self.rugRaiseRate)
+        if abs(target - rugRaise) < Self.rugRaiseSnap { rugRaise = target }
+        let base: Float = walker.one == nil ? 0 : -catLift
+        let y = base + rugRaise
+        if catModel.position.y != y { catModel.position.y = y }
+    }
+
     private func placeContactShadow() {
         guard var shadow = contactShadow, let walker else { return }
         let shown = catGroup.isEnabled && catGroup.parent != nil
         if shadow.entity.isEnabled != shown { shadow.entity.isEnabled = shown }
         guard shown else { return }
         let at = walker.at
-        let flat = SIMD2(at.x, at.z)
-        let isNear = flatsUnder.map { simd_distance($0.at, flat) < Self.flatsReach } ?? false
-        if !isNear { flatsUnder = (flat, flatSurfaces()) }
         let placement = CatContactShadow.placement(
             at: at, ground: walker.ground, standing: catLift, flats: flatsUnder?.flats ?? [])
         shadow.update(at: at, heading: walker.heading, placement: placement)

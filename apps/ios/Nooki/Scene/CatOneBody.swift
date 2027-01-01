@@ -49,6 +49,9 @@ final class CatOneBody {
     nonisolated struct BedTails: Decodable, Equatable {
         let bones: [String]
         let beds: [String: [String: [SIMD4<Float>]]]
+        /// Per bed and pose, how far her body is lifted there (model metres): in the donut, onto its rim with her fore
+        /// paws, so the ring doesn't cut her in half.
+        var lifts: [String: [String: Float]]?
     }
 
     /// Where the splat made for one of her rest poses lies over that pose of this body, in this body's model space:
@@ -180,6 +183,7 @@ final class CatOneBody {
         let ways = bound.filter { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil }
         library = ClipLibrary(clips: ways)
         bedTails = Self.bedTails(files.bedTails, bones: rig.bones.map(\.name), library: library)
+        bedLifts = files.bedTails?.lifts ?? [:]
         actions = Dictionary(bound.compactMap { clip in clip.action.map { ($0, clip) } }) { first, _ in first }
         walkCycle = bound.first { $0.speed != nil && $0.from == Self.walk }
         runCycle = bound.first { $0.speed != nil && $0.from == Self.run }
@@ -316,6 +320,8 @@ final class CatOneBody {
     /// Her tail over each bed's rim by rest pose (`BedTails`): each tail bone, its rotation on the rim, and the turn to
     /// it from the pose's own rotation.
     private let bedTails: [String: [String: [LaidBone]]]
+    /// Per bed and pose, how far her body lifts there (`BedTails.lifts`).
+    private let bedLifts: [String: [String: Float]]
 
     private struct LaidBone {
         let bone: Int
@@ -377,7 +383,9 @@ final class CatOneBody {
     private func layTail(_ pose: SkeletonPose) -> SkeletonPose {
         guard bedTailShare > 0, let bed = lastBed, let bedTails = bedTails[bed] else { return pose }
         let inside = bedTailShare * bedTailShare * (3 - 2 * bedTailShare)
+        let lifts = bedLifts[bed] ?? [:]
         var laid = pose
+        func lift(_ metres: Float) { laid.root.t.y += metres * inside }
         func lay(_ bone: Int, toward target: simd_quatf, by share: Float) {
             guard bone < laid.bones.count, share > 0 else { return }
             let turn = simd_normalize(target * laid.bones[bone].q.inverse)
@@ -385,6 +393,7 @@ final class CatOneBody {
         }
         guard let segment = player.segment, segment.clip.action == nil, let progress = player.progress else {
             for bone in bedTails[shown] ?? [] { lay(bone.bone, toward: bone.onRing, by: inside) }
+            lift(lifts[shown] ?? 0)
             return laid
         }
         let u = progress * progress * (3 - 2 * progress)
@@ -396,6 +405,8 @@ final class CatOneBody {
             var keys: [[LaidBone]] = []
             while let key = bedTails["\(way)#\(keys.count + 1)"] { keys.append(key) }
             let path = [from] + keys + [to]
+            let heights = [lifts[segment.start] ?? 0] + keys.indices.map { lifts["\(way)#\($0 + 1)"] ?? 0 }
+                + [lifts[segment.end] ?? 0]
             let spans = Float(path.count - 1)
             let span = min(Int(progress * spans), path.count - 2)
             let w = keys.isEmpty ? u : progress * spans - Float(span)
@@ -403,10 +414,13 @@ final class CatOneBody {
                 let target = simd_slerp(path[span][k].onRing, path[span + 1][k].onRing, w)
                 lay(from[k].bone, toward: target, by: inside)
             }
+            lift(heights[span] + (heights[span + 1] - heights[span]) * w)
         case let (from?, nil):
             for bone in from { lay(bone.bone, toward: bone.turn * laid.bones[bone.bone].q, by: (1 - u) * inside) }
+            lift((lifts[segment.start] ?? 0) * (1 - u))
         case let (nil, to?):
             for bone in to { lay(bone.bone, toward: bone.turn * laid.bones[bone.bone].q, by: u * inside) }
+            lift((lifts[segment.end] ?? 0) * u)
         case (nil, nil):
             break
         }
