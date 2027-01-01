@@ -29,12 +29,14 @@ final class TabletopRoom: CatRoom {
     override var framing: Framing {
         // Cooking is played on the island's top, so the camera looks down onto it; the floor games look along it.
         if cooks {
-            return Framing(target: [0, 0.12, -0.06], direction: simd_normalize([0.06, 0.62, 1]), far: 2.6, near: 2.6)
+            return Framing(target: [0, 0.12, -0.06], direction: simd_normalize([0.06, 0.62, 1]), far: 2.6, near: 2.6,
+                           keepsFloorDown: false)
         }
-        return Framing(target: [0, 0.07, 0.02], direction: simd_normalize([0.1, 0.24, 1]), far: 3.2, near: 3.2)
+        return Framing(target: [0, 0.07, 0.02], direction: simd_normalize([0.1, 0.24, 1]), far: 3.2, near: 3.2,
+                       keepsFloorDown: false)
     }
     /// Dressed as the cooking kitchen.
-    private let cooks: Bool
+    let cooks: Bool
     override var yawLimit: Float { 0 }
 
     /// Ready for a game once it is in a view and Mochi has loaded into it.
@@ -88,27 +90,34 @@ final class TabletopRoom: CatRoom {
     }
 
     private func light(for scenery: GameScenery) {
-        let tones = Self.tones(scenery)
+        let tones = cooks ? Self.cookingTones : Self.tones(scenery)
         var sunLight = DirectionalLightComponent(color: UIColor(hex: tones.sun), intensity: tones.intensity)
         sunLight.isRealWorldProxy = false
         sun.components.set(sunLight)
-        fill.components.set(DirectionalLightComponent(color: UIColor(hex: 0xFFE2C4), intensity: 200))
+        fill.components.set(DirectionalLightComponent(color: UIColor(hex: tones.fill), intensity: tones.fillIntensity))
         guard let image = Self.gradientImage(top: Daylight.rgb(tones.sky), bottom: Daylight.rgb(tones.ground)) else {
             return
         }
         Task { [weak self] in
             guard let env = try? await EnvironmentResource(equirectangular: image), let self,
                   self.scenery == scenery else { return }
-            ibl.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: -0.4))
+            ibl.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: tones.ambient))
         }
     }
 
-    private static func tones(_ scenery: GameScenery) -> (sun: UInt32, intensity: Float, sky: UInt32, ground: UInt32) {
+    private typealias Tones = (sun: UInt32, intensity: Float, fill: UInt32, fillIntensity: Float, sky: UInt32,
+                               ground: UInt32, ambient: Float)
+
+    private static func tones(_ scenery: GameScenery) -> Tones {
         switch scenery {
-        case .room, .rug: (0xFFE2B8, 320, 0xFFE7C4, 0xB97A45)
-        case .kitchen: (0xFFF0D8, 340, 0xFFF4E4, 0xC9A27A)
+        case .room, .rug: (0xFFE2B8, 320, 0xFFE2C4, 200, 0xFFE7C4, 0xB97A45, -0.4)
+        case .kitchen: (0xFFF0D8, 340, 0xFFE2C4, 200, 0xFFF4E4, 0xC9A27A, -0.4)
         }
     }
+
+    /// Daylight for the cooking kitchen: near white, so the worktop, the board, the food and the dishes keep their own
+    /// colours instead of one warm cast; a cool fill and a grey ground keep the shade under things neutral.
+    private static let cookingTones: Tones = (0xFFF9F0, 360, 0xEEF2F7, 230, 0xF7F8FA, 0xB9B6B0, -0.25)
 
     /// The floor, the wall behind her and a few props, all clear of the play area in front of her.
     @discardableResult
@@ -196,13 +205,15 @@ struct CornerStage: View {
             if !controller.isStandIn, controller.home != nil {
                 RealityView { content in
                     content.camera = .virtual
+                    Self.sharpen(&content)
                     Self.show(room, in: content)
                 } update: { content in
                     Self.show(room, in: content)
                 }
             }
-            // A soft shade at the corners: the corner reads as a space, the middle stays as bright as it was.
-            if room != nil {
+            // A soft shade at the corners: the corner reads as a space, the middle stays as bright as it was. The
+            // kitchen's daylight keeps its own colours, without a warm cast over its edges.
+            if let room, !room.cooks {
                 RadialGradient(colors: [.clear, Color.honeyDeep.opacity(0.22)], center: .center, startRadius: 220, endRadius: 560)
             }
         }
@@ -212,6 +223,13 @@ struct CornerStage: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// The game's camera has no blur, depth of field or grain: what is played with stays sharp at every distance.
+    private static func sharpen(_ content: inout RealityViewCameraContent) {
+        content.renderingEffects.motionBlur = .disabled
+        content.renderingEffects.depthOfField = .disabled
+        content.renderingEffects.cameraGrain = .disabled
     }
 
     private static func show(_ room: TabletopRoom?, in content: RealityViewCameraContent) {

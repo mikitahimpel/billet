@@ -15,14 +15,15 @@ enum CookingKitchen {
     @discardableResult
     static func build(in pivot: Entity, floorTop: Float, owned: Set<Appliance>) -> Entity {
         let root = pivot.group()
-        root.box(3, 0.04, 3, r: 0.002, Clay.matte(0xD9AE78, roughness: 0.8), at: [0, -0.02, 0])
+        root.box(3, 0.04, 3, r: 0.002, Clay.matte(0xCDB48F, roughness: 0.8), at: [0, -0.02, 0])
         let k = root.group(at: [0, floorTop, 0])
         var batch = MeshBatch()
         CookingKitchenLayout.build(into: &batch, owned: owned)
         batch.commit(into: k)
         let back = CookingKitchenLayout.backZ
-        k.fadedWall(from: [-0.9, 1.4], to: [-0.9, back], height: 1.6, top: 0xD2B08A, bottom: 0xF6E6D0)
-        k.fadedWall(from: [-0.9, back], to: [0.9, back], height: 1.6, top: 0xD2B08A, bottom: 0xF6E6D0)
+        let tone = (top: KitchenTone.wallTop, bottom: KitchenTone.wall)
+        k.fadedWall(from: [-0.9, 1.4], to: [-0.9, back], height: 1.6, top: tone.top, bottom: tone.bottom)
+        k.fadedWall(from: [-0.9, back], to: [0.9, back], height: 1.6, top: tone.top, bottom: tone.bottom)
         for (at, width, depth) in CookingKitchenLayout.blobs {
             k.contactBlob(at: at, width: width, depth: depth, lift: 0.0026)
         }

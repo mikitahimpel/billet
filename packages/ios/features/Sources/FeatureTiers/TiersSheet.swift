@@ -92,7 +92,7 @@
       switch shown.screen {
       case .ranking(let game, let board):
         return .board(
-          title: "\(game.theme.emoji) \(game.theme.title)",
+          title: game.theme.title,
           subtitle: TiersCopy.placed(board.placedCount, of: board.cards.count),
           primary: SheetAction(
             sending ? TiersCopy.saving : TiersCopy.done, "tiersRankDone",
@@ -134,8 +134,9 @@
 
     /// The game going on is the overview's one thing to do: rank it, or see my list while the
     /// partner ranks. A game this phone started can make way for a new one, after a confirmation.
+    /// With no game on, Play opens the themes, or Plus is offered where the free game is used.
     private func overviewActions(_ home: TiersHome) -> PinnedActions? {
-      guard let game = home.current else { return nil }
+      guard let game = home.current else { return startActions(home) }
       let ranks = game.mine == nil
       let primary =
         ranks
@@ -145,6 +146,20 @@
         startsOverInPlace
         ? SheetAction(TiersCopy.newList, "tiersNewList") { confirmingDrop = true } : nil
       return .page(primary: primary, secondary: newList)
+    }
+
+    private func startActions(_ home: TiersHome) -> PinnedActions? {
+      switch home.newGame {
+      case .free, .plus:
+        let play = SheetAction(TiersCopy.play, "tiersPlay") { model.send(.newGameTapped) }
+        return .page(primary: play, secondary: nil)
+      case .locked:
+        guard home.plus == .offered else { return nil }
+        let plus = SheetAction(TiersCopy.seePlus, "tiersSeePlus") { showsPlus = true }
+        return .page(primary: plus, secondary: nil)
+      case .busy, .unpaired:
+        return nil
+      }
     }
 
     /// Under both lists, quieter than "Done": the next game, or Plus where it is sold.
@@ -201,7 +216,7 @@
         }
         switch shown.screen {
         case .overview:
-          TiersOverview(model: model, shown: shown, partner: partner) { showsPlus = true }
+          TiersOverview(model: model, shown: shown, partner: partner)
         case .themes:
           TiersThemes(model: model, home: shown.home) { showsPlus = true }
         case .templates:
@@ -265,26 +280,21 @@
     }
   }
 
-  /// The game going on, or how tier lists work and the themes to start one with in a tap; what the
-  /// pair's plan allows, their own themes, and every finished game.
+  /// The game going on, or how tier lists work and what the pair's plan allows; then every
+  /// finished game.
   struct TiersOverview: View {
     let model: TiersModel
     let shown: TiersShown
     let partner: String
-    let openPlus: () -> Void
 
     private var home: TiersHome { shown.home }
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Space.l) {
+      VStack(alignment: .leading, spacing: Space.section) {
         if home.current == nil {
-          TiersHowItWorks(partner: partner)
+          TiersHowItWorks(partner: partner, plan: TiersCopy.plan(home))
         }
         current
-        plan
-        if home.current == nil, home.newGame != .unpaired, !home.shownThemes.isEmpty {
-          TiersThemeGrid(model: model, home: home, openPlus: openPlus)
-        }
         past
       }
     }
@@ -301,23 +311,6 @@
       }
     }
 
-    /// What this pair may start now, said plainly.
-    @ViewBuilder private var plan: some View {
-      if let line = TiersCopy.plan(home) {
-        planLine(line)
-      }
-      if home.newGame == .locked, home.plus == .offered {
-        PrimaryButton(TiersCopy.seePlus, action: openPlus)
-      }
-    }
-
-    private func planLine(_ text: String) -> some View {
-      Text(text)
-        .font(.ourioCallout)
-        .foregroundStyle(Ink.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
     @ViewBuilder private var past: some View {
       if !home.past.isEmpty {
         GroupedSection(header: TiersCopy.pastGames) {
@@ -325,7 +318,7 @@
             Button {
               model.send(.pastTapped(game.id))
             } label: {
-              Row("\(game.emoji) \(TiersCopy.past(game))") { RowChevron() }
+              Row(TiersCopy.past(game)) { RowChevron() }
             }
             .buttonStyle(RowButtonStyle())
             .accessibilityIdentifier("tiersPast-\(game.id)")
@@ -336,13 +329,23 @@
   }
 
   /// The first page of tier lists while no game is on: two lists in miniature, the result, as its
-  /// picture, and one line on how a game goes. A theme picked under it starts one.
+  /// picture, one line on how a game goes, and what the pair's plan allows. Play, the sheet's
+  /// primary, opens the themes.
   struct TiersHowItWorks: View {
     let partner: String
+    let plan: String?
 
     var body: some View {
       GameIntro(TiersCopy.howLine(partner: partner)) {
         TiersPairArt(partner: partner)
+      } detail: {
+        if let plan {
+          Text(plan)
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
     }
   }
@@ -361,7 +364,7 @@
 
     private func side(_ name: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
       VStack(spacing: Space.xs) {
-        RankBoardThumbnail(lanes)
+        RankBoardThumbnail(lanes, cell: Space.section)
         Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
@@ -370,95 +373,18 @@
     }
 
     static let mine: [RankBoardThumbnail.Lane] = [
-      .init("S", tint: TierTint.color(.s), emoji: ["🍕", "🍣"]),
-      .init("A", tint: TierTint.color(.a), emoji: ["🌮"]),
-      .init("B", tint: TierTint.color(.b), emoji: ["🥗"]),
-      .init("C", tint: TierTint.color(.c), emoji: ["🍜"]),
+      .init("S", tint: TierTint.color(.s), cards: 2),
+      .init("A", tint: TierTint.color(.a), cards: 1),
+      .init("B", tint: TierTint.color(.b), cards: 1),
+      .init("C", tint: TierTint.color(.c), cards: 1),
     ]
 
     private static let theirs: [RankBoardThumbnail.Lane] = [
-      .init("S", tint: TierTint.color(.s), emoji: ["🍕"]),
-      .init("A", tint: TierTint.color(.a), emoji: ["🍜", "🌮"]),
-      .init("B", tint: TierTint.color(.b), emoji: ["🍣"]),
-      .init("C", tint: TierTint.color(.c), emoji: ["🥗"]),
+      .init("S", tint: TierTint.color(.s), cards: 1),
+      .init("A", tint: TierTint.color(.a), cards: 2),
+      .init("B", tint: TierTint.color(.b), cards: 1),
+      .init("C", tint: TierTint.color(.c), cards: 1),
     ]
-  }
-
-  /// The ready themes as picture cards, a tap on one starts a game; a theme the plan doesn't open
-  /// wears "Plus" and opens the Plus sheet, or isn't shown where Plus can't be bought. Then the
-  /// pair's own themes and the way to make one.
-  struct TiersThemeGrid: View {
-    let model: TiersModel
-    let home: TiersHome
-    let openPlus: () -> Void
-
-    private var themes: [ThemeEntry] { home.shownThemes }
-
-    var body: some View {
-      VStack(alignment: .leading, spacing: Space.m) {
-        SectionHeader(TiersCopy.themesTitle)
-        ItemGrid {
-          ForEach(themes) { theme in
-            TiersThemeTile(theme: theme, needsPlus: !home.canStart(theme.slug)) {
-              tapped(theme.slug)
-            }
-            .accessibilityIdentifier("tiersTheme-\(theme.slug)")
-          }
-        }
-        TiersOwnThemesEntry(model: model, home: home, openPlus: openPlus)
-      }
-    }
-
-    private func tapped(_ slug: String) {
-      if home.canStart(slug) {
-        model.send(.themeChosen(slug))
-      } else {
-        openPlus()
-      }
-    }
-  }
-
-  /// A theme to start a game with in a tap: its picture on a low band, so several fit one screen,
-  /// over its name and how many cards it has.
-  struct TiersThemeTile: View {
-    let theme: ThemeEntry
-    let needsPlus: Bool
-    let open: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-      Button(action: open) {
-        VStack(alignment: .leading, spacing: Space.s) {
-          RankEmoji(theme.emoji)
-            .frame(maxWidth: .infinity)
-            .frame(height: Size.button)
-            .wellSurface()
-            .overlay(alignment: .topTrailing) {
-              if needsPlus {
-                Chip("Plus", style: .honey)
-                  .padding(Space.xs)
-              }
-            }
-          VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(theme.title)
-              .font(.ourioHeadline)
-              .foregroundStyle(Ink.text)
-              // At accessibility sizes one line holds a few letters of a name.
-              .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-            Text(TiersCopy.cardCount(theme.cards))
-              .font(.ourioCaption)
-              .foregroundStyle(Ink.textSecondary)
-          }
-        }
-        .padding(CardMetrics.padding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .cardSurface()
-        .contentShape(.rect)
-      }
-      .buttonStyle(PressScaleStyle())
-      .accessibilityElement(children: .combine)
-      .accessibilityHint(needsPlus ? TiersCopy.opensPlus : TiersCopy.startsAGame)
-    }
   }
 
   /// The theme packs this pair may play now. A Plus pack without Plus wears a "Plus" chip and
@@ -491,7 +417,7 @@
                   openPlus()
                 }
               } label: {
-                Row("\(theme.emoji) \(theme.title)", detail: TiersCopy.cardCount(theme.cards)) {
+                Row(theme.title, detail: TiersCopy.cardCount(theme.cards)) {
                   if home.canStart(theme.slug) {
                     RowChevron()
                   } else {
@@ -536,7 +462,7 @@
                 openPlus()
               }
             } label: {
-              Row("\(theme.emoji) \(theme.title)", detail: TiersCopy.cardCount(theme.cards.count)) {
+              Row(theme.title, detail: TiersCopy.cardCount(theme.cards.count)) {
                 if home.canStart(theme.id) {
                   RowChevron()
                 } else {
@@ -653,7 +579,7 @@
     let partner: String
 
     var body: some View {
-      HStack(alignment: .top, spacing: Space.xl) {
+      HStack(alignment: .top, spacing: Space.l) {
         side(TiersCopy.you, lanes: TiersPairArt.mine)
         side(TiersCopy.shortName(partner), lanes: Self.empty)
       }
@@ -662,7 +588,7 @@
 
     private func side(_ name: String, lanes: [RankBoardThumbnail.Lane]) -> some View {
       VStack(spacing: Space.xs) {
-        RankBoardThumbnail(lanes)
+        RankBoardThumbnail(lanes, cell: Space.section)
         Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
@@ -672,7 +598,7 @@
     }
 
     private static let empty: [RankBoardThumbnail.Lane] = [TierRow.s, .a, .b, .c].map {
-      .init($0.letter, tint: TierTint.color($0), emoji: [])
+      .init($0.letter, tint: TierTint.color($0), cards: 0)
     }
   }
 #endif

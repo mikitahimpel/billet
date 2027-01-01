@@ -16,7 +16,7 @@ struct ShelfBoardCanvas: View {
     @State private var width: CGFloat = 0
 
     static let mine = Color.honey
-    static let theirs = Color.lilac
+    static let theirs = Color.sage
     private static let reachOpacity = 0.22
 
     var body: some View {

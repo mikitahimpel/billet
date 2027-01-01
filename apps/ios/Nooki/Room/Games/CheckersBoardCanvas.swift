@@ -15,7 +15,7 @@ struct CheckersBoardCanvas: View {
     @State private var width: CGFloat = 0
 
     static let mine = Color.honey
-    static let theirs = Color.lilac
+    static let theirs = Color.sage
     /// The dark squares, light enough that a lilac man on them keeps its edge.
     private static let darkSquareOpacity = 0.26
     private static let lastTurnOpacity = 0.32

@@ -25,6 +25,8 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
     case motes
     /// The cat drawn as 131,000 splats; off, as the skinned mesh the Simulator draws. Read at launch.
     case splatCat
+    /// The warm bokeh drifting behind the room, redrawn at 10 Hz under the room layer and the glass; off, it holds still.
+    case drift
     /// The cat's splats cut to about 55%, the least important first. Read when she loads.
     case splatLean
     /// The cat's splats riding the triangles of her body mesh, three GPU passes a frame; off, each follows its four
@@ -67,6 +69,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
         case .flatten: "Flatten prints and cards"
         case .motes: "Dust motes in the room"
         case .splatCat: "Cat as splats (mesh when off; next launch)"
+        case .drift: "Backdrop bokeh drift"
         case .splatLean: "Cat splats cut to 55% (next launch)"
         case .splatBound: "Cat splats on the body mesh's triangles (bones when off; next launch)"
         case .splatRate: "Cat splats updated at 30 Hz"
@@ -94,6 +97,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
         case .flatten: "square.stack.3d.down.right"
         case .motes: "sparkle"
         case .splatCat: "cat"
+        case .drift: "circle.dotted"
         case .splatLean: "scissors"
         case .splatBound: "triangle"
         case .splatRate: "metronome"
@@ -115,7 +119,7 @@ nonisolated enum PerfSuspect: String, CaseIterable, Codable, Sendable {
     /// others start on.
     var shippedOn: Bool {
         switch self {
-        case .barGlass, .pageGlass, .scrollEdges, .shadows, .shine, .splatCat, .splatBound, .sway, .hdr: true
+        case .barGlass, .pageGlass, .scrollEdges, .shadows, .shine, .splatCat, .splatBound, .drift, .sway, .hdr: true
         case .flatten, .motes, .msaa, .ownLoop, .metalHud, .splatLean, .splatRate, .mergeFurniture, .bakedBlobs,
             .noSunShadow, .fewerLights, .noBloom, .fullMeshes: false
         }

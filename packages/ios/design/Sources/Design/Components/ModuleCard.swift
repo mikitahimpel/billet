@@ -109,47 +109,56 @@ public enum ModuleCardMetrics {
   static let placeholderStep = "Open it"
 }
 
-/// A board in miniature for a card's art: a few lanes, each a letter on its colour and a couple of
-/// emoji tiles.
+/// A board in miniature for a picture: a few lanes, each a letter on its colour and a few cards
+/// drawn as plain tiles in its wash. `cell` is the side of a letter and of a card.
 public struct RankBoardThumbnail: View {
   public struct Lane: Identifiable, Sendable {
     public let letter: String
     public let tint: Color
-    public let emoji: [String]
+    public let cards: Int
     public var id: String { letter }
 
-    public init(_ letter: String, tint: Color, emoji: [String]) {
+    public init(_ letter: String, tint: Color, cards: Int) {
       self.letter = letter
       self.tint = tint
-      self.emoji = emoji
+      self.cards = cards
     }
   }
 
-  let lanes: [Lane]
+  static let washOpacity = 0.32
+  static let cornerFraction = 0.25
 
-  public init(_ lanes: [Lane]) { self.lanes = lanes }
+  let lanes: [Lane]
+  let cell: CGFloat
+
+  public init(_ lanes: [Lane], cell: CGFloat = Space.l) {
+    self.lanes = lanes
+    self.cell = cell
+  }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
       ForEach(lanes) { lane in
         HStack(spacing: Space.xxs) {
           Text(lane.letter)
-            .font(.ourioMicro)
+            .font(cell > Space.l ? .ourioCaption.weight(.bold) : .ourioMicro)
             .foregroundStyle(Ink.heroInk)
-            .frame(width: Space.l, height: Space.l)
-            .background(lane.tint, in: .rect(cornerRadius: Space.xs, style: .continuous))
-          ForEach(lane.emoji, id: \.self) { emoji in
-            Text(emoji)
-              .font(.ourioMicro)
-              .frame(width: Space.l, height: Space.l)
-              .background(
-                lane.tint.opacity(0.32), in: .rect(cornerRadius: Space.xs, style: .continuous))
+            .frame(width: cell, height: cell)
+            .background(lane.tint, in: tile)
+          ForEach(0..<lane.cards, id: \.self) { _ in
+            tile
+              .fill(lane.tint.opacity(Self.washOpacity))
+              .frame(width: cell, height: cell)
           }
         }
       }
     }
     .dynamicTypeSize(.large)
     .accessibilityHidden(true)
+  }
+
+  private var tile: RoundedRectangle {
+    RoundedRectangle(cornerRadius: cell * Self.cornerFraction, style: .continuous)
   }
 }
 

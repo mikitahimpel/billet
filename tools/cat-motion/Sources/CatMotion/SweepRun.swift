@@ -138,10 +138,13 @@ final class SweepRun {
   ) {
     stage.watch(from: Self.roomDirection)
     stage.walker.update(Self.dt)
-    let origin = stage.group.position
+    // The room raises her onto the top of the rug under her (`CatRoom.standOnRug`); here at once, not eased.
+    let raise = rugRaise(under: stage.group.position)
+    let origin = stage.group.position + [0, raise, 0]
     var deepest: [Int: (depth: Float, points: Int, bodyDepth: Float, bodyPoints: Int)] = [:]
     var checked: [(point: SIMD3<Float>, through: Bool)] = []
-    for (point, underside) in stage.sweepPoints(every: SweepCheck.every, resources: resources) {
+    for (drawn, underside) in stage.sweepPoints(every: SweepCheck.every, resources: resources) {
+      let point = drawn + [0, raise, 0]
       var isThrough = false
       for (index, obstacle) in obstacles.enumerated() {
         guard let hit = obstacle.probe(point), hit.depth > SweepCheck.through else { continue }
@@ -168,6 +171,19 @@ final class SweepRun {
       }
     frames.append(Frame(step: step, at: origin, through: through))
     watch?(stage, step, checked)
+  }
+
+  /// No rug in the shop is thicker; a deeper top is a piece she stands beside, not on.
+  static let thickestRug: Float = 0.03
+
+  /// How far the top of a flat piece (a rug) under `origin` is above it, when she stands no higher than that top.
+  private func rugRaise(under origin: SIMD3<Float>) -> Float {
+    var raise: Float = 0
+    for obstacle in obstacles where obstacle.flat {
+      guard let hit = obstacle.probe(origin), hit.toTop <= Self.thickestRug else { continue }
+      raise = max(raise, hit.toTop)
+    }
+    return raise
   }
 
   /// The stretches she was through something, a step's part at a time, with how often the app gets there.

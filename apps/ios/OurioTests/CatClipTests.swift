@@ -225,8 +225,12 @@ struct CatClipTests {
             #expect(body.base(of: jump) == CatOneBody.stand)
             #expect(body.length(of: jump).map { $0 > 1 } == true)
         }
-        // The stretch and the tricks stay with the standing splat.
-        #expect(!body.standsAlone)
+        // Her stretch and her tricks too, each from her stand and back: the standing splat is never needed.
+        for move in ["stretch", "pounce", "pat", "bow"] {
+            #expect(body.base(of: move) == CatOneBody.stand, "\(move)")
+            #expect(body.length(of: move).map { $0 > 1 && $0 < 3 } == true, "\(move)")
+        }
+        #expect(body.standsAlone)
         #expect(body.library.clips.allSatisfy { $0.speed == nil && $0.turn == nil && $0.bend == nil && $0.action == nil })
         body.show(CatOneBody.stand)
         #expect(!body.canTurn(by: .pi / 2))
@@ -283,7 +287,9 @@ struct CatClipTests {
         #expect(Set(tails.beds.keys) == ["base-donutbed", "catbed"])
         let donut = try #require(tails.beds["base-donutbed"])
         #expect(Set(donut.keys.filter { !$0.contains(">") }) == [CatOneBody.home, "loaf", "sleep"])
-        #expect(Set(donut.keys.filter { $0.contains(">") }) == ["sit>loaf#1", "loaf>sleep#1", "sleep>loaf#1"])
+        // Each way by seven places along it, evenly spaced (mochi-base bed_tail.py `WAY_SHARES`).
+        let ways = ["sit>loaf", "loaf>sleep", "sleep>loaf"].flatMap { way in (1...7).map { "\(way)#\($0)" } }
+        #expect(Set(donut.keys.filter { $0.contains(">") }) == Set(ways))
         // The cat bed's loaf keeps the clip's tail (mochi-base bed_tail.py).
         #expect(Set(try #require(tails.beds["catbed"]).keys) == [CatOneBody.home, "sleep"])
         let root = try #require(files.body.rig.bones.firstIndex { $0.name == tails.bones[0] })
@@ -333,6 +339,31 @@ struct CatClipTests {
         let clipTurn = try fastestTurn(inBed: false)
         #expect(laidTurn < clipTurn + Self.bedTailExtraTurn, "\(laidTurn)° a frame against the clip's \(clipTurn)°")
     }
+
+    @Test func lyingInTheDonutHerBodyIsLiftedOntoItsRim() throws {
+        let files = try CatOneBody.Files(named: "MochiOne", drawn: false)
+        let lifts = try #require(files.bedTails?.lifts?["base-donutbed"])
+        // The last spine bone carries her head; the lift is laid on her tail and legs only.
+        let head = try #require(files.body.rig.bones.firstIndex { $0.name == "spine.006" })
+        // Her head's height in each pose, out of the donut and in it, once her tail and body have settled there.
+        func headHeight(_ pose: String, inBed: Bool) throws -> Float {
+            let body = try CatOneBody(files)
+            body.inBed = inBed ? "base-donutbed" : nil
+            body.show(pose)
+            body.update(CatOneBody.bedTailTime * 1.1, look: Self.still)
+            return body.bones[head].apply(.zero).y
+        }
+        for pose in ["loaf", "sleep"] {
+            let lift = try #require(lifts[pose])
+            // On the rim with her fore paws: her chest a few centimetres above the dish (mochi-base bed_tail.py).
+            #expect(lift > 0.03)
+            let raised = try headHeight(pose, inBed: true) - headHeight(pose, inBed: false)
+            #expect(abs(raised - lift) < Self.liftTolerance, "\(pose): raised \(raised), lift \(lift)")
+        }
+    }
+
+    /// Her head may rise this much more or less than the root's lift: her fore legs bend onto the rim as she lifts.
+    private static let liftTolerance: Float = 0.005
 
     /// Degrees a frame her tail root may turn beyond the clip's own on a way between two places on the ring.
     private static let bedTailExtraTurn: Float = 4

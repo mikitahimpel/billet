@@ -22,6 +22,17 @@ struct RoomFitTests {
         }
     }
 
+    /// The room drops by all the height a tall screen gains at the bottom, so its floor stands where the reference
+    /// puts it; the reference and wider screens keep it where it is.
+    @Test func aTallScreenDropsTheRoomByTheHeightItGainsBelow() {
+        #expect(RoomFit.drop(24, aspect: RoomFit.referenceAspect) == 0)
+        #expect(RoomFit.drop(24, aspect: 0.75) == 0)
+        let aspect: Float = 402.0 / 874
+        let gained = tan(RoomFit.verticalFieldOfView(24, aspect: aspect) * .pi / 360) - tan(24 * .pi / 360)
+        #expect(gained > 0)
+        #expect(abs(RoomFit.drop(24, aspect: aspect) - gained) < 1e-6)
+    }
+
     @Test func aDegenerateAspectChangesNothing() {
         #expect(RoomFit.verticalFieldOfView(22, aspect: 0) == 22)
         #expect(RoomFit.verticalFieldOfView(22, aspect: -1) == 22)

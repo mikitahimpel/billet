@@ -515,9 +515,8 @@ final class CatWalker {
         if let one, one.walks, one.base(of: CatAction.pounce.rawValue) == CatOneBody.stand,
            let length = one.length(of: CatAction.pounce.rawValue) {
             let from = group.position
-            let ahead = simd_quatf.y(yaw).act([0, 0, -Self.hopReach * scale])
             standUp()
-            jumpOnOne(one, CatAction.pounce.rawValue, from, from + ahead, length: length)
+            jumpOnOne(one, CatAction.pounce.rawValue, from, hopLanding(from: from), length: length)
             sitDown()
             return
         }
@@ -1959,6 +1958,22 @@ final class CatWalker {
 
     /// Model units forward a hop takes her: the pounce clip's own reach.
     private static let hopReach: Float = 0.14
+    /// Model units from her origin to her nose, standing.
+    private static let noseReach: Float = 0.175
+
+    /// Where a hop from `from` lands: her reach ahead, or where she is when a piece stands anywhere her nose would pass
+    /// over on the way. Facing a piece at a spot she hopped into it and sat down there, inside it.
+    private func hopLanding(from: SIMD3<Float>) -> SIMD3<Float> {
+        let forward = simd_quatf.y(yaw).act([0, 0, -scale])
+        let landing = from + forward * Self.hopReach
+        guard let avoid else { return landing }
+        let samples = 4
+        for k in 1...samples {
+            let nose = from + forward * (Self.hopReach * Float(k) / Float(samples) + Self.noseReach)
+            if avoid.isSolid(at: (Double(nose.x), Double(nose.z))) { return from }
+        }
+        return landing
+    }
 
     /// Room units below her a landing has to be for her to jump down to it, nose first.
     private static let jumpDownDrop: Float = 0.03

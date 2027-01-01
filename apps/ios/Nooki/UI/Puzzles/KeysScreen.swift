@@ -59,7 +59,7 @@ struct KeysScreen: View {
     @ViewBuilder private var primary: some View {
         switch store.state {
         case .intro(let intro):
-            PrimaryButton(intro.last == nil ? "Start" : "New lock") {
+            PrimaryButton("Play", symbol: "play.fill") {
                 guard playGate.allowsNew(.keys) else {
                     locked = LockedPlay(game: .keys)
                     return
@@ -109,45 +109,36 @@ struct KeysScreen: View {
 
     // MARK: Intro
 
+    /// The same intro as Sudoku's and Checkers': the game's poster, one line, the lock's level.
     private func introduce(_ intro: KeysMachine.Intro) -> some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            PuzzleIntroArt(state: state)
-            Card {
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text(together ? "Pass the phone" : "Half the clues are yours")
-                        .font(.ourioHeadline)
-                        .foregroundStyle(Ink.text)
-                    Text(together
-                        ? "Playing alone: you hold both halves."
-                        : "You each hold different clues. Tell each other what yours say. The lock opens when "
-                            + "every clue is true.")
-                        .font(.ourioBody)
+        GameIntro(together
+            ? "One lock, two halves of its clues. Pass the phone: here you hold both."
+            : "One lock, two halves of its clues. Tell each other what yours say; it opens when every clue is true.") {
+            GameIntroPoster(state: state, game: .keys)
+        } detail: {
+            VStack(spacing: Space.s) {
+                HStack(spacing: Space.s) {
+                    ForEach(KeysLevel.allCases, id: \.self) { choice in
+                        FilterChip(choice.title, symbol: choice.symbol, isSelected: level == choice) { level = choice }
+                            .accessibilityIdentifier("keysLevel-\(choice.rawValue)")
+                    }
+                }
+                if intro.offline {
+                    Text("The room is out of reach. A lock started now stays here until it's back.")
+                        .font(.ourioCaption)
                         .foregroundStyle(Ink.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Text("Pick a lock")
-                .font(.ourioHeadline)
-                .foregroundStyle(Ink.text)
-            FlowRow {
-                ForEach(KeysLevel.allCases, id: \.self) { choice in
-                    FilterChip(choice.title, symbol: choice.symbol, isSelected: level == choice) { level = choice }
-                        .accessibilityIdentifier("keysLevel-\(choice.rawValue)")
+                        .multilineTextAlignment(.center)
                 }
             }
-            if intro.offline {
-                Text("The room is out of reach. A lock started now stays here until it's back.")
-                    .font(.ourioCaption)
-                    .foregroundStyle(Ink.textSecondary)
-            }
+            // Three chips share one row; past xxLarge they would be cut.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
     }
 
     // MARK: Playing
 
     private func playing(_ play: KeysMachine.Play) -> some View {
-        VStack(alignment: .leading, spacing: Space.l) {
+        VStack(alignment: .leading, spacing: Space.section) {
             dials(play.board, enabled: true)
             clues(play)
             if let theirs = play.theirs {
@@ -164,13 +155,24 @@ struct KeysScreen: View {
         }
     }
 
+    /// The lock's dials as game pieces, as big as a row of them fits; five on an SE take the smaller size.
     private func dials(_ board: KeysBoard, enabled: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            dialRow(board, enabled: enabled, diameter: Size.dial)
+            dialRow(board, enabled: enabled, diameter: Size.control)
+        }
+        // Five round dials share one row; past xxLarge they would not fit an SE.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func dialRow(_ board: KeysBoard, enabled: Bool, diameter: CGFloat) -> some View {
         HStack(spacing: Space.m) {
             ForEach(board.dials.indices, id: \.self) { dial in
                 VStack(spacing: Space.xs) {
                     RoundButton(symbol: board.dials[dial].map(Self.picture) ?? "circle.dotted",
                                 label: Self.dialLabel(dial, board.dials[dial]),
-                                style: board.dials[dial] == nil ? .quiet : .honey) {
+                                style: board.dials[dial] == nil ? .quiet : .honey,
+                                diameter: diameter) {
                         store.send(.turned(dial))
                     }
                     .disabled(!enabled)
@@ -181,34 +183,38 @@ struct KeysScreen: View {
                     }
                     .accessibilityIdentifier("keysDial\(dial)")
                     Text("\(dial + 1)")
-                        .font(.ourioMicro)
-                        .foregroundStyle(Ink.textTertiary)
+                        .font(.ourioCaption)
+                        .foregroundStyle(Ink.textSecondary)
                 }
             }
         }
+        .fixedSize()
+        // Each choice centres itself: `ViewThatFits` takes the whole width and sets its child at the leading edge.
         .frame(maxWidth: .infinity)
-        // Five round dials share one row; past xxLarge they would not fit an SE.
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
+    /// The clues on one card, each ticked as the dials make it true.
     private func clues(_ play: KeysMachine.Play) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text(play.half == nil ? "The clues" : "Your clues")
-                .font(.ourioHeadline)
-                .foregroundStyle(Ink.text)
-            ForEach(Array(play.clues.enumerated()), id: \.offset) { _, clue in
-                let holds = play.board.holds(clue)
-                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                    Image(systemName: holds ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(holds ? Ink.accentText : Ink.textTertiary)
-                        .accessibilityHidden(true)
-                    Text(clue.sentence)
-                        .foregroundStyle(Ink.text)
-                        .fixedSize(horizontal: false, vertical: true)
+            SectionHeader(play.half == nil ? "The clues" : "Your clues")
+            Card {
+                VStack(alignment: .leading, spacing: Space.m) {
+                    ForEach(Array(play.clues.enumerated()), id: \.offset) { _, clue in
+                        let holds = play.board.holds(clue)
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                            Image(systemName: holds ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(holds ? Ink.accentText : Ink.textTertiary)
+                                .accessibilityHidden(true)
+                            Text(clue.sentence)
+                                .foregroundStyle(holds ? Ink.textSecondary : Ink.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(.ourioBody)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(holds ? "True" : "Not yet")
+                    }
                 }
-                .font(.ourioBody)
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(holds ? "True" : "Not yet")
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

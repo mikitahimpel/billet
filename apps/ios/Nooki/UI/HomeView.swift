@@ -414,8 +414,9 @@ struct HomeView: View {
 
     private var layout: some View {
         ZStack {
-            // One flat ground on every tab: no glow, vignette or bokeh behind the room or a page.
-            Ink.screen.ignoresSafeArea()
+            // The bokeh drifts only around a room: under the Shop, Moments and Us it holds still, so their scrolling
+            // and the glass over them never redraw a moving backdrop every frame.
+            WarmBackdrop(drifts: roomOnScreen && perfLab.isOn(.drift) && perfLab.tier.plan.sway)
 
             // The City window's view, seen through the hole in the room's wall; never takes a touch.
             RoomHost(input: roomInput, controller: room).equatable()
@@ -463,6 +464,12 @@ struct HomeView: View {
                                     CatAskBubble(
                                         wait: partnerWait, cat: state.petName, partner: state.partnerWords.subject)
                                     .transition(.opacity)
+                                }
+                                if let homecoming, room.game == nil, !arranging {
+                                    HomecomingLabel(line: homecoming)
+                                        .transition(
+                                            .opacity.combined(with: .scale(Self.homecomingGrowth, anchor: .topTrailing)))
+                                        .task(id: homecoming) { await letHomecomingGo() }
                                 }
                             }
                             .transition(.opacity)
@@ -596,16 +603,22 @@ struct HomeView: View {
         }
     }
 
+    /// Long enough to read the line twice; it goes back into the header after.
+    private static let homecomingShown: Duration = .seconds(6)
+    /// The line grows out of the row above it from this share of its size, from the cat's corner.
+    private static let homecomingGrowth: CGFloat = 0.9
+
+    private func letHomecomingGo() async {
+        guard (try? await Task.sleep(for: Self.homecomingShown)) != nil else { return }
+        withAnimation(Motion.spring()) { homecoming = nil }
+    }
+
     private var petControls: some View {
         let hunting = state.mischiefOn && state.mischief.isHunting
         return VStack(alignment: .leading, spacing: Space.m) {
             if hunting {
                 HuntStrip(state: state, room: state.room.mischief) { select(RoomKind($0)) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            if let homecoming {
-                HomecomingLabel(line: homecoming)
-                    .transition(.opacity)
             }
             // Nothing offers itself over a hunt: the offers wait, unseen, until the strip is gone.
             if !hunting { offerCards }
@@ -616,11 +629,6 @@ struct HomeView: View {
         .padding(.horizontal, TabMetrics.side)
         .padding(.bottom, TabBar.height + GlassMetrics.gap)
         .transition(.opacity)
-        .task(id: homecoming) {
-            guard homecoming != nil else { return }
-            guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
-            withAnimation(.easeOut(duration: 0.6)) { homecoming = nil }
-        }
     }
 
     @ViewBuilder private var offerCards: some View {
@@ -849,6 +857,13 @@ struct HomeView: View {
         if let name = UserDefaults.standard.string(forKey: "tab"),
            let tab = HomeTab.allCases.first(where: { $0.title.lowercased() == name }) {
             state.tab = tab
+        }
+        // `-openLink us/calendar` (any deep link's path) opens it as the link would, for screenshots without the
+        // system's "Open in Ourio?" that a link from outside raises.
+        if let path = UserDefaults.standard.string(forKey: "openLink"),
+           let url = URL(string: "ourio://\(path)"), let link = DeepLink(url: url) {
+            try? await Task.sleep(for: .seconds(2))
+            state.open(link)
         }
         #endif
         reportOpened(state.room)

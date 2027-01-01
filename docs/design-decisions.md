@@ -25,6 +25,8 @@ not a fix.
   progressive blur with a light shade that thins out to nothing just below the header (chips included), with
   no visible line: `tabScrollEdges()` (31 Dec 2026, build 88). The system's soft edge stops above the header's
   lower half; its hard edge, a dense band with a line under it, is rejected (build 88).
+  The same veil goes under a sheet's title bar, so a row never reads on beside Back (1 Jan 2027, walk before
+  build 89).
 - No shadows on content cards; shadows and translucency belong to floating and modal chrome only
   (30 Dec 2026, from memoxia's rules the owner pointed to).
 - Cards on one screen share one surface; heavy opaque brown slabs are rejected (30 Dec 2026, TF 85,
@@ -38,7 +40,12 @@ not a fix.
 - A vertical scroll runs to the screen or sheet edge; margins are content margins, never padding
   that clips the scroll (30 Dec 2026, TF 85, Ourio Plus).
 - Nothing floats in the middle of the room's floor. The Home bottom is one row in one system: no
-  full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85).
+  full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85). The same on
+  Moments: a note or a doodle comes from the tab bar's "+", and the wall card adds a photo only through its
+  "+" tile (1 Jan 2027, walk before build 89).
+- What the partner did while you were away ("Partner petted Mochi at 2:28") hangs under the World's header row
+  under the cat's portrait, in the header's glass at a control's height, and goes back into it after a few
+  seconds; never a lone dark capsule over the tab bar (1 Jan 2027, build 88).
 - A page's blocks sit one gap apart (`Space.section`), the cards in a block `Space.item` apart, with one inset
   (`CardMetrics.padding`) for tiles and cards. A module card keeps two status lines' height whatever it says, so
   the tab never moves when its words arrive (design-system rule 20). A poster's title sits under its art,
@@ -80,5 +87,11 @@ not a fix.
 - The kitchen matches the living room: the same warm light, materials and palette, and a framing
   close enough to see the work surface. The flat, washed-out first version is rejected (30 Dec 2026,
   TF 85). It stays behind the `kitchen` flag until the owner likes it.
+- The kitchen's palette is B, sage doors and oak, on off-white walls and a pale stone worktop. Its
+  light is neutral daylight, not the room's warm cast: the dirty orange monochrome is rejected. The
+  worktop, board, food and dishes contrast. Nothing is blurred by depth of field. Wood shows its
+  grain, ceramic has a highlight, and the knife is steel (31 Dec 2026).
+- Every step's frame (board, hob, plating, result) is clean, with nothing cut by its edge
+  (31 Dec 2026).
 - The knife, the vegetables' textures, the finished dish and the result sheet are judged close up;
   a dish reads as what it is. Text never shows a placeholder for the partner's name (30 Dec 2026).

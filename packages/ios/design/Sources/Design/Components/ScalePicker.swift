@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A point on a short scale, such as 1 to 5: equal buttons in one row, the end words under the
-/// first and the last. VoiceOver reads it as one adjustable control: swipe up or down to move.
+/// A point on a short scale, such as 1 to 5: equal buttons in one row on a card, the end words
+/// under the first and the last. VoiceOver reads it as one adjustable control: swipe up or down to move.
 public struct ScalePicker: View {
   let label: String
   let points: Int
@@ -34,6 +34,9 @@ public struct ScalePicker: View {
           .buttonStyle(PressScaleStyle())
         }
       }
+      // On one card like a list of choices, so the points' corners sit concentric inside its own.
+      .padding(CardMetrics.padding)
+      .cardSurface()
       HStack(alignment: .top) {
         Text(low)
           .multilineTextAlignment(.leading)

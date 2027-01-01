@@ -53,13 +53,19 @@ CLIP_FPS = 30
 # Loops she rests in, played over and over from their pose and back to it, by file stem: (the app's action, the pose).
 # Each ends on its first frame, so one run follows the last without a jump (mochi-base stand_relax.py).
 RESTING_LOOPS = {"stand_idle": ("standIdle", "stand")}
-# Moves played once from a pose and back to it, by file stem: (the app's action, the pose). Her jumps are made in
-# place, the room carrying her along the arc while she is in the air (mochi-base jump_clips.py).
-MOVES = {"jump_up": ("jumpUp", "stand"), "jump_down": ("jumpDown", "stand")}
+# Moves played once from a pose and back to it, by file stem: (the app's action, the pose). Her jumps and her hop
+# are made in place, the room carrying her along the arc while she is in the air (mochi-base jump_clips.py,
+# stand_moves.py); the crouch she wiggles in, her paw pats and her stretch stay where she stands.
+MOVES = {
+    "jump_up": ("jumpUp", "stand"), "jump_down": ("jumpDown", "stand"), "pounce": ("pounce", "stand"),
+    "bow": ("bow", "stand"), "pat": ("pat", "stand"), "stretch": ("stretch", "stand"),
+}
 # Her tail over a bed's rim (mochi-base bed_tail.py): per bed and rest pose of the app's, keyed `<bed>:<pose>`, a
 # whole theta whose tail bones are turned; only those bones are written.
 BED_TAILS = "bed_tails"
 TAIL_BONES = ["tail.001", "tail.002", "tail.003", "tail.004"]
+# In the donut her fore legs are laid too (on its rim), and her body lifts: per bed and pose, `<bed>:<pose>:lift`.
+BED_BONES = TAIL_BONES + ["upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"]
 # The walk: an in-place loop at 60 frames a second, made for this forward speed (m/s; mochi-base walk_fix.py).
 WALK = "walk"
 WALK_FPS = 60
@@ -268,12 +274,16 @@ def write_bed_tails(clips, names, frames, out):
     if not source.exists():
         return
     tails = np.load(source)
-    bones = [names.index(b) for b in TAIL_BONES]
-    beds = {}
+    bones = [names.index(b) for b in BED_BONES]
+    beds, lifts = {}, {}
     for key in tails.files:
-        bed, pose = key.split(":")
+        bed, pose, *lift = key.split(":")
+        if lift:
+            lifts.setdefault(bed, {})[pose] = round(float(tails[key]), 6)
+            continue
         beds.setdefault(bed, {})[pose] = local_quats(tails[key].astype(float), frames)[bones].round(6).tolist()
-    target.write_text(json.dumps({"bones": TAIL_BONES, "beds": beds}, separators=(",", ":")) + "\n")
+    body = {"bones": BED_BONES, "beds": beds, "lifts": lifts}
+    target.write_text(json.dumps(body, separators=(",", ":")) + "\n")
     print(f"bed tails: {', '.join(f'{bed} ({len(poses)})' for bed, poses in beds.items())}")
 
 
@@ -301,7 +311,7 @@ def write_coats(out, splats, verts, faces):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r8/app")
+    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r9/app")
     parser.add_argument("--clips", type=Path, default=BASE / "out/old/clips/stance")
     parser.add_argument("--skeleton", type=Path, default=BASE / "out/old/rig/skeleton.json")
     parser.add_argument("--resources", type=Path, default=RESOURCES)
