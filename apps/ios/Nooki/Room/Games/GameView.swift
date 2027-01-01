@@ -279,7 +279,7 @@ struct GameTray: View {
                 .id(hint)
         } else if bar != nil || dial != nil {
             // The hint's place stays while the game goes on, so the tray keeps its height between steps.
-            GoalHint(text: "")
+            GoalHint(text: " ")
                 .dynamicTypeSize(...GameView.overlayType)
                 .hidden()
                 .accessibilityHidden(true)
