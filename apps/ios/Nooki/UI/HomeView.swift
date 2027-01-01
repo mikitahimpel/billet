@@ -858,6 +858,13 @@ struct HomeView: View {
            let tab = HomeTab.allCases.first(where: { $0.title.lowercased() == name }) {
             state.tab = tab
         }
+        // `-openLink us/calendar` (any deep link's path) opens it as the link would, for screenshots without the
+        // system's "Open in Ourio?" that a link from outside raises.
+        if let path = UserDefaults.standard.string(forKey: "openLink"),
+           let url = URL(string: "ourio://\(path)"), let link = DeepLink(url: url) {
+            try? await Task.sleep(for: .seconds(2))
+            state.open(link)
+        }
         #endif
         reportOpened(state.room)
         await ShopView.prewarm(state.shop.offers)
