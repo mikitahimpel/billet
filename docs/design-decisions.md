@@ -87,5 +87,11 @@ not a fix.
 - The kitchen matches the living room: the same warm light, materials and palette, and a framing
   close enough to see the work surface. The flat, washed-out first version is rejected (30 Dec 2026,
   TF 85). It stays behind the `kitchen` flag until the owner likes it.
+- The kitchen's palette is B, sage doors and oak, on off-white walls and a pale stone worktop. Its
+  light is neutral daylight, not the room's warm cast: the dirty orange monochrome is rejected. The
+  worktop, board, food and dishes contrast. Nothing is blurred by depth of field. Wood shows its
+  grain, ceramic has a highlight, and the knife is steel (31 Dec 2026).
+- Every step's frame (board, hob, plating, result) is clean, with nothing cut by its edge
+  (31 Dec 2026).
 - The knife, the vegetables' textures, the finished dish and the result sheet are judged close up;
   a dish reads as what it is. Text never shows a placeholder for the partner's name (30 Dec 2026).
