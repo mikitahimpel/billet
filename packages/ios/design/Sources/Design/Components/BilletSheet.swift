@@ -639,7 +639,7 @@ extension View {
   /// A tab root's scroll edges, under the shared header: `TopEdgeVeil` at the top, which runs below
   /// the header, and the system's soft edge at the bottom.
   public func tabScrollEdges() -> some View {
-    modifier(SoftScrollEdges(ownTop: true)).modifier(TabTopEdge())
+    modifier(SoftScrollEdges(ownTop: true)).modifier(TopEdgeVeiling())
   }
 }
 
@@ -710,9 +710,10 @@ private struct ScrollHeader<Header: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     if #available(iOS 26, macOS 26, *), clearAtRest {
-      // No header of its own: the content runs up to the sheet's edge under the title, softened by
-      // the system's edge as everywhere else, with no ground of ours cutting it off below the bar.
-      content.ourioScrollEdges()
+      // No header of its own: the content runs up to the sheet's edge under the title and passes under
+      // the veil the tabs have. The system's soft edge stops above the bar's lower half, so a row
+      // read on between its Back and the title.
+      content.modifier(SoftScrollEdges(ownTop: true)).modifier(TopEdgeVeiling())
     } else if #available(iOS 26, macOS 26, *) {
       // A pinned header carries the sheet's ground itself, up through the title bar and fading out
       // below, so the rows never read through its chips or field.

@@ -40,6 +40,8 @@ private enum VeilMaterial: Hashable {
 struct TopEdgeVeil: View {
   /// The header's height from the screen's top: the content's top safe-area inset.
   let barHeight: CGFloat
+  /// The light shade of the page's ground over the blur; a glass sheet has no ground to shade with.
+  let shaded: Bool
 
   var body: some View {
     let height = barHeight + TopEdgeMetrics.tail
@@ -52,7 +54,9 @@ struct TopEdgeVeil: View {
               stops: maskStops(layer, height: height), startPoint: .top, endPoint: .bottom)
           }
       }
-      LinearGradient(stops: shadeStops(height: height), startPoint: .top, endPoint: .bottom)
+      if shaded {
+        LinearGradient(stops: shadeStops(height: height), startPoint: .top, endPoint: .bottom)
+      }
     }
     .frame(height: height, alignment: .top)
     .frame(maxWidth: .infinity)
@@ -76,11 +80,12 @@ struct TopEdgeVeil: View {
   }
 }
 
-/// Lays the veil over a tab root's scroll view, shown in step with how far its content has gone under the header:
-/// at rest nothing sits under the header, so there is nothing to veil. The header is a safe-area bar, so the scroll
-/// view's top inset is where the header ends.
-struct TabTopEdge: ViewModifier {
+/// Lays the veil over a scroll view under a bar, a tab root's shared header or a sheet's title bar, shown in step
+/// with how far its content has gone under the bar: at rest nothing sits under it, so there is nothing to veil. The
+/// bar is a safe-area bar or the navigation bar, so the scroll view's top inset is where it ends.
+struct TopEdgeVeiling: ViewModifier {
   @Environment(\.softScrollEdges) private var soft
+  @Environment(\.sheetGround) private var ground
   @State private var edge = ScrollTop()
 
   struct ScrollTop: Equatable {
@@ -99,7 +104,7 @@ struct TabTopEdge: ViewModifier {
       }
       .overlay(alignment: .top) {
         if soft {
-          TopEdgeVeil(barHeight: edge.inset)
+          TopEdgeVeil(barHeight: edge.inset, shaded: ground == .opaque)
             .ignoresSafeArea(edges: .top)
             .opacity(min(1, max(0, edge.under / TopEdgeMetrics.tail)))
             .allowsHitTesting(false)
