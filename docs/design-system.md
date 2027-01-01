@@ -214,7 +214,8 @@ sits only between a title and the line under it.
 | A filter or category | `FilterChip` |
 | A price in coins | `PriceButton(price, was:)`; a deal's old price sits inside it |
 | A small action inside a card or toast (Place, Undo) | `PillButton(title, symbol:)`, 36 pt tall with a 44 pt tap area, the price tag's height |
-| An action on a panel that floats over the room (Decorate's Done, Store, Undo) | `GlassPillButton(title, symbol:, prominent:)` on a panel drawn with `glass(_:role: .bar)`: the header's glass, no outline; `prominent` is honey glass for the panel's one main action |
+| An action on a panel that floats over the room (Decorate's Store, Undo) | `GlassPillButton(title, symbol:, prominent:)` on a panel drawn with `glass(_:role: .bar)`: the header's glass, no outline; `prominent` is honey glass for the panel's one main action |
+| A floating panel's confirm, and its rare or heavy actions (Decorate's Done, Reset room) | `GlassConfirmButton` at the panel's title row, the honey checkmark of a sheet's toolbar; `GlassIconMenu(label:) { }` beside it holds the rest, a destructive one asking first with the system's dialog |
 | A passing confirmation over the screen | `Toast { }`: card surface and padding, above the tab bar with `Space.m` to spare |
 | A first-run hint on a control | `.hint(tip, arrowEdge:, target:)`: a card drawn over Home with its arrow at the target, and a ring on it |
 | The same card outside TipKit | `Callout(symbol:title:message:close:)` on `.calloutBubble(pointer:)` |

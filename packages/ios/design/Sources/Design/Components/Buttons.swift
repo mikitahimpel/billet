@@ -178,6 +178,62 @@ extension GlassIconButton.Badge {
   }
 }
 
+/// The confirm of a panel over the room (Decorate): the honey checkmark of a sheet's toolbar, as a glass
+/// control of the header's size. Never "Done" in words (design-system rule 3).
+public struct GlassConfirmButton: View {
+  let label: String
+  let action: () -> Void
+
+  public init(label: String = "Done", action: @escaping () -> Void) {
+    self.label = label
+    self.action = action
+  }
+
+  public var body: some View {
+    Button(action: action) {
+      Image(systemName: "checkmark")
+        .font(.body.weight(.semibold))
+        .imageScale(.large)
+        .foregroundStyle(Ink.heroInk)
+        .frame(width: Size.control, height: Size.control)
+        .glass(.circle, tint: .honey, interactive: true)
+        .contentShape(.circle)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+  }
+}
+
+/// A glass control of the header's size that opens the system menu of `items`: the place for an
+/// action too rare or too heavy to stand on a panel as a button (Reset room).
+public struct GlassIconMenu<Items: View>: View {
+  let symbol: String
+  let label: String
+  let items: Items
+
+  public init(symbol: String = "ellipsis", label: String, @ViewBuilder items: () -> Items) {
+    self.symbol = symbol
+    self.label = label
+    self.items = items()
+  }
+
+  public var body: some View {
+    Menu {
+      items
+    } label: {
+      GlassSymbol(name: symbol)
+        .frame(width: Size.control, height: Size.control)
+        // As on `GlassMenuButton`: glass that took the touch would swallow the tap over the room.
+        .background { Color.clear.glass(.circle, role: .control).allowsHitTesting(false) }
+        .contentShape(.circle)
+    }
+    .menuIndicator(.hidden)
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+  }
+}
+
 extension GlassIconButton where Content == GlassSymbol {
   public init(symbol: String, label: String, badge: Badge = .none, action: @escaping () -> Void) {
     self.init(label: label, badge: badge, action: action) { GlassSymbol(name: symbol) }
@@ -455,6 +511,8 @@ public struct RowButtonStyle: ButtonStyle {
       HStack {
         GlassIconButton(symbol: "face.smiling", label: "How are you?") {}
         GlassIconButton(symbol: "tray", label: "Inbox", badge: .count(3)) {}
+        GlassIconMenu(label: "More") { Button("Reset room", role: .destructive) {} }
+        GlassConfirmButton {}
         PriceButton(120) {}
         PillButton("Place", symbol: "mappin") {}
       }

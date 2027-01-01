@@ -30,9 +30,11 @@ struct DecorPanel: View {
             } else {
                 closet
                     .padding(.top, Space.m)
-                actionRow
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.l)
+                if machine.book.undo != nil {
+                    undoButton(fullWidth: true)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, Space.l)
+                }
             }
         }
         .padding(CardMetrics.padding)
@@ -46,23 +48,35 @@ struct DecorPanel: View {
         .accessibilityIdentifier("decorPanel")
     }
 
-    /// Done sits level with the title and the hint runs under both at the card's full width; at accessibility sizes
-    /// Done takes the whole width under the words, so neither it nor the title is broken to fit beside the other.
+    /// The title, then what acts on the whole room: the menu with Reset room, and the confirm. The hint runs under
+    /// them at the card's full width.
     private var header: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: GlassMetrics.gap) {
                 title
-                hintLine
-                doneButton(fullWidth: true)
-            } else {
-                HStack(spacing: Space.m) {
-                    title
-                    Spacer(minLength: 0)
-                    doneButton(fullWidth: false).fixedSize()
-                }
-                hintLine
+                Spacer(minLength: 0)
+                if selected == nil { moreMenu }
+                GlassConfirmButton { done() }
+                    .accessibilityIdentifier("decorDone")
             }
+            hintLine
         }
+        .confirmationDialog(
+            "Put everything back where it first stood? What you bought is placed again where it fits.",
+            isPresented: $confirmingReset, titleVisibility: .visible
+        ) {
+            Button("Reset room", role: .destructive) { state.decor.send(.resetRoom) }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// Reset room is rare and undoes every move, so it waits in a menu and asks first.
+    private var moreMenu: some View {
+        GlassIconMenu(label: "More") {
+            Button("Reset room", systemImage: "arrow.counterclockwise", role: .destructive) { confirmingReset = true }
+                .accessibilityIdentifier("decorReset")
+        }
+        .accessibilityIdentifier("decorMore")
     }
 
     private var title: some View {
@@ -77,11 +91,6 @@ struct DecorPanel: View {
             .foregroundStyle(machine.verdict == .fits ? Ink.textSecondary : Ink.destructive)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func doneButton(fullWidth: Bool) -> some View {
-        GlassPillButton("Done", prominent: true, fullWidth: fullWidth) { done() }
-            .accessibilityIdentifier("decorDone")
     }
 
     private var hint: String {
@@ -252,27 +261,6 @@ struct DecorPanel: View {
             GlassPillButton("Undo", symbol: "arrow.uturn.backward", fullWidth: fullWidth) { state.decor.send(.undone) }
                 .accessibilityIdentifier("decorUndo")
         }
-    }
-
-    /// Reset and Undo at one width across the panel's insets; one under the other at the accessibility sizes.
-    @ViewBuilder private var actionRow: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: Space.s) { actionButtons }
-            } else {
-                HStack(spacing: Space.s) { actionButtons }
-            }
-        }
-        .confirmationDialog("Put everything back where it first stood? What you bought is placed again where it fits.", isPresented: $confirmingReset, titleVisibility: .visible) {
-            Button("Reset room", role: .destructive) { state.decor.send(.resetRoom) }
-            Button("Cancel", role: .cancel) {}
-        }
-    }
-
-    @ViewBuilder private var actionButtons: some View {
-        GlassPillButton("Reset room", symbol: "arrow.counterclockwise", fullWidth: true) { confirmingReset = true }
-            .accessibilityIdentifier("decorReset")
-        undoButton(fullWidth: true)
     }
 
     /// Decoded while the panel is built, so the art is drawn in the panel's first frame; cropped to the piece, so a
