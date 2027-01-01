@@ -277,6 +277,12 @@ struct GameTray: View {
                 .dynamicTypeSize(...GameView.overlayType)
                 .transition(.opacity)
                 .id(hint)
+        } else if bar != nil || dial != nil {
+            // The hint's place stays while the game goes on, so the tray keeps its height between steps.
+            GoalHint(text: " ")
+                .dynamicTypeSize(...GameView.overlayType)
+                .hidden()
+                .accessibilityHidden(true)
         }
         if let dial {
             GameDialControl(dial: dial, set: setDial)
@@ -323,6 +329,7 @@ private struct GoalHint: View {
             .font(.ourioCallout.weight(.medium))
             .foregroundStyle(Ink.glassGlyph)
             .multilineTextAlignment(.center)
+            .lineLimit(2, reservesSpace: true)
             .frame(maxWidth: .infinity)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
