@@ -108,7 +108,8 @@ final class PlateStation: KitchenStation {
         [plate + [-0.16, 0, 0.07], plate + [0.07, 0, 0.09], plate + [0.0, 0.06, -0.06]]
     }
 
-    var framing: (pad: Float, rise: Float) { (0.05, 0.35) }
+    /// Tight round the parts and the plate and steeply from above, so the foods are big enough to tap.
+    var framing: (pad: Float, rise: Float) { (0.01, 0.9) }
 
     var cue: GameCue? {
         switch state {

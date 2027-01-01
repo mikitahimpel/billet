@@ -156,7 +156,7 @@ final class ChopStation: KitchenStation {
     /// The knife's edge above the food's top while it aims: high enough to read as over the food rather than through it.
     private static let hover: Float = 0.036
     /// How far the cut parts move apart at a cut, each way: a gap that shows from the camera, so each cut reads.
-    private static let part: Float = 0.006
+    private static let part: Float = 0.01
     private static let guideOff: UInt32 = 0x5B3A28
     private static let guideOn: UInt32 = 0xF2C94C
 
@@ -228,13 +228,15 @@ final class ChopStation: KitchenStation {
         kit.deck.say("Swipe down or tap on the \(food.title.lowercased()) to cut")
     }
 
-    /// The whole board with a margin round it, its handle tab on the right included.
+    /// The food and the knife close, the board running past the frame at its ends: the board is the surface they lie
+    /// on, and the food is the game.
     var focus: [SIMD3<Float>] {
-        [center + [-0.085, 0, 0.02], center + [0.095, 0, 0.02], center + [0, 0.06, 0]]
+        [center + [-0.06, 0, 0.02], center + [0.06, 0, 0.02], center + [0, 0.04, 0]]
     }
 
-    /// Close and from above: the knife, the slices parting and the pieces landing are the game, and they are small.
-    var framing: (pad: Float, rise: Float) { (0.045, 0.6) }
+    /// Close and steeply from above: the knife, the slices parting and the pieces landing are the game, and they are
+    /// small. Steeper, the wall cabinets leave the frame and the board fills it.
+    var framing: (pad: Float, rise: Float) { (0.015, 1.1) }
 
     /// On the next line to cut, again whenever the player waits (`GameCoach`).
     var cue: GameCue? {
