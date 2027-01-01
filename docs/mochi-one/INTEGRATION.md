@@ -21,6 +21,13 @@ fur trained there before was blotchy and smeared. The r8 export cleans what show
 
 ![The tail, collar and throat before and after r8](../images/mochi-one/fur-r8-before-after.webp)
 
+The r9 export, on r8, with `fur/chin_shade.py`: close up on the window seat she still looked grimy round the neck.
+Dark red and grey splats inside the band (their neighbours at rest mostly red) take the band's red; and the chin's
+underside, trained dark from the reference renders' shading, which sitting bows over the front of the band as a grey
+blotch, takes the light fur's colour round it. Only colours change.
+
+![Sitting on the window seat, close: before and after r9](../images/mochi-one/fur-r9-before-after.webp)
+
 ## What she does in Labs mode
 
 | Her state | Drawn by | How |
@@ -121,7 +128,7 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 
 ```sh
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
-  --export ~/Developer/mochi-base/fur/out/oldshape/r8/app \
+  --export ~/Developer/mochi-base/fur/out/oldshape/r9/app \
   --clips ~/Developer/mochi-base/out/old/clips/stance   # stand_relax.py on clips/ground, the two sleep clips from clips/face,
                                                         # bed_tails.npz from fur/bed_tail.py on those clips
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
@@ -148,6 +155,9 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 - Lid bones, so she blinks.
 - A phone run: splats draw only on iOS 27 devices with Apple7 GPUs. Frame time and memory (about 189k splats).
 - The stills (hero, portraits, coat pickers, widgets) still come from the old models.
-- Fur faults left in r8: a 1–2 mm gap on her right shoulder where the white bib shows through from behind (a few
+- Fur faults left in r9: a 1–2 mm gap on her right shoulder where the white bib shows through from behind (a few
   pixels, seen from above and behind), and a few pale broad patches on her rump while she sits. Both need a fix in
   mochi-base and a new export.
+- Lying in the donut, where her tail crosses the ring's inner curve near her body, its fur is cut by the ring's mesh
+  and drawn speckled (a few pixels from the room camera, plain close up). `bed_tail.py` keeps the tail over a 10 mm
+  heightmap of the ring's top, which doesn't see the curve under it; it needs the ring's own mesh.
