@@ -363,6 +363,8 @@ private struct GameBar: View {
                 if type.isAccessibilitySize { Spacer(minLength: Space.s); value }
             }
             .lineLimit(1)
+            // The words keep their width and the meter gives way: a cut-off name says nothing.
+            .layoutPriority(1)
             track
             if !type.isAccessibilitySize { value }
         }
