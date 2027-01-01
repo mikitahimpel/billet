@@ -13,7 +13,6 @@
     let plusSheet: () -> AnyView
     @State private var showsPlus = false
     @State private var choice: QuizAnswer?
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.haptics) private var haptics
 
     public init(model: QuizModel, partner: String?, plusSheet: @escaping () -> AnyView) {
@@ -80,13 +79,10 @@
             .disabled(isRefreshing)
         }
       } else if let pinned, pinned.phase == .waiting {
+        // Nothing to do but wait: the bar's close is the way out, and changing the answers is the
+        // one quieter step left.
         BilletSheet(QuizCopy.title) {
           saved(pinned.pack)
-        } primary: {
-          PrimaryButton("Done") { dismiss() }
-        } secondary: {
-          SecondaryButton("Change my answers", style: .quiet) { model.send(.startTapped) }
-            .disabled(isRefreshing)
         }
       } else {
         BilletSheet(QuizCopy.title) {
@@ -144,6 +140,8 @@
       } actions: {
         QuizBothStates(partner: partner, paired: pack.paired)
           .padding(.top, Space.s)
+        SecondaryButton("Change my answers", style: .quiet) { model.send(.startTapped) }
+          .disabled(isRefreshing)
       }
     }
   }
@@ -168,25 +166,30 @@
   struct QuizIntroArt: View {
     let partner: String
 
-    private static let mine = ["🏡", "🌙", "🧳"]
-    private static let theirs = ["🏡", "☀️", "🧳"]
+    private struct Answer {
+      let symbol: String
+      let tint: Color
+    }
+
+    private static let home = Answer(symbol: "house.fill", tint: .sage)
+    private static let trip = Answer(symbol: "suitcase.fill", tint: .honey)
+    private static let mine = [home, Answer(symbol: "moon.fill", tint: .blushPink), trip]
+    private static let theirs = [home, Answer(symbol: "sun.max.fill", tint: .honeyBright), trip]
 
     var body: some View {
-      HStack(alignment: .top, spacing: Space.m) {
+      HStack(alignment: .top, spacing: Space.l) {
         slip(QuizCopy.you, Self.mine)
         slip(QuizCopy.shortName(partner), Self.theirs)
       }
       .accessibilityHidden(true)
     }
 
-    private func slip(_ name: String, _ emoji: [String]) -> some View {
-      VStack(spacing: Space.xs) {
-        ForEach(emoji.indices, id: \.self) { index in
-          Text(emoji[index])
-            .font(.ourioTitle)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Space.xxs)
-            .wellSurface()
+    private func slip(_ name: String, _ answers: [Answer]) -> some View {
+      VStack(spacing: Space.s) {
+        ForEach(answers.indices, id: \.self) { index in
+          RowIcon(
+            symbol: answers[index].symbol, tint: answers[index].tint, size: Size.cardMark,
+            style: .clay)
         }
         Text(name)
           .font(.ourioMicro)
@@ -241,15 +244,14 @@
     var body: some View {
       if let question {
         VStack(alignment: .leading, spacing: Space.m) {
-          Text(QuizCopy.emoji(topic: question.topic))
-            .font(.ourioLargeTitle)
-            .accessibilityHidden(true)
           Text(question.question)
             .font(.ourioTitle)
             .foregroundStyle(Ink.text)
             .fixedSize(horizontal: false, vertical: true)
-          if case .multi(_, _, let max) = question.kind {
-            Text(max == 1 ? "Pick one." : "Pick up to \(max).")
+          if case .multi(_, _, let max) = question.kind,
+            let hint = QuizCopy.pickHint(question: question.question, max: max)
+          {
+            Text(hint)
               .font(.ourioCaption)
               .foregroundStyle(Ink.textSecondary)
           }

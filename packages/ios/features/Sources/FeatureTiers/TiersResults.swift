@@ -91,7 +91,7 @@
 
     private func header(_ result: TierResult) -> some View {
       VStack(alignment: .leading, spacing: Space.xs) {
-        Text("\(game.theme.emoji) \(game.theme.title)")
+        Text(game.theme.title)
           .font(.ourioTitle)
           .foregroundStyle(Ink.text)
         Text(TiersCopy.sameRowHeader(result.sameRow.count, of: game.theme.cards.count))

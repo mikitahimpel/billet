@@ -27,18 +27,11 @@ public enum QuizCopy {
     }
   }
 
-  /// A question's picture, after its topic; an unknown topic gets the quiz's own bubble.
-  public static func emoji(topic: String) -> String {
-    switch topic {
-    case "little-things": "💌"
-    case "home": "🏡"
-    case "plans": "🗓️"
-    case "weekends": "☀️"
-    case "evenings": "🌙"
-    case "future": "🌱"
-    case "trips": "🧳"
-    default: "💬"
-    }
+  /// How many to pick, under a question with several choices; nil when the question already
+  /// says it ("Pick up to two for …"), so the page never says it twice.
+  public static func pickHint(question: String, max: Int) -> String? {
+    guard !question.hasPrefix("Pick") else { return nil }
+    return max == 1 ? "Pick one." : "Pick up to \(max)."
   }
 
   public static let savedTitle = "Your answers are saved"

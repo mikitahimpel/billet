@@ -158,6 +158,7 @@ public enum TiersCopy {
   public static let dropGame = "Drop this game"
   public static let dropTitle = "Drop this game?"
   public static let dropMessage = "Both lists go, for the two of you. This can't be undone."
+  public static let play = "Play"
   public static let rank = "Rank"
   public static let seeMyList = "See my list"
   public static let newList = "New tier list"
