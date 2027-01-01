@@ -38,7 +38,9 @@ not a fix.
 - A vertical scroll runs to the screen or sheet edge; margins are content margins, never padding
   that clips the scroll (30 Dec 2026, TF 85, Ourio Plus).
 - Nothing floats in the middle of the room's floor. The Home bottom is one row in one system: no
-  full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85).
+  full-width banner over the tab bar, no lone buttons at random heights (30 Dec 2026, TF 85). The same on
+  Moments: a note or a doodle comes from the tab bar's "+", and the wall card adds a photo only through its
+  "+" tile (1 Jan 2027, walk before build 89).
 - A page's blocks sit one gap apart (`Space.section`), the cards in a block `Space.item` apart, with one inset
   (`CardMetrics.padding`) for tiles and cards. A module card keeps two status lines' height whatever it says, so
   the tab never moves when its words arrive (design-system rule 20). A poster's title sits under its art,
