@@ -124,6 +124,15 @@ public struct ActionSlot<Primary: View, Secondary: View>: View {
   }
 }
 
+/// A slot's primary row on its own, for a sheet's system bottom bar.
+@MainActor protocol BarPrimary {
+  var barPrimary: AnyView { get }
+}
+
+extension ActionSlot: BarPrimary {
+  var barPrimary: AnyView { AnyView(primary) }
+}
+
 /// Which of a slot's actions to draw: a sheet's system bottom bar holds one row, so it takes the
 /// primary and the sheet's content ends with the quieter secondary.
 enum ActionSlotPart { case both, primary, secondary }
