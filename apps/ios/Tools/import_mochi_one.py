@@ -307,7 +307,7 @@ def write_coats(out, splats, verts, faces):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r8/app")
+    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r9/app")
     parser.add_argument("--clips", type=Path, default=BASE / "out/old/clips/stance")
     parser.add_argument("--skeleton", type=Path, default=BASE / "out/old/rig/skeleton.json")
     parser.add_argument("--resources", type=Path, default=RESOURCES)
