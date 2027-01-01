@@ -24,7 +24,9 @@
       BilletSheet("Calendar") {
         page
       } header: {
-        SheetSubtitle(text: Couple.dayLine(state.daysTogether))
+        if let days = state.daysTogether {
+          SheetSubtitle(text: Couple.dayLine(days))
+        }
         HStack(spacing: Space.s) {
           FilterChip("Soon", isSelected: !showsMonth) {
             withAnimation(Motion.spring(Motion.quick)) { showsMonth = false }
@@ -33,8 +35,12 @@
             withAnimation(Motion.spring(Motion.quick)) { showsMonth = true }
           }
         }
+        // On the header, inside the sheet's navigation stack: a toolbar on the sheet itself is
+        // never drawn, and on the content it would hide an empty state from the sheet's centring.
+        .addToolbarButton("Add an event") {
+          editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now)
+        }
       }
-      .addToolbarButton { editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now) }
       .sheet(item: $editing) { event in
         EventEditor(state: state, event: event, isNew: !us.events.contains { $0.id == event.id })
       }
@@ -94,10 +100,7 @@
           detail: item.date.formatted(.dateTime.weekday(.abbreviated).day().month(.wide)),
           symbol: item.icon.symbol, tint: item.icon.tint.color
         ) {
-          Chip(
-            Countdown.words(item.daysLeft),
-            style: item.daysLeft < 0
-              ? .quiet : (0...7).contains(item.daysLeft) ? .honey : .tinted(item.icon.tint.color))
+          Chip(Countdown.words(item.daysLeft))
         }
       }
       .buttonStyle(RowButtonStyle())
@@ -118,20 +121,23 @@
   }
 
   /// The nearest date as a card of its own: the number of days large, the date's name and day beside it.
+  /// The number is the countdown, so the card carries no countdown pill of its own.
   private struct NextUp: View {
     let item: Upcoming
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-      Card(warm: true) {
+      Card {
         HStack(spacing: Space.l) {
-          // At the accessibility sizes the large number would leave the name a few letters a line; the
-          // chip says how many days already.
+          // At the accessibility sizes the large number would leave the name a few letters a line, so
+          // the chip says how many days instead; beside the number it would say it twice.
           if !typeSize.isAccessibilitySize {
             countdown
           }
           VStack(alignment: .leading, spacing: Space.xxs) {
-            Chip(Countdown.words(item.daysLeft), symbol: item.icon.symbol, style: .honey)
+            if typeSize.isAccessibilitySize {
+              Chip(Countdown.words(item.daysLeft), symbol: item.icon.symbol, style: .honey)
+            }
             Text(item.title)
               .font(.ourioHeadline)
               .foregroundStyle(Ink.text)
@@ -151,6 +157,9 @@
           Image(systemName: item.icon.symbol)
             .font(.ourioTitle)
             .foregroundStyle(item.icon.tint.color)
+          Text(Countdown.words(0))
+            .font(.ourioCallout)
+            .foregroundStyle(Ink.textSecondary)
         } else {
           Text(item.daysLeft.formatted())
             .font(.ourioNumber.monospacedDigit())

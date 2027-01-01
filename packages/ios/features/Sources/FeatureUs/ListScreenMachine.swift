@@ -10,6 +10,8 @@ nonisolated enum ListScreenMachine: Machine {
   enum Sheet: Equatable, Sendable {
     case rename
     case confirmingDelete
+    case confirmingClear
+    case pickingTonight
     case editing(itemID: UUID)
     case addingTitle
     case addingPlace

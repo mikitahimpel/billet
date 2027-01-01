@@ -53,8 +53,6 @@
     @Environment(\.usServer) private var session
     @State private var filter = WatchFilter.all
     @State private var showsWatched = false
-    @State private var picking = false
-
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Three posters a row; two at the accessibility sizes, where a third left a title a few letters.
@@ -75,9 +73,6 @@
               .padding(.top, Space.s)
           }
         } else {
-          if canPick {
-            PrimaryButton("🍿 Pick tonight") { picking = true }
-          }
           filters
           let shown = list.open.filter(passes)
           if shown.isEmpty {
@@ -96,14 +91,6 @@
         guard let source = session?.titles else { return }
         await details.load(list.open.compactMap(\.media), from: source)
       }
-      .fullScreenCover(isPresented: $picking) {
-        PickTonightScreen(state: state, list: list, details: details)
-      }
-    }
-
-    /// Pick tonight is the pair's, so it needs the partner, and the server can switch it off.
-    private var canPick: Bool {
-      !list.open.isEmpty && session?.pickTonight != nil && PickTonightModel.isOn(state.remoteFlags)
     }
 
     private func bothWant(_ item: ListItem) -> Bool {
@@ -239,8 +226,7 @@
         path: item.media?.posterPath, title: item.text, size: .grid,
         caption: TitleCaption.card(
           year: item.media?.year ?? info?.summary.year, genre: info?.genres.first,
-          kind: item.media?.wireKind),
-        kind: item.media?.wireKind
+          kind: item.media?.wireKind)
       )
       .aspectRatio(2 / 3, contentMode: .fit)
       .corners(.inner)
@@ -270,10 +256,9 @@
     var showsTitle = true
     /// "2016 · Drama film", under the title on the drawn card.
     var caption: String?
-    var kind: ListMediaKind?
 
     var body: some View {
-      TitleArt(title: title, caption: caption, kind: kind, scale: scale, showsText: showsTitle)
+      TitleArt(title: title, caption: caption, scale: scale, showsText: showsTitle)
         .overlay {
           if let url = TmdbImage.url(path, size) {
             AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) {

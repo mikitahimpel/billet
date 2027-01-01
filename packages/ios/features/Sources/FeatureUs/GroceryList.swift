@@ -12,7 +12,6 @@
     let state: any UsHost
     var onTap: (ListItem) -> Void
     var onEdit: (ListItem) -> Void
-    var onClear: () -> Void
 
     private let catalog = GroceryCatalog.bundled
 
@@ -34,12 +33,7 @@
         }
         let bought = list.finished
         if !bought.isEmpty {
-          GrocerySectionLabel(title: "Bought", top: open.isEmpty ? 4 : 18) {
-            Button("Clear", action: onClear)
-              .font(.ourioCallout.weight(.semibold))
-              .foregroundStyle(Ink.accentText)
-              .buttonStyle(PressScaleStyle())
-          }
+          GrocerySectionLabel(title: "Bought", top: open.isEmpty ? 4 : 18)
           card(bought, done: true)
         }
       }

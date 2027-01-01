@@ -15,6 +15,7 @@
     let focusesField: Bool
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.usServer) private var session
     @State private var store: Store<ListScreenMachine>
     @State private var draft = ""
     @State private var reward: UUID?
@@ -83,10 +84,7 @@
                 GroceryList(
                   list: list, state: state,
                   onTap: { toggle($0, in: list) },
-                  onEdit: { store.send(.open(.editing(itemID: $0.id))) },
-                  onClear: {
-                    withAnimation(Motion.spring(0.25)) { state.us.clearDone(in: listID) }
-                  })
+                  onEdit: { store.send(.open(.editing(itemID: $0.id))) })
               } else {
                 if !list.open.isEmpty { openCard(list) }
                 finishedSection(list)
@@ -114,6 +112,11 @@
           ToolbarItemGroup(placement: .topBarLeading) {
             Menu {
               Button("Rename") { store.send(.open(.rename)) }
+              if list.kind.isChecklist, !list.finished.isEmpty {
+                Button("Clear bought", systemImage: "checkmark.circle", role: .destructive) {
+                  store.send(.open(.confirmingClear))
+                }
+              }
               Button("Delete list", role: .destructive) { store.send(.open(.confirmingDelete)) }
             } label: {
               Image(systemName: "ellipsis")
@@ -121,6 +124,15 @@
             .accessibilityLabel("List options")
           }
         }
+      } primary: {
+        if canPick(list) {
+          PrimaryButton("Pick tonight", symbol: "popcorn.fill") {
+            store.send(.open(.pickingTonight))
+          }
+        }
+      }
+      .fullScreenCover(isPresented: showing(.pickingTonight)) {
+        PickTonightScreen(state: state, list: list, details: watchDetails)
       }
       .sheet(
         item: shown {
@@ -150,17 +162,25 @@
       { opened in
         MovieCard(state: state, listID: listID, itemID: opened.id, details: watchDetails)
       }
-      .confirmationDialog(
-        "Delete this list?", isPresented: showing(.confirmingDelete), titleVisibility: .visible
+      .destructiveConfirmation(
+        "Delete this list?", message: "It disappears for both of you.", action: "Delete list",
+        isPresented: showing(.confirmingDelete)
       ) {
-        Button("Delete list", role: .destructive) {
-          state.us.deleteList(listID)
-          dismiss()
-        }
-        Button("Cancel", role: .cancel) {}
-      } message: {
-        Text("It disappears for both of you.")
+        state.us.deleteList(listID)
+        dismiss()
       }
+      .destructiveConfirmation(
+        "Clear what you bought?", message: "The ticked items leave the list for both of you.",
+        action: "Clear bought", isPresented: showing(.confirmingClear)
+      ) {
+        withAnimation(Motion.spring(0.25)) { state.us.clearDone(in: listID) }
+      }
+    }
+
+    /// Pick tonight is the pair's, so it needs the partner, and the server can switch it off.
+    private func canPick(_ list: UsList) -> Bool {
+      list.kind == .watch && !list.open.isEmpty && session?.pickTonight != nil
+        && PickTonightModel.isOn(state.remoteFlags)
     }
 
     private struct OpenedTitle: Identifiable {

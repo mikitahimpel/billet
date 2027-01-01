@@ -30,6 +30,16 @@
       } header: {
         SheetSubtitle(text: "Little hints for each other")
         chips
+      } primary: {
+        if mine {
+          PrimaryButton(String(localized: "Add a wish")) { adding = true }
+        }
+      } secondary: {
+        if mine {
+          SecondaryButton(String(localized: "Edit what I love"), style: .quiet) {
+            editingLoves = true
+          }
+        }
       }
       .task { await state.refreshGifts() }
       .sheet(isPresented: $adding) {
@@ -69,13 +79,8 @@
             text: String(
               localized:
                 "Paste a link or type a wish. \(otherName) can secretly pick one to gift you.")
-          ) {
-            PrimaryButton(String(localized: "Add a wish")) { adding = true }
-              .padding(.top, Space.s)
-          }
+          )
         } else {
-          AddRow(title: String(localized: "Add a wish")) { adding = true }
-            .cardSurface()
           ForEach(wishes) { wish in
             Button {
               editing = wish
@@ -219,21 +224,13 @@
 
     private var lovesSection: some View {
       let loves = us.loves(of: owner)
-      let rows = LovesRow.all.filter { mine || !loves[keyPath: $0.keyPath].isEmpty }
+      let filled = LovesRow.all.filter { !loves[keyPath: $0.keyPath].isEmpty }
+      let unfilled = LovesRow.all.filter { loves[keyPath: $0.keyPath].isEmpty }
       return VStack(alignment: .leading, spacing: Space.m) {
-        HStack {
-          Text(mine ? "What I love" : "\(otherName)'s cheat sheet")
-            .font(.ourioHeadline)
-            .foregroundStyle(Ink.text)
-          Spacer(minLength: 0)
-          if mine {
-            Button("Edit") { editingLoves = true }
-              .font(.ourioCallout.weight(.semibold))
-              .foregroundStyle(Ink.accentText)
-              .buttonStyle(PressScaleStyle())
-          }
-        }
-        if rows.isEmpty {
+        Text(mine ? "What I love" : "\(otherName)'s cheat sheet")
+          .font(.ourioHeadline)
+          .foregroundStyle(Ink.text)
+        if filled.isEmpty, !mine {
           Text("\(otherName) hasn't filled this in yet.")
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
@@ -241,25 +238,22 @@
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardSurface()
         } else {
-          VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.label) { index, row in
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(filled.enumerated()), id: \.element.label) { index, row in
               if index > 0 {
                 Hairline()
               }
-              let value = loves[keyPath: row.keyPath]
-              HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                UsIcon(glyph: row.icon, size: 26)
-                  .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-                Text(row.label)
-                  .font(.ourioCallout.weight(.semibold))
-                  .foregroundStyle(Ink.textSecondary)
-                Spacer(minLength: 12)
-                Text(value.isEmpty ? "—" : value)
-                  .font(.ourioCallout.weight(.semibold))
-                  .foregroundStyle(value.isEmpty ? Ink.textTertiary : Ink.text)
-                  .multilineTextAlignment(.trailing)
+              lovesRow(row, value: loves[keyPath: row.keyPath])
+            }
+            if mine, !unfilled.isEmpty {
+              if !filled.isEmpty {
+                Hairline()
               }
-              .padding(.vertical, Space.m)
+              Text(Self.unfilledLine(unfilled, nothingFilled: filled.isEmpty))
+                .font(.ourioCallout)
+                .foregroundStyle(Ink.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, Space.m)
             }
           }
           .padding(.horizontal, Space.l)
@@ -269,6 +263,30 @@
           .onTapGesture { if mine { editingLoves = true } }
         }
       }
+    }
+
+    private func lovesRow(_ row: LovesRow, value: String) -> some View {
+      HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+        UsIcon(glyph: row.icon, size: 26)
+          .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+        Text(row.label)
+          .font(.ourioCallout.weight(.semibold))
+          .foregroundStyle(Ink.textSecondary)
+        Spacer(minLength: 12)
+        Text(value)
+          .font(.ourioCallout.weight(.semibold))
+          .foregroundStyle(Ink.text)
+          .multilineTextAlignment(.trailing)
+      }
+      .padding(.vertical, Space.m)
+    }
+
+    /// The fields still empty, as one quiet line instead of a row of dashes each.
+    private static func unfilledLine(_ rows: [LovesRow], nothingFilled: Bool) -> String {
+      if nothingFilled {
+        return String(localized: "Fill in what you love: sizes, flowers, your coffee order.")
+      }
+      return String(localized: "\(rows.count) more to fill in")
     }
   }
 
