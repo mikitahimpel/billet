@@ -52,13 +52,15 @@ extension HomecomingLine {
     }
 }
 
-/// The homecoming line over the room, in the scene's label glass.
+/// The homecoming line, hung under the World's header row at its trailing end, below the cat it is about: the
+/// header's glass at a control's height, so it reads as part of the bar it grows out of.
 struct HomecomingLabel: View {
     let line: HomecomingLine
 
     var body: some View {
         HStack(spacing: Space.s) {
             Image(systemName: "heart.fill")
+                .foregroundStyle(Ink.glassGlyphSecondary)
             Text(line.text)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -67,8 +69,11 @@ struct HomecomingLabel: View {
         .foregroundStyle(Ink.glassGlyph)
         .padding(.horizontal, Space.l)
         .padding(.vertical, Space.s)
-        .frame(minHeight: 40)
+        .frame(minHeight: Size.control)
         .glass(.capsule, role: .bar)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("homecoming")
     }
 }
