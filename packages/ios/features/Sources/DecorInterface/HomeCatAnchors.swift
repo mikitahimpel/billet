@@ -19,8 +19,13 @@ public enum HomeCatAnchors {
   /// `CatSeats.gap` above it as on any surface, so she sits in the bed and not on its ring.
   public static let bedNestle: Float = bedSeat.y - (bedCenter.y + bedDish + Float(CatSeats.gap))
   /// Her origin on the window seat: on its cushion, whose top is 285 mm above the floor's top, as high above it
-  /// as she stands above the floor (9 mm), so her paws rest on it rather than in it.
-  public static let windowSeatTop: SIMD3<Float> = [-0.38, 0.308, 0.01]
+  /// as she stands above the floor (9 mm), so her paws rest on it rather than in it. Back along the cushion's
+  /// length, where she lies along it (`windowSeatTurn`): in its middle facing the room her fore paws hung over its
+  /// front edge by 3 cm sitting and 6-7 cm lying.
+  public static let windowSeatTop: SIMD3<Float> = [-0.35, 0.308, -0.05]
+  /// Her heading on the window seat against the room's way (`0.75 + π`): along the cushion, three quarters to the
+  /// room camera.
+  public static let windowSeatTurn: Float = -0.79
   /// Her origin on the cat tree's top platform: its pad's top is 378 mm above the floor's top, and she stands as
   /// high above it as above the floor (9 mm).
   public static let treeTop: SIMD3<Float> = [0.36, 0.401, -0.36]

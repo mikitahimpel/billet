@@ -76,7 +76,9 @@ public struct DecorRoom: Equatable, Sendable {
     anchorPieces: ["base-cattree"],
     visitFollows: [
       "ball": DecorFollow(piece: "base-rug", dx: -0.1, dz: 0.21, headRoom: Occupancy.noseReach),
-      "basket": DecorFollow(piece: "base-basket", dx: -0.08, dz: -0.09),
+      // Beside the basket towards the back wall, where the room camera sees her next to it: in front of its
+      // corner, the basket hid her body and her chest went into its rim.
+      "basket": DecorFollow(piece: "base-basket", dx: 0, dz: -0.17),
       "sill": DecorFollow(piece: "base-windowseat", dx: 0.16, dz: 0.04),
     ],
     minimumFree: 0.35)

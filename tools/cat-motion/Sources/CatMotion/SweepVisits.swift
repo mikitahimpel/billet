@@ -62,19 +62,22 @@ struct HomeVisits {
       let pounces = layout.canHop(from: layout.bedTakeoff(), to: stop)
       spots[.ball] = .init(
         id: "ball", path: [.init(at: from, move: .jump), .init(at: to, move: pounces ? .jump : .walk)],
-        rest: atan2(-(to.x - from.x), -(to.z - from.z)), play: true)
+        rest: restYaw - 0.7, play: true)
     }
     if open("basket"), let stop = layout.visitStop("basket") {
+      // DioramaScene.arrange: she faces the basket's middle.
+      let to = floored(stop)
+      let middle = PieceFrame("base-basket", in: layout)?.map([0.37, 0, 0.36]) ?? [0.37, 0, 0.36]
       spots[.basket] = .init(
-        id: "basket", path: [.init(at: from, move: .jump), .init(at: floored(stop, floorTop))], rest: atan2(-1, -1),
-        play: true)
+        id: "basket", path: [.init(at: from, move: .jump), .init(at: to)],
+        rest: atan2(-(middle.x - to.x), -(middle.z - to.z)), play: true)
     }
     if open("sill"), let seat = PieceFrame("base-windowseat", in: layout), let near = layout.visitStop("sill") {
       let top = seat.map(HomeCatAnchors.windowSeatTop)
       if let takeoff = takeoff(onto: top, near: near, in: layout), takeoff.depth == 0 {
         spots[.sill] = .init(
           id: "sill", path: [.init(at: from, move: .jump), .init(at: takeoff.at), .init(at: top, move: .jump)],
-          rest: restYaw + seat.yaw)
+          rest: restYaw + HomeCatAnchors.windowSeatTurn + seat.yaw)
       }
     }
     if let tree = PieceFrame("base-cattree", in: layout), let approach = layout.anchors().first {
