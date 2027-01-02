@@ -22,6 +22,11 @@ final class PlateStation: KitchenStation {
     private static let throwSpeed: Float = 0.25
     /// Shakes of the jar (changes of direction over the plate) that sprinkle the dish.
     private static let shakes = 3
+    /// The waiting parts' row in front of the board, in metres: clear of the plate's rim at 6 cm with a part's
+    /// half-width to spare, and short of the island's front edge.
+    private static let rowFront: Float = 0.092
+    /// From the first part to the last, centred on the plate.
+    private static let rowSpan: Float = 0.11
     private let kit: StationKit
     private let root: Entity
     private let plate: SIMD3<Float>
@@ -70,10 +75,12 @@ final class PlateStation: KitchenStation {
         root.group(at: plate).addChild(KitchenArt.part(.tool(vessel), vessel.rawValue))
         state = PlateMachine.start(ticket)
         puffs = Puffs(under: root)
-        // The parts wait at the island's left end, clear of the board's plate and of the hob on the right.
-        let row = KitchenPlaces.board + [-0.13, 0, -0.04]
+        // The parts wait in a row in front of the board, where the garnishes stand later: the frame then holds the
+        // plate close, with nothing off at the island's end to widen it.
+        let row = KitchenPlaces.board + [-Self.rowSpan / 2, 0, Self.rowFront]
+        let step = ticket.count > 1 ? Self.rowSpan / Float(ticket.count - 1) : 0
         for (i, food) in ticket.enumerated().reversed() {
-            let home = row + [Float(i % 2) * 0.05, 0, Float(i / 2) * 0.05 + Float(i % 2) * 0.03]
+            let home = row + [Float(i) * step, 0, 0]
             let model = FoodLook.make(food, Self.plateLook(looks[food] ?? .raw, food: food))
             model.scale = .init(repeating: 0.6)
             model.position = home
@@ -102,13 +109,14 @@ final class PlateStation: KitchenStation {
         }
     }
 
-    /// The waiting parts on the left, the plate and the garnishes' strip in front of it, and no more: the hob on the
+    /// The plate and the strip in front of it where the parts and then the garnishes wait, and no more: the hob on the
     /// right has no part in plating, and a wider frame makes the foods too small to tap.
     var focus: [SIMD3<Float>] {
-        [plate + [-0.16, 0, 0.07], plate + [0.07, 0, 0.09], plate + [0.0, 0.06, -0.06]]
+        [plate + [-0.09, 0, Self.rowFront], plate + [0.09, 0, Self.rowFront], plate + [0.0, 0.05, -0.06]]
     }
 
-    var framing: (pad: Float, rise: Float) { (0.05, 0.35) }
+    /// Tight round the parts and the plate and steeply from above, so the foods are big enough to tap.
+    var framing: (pad: Float, rise: Float) { (0.01, 0.9) }
 
     var cue: GameCue? {
         switch state {
@@ -234,6 +242,21 @@ final class PlateStation: KitchenStation {
         pose.translation = parts[index].home
         return pose
     }
+
+    #if DEBUG
+    /// Puts every part on the plate in the ticket's order, as taps would, for `-kitchen.stage`; the garnishes follow.
+    func plateForScreenshot() {
+        for index in parts.indices.sorted(by: { ticketOrder(parts[$0].food) < ticketOrder(parts[$1].food) }) {
+            parts[index].model.transform = stackPose(for: parts[index].model)
+            place(index)
+        }
+    }
+
+    private func ticketOrder(_ food: Food) -> Int {
+        guard case .placing(let plate) = state else { return 0 }
+        return plate.ticket.firstIndex(of: food) ?? 0
+    }
+    #endif
 
     private func place(_ index: Int) {
         let (next, outputs) = PlateMachine.transition(state, .placed(parts[index].food))

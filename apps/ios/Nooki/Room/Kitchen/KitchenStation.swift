@@ -156,7 +156,11 @@ final class ChopStation: KitchenStation {
     /// The knife's edge above the food's top while it aims: high enough to read as over the food rather than through it.
     private static let hover: Float = 0.036
     /// How far the cut parts move apart at a cut, each way: a gap that shows from the camera, so each cut reads.
-    private static let part: Float = 0.006
+    private static let part: Float = 0.01
+    /// The blade's middle along the knife model's length and the blade's length, in metres: the blade is the model's
+    /// -x end (`KitchenFinish`).
+    private static let bladeMiddle: Float = -0.045
+    private static let bladeLength: Float = 0.085
     private static let guideOff: UInt32 = 0x5B3A28
     private static let guideOn: UInt32 = 0xF2C94C
 
@@ -168,6 +172,9 @@ final class ChopStation: KitchenStation {
     private let cutGroup: Entity
     private let pieces: [Entity]
     private let knife: Entity
+    /// Soft contact shadows on the board: one under the blade, following it, and one under each piece once it shows.
+    private let bladeShade: Entity
+    private var pieceShades: [Entity] = []
     private var knifeX: Spring<SIMD2<Float>>
     private var knifeY: Spring<SIMD2<Float>>
     private var guides: [[ModelEntity]] = []
@@ -216,6 +223,19 @@ final class ChopStation: KitchenStation {
         let ready = boundaries.first ?? center.x
         knife = root.group(at: [ready, top + Self.hover, center.z])
         knife.addChild(knifeModel)
+        // On the board's face, where the food stands, lying along the blade as the knife above it lies.
+        let face = bounds.min.y
+        bladeShade = root.group(at: [ready, face, center.z])
+        let lying = bladeShade.group(at: [knifeModel.position.x, 0, knifeModel.position.z],
+                                     rotation: knifeModel.orientation)
+        lying.contactBlob(at: [Self.bladeMiddle, 0, 0], width: Self.bladeLength, depth: 0.016)
+        for piece in pieces {
+            let size = piece.visualBounds(relativeTo: root).extents
+            let shade = root.group(at: [piece.position(relativeTo: root).x, face, center.z])
+            shade.contactBlob(at: .zero, width: max(size.x, size.y) * 1.2, depth: size.z * 1.1)
+            shade.isEnabled = false
+            pieceShades.append(shade)
+        }
         knifeX = Spring(scalar: ready, stiffness: 380, damping: 30)
         knifeY = Spring(scalar: top + Self.hover, stiffness: 900, damping: 34)
         for x in boundaries {
@@ -228,13 +248,15 @@ final class ChopStation: KitchenStation {
         kit.deck.say("Swipe down or tap on the \(food.title.lowercased()) to cut")
     }
 
-    /// The whole board with a margin round it, its handle tab on the right included.
+    /// The food and the knife close, the board running past the frame at its ends: the board is the surface they lie
+    /// on, and the food is the game.
     var focus: [SIMD3<Float>] {
-        [center + [-0.085, 0, 0.02], center + [0.095, 0, 0.02], center + [0, 0.06, 0]]
+        [center + [-0.06, 0, 0.02], center + [0.06, 0, 0.02], center + [0, 0.04, 0]]
     }
 
-    /// Close and from above: the knife, the slices parting and the pieces landing are the game, and they are small.
-    var framing: (pad: Float, rise: Float) { (0.045, 0.6) }
+    /// Close and steeply from above: the knife, the slices parting and the pieces landing are the game, and they are
+    /// small. Steeper, the wall cabinets leave the frame and the board fills it.
+    var framing: (pad: Float, rise: Float) { (0.015, 1.1) }
 
     /// On the next line to cut, again whenever the player waits (`GameCoach`).
     var cue: GameCue? {
@@ -367,6 +389,13 @@ final class ChopStation: KitchenStation {
         knifeX.step(dt)
         knifeY.step(dt)
         knife.position = [knifeX.x, knifeY.x, center.z]
+        bladeShade.position.x = knifeX.x
+        for (piece, shade) in zip(pieces, pieceShades) {
+            shade.isEnabled = piece.isEnabled
+            let at = piece.visualBounds(relativeTo: root).center
+            shade.position.x = at.x
+            shade.position.z = at.z
+        }
         jiggle.step(dt)
         let squash = 1 + jiggle.x * 0.02
         whole.scale = [1 / squash, squash, 1 / squash]
@@ -385,10 +414,25 @@ final class ChopStation: KitchenStation {
             let label = "\(food.title) · \(left)"
             kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), label)
         }
-        guard let result, !reported, flights.isEmpty else { return nil }
+        guard let result, !reported, flights.isEmpty, !holds else { return nil }
         reported = true
         return result
     }
+
+    /// Set by `-kitchen.stage` (Debug builds): the step keeps its finished board on screen instead of moving on.
+    private var holds = false
+
+    #if DEBUG
+    /// Cuts the first `count` lines as a player's taps would, for `-kitchen.stage`; a finished board then holds.
+    func cutForScreenshot(_ count: Int) {
+        holds = true
+        for line in boundaries.indices.prefix(count) {
+            knifeX.goal = boundaries[line]
+            strike()
+            struck = false
+        }
+    }
+    #endif
 
     /// The next line's dashes are honey: the one the knife is on, or the first before any touch.
     private func lightGuides() {
@@ -512,6 +556,10 @@ final class PaceStation: KitchenStation {
         let front: Float = kind == .stir ? 0.1 : 0.04
         return [center + [-0.08, 0, front], center + [0.07, 0, front], center + [0, 0.11, 0]]
     }
+
+    /// Close and steep over the pot or bowl and the food in front of it, as the chop is framed: the default margin
+    /// left the food tiny and cut the appliances behind at the frame's edges.
+    var framing: (pad: Float, rise: Float) { (0.02, 0.9) }
 
     /// Shown again whenever the player waits (`GameCoach`).
     var cue: GameCue? {

@@ -92,6 +92,8 @@ not a fix.
   worktop, board, food and dishes contrast. Nothing is blurred by depth of field. Wood shows its
   grain, ceramic has a highlight, and the knife is steel (31 Dec 2026).
 - Every step's frame (board, hob, plating, result) is clean, with nothing cut by its edge
-  (31 Dec 2026).
+  (31 Dec 2026). The board and the worktop are surfaces and may run past the frame; food, dishes and tools stay
+  whole. The chop and plating are framed close and steep, and the served dish fills about 70% of the width
+  (1 Jan 2027).
 - The knife, the vegetables' textures, the finished dish and the result sheet are judged close up;
   a dish reads as what it is. Text never shows a placeholder for the partner's name (30 Dec 2026).

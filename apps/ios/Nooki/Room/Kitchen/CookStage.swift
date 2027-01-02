@@ -96,7 +96,38 @@ final class CookStage: GameStage {
         case .blend: station = BlendStation(foods: step.foods, kit: kit)
         case .plate: station = PlateStation(recipe: recipe, ticket: step.foods, looks: looks, kit: kit)
         }
+        #if DEBUG
+        if let stage = KitchenLaunch.stage { screenshot(stage, at: step) }
+        #endif
     }
+
+    #if DEBUG
+    /// Set for a step `-kitchen.stage` passes by: it ends at the next frame, done well.
+    private var playsAhead = false
+
+    /// Plays this step to the launch's stage and holds it there, or passes it by.
+    private func screenshot(_ stage: KitchenLaunch.Stage, at step: RecipeStep) {
+        switch stage {
+        case .chop1, .chop3:
+            guard step.technique == .chop, let chop = station as? ChopStation else {
+                playsAhead = true
+                return
+            }
+            chop.cutForScreenshot(stage == .chop1 ? 1 : .max)
+        case .plating, .plated:
+            guard step.technique == .plate, let plate = station as? PlateStation else {
+                playsAhead = true
+                return
+            }
+            if stage == .plated { plate.plateForScreenshot() }
+        case .hob:
+            let onHob = step.technique == .stir || step.technique == .fry
+            if !onHob { playsAhead = true }
+        case .result, .sheet:
+            playsAhead = true
+        }
+    }
+    #endif
 
     private func plated() {
         station?.remove()
@@ -111,6 +142,9 @@ final class CookStage: GameStage {
         react(to: done.dish)
         let stars = String(repeating: "★", count: done.dish.stars)
         deck.say(done.dish.burnt ? "\(recipe.title), a little burnt" : "\(recipe.title) \(stars)")
+        #if DEBUG
+        if KitchenLaunch.stage == .sheet { send(.keep) }
+        #endif
     }
 
     /// What she makes of the dish on the island (docs/kitchen-cooking.md, "What the cat does").
@@ -148,11 +182,11 @@ final class CookStage: GameStage {
             let pad = station.framing.pad
             return points + [center + [-pad, 0, 0], center + [pad, 0, 0], center + [0, pad * 0.6, 0]]
         }
-        // The served dish close and from a little above, so it reads at a glance, on the whole board with a margin
-        // (its handle tab on the right); she stays out of this frame rather than standing cut in half at its edge,
-        // and comes back into view with the room.
+        // The served dish close and from above, about seven tenths of the screen across, so it reads at a glance; the
+        // board it stands on may run past the frame. She stays out of this frame rather than standing cut in half at
+        // its edge, and comes back into view with the room.
         let plate = KitchenPlaces.board
-        return [plate + [-0.09, 0, 0.05], plate + [0.1, 0, 0.05], plate + [0, 0.07, -0.03]]
+        return [plate + [-0.065, 0, 0.03], plate + [0.065, 0, 0.03], plate + [0, 0.05, -0.02]]
     }
 
     var seat: SIMD3<Float>? { CookingKitchen.catSeat }
@@ -160,7 +194,7 @@ final class CookStage: GameStage {
     /// The served dish is looked at from higher, into the plate.
     var rise: Float { station?.framing.rise ?? Self.servedRise }
 
-    private static let servedRise: Float = 0.45
+    private static let servedRise: Float = 0.8
 
     var cue: GameCue? { station?.cue }
 
@@ -221,6 +255,13 @@ final class CookStage: GameStage {
             begin(step)
             return
         }
+        #if DEBUG
+        if playsAhead {
+            playsAhead = false
+            send(.stepDone(StepResult(score: 100)))
+            return
+        }
+        #endif
         guard let station, let result = station.update(dt) else { return }
         send(.stepDone(result))
     }
