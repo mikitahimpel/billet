@@ -228,7 +228,8 @@ final class DrawGuessModel {
             case .solved?: endedMine ? "\(partner.sentenceStart) solved it" : "Solved! Your turn to draw"
             case .givenUp?, .open?, nil: "Draw a riddle for \(partner.subject)"
             }
-        case .unpaired: "Pair up to play"
+        // What the game is, like every other card's line; pairing is asked for on its sheet.
+        case .unpaired: "Draw a word, guess a word"
         case .offline: "Offline · try again soon"
         }
     }

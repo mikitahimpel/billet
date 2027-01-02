@@ -32,6 +32,10 @@ extension Color {
   public static let lilac = Color(hex: 0xB79BE0)
   /// Play and the outdoors.
   public static let sage = Color(hex: 0x9CBD76)
+  /// Warm ranks below sage on a scale of colours, such as a tier list's C.
+  public static let terracotta = Color(hex: 0xD98A63)
+  /// The lowest of a warm scale, such as a tier list's D.
+  public static let sand = Color(hex: 0xE3C9A0)
 
   /// A colour a drawing carries as `#RRGGBB`: the sender's ink, which may be one this build
   /// doesn't sell. Nil when the rest after the first character isn't hex.
