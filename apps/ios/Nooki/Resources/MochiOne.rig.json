@@ -460,6 +460,62 @@
     -0.13532
    ],
    "parent": "hand.R"
+  },
+  {
+   "name": "lidLeft",
+   "head": [
+    0.022274,
+    0.190521,
+    -0.132703
+   ],
+   "tail": [
+    0.022274,
+    0.200521,
+    -0.132703
+   ],
+   "parent": "spine.006"
+  },
+  {
+   "name": "lidLeftLow",
+   "head": [
+    0.022274,
+    0.190521,
+    -0.132703
+   ],
+   "tail": [
+    0.022274,
+    0.200521,
+    -0.132703
+   ],
+   "parent": "spine.006"
+  },
+  {
+   "name": "lidRight",
+   "head": [
+    -0.025107,
+    0.191269,
+    -0.13024
+   ],
+   "tail": [
+    -0.025107,
+    0.201269,
+    -0.13024
+   ],
+   "parent": "spine.006"
+  },
+  {
+   "name": "lidRightLow",
+   "head": [
+    -0.025107,
+    0.191269,
+    -0.13024
+   ],
+   "tail": [
+    -0.025107,
+    0.201269,
+    -0.13024
+   ],
+   "parent": "spine.006"
   }
  ],
  "eyes": [
@@ -476,6 +532,10 @@
   "tail0": "tail.001",
   "tail1": "tail.002",
   "tail2": "tail.003",
-  "tail3": "tail.004"
+  "tail3": "tail.004",
+  "lidLeft": "lidLeft",
+  "lidLeftLow": "lidLeftLow",
+  "lidRight": "lidRight",
+  "lidRightLow": "lidRightLow"
  }
 }

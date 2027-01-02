@@ -147,7 +147,7 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 
 ```sh
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
-  --export ~/Developer/mochi-base/fur/out/oldshape/r9/app \
+  --export ~/Developer/mochi-base/fur/out/oldshape/r10/app \
   --clips ~/Developer/mochi-base/out/old/clips/stance   # stand_relax.py on clips/ground, the two sleep clips from clips/face,
                                                         # bed_tails.npz from fur/bed_tail.py on those clips,
                                                         # then fur/sit_tail_floor.py on stand_to_sit

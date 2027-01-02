@@ -246,7 +246,8 @@ def import_clips(clips, skeleton, out):
     names = [b["name"] for b in bones]
     frames = np.array([np.array(b["rest"])[:3, :3] for b in bones])
     rig = json.loads((out / f"{NAME}.rig.json").read_text())
-    assert [b["name"] for b in rig["bones"]] == names, "the export's rig and skeleton.json differ in bones"
+    # The export's rig may carry bones after the skeleton's that no clip turns (her lids, which CatOneBody turns).
+    assert [b["name"] for b in rig["bones"]][:len(names)] == names, "the export's rig and skeleton.json differ in bones"
     for old in out.glob(f"{NAME}.*.clip.json"):
         old.unlink()
     (out / f"{NAME}.holds.json").unlink(missing_ok=True)
@@ -311,7 +312,7 @@ def write_coats(out, splats, verts, faces):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r9/app")
+    parser.add_argument("--export", type=Path, default=BASE / "fur/out/oldshape/r10/app")
     parser.add_argument("--clips", type=Path, default=BASE / "out/old/clips/stance")
     parser.add_argument("--skeleton", type=Path, default=BASE / "out/old/rig/skeleton.json")
     parser.add_argument("--resources", type=Path, default=RESOURCES)
