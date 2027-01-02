@@ -72,14 +72,7 @@ public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: 
           // At accessibility sizes one line holds a few letters of a name.
           .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
         if let tag {
-          HStack(spacing: Space.xs) {
-            Circle().fill(tag.color).frame(width: Space.s, height: Space.s)
-              .accessibilityHidden(true)
-            Text(tag.title)
-              .font(.ourioMicro)
-              .foregroundStyle(Ink.textSecondary)
-              .lineLimit(1)
-          }
+          tag
         } else if let subtitle {
           Text(subtitle)
             .font(.ourioCaption)
@@ -112,13 +105,26 @@ public struct ItemCard<Art: View, Leading: View, Trailing: View, Footer: View>: 
   }
 }
 
-public struct ItemTag: Sendable {
+/// What kind of thing an item is, such as its rarity: a dot of its colour and its name in quiet ink,
+/// under an `ItemCard`'s name or a row's.
+public struct ItemTag: View, Sendable {
   let title: String
   let color: Color
 
   public init(_ title: String, color: Color) {
     self.title = title
     self.color = color
+  }
+
+  public var body: some View {
+    HStack(spacing: Space.xs) {
+      Circle().fill(color).frame(width: Space.s, height: Space.s)
+        .accessibilityHidden(true)
+      Text(title)
+        .font(.ourioMicro)
+        .foregroundStyle(Ink.textSecondary)
+        .lineLimit(1)
+    }
   }
 }
 

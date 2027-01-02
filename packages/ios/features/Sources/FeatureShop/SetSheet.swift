@@ -27,15 +27,6 @@
     var body: some View {
       BilletSheet(pieces.name, size: .fit) {
         VStack(alignment: .leading, spacing: Space.item) {
-          HStack(spacing: Space.s) {
-            if let quote, quote.sum > quote.price {
-              Chip(
-                "−\(Int(((1 - Double(quote.price) / Double(quote.sum)) * 100).rounded()))%",
-                style: .honey)
-            }
-            Chip("\(items.count) pieces")
-          }
-
           art
 
           Text(pieces.blurb)
@@ -56,8 +47,20 @@
             .fixedSize(horizontal: false, vertical: true)
           }
         }
+      } header: {
+        // The set's labels on one line under its name, not over its picture.
+        HStack(spacing: Space.s) {
+          if let quote, quote.sum > quote.price {
+            Chip(
+              "−\(Int(((1 - Double(quote.price) / Double(quote.sum)) * 100).rounded()))%",
+              style: .honey)
+          }
+          Chip("\(items.count) pieces")
+        }
       } primary: {
         actions
+      } secondary: {
+        EmptyView()
       }
       .onAppear { state.shop.offerViewed(pieces.id) }
       // A buy the coins don't cover opens the Coins sheet, which can't show over this one.
@@ -104,9 +107,8 @@
             .font(.ourioHeadline)
             .foregroundStyle(Ink.text)
             .fixedSize(horizontal: false, vertical: true)
-          Text(item.rarity.title)
-            .font(.ourioCaption)
-            .foregroundStyle(item.rarity == .common ? Ink.textSecondary : item.rarity.tint)
+          // A dot of the rarity's colour, as on the grid's tiles, not the name in it.
+          ItemTag(item.rarity.title, color: item.rarity.tint)
         }
         .frame(maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, alignment: .leading)
 

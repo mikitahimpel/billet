@@ -88,8 +88,7 @@
         Chip("Owned", symbol: "checkmark").fixedSize()
       } else if let quote, quote.price > 0, quote.sum > quote.price {
         DiscountRibbon(
-          percent: Int(((1 - Double(quote.price) / Double(quote.sum)) * 100).rounded()),
-          saves: quote.sum - quote.price
+          percent: Int(((1 - Double(quote.price) / Double(quote.sum)) * 100).rounded())
         )
         .fixedSize()
       }
@@ -125,14 +124,14 @@
     }
   }
 
+  /// The discount once: the price beside it already shows the old sum struck through.
   private struct DiscountRibbon: View {
     let percent: Int
-    let saves: Int
 
     var body: some View {
-      Chip("−\(percent)% · save \(saves)", style: .honey)
+      Chip("−\(percent)%", style: .honey)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(percent) percent off, saves \(saves) coins")
+        .accessibilityLabel("\(percent) percent off")
     }
   }
 #endif

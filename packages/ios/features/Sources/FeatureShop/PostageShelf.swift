@@ -3,12 +3,14 @@
   import ShopInterface
   import SwiftUI
 
-  /// The Shop's stamps and seals for notes, in the ink shelf's cards: the art, its name and the price pill, or
-  /// "Owned" once the pair unlocked it. A buy plays the purchase moment like an ink.
+  /// The Shop's stamps and seals for notes, in the ink shelf's cards: the art, its name and its price as a
+  /// label, or "Owned" once the pair unlocked it. A card opens its sheet, which holds the one honey buy, so a
+  /// shelf of a dozen prices isn't a dozen honey buttons. A buy plays the purchase moment like an ink.
   struct PostageShelf: View {
     let state: any ShopHost
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var opened: NotePostage?
 
     private var columns: [GridItem] {
       Array(
@@ -20,6 +22,13 @@
       VStack(alignment: .leading, spacing: Space.m) {
         shelf("Stamps", NotePostage.stamps)
         shelf("Seals", NotePostage.seals)
+      }
+      .sheet(item: $opened) { postage in
+        PostageUnlockSheet(postage: postage, shop: state.shop) {
+          // Short of coins the buy asks for Coins, which shows once this sheet has gone.
+          opened = nil
+          state.shop.buy(postage)
+        }
       }
     }
 
@@ -36,7 +45,22 @@
 
     private func card(_ postage: NotePostage) -> some View {
       let owned = postage.isOwned(state.shop.owned)
-      return VStack(spacing: Space.s) {
+      return Button {
+        opened = postage
+      } label: {
+        face(postage, owned: owned)
+      }
+      .buttonStyle(PressScaleStyle())
+      .disabled(owned)
+      .accessibilityLabel(
+        owned ? "\(postage.name), owned" : "\(postage.name), \(postage.price) coins"
+      )
+      .accessibilityHint(owned ? "" : "Opens it to unlock")
+      .accessibilityIdentifier("shopPostage-\(postage.id)")
+    }
+
+    private func face(_ postage: NotePostage, owned: Bool) -> some View {
+      VStack(spacing: Space.s) {
         PostageArtView(postage, size: 56)
           .frame(height: Size.button)
           .accessibilityHidden(true)
@@ -51,9 +75,9 @@
           if owned {
             Chip("Owned", symbol: "checkmark")
           } else {
-            Design.PriceButton(
-              postage.price, label: "Unlock \(postage.name), \(postage.price) coins"
-            ) { state.shop.buy(postage) }
+            CoinPrice(price: postage.price)
+              .font(.ourioCallout)
+              .foregroundStyle(Ink.textSecondary)
           }
         }
         .frame(minHeight: Size.control)
@@ -61,9 +85,7 @@
       .padding(CardMetrics.padding)
       .frame(maxWidth: .infinity)
       .cardSurface()
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(postage.name)
-      .accessibilityIdentifier("shopPostage-\(postage.id)")
+      .contentShape(.rect)
     }
   }
 #endif
