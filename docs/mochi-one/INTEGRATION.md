@@ -60,6 +60,21 @@ her at the chin, only her head and back showing. In the donut the solve also tur
 (`lifts` in the same file, model metres): sitting 11 mm, lying 42 mm, her fore paws on the ring. On a way the lift
 goes evenly from one pose's to the next's and only her tail and legs are solved, so she rises with no bobbing.
 
+Where she goes in the living room, as the contact sheet before build 89 showed it:
+- the yarn basket: she stood at floor height less the room's 9 mm (`DioramaScene` put the visit's end at 0.014),
+  and in front of its corner, so the basket hid her body and her chest went into its rim. She now stands beside it
+  towards the back wall (`DecorRoom.home`'s basket follow) at floor height, facing it, three quarters to the camera.
+- the ball: her heading was the way she came from her bed, her back to the room camera for the ball and her tricks;
+  she turns between the ball and the camera (`DioramaScene.ballRest`).
+- the window seat: in the cushion's middle facing the room her fore paws hung 3 cm over its front edge sitting and
+  6-7 cm lying; she sits back along its length (`HomeCatAnchors.windowSeatTop`, `windowSeatTurn`), clear of the
+  window's frame for her tail.
+- the shop's cat bed: asleep her fur went through its front wall, speckled; there her body is lifted too (26 mm,
+  `bed_tail.py` `body_poses`).
+- her tricks peak more: a higher pounce, the pat's paw higher, a wider bow wiggle, a longer stretch.
+
+![Before and after, the tiles that changed](../images/mochi-one/sheet-89-before-after.webp)
+
 On a rug the walker keeps her on the floor, a centimetre under its top, and her paws sank into its pile, showing as
 a pale fringe: `CatRoom.standOnRug` raises her model onto the top of the flat piece under her (`FlatSurface`), eased
 over about a step at its edge. The sweep raises her the same way.
@@ -150,7 +165,8 @@ xcodebuild test ... -only-testing:OurioTests/CatClipTests -only-testing:OurioTes
 
 ## What is left
 
-- A round sleeping curl (needs lid bones and a curl corrective), turns, jumps and the habits and tricks; each one, once exported, replaces the old body
+- A sleep that reads as asleep: a round curl with her eyes shut. Her sleep is a lying pose, chin on her paws, and
+  with no lid bones her eyes stay open. Needs lid bones and a curl corrective, turns, jumps and the habits and tricks; each one, once exported, replaces the old body
   or the behaviour-only version for that move.
 - Lid bones, so she blinks.
 - A phone run: splats draw only on iOS 27 devices with Apple7 GPUs. Frame time and memory (about 189k splats).

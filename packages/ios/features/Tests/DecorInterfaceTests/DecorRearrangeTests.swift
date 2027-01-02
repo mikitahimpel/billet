@@ -74,7 +74,7 @@ import Testing
   @Test func aTurnedPieceTurnsItsFollowedSpots() {
     let turned = fresh.putting(at("base-basket", 7, 7, 2))
     let visit = turned.point(of: DecorRoom.home.visitFollows["basket"]!)!
-    #expect(abs(visit.x - 0.43) < 0.001 && abs(visit.z - 0.44) < 0.001)
+    #expect(abs(visit.x - 0.35) < 0.001 && abs(visit.z - 0.52) < 0.001)
   }
 
   @Test func storedFurnitureIsInTheClosetAndHasNoSpot() {

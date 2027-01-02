@@ -424,20 +424,30 @@ final class DioramaScene: CatRoom {
         lampLight.components.set(PointLightComponent(color: UIColor(hex: 0xFFC27A), intensity: 700, attenuationRadius: 0.7))
     }
 
+    /// The yarn basket's middle as the room stands it.
+    private static let basketMiddle: SIMD3<Float> = [0.37, 0, 0.36]
+
+    /// Her heading at `at` to face `point` (heading 0 faces -z).
+    private static func facing(_ point: SIMD3<Float>, from at: SIMD3<Float>) -> Float {
+        atan2(-(point.x - at.x), -(point.z - at.z))
+    }
+
     /// Where a tap or double tap sends her from the bed, each path starting where she sits in it.
     private func buildVisits() {
         // Pounce: out of the bed, then a short leap onto the ball's spot; it bounces under her pats.
         let pounceFrom: SIMD3<Float> = [0.0, 0.023, 0.19], pounceTo: SIMD3<Float> = [-0.1, 0.023, 0.26]
         ballVisit = .init(id: "ball", path: [.init(at: pounceFrom, move: .jump), .init(at: pounceTo, move: .jump)],
-                          rest: atan2(-(pounceTo.x - pounceFrom.x), -(pounceTo.z - pounceFrom.z)), play: true,
+                          rest: Self.ballRest, play: true,
                           arrive: { [unowned self] in bounce(toyBall, spins: true) })
-        basketVisit = .init(id: "basket", path: [.init(at: [0.16, 0.023, 0.16], move: .jump), .init(at: [0.27, 0.014, 0.26])],
-                            rest: atan2(-1, -1), play: true, arrive: { [unowned self] in bounce(yarn, spins: false) })
+        let basketStop: SIMD3<Float> = [0.37, 0.023, 0.19]
+        basketVisit = .init(id: "basket", path: [.init(at: [0.16, 0.023, 0.16], move: .jump), .init(at: basketStop)],
+                            rest: Self.facing(Self.basketMiddle, from: basketStop), play: true,
+                            arrive: { [unowned self] in bounce(yarn, spins: false) })
         sillVisit = .init(id: "sill", path: [
             .init(at: [-0.12, 0.023, 0.1], move: .jump),
             .init(at: [-0.24, 0.023, 0.04]),
             .init(at: HomeCatAnchors.windowSeatTop, move: .jump),
-        ], rest: 0.75 + .pi)
+        ], rest: Self.restYaw + HomeCatAnchors.windowSeatTurn)
     }
 
     // MARK: - Arranging
@@ -463,6 +473,10 @@ final class DioramaScene: CatRoom {
     private static let candleLightHome: SIMD3<Float> = [-0.37, 0.33, 0.38]
     private static let lampLightHome: SIMD3<Float> = [-0.15, 0.314, -0.34]
     private static let restYaw: Float = 0.75 + .pi
+    /// At the ball she turns between the ball and the room camera, three quarters to it, the ball ahead on her left:
+    /// her heading there was the way she came from her bed, and she played with the ball, and did her tricks, with her
+    /// back to the camera.
+    private static let ballRest: Float = restYaw - 0.7
     /// Where her one body stands in the donut bed from her standing origin there, room units in her frame: 10 mm
     /// ahead, 2 mm to her left and 9 mm down, so all four paws rest on the dish and the ring's inner slope, within
     /// 3 mm (read off `tools/cat-motion/run.sh tops base-donutbed` against her standing paws).
@@ -504,14 +518,16 @@ final class DioramaScene: CatRoom {
             let pounces = next.canHop(from: spawn, to: (Double(to.x), Double(to.z)))
             ballVisit = .init(
                 id: "ball", path: [.init(at: from, move: .jump), .init(at: to, move: pounces ? .jump : .walk)],
-                rest: atan2(-(to.x - from.x), -(to.z - from.z)), play: true,
+                rest: Self.ballRest, play: true,
                 arrive: { [unowned self] in bounce(toyBall, spins: true) })
         } else {
             missing.insert(.ball)
         }
-        if let to = stop("basket", height: 0.014) {
+        if let to = stop("basket") {
+            let middle = PieceFrame("base-basket", in: next)?.map(Self.basketMiddle) ?? Self.basketMiddle
             basketVisit = .init(
-                id: "basket", path: [.init(at: from, move: .jump), .init(at: to)], rest: atan2(-1, -1), play: true,
+                id: "basket", path: [.init(at: from, move: .jump), .init(at: to)], rest: Self.facing(middle, from: to),
+                play: true,
                 arrive: { [unowned self] in bounce(yarn, spins: false) })
         } else {
             missing.insert(.basket)
@@ -523,7 +539,7 @@ final class DioramaScene: CatRoom {
             sillVisit = .init(
                 id: "sill",
                 path: [.init(at: from, move: .jump), .init(at: takeoff.at), .init(at: top, move: .jump)],
-                rest: Self.restYaw + seat.yaw)
+                rest: Self.restYaw + HomeCatAnchors.windowSeatTurn + seat.yaw)
         } else {
             missing.insert(.sill)
         }
