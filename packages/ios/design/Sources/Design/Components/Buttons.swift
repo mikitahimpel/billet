@@ -330,40 +330,63 @@ public struct RetryButton: View {
 /// The secondary action in a tight slot, beside or instead of a `PriceButton` and at its height:
 /// Place on an owned item, a compact retry in a row.
 public struct PillButton: View {
+  public enum Style: Sendable {
+    /// Honey words in a capsule with a honey rim.
+    case outlined
+    /// The text colour on a raised capsule, no rim: one of several lesser actions beside an
+    /// outlined or honey one, so the screen keeps one accent.
+    case quiet
+  }
+
   let title: String
   let symbol: String?
   let fullWidth: Bool
+  let style: Style
   let action: () -> Void
 
   /// `fullWidth` fills its cell, so pills in a grid come out the same width.
   public init(
-    _ title: String, symbol: String? = nil, fullWidth: Bool = false, action: @escaping () -> Void
+    _ title: String, symbol: String? = nil, fullWidth: Bool = false, style: Style = .outlined,
+    action: @escaping () -> Void
   ) {
     self.title = title
     self.symbol = symbol
     self.fullWidth = fullWidth
+    self.style = style
     self.action = action
   }
 
   public var body: some View {
     Button(action: action) { ButtonLabel(title: title, symbol: symbol) }
-      .buttonStyle(PillButtonStyle(fullWidth: fullWidth))
+      .buttonStyle(PillButtonStyle(fullWidth: fullWidth, style: style))
   }
 }
 
 public struct PillButtonStyle: ButtonStyle {
   var fullWidth: Bool
+  var style: PillButton.Style
   @Environment(\.isEnabled) private var isEnabled
 
-  public init(fullWidth: Bool = false) { self.fullWidth = fullWidth }
+  public init(fullWidth: Bool = false, style: PillButton.Style = .outlined) {
+    self.fullWidth = fullWidth
+    self.style = style
+  }
 
   public func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .modifier(PillFace(look: isEnabled ? .outlined : .disabled, fills: fullWidth))
+      .modifier(PillFace(look: look, fills: fullWidth))
       .frame(minHeight: Size.control)
       .contentShape(.rect)
       .scaleEffect(configuration.isPressed ? 0.97 : 1)
       .animation(Motion.spring(0.2), value: configuration.isPressed)
+  }
+
+  private var look: PillFace.Look {
+    guard isEnabled else { return .disabled }
+    switch style {
+    case .outlined: return .outlined
+    case .quiet: return .quiet
+    }
   }
 }
 
@@ -416,7 +439,7 @@ public struct GlassPillButton: View {
 }
 
 struct PillFace: ViewModifier {
-  enum Look { case outlined, disabled }
+  enum Look { case outlined, quiet, disabled }
 
   let look: Look
   let fills: Bool
@@ -436,13 +459,14 @@ struct PillFace: ViewModifier {
   private var ink: Color {
     switch look {
     case .outlined: Ink.accentText
+    case .quiet: Ink.text
     case .disabled: Ink.disabledText
     }
   }
 
   private var fill: AnyShapeStyle {
     switch look {
-    case .outlined: AnyShapeStyle(Ink.surfaceRaised)
+    case .outlined, .quiet: AnyShapeStyle(Ink.surfaceRaised)
     case .disabled: AnyShapeStyle(Ink.disabledFill)
     }
   }
