@@ -125,7 +125,8 @@ final class WhoKnowsModel {
         case .guessAboutPartner: "Guess \(remaining) about \(partner.subject)"
         case .waitingForPartner: "Waiting for \(partner.subject)"
         case .revealed: "Results are in!"
-        case .unpaired: "Pair up to play"
+        // What the game is, like every other card's line; pairing is asked for on its sheet.
+        case .unpaired: "Questions about each other, a round a day"
         case .offline: "Offline · try again soon"
         }
     }

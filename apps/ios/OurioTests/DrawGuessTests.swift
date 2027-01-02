@@ -343,7 +343,7 @@ struct DrawGuessTests {
         #expect(DrawGuessModel.status(.draw, partner: leo, letters: 0, lastEnded: solved, endedMine: true)
             == "Leo solved it")
         #expect(DrawGuessModel.status(.unpaired, partner: leo, letters: 0, lastEnded: nil, endedMine: false)
-            == "Pair up to play")
+            == "Draw a word, guess a word")
         #expect(DrawGuessModel.seriesLine(3) == "3 solved in a row")
     }
 

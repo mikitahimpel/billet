@@ -49,8 +49,8 @@ public enum QuizCopy {
   public static func pictureCaption(_ partner: String) -> String {
     sentence(startingWith: partner)
   }
-  public static let introLine =
-    "Ten questions each, answered on your own. Then see where you match."
+  /// One line, as every game's intro has (docs/design-system.md, rule 3).
+  public static let introLine = "Answer ten questions each, then see where you match."
 
   public static let youAnswered = "You've answered"
 

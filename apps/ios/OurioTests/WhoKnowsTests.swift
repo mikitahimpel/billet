@@ -194,7 +194,8 @@ struct WhoKnowsTests {
         #expect(WhoKnowsModel.status(.guessAboutPartner, remaining: 5, partner: unnamed)
             == "Guess 5 about your partner")
         #expect(WhoKnowsModel.status(.waitingForPartner, remaining: 0, partner: unnamed) == "Waiting for your partner")
-        #expect(WhoKnowsModel.status(.unpaired, remaining: 5, partner: leo) == "Pair up to play")
+        #expect(
+            WhoKnowsModel.status(.unpaired, remaining: 5, partner: leo) == "Questions about each other, a round a day")
         #expect(WhoKnowsModel.scoreLine(GuessTally(mine: 31, partner: 12), me: "Mia", partner: "Leo") == "Mia 31 · 12 Leo")
         #expect(WhoKnowsModel.stake(GuessTally(mine: 31, partner: 12), partner: PartnerWords(name: "Leo"))
             == "Loser plans Friday's date: that's Leo, so far")

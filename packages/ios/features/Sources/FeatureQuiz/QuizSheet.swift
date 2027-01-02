@@ -124,10 +124,6 @@
       GameIntro(QuizCopy.introLine) {
         QuizIntroArt(partner: partner)
           .gameArtCard()
-      } detail: {
-        Text(QuizCopy.disclaimer)
-          .font(.ourioCaption)
-          .foregroundStyle(Ink.textTertiary)
       }
     }
 

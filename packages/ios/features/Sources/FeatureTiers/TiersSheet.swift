@@ -113,14 +113,9 @@
           secondary: SheetAction(TiersCopy.skipGuessing, "tiersGuessSkip", isEnabled: !sending) {
             model.send(.guessesSkipped)
           })
-      case .waiting(let game):
-        let change =
-          game.state == .ranking
-          ? SheetAction(TiersCopy.changeList, "tiersChangeList") { model.send(.changeListTapped) }
-          : nil
-        return .page(
-          primary: SheetAction(TiersCopy.done, "tiersWaitingDone") { dismiss() },
-          secondary: change)
+      case .waiting:
+        // No "Done" beside the bar's ✕; "Change my list" is on the page itself.
+        return nil
       case .sideBySide:
         return .page(
           primary: SheetAction(TiersCopy.done, "tiersSideBySideDone") { dismiss() },
@@ -175,9 +170,14 @@
       }
     }
 
+    /// The waiting page is a place to close, not to go back from: the bar's ✕ and its menu are its
+    /// only ways out.
     private var goesBack: Bool {
       guard let shown else { return false }
-      return shown.screen != .overview
+      switch shown.screen {
+      case .overview, .waiting: return false
+      case .themes, .templates, .makeTheme, .ranking, .guessing, .sideBySide, .together: return true
+      }
     }
 
     private var droppable: Bool {
@@ -524,7 +524,8 @@
 
   }
 
-  /// My list is in; the partner's isn't yet. "Done" and "Change my list" are the sheet's.
+  /// My list is in; the partner's isn't yet. The sheet's ✕ closes it; while the partner still ranks,
+  /// a quiet "Change my list" under the two states takes mine back.
   struct TiersWaitingPage: View {
     let model: TiersModel
     let game: TierGame
@@ -544,6 +545,10 @@
           .fixedSize(horizontal: false, vertical: true)
         TiersBothStates(partner: partner)
           .padding(.top, Space.s)
+        if game.state == .ranking {
+          SecondaryButton(TiersCopy.changeList, style: .quiet) { model.send(.changeListTapped) }
+            .accessibilityIdentifier("tiersChangeList")
+        }
       }
     }
   }
@@ -556,7 +561,7 @@
       VStack(alignment: .leading, spacing: Space.s) {
         line(TiersCopy.yourListIn, symbol: "checkmark.circle.fill", tint: .sage)
         line(
-          TiersCopy.stillRanking(partner: partner), symbol: "ellipsis.circle.fill", tint: .blushPink
+          TiersCopy.stillRanking(partner: partner), symbol: "ellipsis.circle.fill", tint: .honey
         )
       }
       .accessibilityElement(children: .combine)

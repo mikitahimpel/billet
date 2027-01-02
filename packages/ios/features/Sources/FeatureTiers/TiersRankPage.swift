@@ -19,15 +19,15 @@
     }
   }
 
-  /// The row tints, top first: the design package's own colours in a fixed order.
+  /// The row tints, top first: the design package's warm colours in a fixed order, no violet or pink.
   enum TierTint {
     static func color(_ row: TierRow) -> Color {
       switch row {
       case .s: .honey
       case .a: .honeyBright
       case .b: .sage
-      case .c: .lilac
-      case .d: .blushPink
+      case .c: .terracotta
+      case .d: .sand
       }
     }
   }

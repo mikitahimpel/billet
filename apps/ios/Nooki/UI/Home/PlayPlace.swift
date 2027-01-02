@@ -243,7 +243,7 @@ struct PlayBoard {
 
     private var drawGuess: PlayLine {
         guard let model = session?.drawGuess else {
-            return PlayLine(game: .drawGuess, detail: "Pair up to play", going: nil, news: nil)
+            return PlayLine(game: .drawGuess, detail: "Draw a word, guess a word", going: nil, news: nil)
         }
         let status = DrawGuessModel.status(
             model.phase, partner: partner, letters: model.theirs?.shape.reduce(0, +) ?? 0,
