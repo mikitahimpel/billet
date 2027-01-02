@@ -2,6 +2,7 @@ import Design
 import FeaturePairing
 import FeaturePuzzles
 import FeatureQuiz
+import FeatureRecap
 import FeatureShop
 import FeatureTiers
 import FeatureUs
@@ -56,6 +57,8 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
     case quizQuestion = "quiz-question"
     case quizScale = "quiz-scale"
     case quizSaved = "quiz-saved"
+    /// Your week with Plus: the counts and the lines it noticed.
+    case recap
     case mood
     case cat
     case pairing
@@ -84,7 +87,8 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
         case .profile, .shopItem, .shopSet, .dates, .wishlists, .calendar, .sudokuIntro, .sudokuBoard, .wayUpIntro,
              .wayUpBoard, .checkersIntro, .checkersBoard, .twoKeysIntro, .twoKeysBoard, .tiersEmpty, .tiersCurrent,
              .tiersRanking,
-             .tiersWaiting, .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .mood, .cat, .pairing,
+             .tiersWaiting, .tiersSideBySide, .quizIntro, .quizQuestion, .quizScale, .quizSaved, .recap, .mood, .cat,
+             .pairing,
              .playFree,
              .playFirstFree, .playLocked, .playPlus, .playLockedPage:
             .sheet
@@ -200,6 +204,14 @@ enum GallerySheetScreen: String, CaseIterable, Sendable {
             return Self.quiz(model)
         case .quizSaved:
             return Self.quiz(await Self.quiz("saved"))
+        case .recap:
+            let model = RecapModel(client: RecapDemo.client(plus: "active"))
+            model.send(.appeared)
+            await model.settled()
+            return Self.sheet(
+                RecapSheet(model: model, cat: "Mochi", gameTitle: { _ in "Draw & guess" }) {
+                    AnyView(EmptyView())
+                })
         case .mood:
             return Self.sheet(MoodPicker(state: home))
         case .cat:
