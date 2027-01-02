@@ -236,6 +236,12 @@ final class CatWalker {
     /// Where she is sitting now, nil at home.
     private var away: Destination?
     private var yaw: Float
+    /// Her extra turn about her spot while she sleeps (radians, set by the room): a room's rest yaw suits her sitting,
+    /// but curled asleep she may lie across a narrow seat. She turns as she lies down and back as she gets up.
+    var sleepTurn: Float = 0
+    private var sleepTurned = Glide(value: 0)
+    /// How fast she turns by `sleepTurn` (1/s): most of the way over her loaf-to-sleep clip, 2.2 s.
+    private static let sleepTurnRate: Float = 2.5
     private var planYaw: Float = 0
     private var steps: [Step] = []
     private var wait: Float
@@ -758,6 +764,7 @@ final class CatWalker {
         lean.goal = 0
         group.position = home
         yaw = homeYaw
+        sleepTurned = Glide(value: 0)
         planYaw = homeYaw
         last = (home, homeYaw)
         nestled = 1
@@ -1058,14 +1065,16 @@ final class CatWalker {
         // Walking winds her a little, jumping more; resting she gets her breath back over half a minute or so.
         let winding: Float = free ? 0.6 : stepping ? 0.1 : 0
         effort = winding > 0 ? min(1, effort + winding * dt) : effort * exp(-dt / 12)
-        group.orientation = .y(yaw)
+        sleepTurned.follow(rest == .sleep ? sleepTurn : 0, rate: Self.sleepTurnRate, dt)
+        let facing = yaw + sleepTurned.value
+        group.orientation = .y(facing)
         if dt > 0 {
             frame.velocity = (group.position - last.at) / dt
-            frame.yawRate = (yaw - last.yaw) / dt
+            frame.yawRate = (facing - last.yaw) / dt
         }
         frame.at = group.position
-        frame.yaw = yaw
-        last = (group.position, yaw)
+        frame.yaw = facing
+        last = (group.position, facing)
         behavior.update(dt, eyes: standing.eyes)
         rested.follow(moving && !lingering ? 0 : 1, rate: 7, dt)
         pose(dt)

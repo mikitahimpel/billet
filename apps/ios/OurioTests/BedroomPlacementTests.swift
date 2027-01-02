@@ -74,6 +74,8 @@ struct BedroomPlacementTests {
         // The way out ends on her bed's seat.
         let end = plan.main?.path.last?.at
         #expect(end != nil && abs(end!.x - 0.25) < 0.001 && abs(end!.z - 0.30) < 0.001)
+        // Asleep on the sill she turns to lie along it.
+        #expect(plan.sleepTurn < 0)
     }
 
     @Test func movingTheBedAwayFromTheSillLetsHerLiveInHerOwnBed() {
@@ -81,6 +83,7 @@ struct BedroomPlacementTests {
         let plan = CityRoomScene.catPlan(DecorLayout().putting(far), sillTop: 0.2925)
         #expect(plan.home != [0.25, 0.2925, -0.46])
         #expect(plan.main == nil)
+        #expect(plan.sleepTurn == 0)
     }
 
     @Test func herWayFollowsTheBedAndHerOwnBed() {

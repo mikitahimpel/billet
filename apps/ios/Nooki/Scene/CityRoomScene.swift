@@ -173,6 +173,7 @@ final class CityRoomScene: CatRoom {
         catPlanned = layout
         let plan = Self.catPlan(layout, sillTop: sillTop)
         walker.rehome(at: plan.home, yaw: plan.restHome, main: plan.main)
+        walker.sleepTurn = plan.sleepTurn
     }
 
     override func catBuilt() {
@@ -186,6 +187,8 @@ final class CityRoomScene: CatRoom {
         let restHome: Float
         let restAway: Float
         let route: [CatWalker.Waypoint]
+        /// Her extra turn at home while she sleeps there (CatWalker.sleepTurn).
+        var sleepTurn: Float = 0
         /// From home out along the route's points backwards, each reached the way the one after it was.
         var main: CatWalker.Destination? {
             guard route.count > 1 else { return nil }
@@ -216,6 +219,10 @@ final class CityRoomScene: CatRoom {
         // back toward the window: facing the room (π + 0.55) from its middle, her fore paws lying hung over the front
         // edge. Her side keeps 2 cm off the window (-0.525).
         let away: Float = .pi + 0.75, atSill: Float = .pi + 1.2
+        // Curled asleep she is 135 mm deep facing so, as deep as the sill, her fore paws over its edge and her tail
+        // behind her; turned this much more she lies along it, 85 mm deep and 11 mm inside its edge, her tail in front
+        // of her to the room. Turned further her face turned away.
+        let sillSleepTurn: Float = -1.5
         let bed = frame("base-bedroom-bed"), cat = frame("base-bedroom-catbed")
         let bedTop = bed.map { map($0, [0.09, Self.bedTopHeight, 0]) }
         /// Where she stands on the floor: the free floor beside what stands there, never inside it.
@@ -234,7 +241,7 @@ final class CityRoomScene: CatRoom {
             }
             route += [.init(at: bedFront), .init(at: bedTop, move: .jump),
                       .init(at: sill, move: .jump)]
-            return CatPlan(home: sill, restHome: atSill, restAway: away, route: route)
+            return CatPlan(home: sill, restHome: atSill, restAway: away, route: route, sleepTurn: sillSleepTurn)
         }
         if let catSeat { return CatPlan(home: catSeat, restHome: away, restAway: away, route: []) }
         if let bedTop { return CatPlan(home: bedTop, restHome: away, restAway: away, route: []) }
