@@ -232,14 +232,14 @@ private struct PetSheet: View {
         }
     }
 
-    /// The same outlined pill as a need tile's care, at a column's width in the tiles' grid, so every care on the
-    /// sheet has one shape; only the one the lowest need asks for is honey.
+    /// A pill of a need tile's shape, at a column's width in the tiles' grid, but quiet: the tiles' cares keep the
+    /// accent, and only the one the lowest need asks for is honey.
     private func moreCare(needsKnown: Bool) -> some View {
         let source = FixedNeeds.fromLaunch ?? needs()
         return VStack(alignment: .leading, spacing: Space.s) {
             ItemGrid {
                 ForEach(NeedCare.extra(needsKnown: needsKnown), id: \.self) { care in
-                    PillButton(care.title, symbol: care.symbol, fullWidth: true) { give(care) }
+                    PillButton(care.title, symbol: care.symbol, fullWidth: true, style: .quiet) { give(care) }
                         .opacity(declined(care, source: source) == nil ? 1 : 0.55)
                         .accessibilityHint(declined(care, source: source) ?? care.hint(name: state.petName))
                 }
@@ -252,17 +252,19 @@ private struct PetSheet: View {
                     }
                     .font(.ourioCallout.weight(.semibold))
                 }
-                .buttonStyle(PillButtonStyle(fullWidth: true))
+                .buttonStyle(PillButtonStyle(fullWidth: true, style: .quiet))
                 .accessibilityLabel("Treat, \(ShopModel.treatPrice) coins")
                 .accessibilityHint("Fills \(state.petName) up more than a pet")
                 if state.mischiefOn {
-                    PillButton("Hide & seek", symbol: "sparkle.magnifyingglass", fullWidth: true, action: onMischief)
+                    PillButton(
+                        "Hide & seek", symbol: "sparkle.magnifyingglass", fullWidth: true, style: .quiet,
+                        action: onMischief)
                         .accessibilityHint("Hide the toy mouse for \(state.partnerWords.subject), or look for theirs")
                         .accessibilityIdentifier("mischiefPill")
                 }
                 // Only once the school has loaded: before that the pill would open nothing.
                 if state.schoolOn, state.school.state.desk != nil {
-                    PillButton("Tricks", symbol: "graduationcap", fullWidth: true, action: onSchool)
+                    PillButton("Tricks", symbol: "graduationcap", fullWidth: true, style: .quiet, action: onSchool)
                         .accessibilityHint("Teach \(state.petName) a trick, or ask for one")
                         .accessibilityIdentifier("schoolPill")
                 }

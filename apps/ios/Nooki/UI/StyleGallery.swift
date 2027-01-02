@@ -60,10 +60,10 @@ struct StyleGallery: View {
                 GaugeTile("Full", state: "Hungry", hint: "Would love a meal", value: 0.3, symbol: "fork.knife",
                           emphasis: .raised, action: "Feed") {}
                 GaugeTile("Rested", state: "Wide awake", hint: "Fine for today", value: 0.9, symbol: "moon.zzz.fill",
-                          tint: .lilac, note: CatPronouns.unchosen.say(.napsOnOwn))
+                          tint: .terracotta, note: CatPronouns.unchosen.say(.napsOnOwn))
             }
             MomentStrip([
-                StripMoment(id: "1", symbol: "moon.zzz.fill", tint: .lilac, title: "Slept", time: "till 7"),
+                StripMoment(id: "1", symbol: "moon.zzz.fill", tint: .terracotta, title: "Slept", time: "till 7"),
                 StripMoment(id: "2", symbol: "fork.knife", tint: .honey, title: "Ate", time: "8:12"),
                 StripMoment(id: "3", symbol: "heart.fill", tint: .blushPink, title: "Cuddles", time: "12:40"),
             ])

@@ -116,7 +116,7 @@ nonisolated extension PetNeed {
     var tint: Color {
         switch self {
         case .full: .honey
-        case .rested: .lilac
+        case .rested: .terracotta
         case .playful: .sage
         case .loved: .blushPink
         }

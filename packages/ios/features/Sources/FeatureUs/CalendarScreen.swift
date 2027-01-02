@@ -37,13 +37,15 @@
         }
         // On the header, inside the sheet's navigation stack: a toolbar on the sheet itself is
         // never drawn, and on the content it would hide an empty state from the sheet's centring.
-        .addToolbarButton("Add an event") {
-          editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now)
-        }
+        .addToolbarButton("Add an event", action: addEvent)
       }
       .sheet(item: $editing) { event in
         EventEditor(state: state, event: event, isNew: !us.events.contains { $0.id == event.id })
       }
+    }
+
+    private func addEvent() {
+      editing = UsEvent(title: "", icon: UsGlyph.palette[0], date: .now)
     }
 
     /// An empty Soon is the empty state alone, which the sheet centres under the chips.
@@ -52,7 +54,10 @@
       if !showsMonth, soon.isEmpty {
         EmptyState(
           icon: .init(symbol: "calendar", tint: .sky), title: "Nothing coming up",
-          text: "Add a birthday, a trip or anything you're both waiting for.")
+          text: "Add a birthday, a trip or anything you're both waiting for."
+        ) {
+          SecondaryButton("Add a date", symbol: "plus", fullWidth: false, action: addEvent)
+        }
       } else {
         LazyVStack(alignment: .leading, spacing: Space.item) {
           if showsMonth {
