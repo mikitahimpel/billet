@@ -84,7 +84,7 @@ struct ProfileEditor: View {
                         .font(.ourioCaption)
                         .foregroundStyle(Ink.accentText)
                 } else if profile.couple.pair == nil {
-                    Button("Use this phone for \(profile.name(of: partner))") { profile.setViewer(partner) }
+                    Button("Use this phone for \(profile.subject(partner))") { profile.setViewer(partner) }
                         .font(.ourioCaption)
                         .foregroundStyle(Ink.accentText)
                         .underline()

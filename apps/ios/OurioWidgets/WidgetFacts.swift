@@ -40,11 +40,11 @@ extension MochiPose {
     }
 
     func line(_ s: OurioSnapshot, drawing: LatestDrawing?) -> String {
-        line(partner: s.partner, freshDrawing: PartnerNews.freshDrawing(s, drawing: drawing) != nil)
+        line(partner: s.partnerWords, freshDrawing: PartnerNews.freshDrawing(s, drawing: drawing) != nil)
     }
 
     func speech(_ s: OurioSnapshot, drawing: LatestDrawing?) -> String {
-        speech(partner: s.partner, freshDrawing: PartnerNews.freshDrawing(s, drawing: drawing) != nil)
+        speech(partner: s.partnerWords, freshDrawing: PartnerNews.freshDrawing(s, drawing: drawing) != nil)
     }
 }
 
@@ -202,15 +202,15 @@ extension OurioSnapshot {
         let cal = Calendar.current
         return OurioSnapshot(
             // Nobody's name: the gallery and the placeholder read the way an unnamed pair's widgets do.
-            date: now, viewer: nil, partner: "Partner", partnerWords: PartnerWords(name: nil), daysTogether: 127,
+            date: now, viewer: nil, partner: "Your partner", partnerWords: PartnerWords(name: nil), daysTogether: 127,
             next: NextEvent(title: "4 months together", icon: .init(symbol: "sparkles", tint: .sun),
                             date: cal.date(byAdding: .day, value: 18, to: now) ?? now, daysLeft: 18),
             partnerMood: MoodCheckIn(mood: .missing, date: now.addingTimeInterval(-1200)),
             myMood: nil,
             list: ListPreview(id: UUID(), title: "Groceries", icon: ListKind.groceries.icon,
-                              items: [.init(id: UUID(), text: "Oat milk", author: "Partner", done: false),
+                              items: [.init(id: UUID(), text: "Oat milk", author: "Your partner", done: false),
                                       .init(id: UUID(), text: "Cat treats", author: "You", done: false),
-                                      .init(id: UUID(), text: "Lemons", author: "Partner", done: true)],
+                                      .init(id: UUID(), text: "Lemons", author: "Your partner", done: true)],
                               openCount: 2, partnerAddedToday: false),
             planned: nil,
             idea: IdeaPreview(id: 1, title: "Blanket fort cinema", pitch: "Build a fort, pick a movie, no phones allowed inside",

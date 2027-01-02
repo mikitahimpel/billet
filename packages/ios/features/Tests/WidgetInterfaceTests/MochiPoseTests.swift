@@ -1,5 +1,6 @@
 import Foundation
 import MoodInterface
+import ProfileInterface
 import Testing
 
 @testable import WidgetInterface
@@ -49,13 +50,33 @@ struct MochiPoseTests {
   }
 
   @Test func herWordsFitTheirSpaceAndNameThePartner() {
-    #expect(MochiPose.hungry.speech(partner: "M", freshDrawing: false) == "Mrrp? Dinner?")
-    #expect(MochiPose.waiting.speech(partner: "M", freshDrawing: true) == "M sent art!")
-    #expect(MochiPose.waiting.speech(partner: "M", freshDrawing: false) == "Where's M?")
-    #expect(MochiPose.waiting.line(partner: "M", freshDrawing: true) == "M drew you something")
-    #expect(MochiPose.waiting.line(partner: "M", freshDrawing: false) == "M is missing you")
+    let m = PartnerWords(name: "M")
+    #expect(MochiPose.hungry.speech(partner: m, freshDrawing: false) == "Mrrp? Dinner?")
+    #expect(MochiPose.waiting.speech(partner: m, freshDrawing: true) == "M sent art!")
+    #expect(MochiPose.waiting.speech(partner: m, freshDrawing: false) == "Where's M?")
+    #expect(MochiPose.waiting.line(partner: m, freshDrawing: true) == "M drew you something")
+    #expect(MochiPose.waiting.line(partner: m, freshDrawing: false) == "M is missing you")
     for pose in [MochiPose.purring, .asleep, .hungry, .drowsy, .cuddly, .playful, .idle] {
-      #expect(pose.speech(partner: "M", freshDrawing: false).count <= 16)
+      #expect(pose.speech(partner: m, freshDrawing: false).count <= 16)
+    }
+  }
+
+  @Test func withoutTheNameSheSaysYourPartnerOrTheyNeverPartner() {
+    let unknown = PartnerWords(name: nil)
+    #expect(
+      MochiPose.waiting.line(partner: unknown, freshDrawing: false) == "Your partner is missing you"
+    )
+    #expect(MochiPose.chirpy.line(partner: unknown, freshDrawing: false) == "Your partner is happy")
+    #expect(MochiPose.waiting.speech(partner: unknown, freshDrawing: true) == "Art for you!")
+    #expect(MochiPose.waiting.speech(partner: unknown, freshDrawing: false) == "Where are they?")
+    #expect(MochiPose.quiet.speech(partner: unknown, freshDrawing: false) == "Psst, they're busy")
+    let all: [MochiPose] = [
+      .purring, .asleep, .hungry, .drowsy, .cuddly, .playful, .waiting, .chirpy, .napping, .quiet,
+      .idle,
+    ]
+    for pose in all {
+      #expect(pose.speech(partner: unknown, freshDrawing: false).count <= 18)
+      #expect(!pose.line(partner: unknown, freshDrawing: true).contains("Partner"))
     }
   }
 }

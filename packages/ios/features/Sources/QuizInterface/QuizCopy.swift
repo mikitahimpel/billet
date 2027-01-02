@@ -44,10 +44,10 @@ public enum QuizCopy {
 
   public static let you = "You"
 
-  /// The partner under a small picture, where "Your partner" would not fit: their name, or
-  /// "Partner".
-  public static func shortName(_ partner: String) -> String {
-    partner == fallbackPartner ? "Partner" : sentence(startingWith: partner)
+  /// The partner under a small picture, beside "You": their name, or "Your partner" over two
+  /// lines.
+  public static func pictureCaption(_ partner: String) -> String {
+    sentence(startingWith: partner)
   }
   public static let introLine =
     "Ten questions each, answered on your own. Then see where you match."

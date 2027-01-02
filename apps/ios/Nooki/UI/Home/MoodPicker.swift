@@ -29,11 +29,11 @@ struct MoodPicker: View {
                     .accessibilityIdentifier("moodNote")
 
                 if let theirs = state.partnerMoods.latest[state.otherPartner], theirs.isFresh() {
-                    PartnerLine(name: state.profile.name(of: state.otherPartner), check: theirs)
+                    PartnerLine(name: state.partnerWords.sentenceStart, check: theirs)
                 }
             }
         } primary: {
-            PrimaryButton(mood == nil ? "Pick how you feel" : "Share with \(state.profile.name(of: state.otherPartner))") {
+            PrimaryButton(mood == nil ? "Pick how you feel" : "Share with \(state.partnerWords.subject)") {
                 guard let mood else { return }
                 state.setMood(mood, note: note)
                 dismiss()

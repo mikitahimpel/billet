@@ -201,14 +201,15 @@
           Spacer(minLength: 0)
           Text("♥").foregroundStyle(Color.honey)
         } else if viewerWants {
-          Text("Waiting for \(couple.name(of: couple.other))")
+          Text("Waiting for \(couple.words(for: couple.other).subject)")
             .font(.ourioHeadline)
             .foregroundStyle(Ink.text)
           Spacer(minLength: 0)
         } else {
           Text(
             partnerWants
-              ? "\(couple.name(of: couple.other)) wants to watch it" : "Want to watch it?"
+              ? "\(couple.words(for: couple.other).sentenceStart) wants to watch it"
+              : "Want to watch it?"
           )
           .font(.ourioHeadline)
           .foregroundStyle(Ink.text)

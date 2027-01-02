@@ -74,7 +74,7 @@ struct ProfileHub: View {
             }
             .padding(.bottom, Space.s)
             VStack(spacing: Space.xs) {
-                Text("\(state.profile.name(of: state.partners.0)) & \(state.profile.name(of: state.partners.1))")
+                Text("\(state.profile.sentenceStart(state.viewer)) & \(state.partnerWords.subject)")
                     .font(.ourioTitle)
                     .foregroundStyle(Ink.text)
                     // Two names at the largest text take two lines rather than losing the second one's end.

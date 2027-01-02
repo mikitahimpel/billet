@@ -65,6 +65,13 @@ public struct Couple: Codable, Hashable, Sendable {
     return knownName(of: partner) ?? "you"
   }
 
+  /// Either partner at the start of a sentence or as a byline: a name, or "You" for the holder and
+  /// "Your partner" for the other.
+  public func sentenceStart(_ partner: String) -> String {
+    guard partner == viewer else { return words(for: partner).sentenceStart }
+    return knownName(of: partner) ?? "You"
+  }
+
   /// The partner whose name this phone doesn't have: drawn without an initial.
   public func isUnknownPartner(_ partner: String) -> Bool {
     partner != viewer && chosenName(of: partner) == nil

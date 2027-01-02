@@ -1,6 +1,7 @@
 import FeatureMischief
 import Foundation
 import MischiefInterface
+import ProfileInterface
 import Testing
 @testable import Billet
 
@@ -33,11 +34,13 @@ import Testing
 
     @Test func theClueIsTheHidersLine() {
         let withLine = MischiefHide(id: "h", by: "leo", spot: .slippers, line: "cosy toes", at: .now, found: nil)
-        #expect(HuntStrip.clue(withLine, partner: "Leo") == "Leo’s clue: “cosy toes”")
+        #expect(HuntStrip.clue(withLine, partner: PartnerWords(name: "Leo")) == "Leo's clue: “cosy toes”")
+        #expect(HuntStrip.clue(withLine, partner: PartnerWords(name: nil)) == "Your partner's clue: “cosy toes”")
     }
 
     @Test func withoutALineTheClueNamesTheRoom() {
         let bare = MischiefHide(id: "h", by: "leo", spot: .slippers, line: nil, at: .now, found: nil)
-        #expect(HuntStrip.clue(bare, partner: "Leo") == "Leo hid the mouse in the Bedroom.")
+        #expect(HuntStrip.clue(bare, partner: PartnerWords(name: "Leo")) == "Leo hid the mouse in the Bedroom.")
+        #expect(HuntStrip.clue(bare, partner: PartnerWords(name: nil)) == "Your partner hid the mouse in the Bedroom.")
     }
 }

@@ -179,7 +179,7 @@
     var body: some View {
       HStack(alignment: .top, spacing: Space.l) {
         slip(QuizCopy.you, Self.mine)
-        slip(QuizCopy.shortName(partner), Self.theirs)
+        slip(QuizCopy.pictureCaption(partner), Self.theirs)
       }
       .accessibilityHidden(true)
     }
@@ -194,7 +194,9 @@
         Text(name)
           .font(.ourioMicro)
           .foregroundStyle(Ink.textSecondary)
-          .lineLimit(1)
+          .multilineTextAlignment(.center)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
       }
       .frame(maxWidth: .infinity)
     }

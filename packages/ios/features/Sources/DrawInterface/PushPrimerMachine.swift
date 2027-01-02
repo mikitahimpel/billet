@@ -26,11 +26,15 @@ public enum PushPrimerMachine: Machine {
   }
 
   public struct Offer: Equatable, Sendable {
+    /// Mid-sentence: "Ilya", "your partner".
     public let partner: String
+    /// At the start of a sentence: "Ilya", "Your partner".
+    public let partnerAtStart: String
     public let reason: Reason
 
-    public init(partner: String, reason: Reason) {
+    public init(partner: String, partnerAtStart: String? = nil, reason: Reason) {
       self.partner = partner
+      self.partnerAtStart = partnerAtStart ?? partner
       self.reason = reason
     }
   }

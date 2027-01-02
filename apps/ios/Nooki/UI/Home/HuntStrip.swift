@@ -1,6 +1,7 @@
 import Design
 import FeatureMischief
 import MischiefInterface
+import ProfileInterface
 import SwiftUI
 
 /// Over the room while the partner's mouse is hunted: the partner's clue, where to look and how warm the last look
@@ -35,7 +36,7 @@ struct HuntStrip: View {
     }
 
     private func hunting(_ hunt: MischiefHuntMachine.Hunt) -> some View {
-        let partner = state.profile.name(of: state.otherPartner)
+        let partner = state.partnerWords
         let target = hunt.hide.spot.room
         return VStack(alignment: .leading, spacing: Space.s) {
             HStack(alignment: .firstTextBaseline) {
@@ -111,9 +112,9 @@ struct HuntStrip: View {
     }
 
     /// The hider's clue, or where they hid it when they left none.
-    static func clue(_ hide: MischiefHide, partner: String) -> String {
-        guard let line = hide.line else { return "\(partner) hid the mouse in the \(hide.spot.room.title)." }
-        return "\(partner)’s clue: “\(line)”"
+    static func clue(_ hide: MischiefHide, partner: PartnerWords) -> String {
+        guard let line = hide.line else { return "\(partner.sentenceStart) hid the mouse in the \(hide.spot.room.title)." }
+        return "\(partner.sentenceStartPossessive) clue: “\(line)”"
     }
 
     static func words(_ hunt: MischiefHuntMachine.Hunt) -> String {

@@ -1,5 +1,6 @@
 #if canImport(UIKit)
   import MomentsInterface
+  import ProfileInterface
   import WidgetInterface
   import WidgetUI
   import SwiftUI
@@ -17,7 +18,7 @@
     private var us: UsStore { state.us }
     private var viewer: String { state.viewer }
     private var other: String { state.otherPartner }
-    private var otherName: String { state.profile.name(of: other) }
+    private var partner: PartnerWords { state.profile.couple.words(for: other) }
     private var owner: String { mine ? viewer : other }
 
     var body: some View {
@@ -58,7 +59,7 @@
         FilterChip(String(localized: "Mine"), isSelected: mine) {
           withAnimation(Motion.spring(0.25)) { mine = true }
         }
-        FilterChip(String(localized: "\(otherName)'s"), isSelected: !mine) {
+        FilterChip(String(localized: "\(partner.sentenceStartPossessive)"), isSelected: !mine) {
           withAnimation(Motion.spring(0.25)) { mine = false }
         }
       }
@@ -70,7 +71,8 @@
       let wishes = us.wishes(of: viewer)
       return VStack(alignment: .leading, spacing: Space.m) {
         if us.surpriseComing(for: viewer) {
-          Chip("\(otherName) is planning a surprise 🤫", symbol: "gift.fill", style: .honey)
+          Chip(
+            "\(partner.sentenceStart) is planning a surprise 🤫", symbol: "gift.fill", style: .honey)
         }
         if wishes.isEmpty {
           EmptyState(
@@ -78,7 +80,8 @@
             title: String(localized: "What would make you smile?"),
             text: String(
               localized:
-                "Paste a link or type a wish. \(otherName) can secretly pick one to gift you.")
+                "Paste a link or type a wish. \(partner.sentenceStart) can secretly pick one to gift you."
+            )
           )
         } else {
           ForEach(wishes) { wish in
@@ -115,16 +118,18 @@
           EmptyState(
             icon: .init(symbol: "gift.fill", tint: .coral),
             title: String(localized: "No hints yet"),
-            text: String(localized: "When \(otherName) adds wishes, you'll see them here.")
+            text: String(localized: "When \(partner.subject) adds wishes, you'll see them here.")
           )
         } else {
           ForEach(wishes) { wish in
             WishCard(wish: wish, linked: true) { giverRow(wish) }
           }
-          Text("Your picks stay secret. \(otherName) only sees that a surprise is coming.")
-            .font(.ourioCaption)
-            .foregroundStyle(Ink.textTertiary)
-            .padding(.horizontal, Space.xs)
+          Text(
+            "Your picks stay secret. \(partner.sentenceStart) only sees that a surprise is coming."
+          )
+          .font(.ourioCaption)
+          .foregroundStyle(Ink.textTertiary)
+          .padding(.horizontal, Space.xs)
         }
       }
     }
@@ -175,7 +180,7 @@
       let items = us.gifted(to: owner)
       if !items.isEmpty {
         VStack(alignment: .leading, spacing: Space.m) {
-          Text(mine ? "Got it ♥" : "Gifted to \(otherName)")
+          Text(mine ? "Got it ♥" : "Gifted to \(partner.subject)")
             .font(.ourioHeadline)
             .foregroundStyle(Ink.text)
           ForEach(items) { wish in
@@ -195,7 +200,7 @@
         Spacer(minLength: 8)
         VStack(alignment: .trailing, spacing: 1) {
           if let giver = wish.giftedBy {
-            Text(giver == viewer ? "from you" : "from \(state.profile.name(of: giver))")
+            Text(giver == viewer ? "from you" : "from \(state.profile.subject(giver))")
               .font(.ourioMicro.weight(.semibold))
               .foregroundStyle(Ink.accentText)
           }
@@ -227,11 +232,11 @@
       let filled = LovesRow.all.filter { !loves[keyPath: $0.keyPath].isEmpty }
       let unfilled = LovesRow.all.filter { loves[keyPath: $0.keyPath].isEmpty }
       return VStack(alignment: .leading, spacing: Space.m) {
-        Text(mine ? "What I love" : "\(otherName)'s cheat sheet")
+        Text(mine ? "What I love" : "\(partner.sentenceStartPossessive) cheat sheet")
           .font(.ourioHeadline)
           .foregroundStyle(Ink.text)
         if filled.isEmpty, !mine {
-          Text("\(otherName) hasn't filled this in yet.")
+          Text("\(partner.sentenceStart) hasn't filled this in yet.")
             .font(.ourioCallout)
             .foregroundStyle(Ink.textSecondary)
             .padding(CardMetrics.padding)
@@ -466,7 +471,7 @@
       BilletSheet("What I love", onConfirm: save) {
         VStack(alignment: .leading, spacing: Space.l) {
           SheetSubtitle(
-            text: "So \(state.profile.name(of: state.otherPartner)) always gets it right")
+            text: "So \(state.profile.partnerWords.subject) always gets it right")
           ForEach(LovesRow.all, id: \.label) { row in
             VStack(alignment: .leading, spacing: Space.s) {
               Label {

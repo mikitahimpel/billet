@@ -83,6 +83,11 @@ private typealias Fixtures = TiersFixtures
     #expect(TiersCopy.moveTo(.c) == "Move to C")
   }
 
+  @Test func theCaptionUnderASmallBoardNamesThePartnerOrSaysYourPartner() {
+    #expect(TiersCopy.pictureCaption(TiersCopy.fallbackPartner) == "Your partner")
+    #expect(TiersCopy.pictureCaption("mia") == "Mia")
+  }
+
   @Test func guessesNameCardsAndRowsNeverAPerson() {
     let result = GuessResult(card: "salad", guessed: .b, actual: .d, right: false)
     #expect(

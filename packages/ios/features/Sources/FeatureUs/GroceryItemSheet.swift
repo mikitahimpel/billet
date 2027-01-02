@@ -77,7 +77,7 @@
           ? "yesterday"
           : item.added.formatted(.dateTime.day().month())
       guard !item.author.isEmpty else { return "Added \(day)" }
-      return "Added by \(state.profile.name(of: item.author)) · \(day)"
+      return "Added by \(state.profile.subject(item.author)) · \(day)"
     }
 
     private func save() {

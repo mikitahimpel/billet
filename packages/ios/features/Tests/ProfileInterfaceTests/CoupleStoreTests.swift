@@ -39,9 +39,16 @@ import Testing
   @Test func thePartnerIsCalledByTheirNameAndPartnerUntilItArrivesNeverByTheirLetter() {
     let file = File()
     let couple = store(file)
-    #expect(couple.partnerName == "Partner")
+    #expect(couple.name(of: "M") == "Partner")
+    #expect(couple.sentenceStart("M") == "Your partner")
+    #expect(couple.subject("M") == "your partner")
+    #expect(couple.sentenceStart("L") == "You")
+    #expect(couple.subject("L") == "you")
     couple.update(names: ["L": "Ben", "M": "Anna"], togetherSince: couple.couple.togetherSince)
-    #expect(couple.partnerName == "Anna")
+    #expect(couple.name(of: "M") == "Anna")
+    #expect(couple.sentenceStart("M") == "Anna")
+    #expect(couple.sentenceStart("L") == "Ben")
+    #expect(couple.subject("L") == "Ben")
   }
 
   @Test func theViewerIsFixedOncePaired() {
