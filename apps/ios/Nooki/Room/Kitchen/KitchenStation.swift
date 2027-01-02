@@ -557,6 +557,10 @@ final class PaceStation: KitchenStation {
         return [center + [-0.08, 0, front], center + [0.07, 0, front], center + [0, 0.11, 0]]
     }
 
+    /// Close and steep over the pot or bowl and the food in front of it, as the chop is framed: the default margin
+    /// left the food tiny and cut the appliances behind at the frame's edges.
+    var framing: (pad: Float, rise: Float) { (0.02, 0.9) }
+
     /// Shown again whenever the player waits (`GameCoach`).
     var cue: GameCue? {
         if let first = waiting.first { return GameCue(step: 21, gesture: .tap, at: first.home) }
