@@ -243,6 +243,21 @@ final class PlateStation: KitchenStation {
         return pose
     }
 
+    #if DEBUG
+    /// Puts every part on the plate in the ticket's order, as taps would, for `-kitchen.stage`; the garnishes follow.
+    func plateForScreenshot() {
+        for index in parts.indices.sorted(by: { ticketOrder(parts[$0].food) < ticketOrder(parts[$1].food) }) {
+            parts[index].model.transform = stackPose(for: parts[index].model)
+            place(index)
+        }
+    }
+
+    private func ticketOrder(_ food: Food) -> Int {
+        guard case .placing(let plate) = state else { return 0 }
+        return plate.ticket.firstIndex(of: food) ?? 0
+    }
+    #endif
+
     private func place(_ index: Int) {
         let (next, outputs) = PlateMachine.transition(state, .placed(parts[index].food))
         state = next

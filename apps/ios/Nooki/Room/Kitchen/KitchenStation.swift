@@ -414,10 +414,25 @@ final class ChopStation: KitchenStation {
             let label = "\(food.title) · \(left)"
             kit.deck.show(Double(board.cuts.count) / Double(board.lines.count), label)
         }
-        guard let result, !reported, flights.isEmpty else { return nil }
+        guard let result, !reported, flights.isEmpty, !holds else { return nil }
         reported = true
         return result
     }
+
+    /// Set by `-kitchen.stage` (Debug builds): the step keeps its finished board on screen instead of moving on.
+    private var holds = false
+
+    #if DEBUG
+    /// Cuts the first `count` lines as a player's taps would, for `-kitchen.stage`; a finished board then holds.
+    func cutForScreenshot(_ count: Int) {
+        holds = true
+        for line in boundaries.indices.prefix(count) {
+            knifeX.goal = boundaries[line]
+            strike()
+            struck = false
+        }
+    }
+    #endif
 
     /// The next line's dashes are honey: the one the knife is on, or the first before any touch.
     private func lightGuides() {
