@@ -61,6 +61,10 @@ her at the chin, only her head and back showing. In the donut the solve also tur
 goes evenly from one pose's to the next's and only her tail and legs are solved, so she rises with no bobbing.
 
 Where she goes in the living room, as the contact sheet before build 89 showed it:
+- sitting on the floor her tail lay up to 2 mm under it, and the floor hid all of it but its curled tip, a grey lump
+  beside her: mochi-base `fur/sit_tail_floor.py` turns the tail at the end of `stand_to_sit` (3.5° at its root) to
+  keep it 4 mm above the floor. At the basket she looks left of its middle (`basketLook`) so her tail lies clear of
+  the rug's edge, 12 mm above the floor.
 - the yarn basket: she stood at floor height less the room's 9 mm (`DioramaScene` put the visit's end at 0.014),
   and in front of its corner, so the basket hid her body and her chest went into its rim. She now stands beside it
   towards the back wall (`DecorRoom.home`'s basket follow) at floor height, facing it, three quarters to the camera.
@@ -145,7 +149,8 @@ by their skin row from the PLY's rest pose, as mochi-base `collar_ring.py` expec
 uv run --python 3.12 apps/ios/Tools/import_mochi_one.py \
   --export ~/Developer/mochi-base/fur/out/oldshape/r9/app \
   --clips ~/Developer/mochi-base/out/old/clips/stance   # stand_relax.py on clips/ground, the two sleep clips from clips/face,
-                                                        # bed_tails.npz from fur/bed_tail.py on those clips
+                                                        # bed_tails.npz from fur/bed_tail.py on those clips,
+                                                        # then fur/sit_tail_floor.py on stand_to_sit
 (cd apps/ios && xcodegen generate)   # new clip files reach the bundle only after this
 ```
 
