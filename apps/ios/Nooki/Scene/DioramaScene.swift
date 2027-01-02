@@ -424,8 +424,10 @@ final class DioramaScene: CatRoom {
         lampLight.components.set(PointLightComponent(color: UIColor(hex: 0xFFC27A), intensity: 700, attenuationRadius: 0.7))
     }
 
-    /// The yarn basket's middle as the room stands it.
-    private static let basketMiddle: SIMD3<Float> = [0.37, 0, 0.36]
+    /// Where she looks at the yarn basket: left of its middle, as the room stands it, so her tail, behind her, lies
+    /// clear of the rug's edge; facing the middle, it lay across the rug, which is 12 mm above the floor, and the rug
+    /// hid all of it but its tip.
+    private static let basketLook: SIMD3<Float> = [0.31, 0, 0.36]
 
     /// Her heading at `at` to face `point` (heading 0 faces -z).
     private static func facing(_ point: SIMD3<Float>, from at: SIMD3<Float>) -> Float {
@@ -441,7 +443,7 @@ final class DioramaScene: CatRoom {
                           arrive: { [unowned self] in bounce(toyBall, spins: true) })
         let basketStop: SIMD3<Float> = [0.37, 0.023, 0.19]
         basketVisit = .init(id: "basket", path: [.init(at: [0.16, 0.023, 0.16], move: .jump), .init(at: basketStop)],
-                            rest: Self.facing(Self.basketMiddle, from: basketStop), play: true,
+                            rest: Self.facing(Self.basketLook, from: basketStop), play: true,
                             arrive: { [unowned self] in bounce(yarn, spins: false) })
         sillVisit = .init(id: "sill", path: [
             .init(at: [-0.12, 0.023, 0.1], move: .jump),
@@ -524,7 +526,7 @@ final class DioramaScene: CatRoom {
             missing.insert(.ball)
         }
         if let to = stop("basket") {
-            let middle = PieceFrame("base-basket", in: next)?.map(Self.basketMiddle) ?? Self.basketMiddle
+            let middle = PieceFrame("base-basket", in: next)?.map(Self.basketLook) ?? Self.basketLook
             basketVisit = .init(
                 id: "basket", path: [.init(at: from, move: .jump), .init(at: to)], rest: Self.facing(middle, from: to),
                 play: true,

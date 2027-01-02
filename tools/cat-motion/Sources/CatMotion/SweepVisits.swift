@@ -65,9 +65,9 @@ struct HomeVisits {
         rest: restYaw - 0.7, play: true)
     }
     if open("basket"), let stop = layout.visitStop("basket") {
-      // DioramaScene.arrange: she faces the basket's middle.
+      // DioramaScene.arrange: she looks at the basket left of its middle (`basketLook`).
       let to = floored(stop)
-      let middle = PieceFrame("base-basket", in: layout)?.map([0.37, 0, 0.36]) ?? [0.37, 0, 0.36]
+      let middle = PieceFrame("base-basket", in: layout)?.map([0.31, 0, 0.36]) ?? [0.31, 0, 0.36]
       spots[.basket] = .init(
         id: "basket", path: [.init(at: from, move: .jump), .init(at: to)],
         rest: atan2(-(middle.x - to.x), -(middle.z - to.z)), play: true)
